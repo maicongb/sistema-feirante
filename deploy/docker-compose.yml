@@ -1,0 +1,56 @@
+# Uso: copiar .env.example para .env (editar) e rodar: docker compose up --build
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: feira
+      POSTGRES_USER: ${FEIRA_DB_USUARIO:?defina no .env}
+      POSTGRES_PASSWORD: ${FEIRA_DB_SENHA:?defina no .env}
+    volumes:
+      - dados-db:/var/lib/postgresql/data
+    networks: [feira]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d feira"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ../backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      FEIRA_DB_HOST: db
+      FEIRA_DB_NOME: feira
+      FEIRA_DB_USUARIO: ${FEIRA_DB_USUARIO}
+      FEIRA_DB_SENHA: ${FEIRA_DB_SENHA}
+      FEIRA_JWT_SEGREDO: ${FEIRA_JWT_SEGREDO:?defina no .env}
+      FEIRA_PEPPER_PIN: ${FEIRA_PEPPER_PIN:?defina no .env}
+      FEIRA_DIRETORIA_EMAIL: ${FEIRA_DIRETORIA_EMAIL:-}
+      FEIRA_DIRETORIA_SENHA: ${FEIRA_DIRETORIA_SENHA:-}
+      FEIRA_HSTS: ${FEIRA_HSTS:-false}
+      # Só o nginx (IP fixo abaixo) pode informar o IP real do cliente em X-Forwarded-For.
+      # Sem isso, o limite de login por IP enxergaria o nginx e valeria para todos juntos.
+      FEIRA_PROXIES_CONFIAVEIS: 172.28.0.10
+    networks: [feira]
+
+  web:
+    build: ../frontend
+    depends_on:
+      - backend
+    ports:
+      - "${FEIRA_PORTA:-8080}:80"
+    networks:
+      feira:
+        ipv4_address: 172.28.0.10
+
+networks:
+  feira:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+volumes:
+  dados-db:

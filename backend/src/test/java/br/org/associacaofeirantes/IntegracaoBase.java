@@ -1,0 +1,128 @@
+package br.org.associacaofeirantes;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+
+import br.org.associacaofeirantes.TesteConfig.RelogioDeTeste;
+import br.org.associacaofeirantes.auth.service.DiretoriaInicializador;
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+/** Banco PostgreSQL real em contêiner, um só para toda a suíte. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Import(TesteConfig.class)
+public abstract class IntegracaoBase {
+
+    protected static final String EMAIL_DIRETORIA = "diretoria@teste.local";
+    protected static final String SENHA_DIRETORIA = "senha-de-teste-1234";
+
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+
+    static {
+        POSTGRES.start();
+    }
+
+    @DynamicPropertySource
+    static void propriedadesDoBanco(DynamicPropertyRegistry registro) {
+        registro.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        registro.add("spring.datasource.username", POSTGRES::getUsername);
+        registro.add("spring.datasource.password", POSTGRES::getPassword);
+    }
+
+    @Autowired
+    protected MockMvc mvc;
+    @Autowired
+    protected JdbcTemplate jdbc;
+    @Autowired
+    protected RelogioDeTeste relogio;
+    @Autowired
+    private DiretoriaInicializador inicializador;
+
+    @BeforeEach
+    void limparBanco() {
+        relogio.zerar();
+        jdbc.execute("TRUNCATE auditoria, associado_status_hist, associado, usuario RESTART IDENTITY CASCADE");
+        inicializador.garantirContaInicial();
+    }
+
+    protected static String json(String... paresChaveValor) {
+        StringBuilder sb = new StringBuilder("{");
+        for (int i = 0; i < paresChaveValor.length; i += 2) {
+            if (i > 0) {
+                sb.append(',');
+            }
+            sb.append('"').append(paresChaveValor[i]).append("\":\"").append(paresChaveValor[i + 1]).append('"');
+        }
+        return sb.append('}').toString();
+    }
+
+    protected MockHttpServletRequestBuilder comJson(MockHttpServletRequestBuilder b, String token, String corpo) {
+        b.contentType(MediaType.APPLICATION_JSON).content(corpo);
+        if (token != null) {
+            b.header("Authorization", "Bearer " + token);
+        }
+        return b;
+    }
+
+    protected ResultActions postar(String url, String token, String corpo) throws Exception {
+        return mvc.perform(comJson(post(url), token, corpo));
+    }
+
+    protected ResultActions colocar(String url, String token, String corpo) throws Exception {
+        return mvc.perform(comJson(put(url), token, corpo));
+    }
+
+    protected ResultActions buscar(String url, String token) throws Exception {
+        MockHttpServletRequestBuilder b = get(url);
+        if (token != null) {
+            b.header("Authorization", "Bearer " + token);
+        }
+        return mvc.perform(b);
+    }
+
+    protected ResultActions tentarLoginFeirante(String telefone, String pin) throws Exception {
+        return postar("/api/v1/auth/feirante/login", null, json("telefone", telefone, "pin", pin));
+    }
+
+    protected String lerCampo(ResultActions r, String caminho) throws Exception {
+        Object valor = JsonPath.read(r.andReturn().getResponse().getContentAsString(), caminho);
+        return String.valueOf(valor);
+    }
+
+    protected String tokenDiretoria() throws Exception {
+        return lerCampo(postar("/api/v1/auth/diretoria/login", null,
+                json("email", EMAIL_DIRETORIA, "senha", SENHA_DIRETORIA)), "$.accessToken");
+    }
+
+    protected String tokenFeirante(String telefone, String pin) throws Exception {
+        return lerCampo(tentarLoginFeirante(telefone, pin), "$.accessToken");
+    }
+
+    /** Cadastra pela API da Diretoria com PIN informado e devolve o id do associado. */
+    protected long cadastrar(String nome, String telefone, String pin) throws Exception {
+        ResultActions r = postar("/api/v1/admin/associados", tokenDiretoria(),
+                json("nome", nome, "telefone", telefone, "pinInicial", pin));
+        return Long.parseLong(lerCampo(r, "$.id"));
+    }
+
+    protected long contar(String tabela) {
+        Long total = jdbc.queryForObject("SELECT count(*) FROM " + tabela, Long.class);
+        return total == null ? 0 : total;
+    }
+}

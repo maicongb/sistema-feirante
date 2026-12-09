@@ -1,0 +1,28 @@
+# Sistema da Associação de Feirantes
+
+MVP Fase 1: monolito modular (Spring Boot) + PWA (Angular) + PostgreSQL. Regras do projeto em `AGENTS.md`; plano da fatia S1 em `docs/s1-acesso-ponta-a-ponta.md`.
+
+## Versões (fixadas no scaffolding, 2026-12-09)
+
+| Item | Versão |
+|---|---|
+| JDK (compilação e testes) | 25.0.4 LTS (`C:\Program Files\Java\jdk-25.0.4`) |
+| Spring Boot | 4.2.0 (Spring Framework 7.1, Spring Security 7, Hibernate 7) |
+| Maven | 3.9.6 |
+| PostgreSQL (testes e Compose) | 17 |
+| Flyway | o gerenciado pelo Spring Boot 4.2.0 |
+| ArchUnit (só testes) | 1.5.1 |
+| Angular / Node | definidos no scaffolding do frontend |
+
+## Backend
+
+Pacote raiz: `br.org.associacaofeirantes`. Módulos: `shared`, `auth`, `associacao`.
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.4"
+mvn -f backend/pom.xml verify
+```
+
+Os testes de integração usam Testcontainers: o Docker Desktop precisa estar ligado.
+
+Variáveis de ambiente (modelo em `deploy/.env.example`, sem valores reais): `FEIRA_DB_*`, `FEIRA_JWT_SEGREDO` (32 bytes ou mais), `FEIRA_PEPPER_PIN`, `FEIRA_DIRETORIA_EMAIL`, `FEIRA_DIRETORIA_SENHA` (10 caracteres ou mais).

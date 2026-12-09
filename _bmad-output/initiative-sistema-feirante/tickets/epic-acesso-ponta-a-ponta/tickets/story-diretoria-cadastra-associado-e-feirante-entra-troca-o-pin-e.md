@@ -112,3 +112,63 @@ Verify: Em ambiente limpo, com um comando, a Diretoria entra, cadastra um associ
 - Check beyond criteria (risco alto): antes de fechar, abrir login e carteirinha em um aparelho Android modesto, sob luz forte, e registrar o resultado aqui.
 - Fora desta história: o 2º critério da US-06 (carteirinha do cache offline) e a US-02. Ver Boundaries do épico.
 - Corte de reserva: se a história estourar, adiar apenas E01-REQ-21 (PWA instalável) para a S9. Não cortar segurança.
+
+### Auditoria da construção (2026-12-09, revisão step-04)
+
+Legenda: **Aprovado** = coberto por teste automatizado ou execução local, com evidência abaixo · **Pendente** = precisa de dispositivo real, CI remota ou pessoa que não construiu · **Desvio** = difere do plano e está documentado.
+
+Evidência local: backend `mvn -B verify` com JDK 25, 88 testes verdes (banco real em Testcontainers). Frontend `npm test`, 99 testes verdes. `npm run build` passa com JS inicial de 80,5 KB gzip (limite 300 KB). Compose (db, backend, nginx) sobe e responde.
+
+**Os 10 passos (`docs/s1-acesso-ponta-a-ponta.md`, seção 3)**
+
+| # | Passo | Status | Evidência e ressalva |
+|---|---|---|---|
+| 1 | Esqueleto, CI mínima, README | Aprovado local. **Pendente:** CI remota | Pastas, `README` com versões e `.github/workflows/ci.yml` existem. O workflow nunca rodou no GitHub (nada commitado ou enviado), então "CI verde" não foi observada |
+| 2 | Migration 1 | Aprovado | `MigracaoIT`: aplica em banco limpo, valida contra as entidades e não cria tabelas de outras fatias |
+| 3 | `shared` | Aprovado | Testes de telefone, política de PIN, hash, erro RFC 7807, relógio injetável e limite de login |
+| 4 | `auth` | Aprovado | `LoginFeiranteIT`, `LoginDiretoriaIT`, `RedefinirPinIT` |
+| 5 | Conta inicial da Diretoria | Aprovado | `LoginDiretoriaIT`: cria em banco limpo e não duplica na segunda subida |
+| 6 | `associacao` | Aprovado | `CadastroAssociadoIT`, `CarteirinhaIT` |
+| 7 | Segurança transversal | Aprovado. **Desvio** na CSP do nginx | `SegurancaIT`: rota fora dos prefixos negada, cabeçalhos, erro sem stack, log sem PIN, senha ou telefone |
+| 8 | Frontend | Aprovado em jsdom. **Pendente:** dispositivo real | 99 testes, axe sem violações nas 7 telas, contraste ≥ 7:1 lido de `tokens.css`, alvo ≥ 48 px e fonte ≥ 16 px |
+| 9 | PWA mínimo | **Pendente** (instalação) | `manifest` standalone, service worker só dos arquivos do app, `ngsw.json` sem `dataGroups` e com `/api/**` fora da navegação. Instalabilidade e registro do service worker **não** foram vistos em navegador real (o navegador embutido recusa qualquer service worker) |
+| 10 | Compose, bundle, roteiro | Aprovado em parte. **Pendente:** roteiro por outra pessoa | Compose e bundle verificados. Por HTTP no Compose: Diretoria entra, cadastra com PIN gerado e o feirante entra com `deveTrocarPin` verdadeiro; 10 logins passam e o 11º recebe 429. O roteiro completo da seção 10 por quem não construiu continua pendente |
+
+**As 14 verificações (seção 10)**
+
+| # | Verificação | Status | Evidência e ressalva |
+|---|---|---|---|
+| 1 | Subir com um comando, sem duplicar a conta | Aprovado | Compose sobe; `LoginDiretoriaIT` prova que a segunda subida não duplica |
+| 2 | Cadastrar e rejeitar telefone repetido | Aprovado | `CadastroAssociadoIT` (com e sem máscara) e componente mostra "Telefone já cadastrado." |
+| 3 | "Gerar PIN" aparece uma vez | Aprovado. **Lacuna menor** | `CadastroAssociadoIT` (uma única vez); a tela apaga o PIN ao sair (teste). O guard que impede reabrir a tela de PIN gerado depois de recarregar (`pinGeradoGuard`) **não tem teste automatizado** |
+| 4 | PIN fraco recusado | Aprovado | Teste unitário, IT (422) e componente |
+| 5 | Feirante entra com e sem máscara e vai à troca | Aprovado | `LoginFeiranteIT` e componente de login |
+| 6 | Trocar o PIN e entrar de novo | Aprovado | IT (token antigo recebe 401) e componente (login silencioso, sem tela de login) |
+| 7 | 5 erros bloqueiam 15 min, mensagem genérica | Aprovado | IT com relógio de teste e componente mostrando o 423 |
+| 8 | Redefinir derruba a sessão e exige troca | Aprovado | `RedefinirPinIT` |
+| 9 | Feirante não acessa a Diretoria | Aprovado | IT (403) e teste do guard |
+| 10 | Carteirinha sem rolagem em 360 × 640 | **Pendente** (medição real) | Componente confere nome, telefone e badge com ícone e texto. No navegador embutido: sem rolagem, alvos de 56 e 48 px, fonte mínima de 16 px, mas a janela ficou em 487 × 866 px (a emulação de 360 × 640 não se aplicou). Falta 360 × 640 real e o Android sob luz forte |
+| 11 | Suspenso entra e vê SUSPENSO | Aprovado | `LoginFeiranteIT` e componente |
+| 12 | Logs, auditoria e respostas sem dado sensível | Aprovado | `SegurancaIT` (log) e ITs de auditoria (`ASSOCIADO_CRIADO`, `PIN_REDEFINIDO` sem PIN) |
+| 13 | CI verde | **Pendente** | Todos os testes passam localmente; o workflow nunca rodou em ambiente remoto |
+| 14 | Instalar no celular, sem dados em cache | **Pendente** | Configuração conferida (sem `dataGroups`, `/api/**` excluído). Instalação, tela cheia e inspeção do cache em Chrome Android ou Lighthouse não foram feitas |
+
+**Pontos de atenção e desvios documentados**
+
+1. **`FEIRA_PROXIES_CONFIAVEIS` atrás do nginx.** O filtro compara o IP exato do proxy. Com a lista vazia, todos os clientes apareciam com o IP do nginx e dividiam o limite de 10 logins por minuto (bloqueio geral por um único atacante). **Corrigido no Compose:** rede `172.28.0.0/24`, nginx fixo em `172.28.0.10` e a variável apontando para ele. Verificado: 10 logins passam, o 11º recebe 429, e um `X-Forwarded-For` forjado de fora não burla o limite (o nginx sobrescreve o cabeçalho). Em produção, informar o IP real do proxy. Falta provar o isolamento entre dois clientes de IPs diferentes.
+2. **CSP sem `inlineCritical`.** O build desligou `inlineCritical` (em `angular.json`) porque o script inline de carga de CSS era bloqueado por `script-src 'self'` (achado no navegador real). A CSP do nginx mantém `script-src 'self'` e precisa de `style-src 'unsafe-inline'` por causa dos estilos de componente do Angular. A API tem a sua própria CSP (`default-src 'none'`).
+3. **Teclado numérico nativo no PIN.** O PIN é um único campo com `inputmode=numeric` e botão Mostrar/Ocultar, em vez de seis posições e do teclado próprio de 64 px do plano. Desvio a aceitar ou rejeitar pelo PO.
+4. **Arquivos residuais de ícones.** Conferido: `frontend/public` tem só os 9 PNGs próprios (`icon-72` a `icon-512` e `icon-maskable-512`), o `favicon.ico` e o manifesto. Nenhum ícone de marca do Angular sobrou. Os arquivos gerados pelo Angular foram **sobrescritos** (o comando de remoção em lote foi bloqueado). Defeito menor: `favicon.ico` é um PNG com extensão `.ico` (os navegadores aceitam, mas deve ser regerado como ICO real). `index.html` usa o PNG de 96 px como ícone. Ignorados pelo git e locais: `backend/target`, `frontend/dist`, `frontend/.angular`, `frontend/.vscode` e `deploy/.env` (valores de desenvolvimento, porta 8088 porque a 8080 do computador estava ocupada).
+5. **Outros desvios de estrutura.** `manifest.webmanifest` fica em `frontend/public/` (o plano diz `src/`), e o service worker é registrado em `app.config.ts` sem a pasta `core/pwa/`. A tabela de associados vira cartões abaixo de 1024 px (corrigido nesta revisão; estava em 768 px).
+6. **nginx e o backend recriado.** O nginx guardava o IP do backend na partida e devolvia 502 se o backend fosse recriado. **Corrigido:** `resolver 127.0.0.11 valid=10s` e `proxy_pass` por variável. Verificado reiniciando o backend sem reiniciar o nginx.
+7. **Token do feirante em `localStorage`** (30 dias, escolha da arquitetura). O risco de XSS é mitigado pela CSP restritiva e por não haver HTML dinâmico. Registrar para a revisão de segurança de produção (HTTPS, HSTS, rotação de segredos e cópia separada do pepper).
+
+**Pendências reais para encerrar a S1** (sem mudar o escopo e sem commit automático)
+
+1. Rodar a CI no GitHub (exige commit e envio, com aprovação do usuário) e ver os três jobs verdes (verificação 13 e passo 1).
+2. Teste em Android modesto sob luz forte: login e carteirinha, medição em 360 × 640 (verificação 10) e registro do resultado nestas Notes (risco alto).
+3. Instalar o PWA no Chrome Android ou rodar o Lighthouse e inspecionar o cache do service worker (verificação 14 e E01-REQ-21). Se não couber, usar o corte de reserva (adiar E01-REQ-21 para a S9) com decisão do PO.
+4. Roteiro 1 a 14 da seção 10, em ambiente limpo, por quem não construiu.
+5. Decisão do PO sobre os desvios 3 a 5 (teclado nativo, CSP com estilo inline, estrutura de pastas).
+6. Ajustes menores: teste do `pinGeradoGuard`, regerar o `favicon.ico` como ICO e provar o limite por IP entre dois clientes distintos.
+7. Aprovação do usuário para o commit (nada foi commitado).
