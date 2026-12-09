@@ -1,0 +1,56 @@
+package br.org.associacaofeirantes.arquitetura;
+
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.junit.AnalyzeClasses;
+import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchRule;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
+import org.junit.jupiter.api.Test;
+
+/** AR-10: sem ciclos entre módulos e sem acesso a pacote interno de outro módulo. Também E01-REQ-14. */
+@AnalyzeClasses(packages = "br.org.associacaofeirantes", importOptions = ImportOption.DoNotIncludeTests.class)
+class ArquiteturaTest {
+
+    private static final String[] INTERNOS_DO_AUTH = {"..auth.web..", "..auth.service..", "..auth.domain..",
+            "..auth.repository.."};
+    private static final String[] INTERNOS_DA_ASSOCIACAO = {"..associacao.web..", "..associacao.service..",
+            "..associacao.domain..", "..associacao.repository.."};
+
+    @ArchTest
+    static final ArchRule semCiclosEntreModulos = slices().matching("br.org.associacaofeirantes.(*)..")
+            .should().beFreeOfCycles();
+
+    @ArchTest
+    static final ArchRule associacaoSoUsaAApiDoAuth = noClasses().that().resideInAPackage("..associacao..")
+            .should().dependOnClassesThat().resideInAnyPackage(INTERNOS_DO_AUTH);
+
+    @ArchTest
+    static final ArchRule authNaoDependeDeNinguem = noClasses().that().resideInAPackage("..auth..")
+            .should().dependOnClassesThat().resideInAnyPackage("..associacao..");
+
+    @ArchTest
+    static final ArchRule sharedNaoDependeDeModulos = noClasses().that().resideInAPackage("..shared..")
+            .should().dependOnClassesThat().resideInAnyPackage("..auth..", "..associacao..");
+
+    @ArchTest
+    static final ArchRule camadasNaoSobem = noClasses()
+            .that().resideInAnyPackage("..service..", "..repository..", "..domain..")
+            .should().dependOnClassesThat().resideInAnyPackage("..web..");
+
+    @ArchTest
+    static final ArchRule semCanaisDeEnvioDoPin = noClasses().should().dependOnClassesThat()
+            .resideInAnyPackage("jakarta.mail..", "org.springframework.mail..", "java.net.http..",
+                    "org.springframework.web.client..", "org.springframework.web.reactive..");
+
+    @Test
+    void pomNaoTemDependenciaDeEnvio() throws Exception {
+        String pom = Files.readString(Path.of("pom.xml")).toLowerCase(Locale.ROOT);
+        assertThat(pom).doesNotContain("starter-mail", "twilio", "sms", "whatsapp", "webflux");
+    }
+}

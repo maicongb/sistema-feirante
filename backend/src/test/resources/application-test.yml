@@ -1,0 +1,14 @@
+# Valores só de teste. Não são segredos reais.
+spring:
+  datasource:
+    username: teste
+    password: teste
+
+feira:
+  seguranca:
+    jwt-segredo: segredo-de-teste-com-pelo-menos-32-bytes-aaaa
+    pepper-pin: pepper-de-teste
+  limite-login-por-minuto: 1000
+  diretoria-inicial:
+    email: diretoria@teste.local
+    senha: senha-de-teste-1234

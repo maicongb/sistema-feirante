@@ -1,0 +1,52 @@
+/* Tokens de docs/ux-tokens.md (v1.0). Fonte única: os testes de contraste leem este arquivo. */
+:root {
+  /* Base */
+  --feira-fundo: #ffffff;
+  --feira-superficie: #f3f4f6;
+  --feira-texto: #111827;
+  --feira-texto-2: #374151;
+  --feira-primaria: #0b3d91;
+  --feira-sobre-primaria: #ffffff;
+  --feira-borda: #4b5563;
+  --feira-desabilitado: #6b7280;
+
+  /* Estados semânticos: texto/ícone e fundo (borda de 2 px na cor do texto) */
+  --feira-sucesso: #0b5d1e;
+  --feira-sucesso-fundo: #e6f4ea;
+  --feira-alerta: #6b4200;
+  --feira-alerta-fundo: #fff4d6;
+  --feira-erro: #8b1a1a;
+  --feira-erro-fundo: #fde8e8;
+  --feira-info: #1e3a8a;
+  --feira-info-fundo: #e0e7ff;
+  --feira-neutro: #374151;
+  --feira-neutro-fundo: #f3f4f6;
+
+  /* Faixas e ações */
+  --feira-faixa-offline: #111827;
+  --feira-faixa-reconectando: #1e3a8a;
+  --feira-perigo: #8b1a1a;
+
+  /* Tipografia */
+  --feira-fonte: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --feira-fonte-corpo: 1.125rem; /* 18 px */
+  --feira-fonte-apoio: 1rem; /* 16 px: mínimo absoluto */
+  --feira-fonte-acao: 1.125rem;
+  --feira-fonte-titulo: 1.75rem; /* 28 px */
+  --feira-fonte-secao: 1.375rem; /* 22 px */
+  --feira-fonte-destaque: 1.5rem; /* 24 px */
+
+  /* Toque, espaço e forma */
+  --feira-alvo: 48px;
+  --feira-botao-principal: 56px;
+  --feira-campo: 56px;
+  --feira-tecla-pin: 64px;
+  --feira-espaco-1: 4px;
+  --feira-espaco-2: 8px;
+  --feira-espaco-3: 12px;
+  --feira-espaco-4: 16px;
+  --feira-espaco-5: 24px;
+  --feira-espaco-6: 32px;
+  --feira-raio: 8px;
+  --feira-borda-controle: 2px;
+}

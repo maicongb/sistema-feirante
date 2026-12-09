@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: feira
+  datasource:
+    url: jdbc:postgresql://${FEIRA_DB_HOST:localhost}:${FEIRA_DB_PORT:5432}/${FEIRA_DB_NOME:feira}
+    username: ${FEIRA_DB_USUARIO}
+    password: ${FEIRA_DB_SENHA}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+  jackson:
+    default-property-inclusion: non_null
+
+server:
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+
+# Segredos vêm só do ambiente (deploy/.env.example). Sem valor padrão de propósito: subir sem eles falha.
+feira:
+  fuso: ${FEIRA_FUSO:America/Sao_Paulo}
+  seguranca:
+    jwt-segredo: ${FEIRA_JWT_SEGREDO}
+    pepper-pin: ${FEIRA_PEPPER_PIN}
+    validade-token-feirante-dias: ${FEIRA_TOKEN_FEIRANTE_DIAS:30}
+    validade-token-diretoria-horas: ${FEIRA_TOKEN_DIRETORIA_HORAS:8}
+    proxies-confiaveis: ${FEIRA_PROXIES_CONFIAVEIS:}
+    hsts: ${FEIRA_HSTS:false}
+  limite-login-por-minuto: ${FEIRA_LIMITE_LOGIN_POR_MINUTO:10}
+  diretoria-inicial:
+    email: ${FEIRA_DIRETORIA_EMAIL:}
+    senha: ${FEIRA_DIRETORIA_SENHA:}
