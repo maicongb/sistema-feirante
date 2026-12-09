@@ -1,8 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { Router, UrlTree, provideRouter } from '@angular/router';
 import { botaoPorTexto, campoPorRotulo, digitar, enviar, estabilizar, texto } from '../../../testing/ajudas';
+import { pinGeradoGuard } from '../../app.routes';
 import { SessaoService } from '../../core/auth/sessao.service';
 import { EntrarDiretoria } from './entrar/entrar-diretoria';
 import { FluxoAssociado } from './associados/fluxo-associado';
@@ -311,5 +312,26 @@ describe('T-A2 lista de associados', () => {
     await estabilizar(fixture);
     expect(el.querySelector('app-dialogo-redefinir-pin')).toBeNull();
     backend.expectNone(`${ADMIN}/7/pin`);
+  });
+});
+
+describe('pinGeradoGuard (E01-REQ-02: o PIN gerado não volta depois de recarregar)', () => {
+  function executar(): boolean | string {
+    const r = TestBed.runInInjectionContext(() => pinGeradoGuard({} as never, {} as never));
+    return r instanceof UrlTree ? TestBed.inject(Router).serializeUrl(r) : (r as boolean);
+  }
+
+  it('sem PIN na memória (página recarregada) leva à lista de associados', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    expect(executar()).toBe('/diretoria/associados');
+  });
+
+  it('com PIN na memória abre a tela, e depois de limpar o PIN não abre mais', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fluxo = TestBed.inject(FluxoAssociado);
+    fluxo.pinGerado.set({ nome: 'Maria', pin: '483915', contexto: 'cadastro' });
+    expect(executar()).toBe(true);
+    fluxo.limparPin();
+    expect(executar()).toBe('/diretoria/associados');
   });
 });

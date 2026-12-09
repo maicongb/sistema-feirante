@@ -4,7 +4,7 @@ import { diretoriaGuard, feiranteGuard, trocaDePinGuard } from './core/auth/guar
 import { FluxoAssociado } from './features/admin/associados/fluxo-associado';
 
 /** A tela de PIN gerado só abre com um PIN na memória: recarregar a página não o mostra de novo. */
-const pinGeradoGuard: CanActivateFn = () =>
+export const pinGeradoGuard: CanActivateFn = () =>
   inject(FluxoAssociado).pinGerado() ? true : inject(Router).createUrlTree(['/diretoria/associados']);
 
 /** Três áreas carregadas sob demanda. A vitrine pública chega na S3. */

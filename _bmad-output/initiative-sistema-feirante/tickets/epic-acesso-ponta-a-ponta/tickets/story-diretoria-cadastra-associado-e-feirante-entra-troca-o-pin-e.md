@@ -172,3 +172,24 @@ Evidência local: backend `mvn -B verify` com JDK 25, 88 testes verdes (banco re
 5. Decisão do PO sobre os desvios 3 a 5 (teclado nativo, CSP com estilo inline, estrutura de pastas).
 6. Ajustes menores: teste do `pinGeradoGuard`, regerar o `favicon.ico` como ICO e provar o limite por IP entre dois clientes distintos.
 7. Aprovação do usuário para o commit (nada foi commitado).
+
+### Fechamento técnico da S1 (2026-12-09)
+
+Concluído neste fechamento, sem mudar o escopo e sem commit:
+
+1. **Teste do `pinGeradoGuard`** (`admin.spec.ts`): sem PIN na memória leva a `/diretoria/associados`; com PIN abre a tela; depois de `limparPin()` não abre mais. O guard passou a ser exportado de `app.routes.ts` para ser testado. Fecha a lacuna da verificação 3.
+2. **`favicon.ico` verdadeiro:** `frontend/public/favicon.ico` agora é um ICO válido (cabeçalho tipo 1, três imagens de 16, 32 e 48 px), no lugar do PNG renomeado. `index.html` referencia o ICO e o PNG de 96 px.
+3. **Limite de login com dois IPs** (`LimiteDeLoginPorClienteIT`, E01-REQ-20): atrás do proxy confiável, o cliente A esgota o limite (11º recebe 429 com `Retry-After`) e o cliente B, com outro `X-Forwarded-For`, continua recebendo 401, sem ser afetado. De fora do proxy, trocar o `X-Forwarded-For` a cada pedido não burla o limite (vale o IP da conexão), e outra conexão real não é afetada. Fecha o ponto de atenção 1 da auditoria.
+4. **Suítes:** backend `mvn -B verify` com JDK 25.0.4: **90 testes verdes** (eram 88). Frontend `npm test`: **101 testes verdes** (eram 99). `npm run build` passa, JS inicial 80,5 KB gzip (limite 300 KB), e o `favicon.ico` novo entra no `dist`.
+
+**Status explícito do que depende de navegador ou dispositivo real (continua pendente, nada disso foi simulado como aprovado)**
+
+| Item | Status | O que falta |
+|---|---|---|
+| Verificação 10: carteirinha em 360 × 640 exatos, sem rolagem | **Pendente** | Medir em 360 × 640 reais. A medição no navegador embutido ficou em 487 × 866 px |
+| Check de risco alto: Android modesto sob luz forte (login e carteirinha) | **Pendente** | Executar em aparelho físico e registrar o resultado nestas Notes |
+| Verificação 14 e E01-REQ-21: instalação do PWA e ausência de `/api` no cache | **Pendente** | Chrome Android ou Lighthouse, mais inspeção do service worker. Configuração já conferida (sem `dataGroups`, `/api/**` fora da navegação). **Se o teste não couber na S1, o PO pode adiar E01-REQ-21 para a S9 (corte de reserva), sem tocar na jornada.** A decisão é do PO e ainda não foi tomada |
+| Roteiro 1 a 14 da seção 10 por quem não construiu | **Pendente** | Pessoa diferente, em ambiente limpo, com `docker compose up` |
+| Verificação 13: CI verde no GitHub | **Pendente** | O workflow ainda não rodou. Ele dispara no push para `main` ou em pull request. O `git push origin main` é do usuário |
+
+A S1 só pode ser dada como encerrada depois destes itens. Os desvios 3 a 5 da auditoria anterior (teclado numérico nativo, CSP com estilo inline, estrutura de pastas) seguem aguardando decisão do PO.
