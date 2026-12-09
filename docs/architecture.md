@@ -1,0 +1,723 @@
+# Arquitetura — Sistema da Associação de Feirantes (MVP Fase 1)
+
+| Campo | Valor |
+|---|---|
+| Versão | 1.3 (AR-1 a AR-10 aprovadas; D-1, D-2, D-3, Q-5, Q-6 e Q-7 do PO registradas; seção 6.3 ajustada; pacote raiz definido) |
+| Autoria | Winston (System Architect, BMAD Method) |
+| Fontes | `AGENTS.md`, `docs/project-brief.md` (v1.1), `docs/prd.md` (v1.1) |
+| Escopo | Arquitetura do MVP Fase 1. **Sem código de aplicação.** Trechos de modelagem são especificação, não implementação. |
+| Convenção | **[Decidido]** = definido no pedido do patrocinador ou no PRD · **[Premissa AR]** = decisão minha, a confirmar (lista na seção 8) |
+
+---
+
+## 1. Visão Arquitetural e Diagrama de Componentes
+
+### 1.1 Princípios
+1. **Monolito modular** por domínio, com um único deployável e um único banco. Sem microserviços (`AGENTS.md`).
+2. **Boring technology:** Spring Boot, Angular, PostgreSQL. Cada dependência extra precisa de justificativa direta (regra anti-bloat).
+3. **A rede é o componente menos confiável.** Leitura vem do cache, escrita tem fila, e toda operação de escrita é segura de repetir.
+4. **Zero upload** no MVP: sem object storage, sem volume de mídia, o que simplifica backup e deploy.
+5. **Regra de visibilidade materializada:** a vitrine consulta uma coluna, não recalcula inadimplência a cada requisição.
+
+### 1.2 Componentes (visão de implantação)
+
+```mermaid
+flowchart LR
+  subgraph NAV["Navegador do usuário (PWA Angular)"]
+    UI["Telas: public / feirante / admin"]
+    SW["Service Worker (ngsw)\nassets + leituras públicas"]
+    IDB["IndexedDB\ncache autenticado + fila de escrita"]
+    UI --- SW
+    UI --- IDB
+  end
+
+  PROXY["Reverse proxy HTTPS\n(estáticos Angular + /api)"]
+
+  subgraph API["Spring Boot: monolito modular (/api/v1)"]
+    SEC["Spring Security\nJWT + rate limit"]
+    MOD["Módulos de domínio"]
+    JOBS["@Scheduled\nrotinas diárias e periódicas"]
+    SEC --> MOD
+    JOBS --> MOD
+  end
+
+  DB[("PostgreSQL\nFlyway")]
+
+  NAV -->|HTTPS| PROXY
+  PROXY -->|/api/v1| SEC
+  MOD --> DB
+```
+
+### 1.3 Módulos de domínio e dependências permitidas
+
+```mermaid
+flowchart TB
+  shared["shared (kernel técnico)"]
+  auth
+  associacao
+  feirante
+  vitrine
+  reserva
+  cobranca
+  comunicado
+
+  associacao --> auth
+  feirante --> associacao
+  vitrine --> feirante
+  vitrine --> associacao
+  reserva --> feirante
+  reserva --> associacao
+  cobranca --> associacao
+  comunicado --> associacao
+```
+
+- As setas indicam "depende de". **Não há ciclos.** `auth` não depende de ninguém e todos podem usar `shared`.
+- Um módulo só chama outro pela **interface pública** (`api`) dele. Repositórios, entidades e serviços internos ficam com visibilidade de pacote.
+- `cobranca` é dona dos lançamentos e **chama** `associacao` para atualizar status e visibilidade, o que evita a dependência no sentido oposto.
+
+### 1.4 Responsabilidade dos módulos
+
+| Módulo | Responsabilidade | Épicos do PRD |
+|---|---|---|
+| `auth` | Usuários e credenciais, login (Diretoria e Feirante), troca e reset de PIN, emissão e validação de JWT, bloqueio por tentativas | E01 |
+| `associacao` | Associados e status (com histórico), boxes, setores, vínculos, dias de feira, **configuração da associação** (valor padrão, vencimento, tolerância, Pix, WhatsApp, limites), visibilidade da vitrine, carteirinha | E01, E02 |
+| `feirante` | Banca, produtos, categorias, disponibilidade (visão do dono) | E06 |
+| `vitrine` | Leituras **públicas** e somente leitura: bancas, produtos, categorias, busca, dias da feira | E05 |
+| `reserva` | Reservas, itens, máquina de estados, idempotência, limite anti-abuso, expiração, anonimização | E07 |
+| `cobranca` | Lançamentos (mensalidade e taxa), geração mensal, baixa e estorno, "pagamento informado", rotina de inadimplência | E03 |
+| `comunicado` | Comunicados internos e públicos, validade, leitura por associado | E04 |
+| `shared` | Tratamento de erros, auditoria, relógio injetável, rate limiting, utilidades de telefone e PIN | todos |
+
+E08 (PWA e resiliência) é **transversal** e vive no frontend (seção 5). O backend contribui com idempotência, operações repetíveis e cabeçalhos de cache.
+
+### 1.5 Stack
+| Camada | Escolha |
+|---|---|
+| Backend | **Java 21 LTS** ou superior, **Spring Boot** (Web, Validation, Security + OAuth2 Resource Server, Data JPA, Actuator), **Maven** |
+| Banco | **PostgreSQL** com **Flyway**. JPA em modo `validate` (o esquema é dono das migrations) |
+| Frontend | **Angular** (versão estável vigente no scaffolding), componentes standalone, rotas com carregamento sob demanda, `@angular/service-worker` |
+| Testes | JUnit 5 e **Testcontainers (PostgreSQL)** no backend. Testes unitários e de componente padrão do Angular CLI no frontend |
+| Implantação | Docker Compose em um host: proxy HTTPS, aplicação Spring Boot, PostgreSQL ([Premissa AR-9]) |
+
+Versões exatas são fixadas na primeira história técnica de scaffolding, na versão estável vigente naquele dia.
+
+### 1.6 Fuso horário e relógio
+- **[Premissa AR-5]** Fuso único `America/Sao_Paulo` para regras de negócio (dia de feira, vencimento, tolerância, jobs).
+- Instantes são gravados em `timestamptz`. Datas de negócio (`vencimento`, `dia_feira`, `competencia`) são `date`.
+- O tempo é obtido por um **`Clock` injetável**, o que permite testar expiração, tolerância e retenção.
+
+---
+
+## 2. Estrutura de Pastas e Módulos
+
+### 2.1 Repositório
+
+```
+sistema-feirante/
+  AGENTS.md  CLAUDE.md
+  docs/                     project-brief.md  prd.md  architecture.md
+  backend/                  (Spring Boot, Maven)
+  frontend/                 (Angular)
+  deploy/                   docker-compose.yml, proxy, exemplo de variáveis de ambiente
+```
+
+### 2.2 Backend (`backend/`)
+
+O pacote raiz oficial é **`br.org.associacaofeirantes`** (decisão Q-7a, substitui o provisório `br.org.feira`).
+
+```
+backend/
+  pom.xml
+  src/main/java/br/org/associacaofeirantes/
+    FeiraApplication
+    shared/
+      config/        # Clock, Jackson, Web, propriedades tipadas
+      erro/          # exceções de negócio, ProblemDetail (RFC 7807), códigos estáveis
+      auditoria/     # registro de autor/data/ação
+      ratelimit/     # filtro e limites por rota
+      util/          # normalização de telefone, validação de PIN
+    auth/
+      api/           # interface pública do módulo
+      web/           # controllers e DTOs
+      service/  domain/  repository/
+    associacao/      # associado, status, box, setor, vínculo, dia de feira, configuração
+    feirante/        # banca, produto, categoria
+    vitrine/         # leituras públicas
+    reserva/         # reserva, item, idempotência, jobs
+    cobranca/        # lançamento, geração, baixa, job de inadimplência
+    comunicado/
+  src/main/resources/
+    application.yml  application-prod.yml
+    db/migration/    # V1__..., V2__... (imutáveis depois de aplicadas)
+  src/test/java/...  # espelha os módulos; Testcontainers para integração
+```
+
+**Camadas por módulo:** `web` → `service` → `repository`, com `domain` compartilhado dentro do módulo. Controllers só conhecem DTOs e serviços. Entidades JPA **não** saem do módulo (as respostas usam DTOs/records).
+
+**Regras de organização**
+- Um teste de arquitetura simples impede ciclos e acesso a pacotes internos de outro módulo. [Premissa AR-10]
+- Sem MapStruct, QueryDSL ou bibliotecas de CRUD genérico: mapeamento manual com records.
+- Configuração por variáveis de ambiente (banco, segredo do JWT, pepper do PIN, fuso, usuário inicial da Diretoria).
+
+### 2.3 Frontend (`frontend/`)
+
+```
+frontend/
+  angular.json  ngsw-config.json  package.json
+  src/
+    manifest.webmanifest
+    app/
+      core/
+        auth/            # token, guards por perfil, interceptor
+        http/            # interceptors: Authorization, erro amigável, Idempotency-Key
+        offline/         # fila de escrita, cache autenticado, detector de conexão
+        pwa/             # atualização de versão, convite de instalação
+      shared/
+        ui/              # botão grande, badge de status, banner de conexão, estado vazio
+        pipes/  util/
+      features/
+        public/          # vitrine, busca, página da banca, reserva, comunicados
+        feirante/        # carteirinha, produtos, reservas, mensalidades, comunicados, banca
+        admin/           # associados, boxes e setores, feira, cobrança, comunicados, categorias
+      app.routes.ts
+    styles/              # tokens de design (cores, tipografia, espaçamento), alto contraste
+```
+
+**Regras**
+- Três áreas (`public`, `feirante`, `admin`) com **rotas carregadas sob demanda**. O visitante da vitrine não baixa código do painel.
+- Sem biblioteca de componentes pesada. Estilos próprios com tokens de design que garantem toque ≥ 48 px e contraste ≥ 7:1 [Premissa AR-8].
+- Detecção de mudanças com `OnPush` e sinais. O modo sem `zone.js` é adotado se estiver estável na versão escolhida.
+- **Orçamento de bundle** em `angular.json`, com falha de build ao estourar, e checagem de **JS inicial ≤ 300 KB comprimido** na CI (RNF-PWA-04).
+
+---
+
+## 3. Modelagem de Dados Relacional
+
+PostgreSQL. Convenções: nomes em `snake_case` em português, `id bigint generated always as identity`, valores monetários em `numeric(10,2)` (BRL), instantes em `timestamptz`, chaves estrangeiras com `ON DELETE RESTRICT` (nada é apagado fisicamente nas tabelas de negócio, apenas desativado), `criado_em` e `atualizado_em` nas tabelas principais.
+
+### 3.1 Diagrama entidade-relacionamento
+
+```mermaid
+erDiagram
+  USUARIO ||--o| ASSOCIADO : "credencial de"
+  ASSOCIADO ||--o{ ASSOCIADO_STATUS_HIST : registra
+  ASSOCIADO ||--o{ BOX_VINCULO : possui
+  BOX ||--o{ BOX_VINCULO : "vinculado em"
+  SETOR ||--o{ BOX : agrupa
+  ASSOCIADO ||--|| BANCA : mantem
+  BANCA ||--o{ PRODUTO : oferece
+  CATEGORIA ||--o{ PRODUTO : classifica
+  BANCA ||--o{ RESERVA : recebe
+  RESERVA ||--o{ RESERVA_ITEM : contem
+  PRODUTO ||--o{ RESERVA_ITEM : referencia
+  ASSOCIADO ||--o{ LANCAMENTO : deve
+  COMUNICADO ||--o{ COMUNICADO_LEITURA : lido
+  ASSOCIADO ||--o{ COMUNICADO_LEITURA : leu
+```
+
+### 3.2 Tabelas
+
+**Identidade e acesso (`auth`)**
+
+| Tabela | Colunas principais | Constraints e índices |
+|---|---|---|
+| `usuario` | `id` PK · `perfil` (`DIRETORIA`/`FEIRANTE`) · `login` · `senha_hash` · `deve_trocar_senha` bool · `tentativas_falhas` int · `bloqueado_ate` timestamptz · `versao_token` int · `ativo` bool · `criado_em`, `atualizado_em` | `UNIQUE (login)` · `CHECK perfil IN (...)` · `login` guarda o **e-mail** (Diretoria) ou o **telefone E.164** (Feirante) |
+
+**Associação (`associacao`)**
+
+| Tabela | Colunas principais | Constraints e índices |
+|---|---|---|
+| `associado` | `id` PK · `usuario_id` FK `usuario` · `nome` · `telefone` (E.164) · `status` (`ativo`/`inadimplente`/`suspenso`) · `inadimplente_desde` date null · `visivel_vitrine` bool · `versao` (lock otimista) · `criado_em`, `atualizado_em` | `UNIQUE (usuario_id)` · `UNIQUE (telefone)` · `CHECK status IN (...)` · `CHECK telefone ~ '^\+55[0-9]{10,11}$'` · índice em `(status)` |
+| `associado_status_hist` | `id` PK · `associado_id` FK · `status_anterior` · `status_novo` · `origem` (`DIRETORIA`/`SISTEMA`) · `usuario_id` FK null · `motivo` · `criado_em` | índice `(associado_id, criado_em desc)` |
+| `setor` | `id` PK · `nome` · `ordem` | `UNIQUE (nome)` |
+| `box` | `id` PK · `numero` · `setor_id` FK · `valor_individual` numeric null · `ativo` bool | `UNIQUE (numero)` · `CHECK valor_individual IS NULL OR valor_individual >= 0` |
+| `box_vinculo` | `id` PK · `box_id` FK · `associado_id` FK · `inicio` date · `fim` date null | **Índice único parcial `(box_id) WHERE fim IS NULL`** (RN-BOX-02: um associado por box) · índice parcial `(associado_id) WHERE fim IS NULL` · `CHECK fim IS NULL OR fim >= inicio` |
+| `feira_dia` | `id` PK · `dia_semana` smallint (1 a 7, ISO) · `abertura` time · `fechamento` time · `ativo` bool | `UNIQUE (dia_semana)` · `CHECK fechamento > abertura` (RN-DIA-02) |
+| `configuracao_associacao` | `id` (sempre 1) · `valor_padrao_box` numeric · `dia_vencimento` smallint · `tolerancia_dias` int default 15 · `chave_pix` · `whatsapp_associacao` · `limite_reservas_pendentes` int default 3 · `atualizado_em` | `CHECK id = 1` (linha única) · `CHECK dia_vencimento BETWEEN 1 AND 28` · `CHECK tolerancia_dias >= 0` |
+
+**Catálogo (`feirante`)**
+
+| Tabela | Colunas principais | Constraints e índices |
+|---|---|---|
+| `banca` | `id` PK · `associado_id` FK · `nome` · `nome_busca` · `descricao` · `whatsapp_comercial` null · `atualizado_em` | `UNIQUE (associado_id)` · índice **GIN trigram** em `nome_busca` |
+| `categoria` | `id` PK · `nome` · `ordem` · `ativa` bool | `UNIQUE (nome)` |
+| `produto` | `id` PK · `banca_id` FK · `categoria_id` FK · `nome` · `nome_busca` · `descricao_curta` · `preco_info` varchar(40) null · `disponivel` bool default true · `ativo` bool default true · `criado_em`, `atualizado_em` | índice `(banca_id) WHERE ativo` · índice `(categoria_id) WHERE ativo` · índice **GIN trigram** em `nome_busca` · `preco_info` é **texto livre informativo**, sem cálculo (PM-7) |
+
+`nome_busca` guarda o nome em minúsculas e sem acentos, calculado pela aplicação. Assim a busca ignora maiúsculas e acentos (RN-VIT-06) sem depender de funções não imutáveis do PostgreSQL em índices.
+
+**Cobrança (`cobranca`)**
+
+| Tabela | Colunas principais | Constraints e índices |
+|---|---|---|
+| `lancamento` | `id` PK · `associado_id` FK · `tipo` (`MENSALIDADE`/`TAXA`) · `competencia` date null (1º dia do mês) · `descricao` · `valor` numeric · `vencimento` date · `estado` (`EM_ABERTO`/`PAGO`/`CANCELADO`) · `pagamento_informado_em` timestamptz null · `pago_em` date null · `forma_pagamento` null · `observacao` null · `baixa_usuario_id` FK null · `criado_em`, `atualizado_em` | `CHECK valor > 0` · **Índice único parcial `(associado_id, competencia) WHERE tipo='MENSALIDADE' AND estado <> 'CANCELADO'`** (geração idempotente, RN-MEN-03) · índice `(associado_id, estado, vencimento)` · índice `(estado, vencimento)` para a rotina de inadimplência · "vencido" é **calculado** (`EM_ABERTO` com `vencimento` anterior a hoje), não é estado gravado |
+
+**Comunicados (`comunicado`)**
+
+| Tabela | Colunas principais | Constraints e índices |
+|---|---|---|
+| `comunicado` | `id` PK · `titulo` · `texto` · `visibilidade` (`INTERNO`/`PUBLICO`) · `publicado_em` · `valido_ate` timestamptz null · `ativo` bool · `autor_usuario_id` FK | índice `(visibilidade, publicado_em desc) WHERE ativo` |
+| `comunicado_leitura` | `comunicado_id` FK · `associado_id` FK · `lido_em` | **PK composta** `(comunicado_id, associado_id)` (marcar como lido é idempotente) |
+
+**Reservas (`reserva`)**
+
+| Tabela | Colunas principais | Constraints e índices |
+|---|---|---|
+| `reserva` | `id` PK · `codigo` char(8) (código legível, sem caracteres ambíguos) · `banca_id` FK · `dia_feira` date · `retirada_horario` time · `fechamento_em` timestamptz · `estado` (`PENDENTE`/`CONFIRMADA`/`RECUSADA`/`EXPIRADA`/`CONCLUIDA`/`ENCERRADA`) · `cliente_nome` null · `cliente_telefone` null · `observacao` varchar(300) null · `anonimizado_em` timestamptz null · `chave_idempotencia` uuid · `hash_requisicao` char(64) · `criado_em`, `atualizado_em`, `respondido_em` | `UNIQUE (codigo)` · **`UNIQUE (chave_idempotencia)`** · `CHECK ((anonimizado_em IS NULL AND cliente_nome IS NOT NULL AND cliente_telefone IS NOT NULL) OR (anonimizado_em IS NOT NULL AND cliente_nome IS NULL AND cliente_telefone IS NULL AND observacao IS NULL))` · índice `(banca_id, estado, dia_feira)` · índice parcial `(estado, fechamento_em) WHERE estado IN ('PENDENTE','CONFIRMADA')` (job de expiração) · índice parcial `(criado_em) WHERE anonimizado_em IS NULL` (job LGPD) · índice parcial `(cliente_telefone, banca_id) WHERE estado = 'PENDENTE'` (limite anti-abuso, RN-RES-08) |
+| `reserva_item` | `id` PK · `reserva_id` FK · `produto_id` FK · `nome_produto` (cópia do nome na hora da reserva) · `quantidade` varchar(30) (texto livre, ex.: "2 kg") · `ordem` | índice `(reserva_id)` · a cópia do nome mantém o histórico mesmo se o produto for desativado |
+
+**Transversal (`shared`)**
+
+| Tabela | Colunas principais | Constraints e índices |
+|---|---|---|
+| `auditoria` | `id` PK · `entidade` · `entidade_id` · `acao` · `usuario_id` FK null · `detalhe` jsonb · `criado_em` | índice `(entidade, entidade_id, criado_em desc)` · registra alteração de configuração, baixa, estorno e cancelamento (RNF-SEG-07) · **não guarda dados de cliente** |
+
+### 3.3 Regras materializadas e jobs de dados
+
+**Visibilidade da vitrine (`associado.visivel_vitrine`)**
+- `visivel_vitrine = true` quando `status = 'ativo'`, **ou** quando `status = 'inadimplente'` e `hoje <= inadimplente_desde + tolerancia_dias` (PM-1).
+- `inadimplente_desde` é o **vencimento mais antigo** entre os lançamentos `EM_ABERTO` já vencidos do associado.
+- A coluna é recalculada **na hora** quando muda o status, quando há baixa ou estorno e quando a tolerância é alterada, e **todo dia** pela rotina diária (porque a tolerância expira com a passagem do tempo, sem nenhum evento).
+- A mesma coluna decide se a banca aceita **novas reservas** (RN-STA, PM-3).
+
+**Jobs agendados (`@Scheduled`, fuso `America/Sao_Paulo`)**
+
+| Job | Quando | O que faz | Por que é seguro repetir |
+|---|---|---|---|
+| Expiração de reservas | a cada 5 min | `PENDENTE` com `fechamento_em` vencido vira `EXPIRADA`. `CONFIRMADA` vencida sem conclusão vira `ENCERRADA` | Atualização em massa condicionada ao estado atual |
+| Inadimplência e visibilidade | diário, 00:10 | Marca `ativo` → `inadimplente` quando há lançamento vencido, devolve a `ativo` quando não há, **nunca altera `suspenso`**, atualiza `inadimplente_desde` e recalcula `visivel_vitrine` de todos | Recalcula o estado correto a partir dos dados, não "incrementa" nada |
+| Anonimização LGPD | diário, 03:30 | Para `reserva` com `criado_em` há mais de **30 dias** e `anonimizado_em IS NULL`: zera `cliente_nome`, `cliente_telefone` e `observacao` e grava `anonimizado_em`. Processa em **lotes** (ex.: 500) | A condição `anonimizado_em IS NULL` impede reprocessar |
+
+- **Recuperação:** ao iniciar a aplicação, os três jobs rodam **uma vez** (catch-up). Se a máquina ficou desligada na hora agendada, nada se perde.
+- **Idempotência garante a segurança** de execução duplicada. Com uma única instância (AR-9), não há necessidade de ShedLock ou Quartz.
+- Toda mudança de status feita pelo job grava linha em `associado_status_hist` com `origem = 'SISTEMA'`.
+- **Defesa em consulta:** as regras de confirmar/recusar também comparam `fechamento_em` com o relógio. Uma reserva vencida é tratada como expirada mesmo que o job ainda não tenha rodado.
+
+### 3.4 Máquina de estados da reserva
+
+| De | Para | Quem | Observação |
+|---|---|---|---|
+| (criação) | `PENDENTE` | Cliente | |
+| `PENDENTE` | `CONFIRMADA` | Feirante | Repetir a ação é **no-op** (200) |
+| `PENDENTE` | `RECUSADA` | Feirante | Idem |
+| `PENDENTE` | `EXPIRADA` | Job | Fim do dia de feira |
+| `CONFIRMADA` | `CONCLUIDA` | Feirante | Retirada feita |
+| `CONFIRMADA` | `ENCERRADA` | Job | Fim do dia sem conclusão |
+| qualquer outra | qualquer | n/a | **409** com código de negócio |
+
+### 3.5 Migrations (Flyway)
+
+| Migration | Conteúdo |
+|---|---|
+| `V1__identidade_e_associacao` | `usuario`, `associado`, `associado_status_hist`, `setor`, `box`, `box_vinculo`, `feira_dia`, `configuracao_associacao` |
+| `V2__catalogo` | `banca`, `categoria`, `produto` e extensão `pg_trgm` com os índices de busca |
+| `V3__cobranca_e_comunicados` | `lancamento`, `comunicado`, `comunicado_leitura` |
+| `V4__reservas` | `reserva`, `reserva_item` e índices dos jobs |
+| `V5__auditoria` | `auditoria` |
+| `V6__dados_iniciais` | linha única de `configuracao_associacao` e as categorias iniciais (alimentos, hortifrúti, cosméticos, roupas, utilidades, outros) |
+
+- **D-1 (aprovada):** as migrations são numeradas **em ordem incremental, conforme cada fatia do plano do PO entra**, mantendo os mesmos conceitos da tabela acima. O resultado esperado são 5 arquivos: (1) identidade e associação **mais** `auditoria`; (2) catálogo **mais** categorias iniciais; (3) reservas **mais** `configuracao_associacao` (tabela e linha única, que só chega quando a S4 a consome); (4) lançamentos; (5) comunicados. A V5 e a V6 acima deixam de existir como arquivos próprios. Nenhuma tabela, coluna ou índice muda, e o plano detalhado está em `docs/po-execution-plan.md`, seção 3.4.
+- Migrations são **imutáveis** depois de aplicadas em ambiente compartilhado. Mudança nova vira migration nova.
+- A primeira conta da Diretoria **não** vem de migration (para não versionar senha). Um comando de inicialização cria a conta a partir de variáveis de ambiente quando não existe nenhum usuário `DIRETORIA` [Premissa AR-2].
+- A extensão `pg_trgm` exige permissão no banco. Se não for possível, o fallback é a busca por `LIKE` sem índice trigram, aceitável no volume do MVP (ADR-11).
+
+### 3.6 Dimensionamento esperado
+Cerca de 200 associados, poucos milhares de produtos e algumas centenas de reservas por semana. Uma instância da API e um PostgreSQL pequeno atendem com folga. Nenhum índice acima é para escala, e sim para manter as consultas dos jobs e da busca previsíveis.
+
+---
+
+## 4. Segurança, Autenticação e Proteção Pública
+
+### 4.1 Perfis e superfícies da API
+
+| Prefixo | Quem acessa | Regra |
+|---|---|---|
+| `/api/v1/public/**` | Qualquer pessoa | Sem login. **Rate limit** por IP |
+| `/api/v1/auth/**` | Qualquer pessoa (login) ou autenticado (trocar PIN) | Rate limit rígido e bloqueio por conta |
+| `/api/v1/feirante/**` | Perfil `FEIRANTE` | O associado vem **sempre do token**, nunca de parâmetro de URL |
+| `/api/v1/admin/**` | Perfil `DIRETORIA` | |
+
+Esse desenho permite proteger por **prefixo de rota** no Spring Security, com poucas regras, e reduz a chance de esquecer a proteção de um endpoint novo. Qualquer rota fora desses prefixos é negada por padrão.
+
+**Autorização por posse:** nenhum endpoint de feirante recebe `associadoId` ou `bancaId` do cliente. O serviço obtém o associado do token e busca a banca a partir dele. Acessar o recurso de outro associado é, por construção, impossível, e recursos por `id` (produto, reserva, lançamento) são sempre filtrados pelo dono.
+
+### 4.2 Autenticação
+
+| Aspecto | Decisão |
+|---|---|
+| Diretoria | Login por **e-mail + senha** (mínimo 10 caracteres), endpoint próprio [Premissa AR-1] |
+| Feirante | Login por **telefone (WhatsApp) + PIN numérico de 6 dígitos** (PRD D1, PM-5). Sem CPF |
+| Hash | **BCrypt** (custo 11). Antes do BCrypt, o PIN passa por **HMAC-SHA-256 com um segredo ("pepper") fora do banco**. Um vazamento só do banco não permite quebrar PINs de 6 dígitos offline [Premissa AR-3] |
+| Política de PIN | 6 dígitos. Rejeita sequências e repetições triviais (000000, 123456, 111111...) |
+| PIN inicial | Definido pela Diretoria, com `deve_trocar_senha = true`. O primeiro login exige trocar |
+| Reset de PIN | Pela Diretoria (sem SMS). Incrementa `versao_token` e exige nova troca |
+| Bloqueio | **5 falhas seguidas** bloqueiam a conta por **15 min** (`bloqueado_ate`). O contador zera no sucesso |
+| Mensagens | Erro de login sempre genérico ("Telefone ou PIN inválidos"), sem revelar qual campo falhou |
+
+### 4.3 JWT
+
+| Aspecto | Decisão |
+|---|---|
+| Emissão | O próprio monólito emite e valida. Spring Security como **resource server** com chave simétrica **HS256**, segredo de 256 bits em variável de ambiente (sem JWKS, pois só há um emissor e um consumidor) |
+| Claims | `sub` (id do usuário), `perfil`, `associadoId` (feirante), `ver` (versão do token), `iat`, `exp` |
+| Validade | **Feirante: 30 dias** (PM-5, para não deslogar na feira). **Diretoria: 8 horas** [Premissa AR-4] |
+| Revogação | A cada requisição, o filtro confere `ver` com `usuario.versao_token` e `ativo`. Trocar o PIN, resetar o PIN ou desativar a conta invalida tokens antigos. O custo é uma busca por chave primária, irrelevante na escala do MVP |
+| Armazenamento no cliente | Cabeçalho `Authorization: Bearer`, token guardado no armazenamento do navegador. Risco de XSS aceito e mitigado por CSP restritiva, sem scripts de terceiros e sanitização padrão do Angular (ADR-3) |
+| Sem refresh token | Evita fluxo de renovação que quebraria a fila de escrita em 4G instável. Ao expirar, o app pede novo login **sem perder a fila** |
+
+### 4.4 Proteção dos endpoints públicos (sem cadastro)
+
+Limites por IP, em memória (ADR-10). Valores iniciais configuráveis por propriedade:
+
+| Rota | Limite | Resposta ao exceder |
+|---|---|---|
+| `POST /public/bancas/{id}/reservas` | 5 por minuto e 20 por hora, por IP | **429** + `Retry-After` |
+| `GET /public/**` (vitrine, busca) | 120 por minuto, por IP | 429 |
+| `POST /auth/*/login` | 10 por minuto, por IP (além do bloqueio por conta) | 429 |
+
+Defesas adicionais na reserva pública:
+- **Limite de negócio:** no máximo **3 reservas `PENDENTE`** por telefone e por banca (padrão configurável, RN-RES-08). Resposta **422** com código `LIMITE_RESERVAS_PENDENTES`.
+- **Validação estrita:** telefone no formato brasileiro, nome e observação com tamanho máximo, até **20 itens** por reserva, apenas produtos `disponível` da própria banca.
+- **Elegibilidade:** banca oculta ou suspensa responde como **404** (RN-STA-05), sem revelar que existe.
+- **Campo isca (honeypot)** no formulário, rejeitado em silêncio, como defesa barata contra robôs. Sem CAPTCHA, que prejudicaria a UX de campo e traria terceiros [Premissa AR-6].
+- **IP real:** o IP do cliente só é lido de `X-Forwarded-For` quando a requisição vem do proxy confiável. Sem isso, o limite por IP seria burlável.
+
+### 4.5 Cabeçalhos e transporte
+- **HTTPS obrigatório** no proxy, com HSTS.
+- Cabeçalhos: `Content-Security-Policy` restritiva (sem inline e sem origens externas), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy` mínima.
+- **Sem CORS**: o proxy serve o frontend e a API na **mesma origem**.
+- Respostas de erro no formato **RFC 7807** (`application/problem+json`), sem stack trace e sem detalhes internos.
+
+### 4.6 LGPD na arquitetura
+| Tema | Decisão |
+|---|---|
+| Minimização | Sem CPF, sem foto, sem upload. Cliente informa nome, telefone e horário |
+| Retenção | Anonimização automática aos **30 dias** (job da seção 3.3), com índice próprio. O aviso na tela de reserva informa finalidade e prazo (RNF-SEG-08) |
+| Exposição pública | A vitrine só expõe nome e descrição da banca, setor, box, WhatsApp comercial e produtos. Nome e telefone **do associado** não aparecem em endpoints públicos |
+| Logs | **Nunca** registram telefone, nome ou PIN completos. Telefones são mascarados (ex.: `+55 11 *****-1234`) |
+| Auditoria | `auditoria` não guarda dados de clientes |
+| Backup | `pg_dump` diário com retenção definida e **teste de restauração** antes do piloto. Backups contêm dados de reservas ainda não anonimizadas, então a retenção do backup não deve exceder em muito os 30 dias [Premissa AR-7] |
+
+### 4.7 Auditoria
+Mudanças de status (`associado_status_hist`), valores e configuração, baixas, estornos e cancelamentos registram autor, data e ação (RN-ASS-05, RN-MEN-09, RNF-SEG-07).
+
+---
+
+## 5. Estratégia PWA e Resiliência a 4G Instável
+
+### 5.1 O que fica em cada camada de cache
+
+| Conteúdo | Mecanismo | Estratégia |
+|---|---|---|
+| Código da aplicação (HTML, JS, CSS, ícones) | **Service Worker** (`@angular/service-worker`) | Pré-carregado. Nova versão avisa o usuário e atualiza ao recarregar |
+| Leituras **públicas** (`/public/**`: vitrine, produtos, categorias, dias da feira, comunicados públicos) | Service Worker, grupo de dados | **Rede primeiro** com limite de espera curto (ex.: 3 s) e **cache como reserva**. Idade máxima do cache de 1 dia. Com conexão, o dado nunca fica mais velho que 5 min (RNF-PWA-03) |
+| Leituras **autenticadas** (carteirinha, reservas, lançamentos, comunicados internos) | **IndexedDB** gerenciado pelo app | Grava ao carregar e lê do cache quando offline, sempre com o carimbo **"Atualizado em dd/mm hh:mm"**. **Limpo no logout** |
+| Escritas do feirante | Fila no **IndexedDB** | Seção 5.3 |
+
+Dados pessoais autenticados ficam fora do cache do Service Worker de propósito. Assim o app controla o carimbo de atualização e apaga tudo no logout, o que importa em celular compartilhado (ADR-6).
+
+### 5.2 Cabeçalhos HTTP que ajudam em 4G
+- **ETag** nas leituras públicas (resposta **304** sem corpo quando nada mudou) e `Cache-Control` curto (ex.: 60 s).
+- Compressão (gzip e brotli) no proxy.
+- Respostas **enxutas**: listas paginadas (padrão 20, máximo 50), sem campos que a tela não usa e sem imagens (zero upload).
+
+### 5.3 Fila de escrita com feedback claro
+
+**Quais ações entram na fila** (apenas feirante): alternar disponibilidade, confirmar, recusar ou concluir reserva, informar pagamento e marcar comunicado como lido.
+
+**O que não entra:** login, qualquer ação da Diretoria (feita online, em geral com computador) e a reserva do cliente (tem fluxo próprio, 5.4).
+
+**Registro na fila:** identificador local, tipo, método e rota, corpo, estado, número de tentativas, próxima tentativa e último erro.
+
+| Estado visível | Texto e ícone | Quando |
+|---|---|---|
+| Pendente de envio | "Pendente de envio" com ícone de relógio | Gravada na fila, ainda não confirmada pelo servidor |
+| Enviado | "Enviado" com ícone de confere | Servidor respondeu com sucesso |
+| Falhou | "Falhou. Toque para tentar de novo" com ícone de alerta | Tentativas esgotadas ou rejeição do servidor |
+
+**Regras**
+1. **Ordem FIFO por aparelho.** A fila para no primeiro erro de rede e segue só depois de resolvê-lo, para não reordenar ações (ex.: indisponível e depois disponível).
+2. **Quando tenta enviar:** ao abrir o app, no evento de volta da conexão, ao voltar para o primeiro plano e por temporizador com **espera crescente**: 5 s, 30 s, 2 min, 5 min e 10 min. São **5 tentativas em mais de 10 minutos** (RNF-RES-02). Depois marca "Falhou".
+3. **Classificação do erro:** rede, tempo esgotado e 5xx são retentáveis. **4xx** não é (ex.: 409 "reserva já expirou") e marca "Falhou" **na hora**, com o motivo em português simples.
+4. **401:** pausa a fila, pede novo login e **mantém** as ações pendentes.
+5. **Nunca mostrar "salvo" antes da confirmação.** A tela pode mostrar o novo valor como **provisório**, sempre junto do selo "Pendente de envio" (RNF-RES-03).
+6. **Sem Background Sync API.** Não há suporte em todos os navegadores móveis (notadamente iOS), então a fila **só envia com o app aberto** ou voltando ao primeiro plano. A tela de pendências deixa isso claro.
+7. **Tela de pendências:** lista a fila, mostra o estado de cada ação e permite tentar de novo ou descartar uma ação que falhou.
+
+### 5.4 Idempotência
+
+**Princípio:** as operações foram desenhadas para serem **seguras de repetir**.
+
+| Operação | Como é idempotente |
+|---|---|
+| Alternar disponibilidade | `PUT` com **valor absoluto** (`disponivel: true/false`), não um "alternar". Repetir produz o mesmo resultado |
+| Confirmar, recusar, concluir reserva | Máquina de estados: repetir a ação já aplicada devolve **200** sem mudar nada. Ação incompatível devolve **409** |
+| Informar pagamento | Marca o lançamento (data do primeiro informe preservada) e responde 200 |
+| Marcar comunicado como lido | Chave primária composta, repetir não duplica |
+| Gerar mensalidades do mês | Índice único parcial por associado e competência, repetir não duplica |
+
+**Reserva pública (criação): `Idempotency-Key` obrigatório.**
+1. O formulário gera um **UUID** ao abrir a tela e o reutiliza em **todas** as tentativas daquela reserva.
+2. O servidor guarda a chave em `reserva.chave_idempotencia` (única) junto de um **hash do corpo**.
+3. **Mesma chave e mesmo corpo:** devolve a **mesma reserva** com **201** e o cabeçalho `Idempotent-Replayed: true`. Nada é duplicado, mesmo que a primeira resposta tenha se perdido no 4G.
+4. **Mesma chave e corpo diferente:** **409** com código `IDEMPOTENCY_KEY_REUSADA`.
+5. **Chave ausente ou malformada:** **400**.
+6. Requisições simultâneas com a mesma chave são resolvidas pela restrição única. A perdedora lê a reserva existente.
+
+```mermaid
+sequenceDiagram
+  participant C as Cliente (PWA)
+  participant A as API
+  participant D as PostgreSQL
+  C->>A: POST reserva (Idempotency-Key = K)
+  A->>D: INSERT reserva (chave K)
+  D-->>A: ok
+  A--xC: resposta perdida (4G caiu)
+  C->>A: mesmo POST (mesma chave K)
+  A->>D: INSERT reserva (chave K)
+  D-->>A: violação de unicidade
+  A->>D: SELECT reserva da chave K
+  A-->>C: 201 + Idempotent-Replayed (mesma reserva)
+```
+
+**Experiência do cliente ao reservar:** a tela mostra "Enviando...", repete a tentativa automaticamente até 3 vezes enquanto estiver aberta e, se não conseguir, **preserva o formulário** e mostra "Sem conexão. Toque para tentar de novo" (mesma chave). A reserva não vai para fila em segundo plano, porque um cliente anônimo pode fechar a página. Sucesso mostra o **código da reserva** e o botão de WhatsApp da banca.
+
+### 5.5 Experiência de reconexão
+- **Faixa fixa** no topo, em texto e ícone (não só cor): "Sem conexão. Você vê dados salvos" e, ao voltar, "Conexão restabelecida. Enviando N ações".
+- Leitura offline sempre mostra **"Atualizado em..."**. Conteúdo nunca carregado mostra "Sem conexão. Tente novamente", sem erro técnico (US-37).
+- Detecção de conexão por eventos do navegador e por uma chamada leve a `GET /api/v1/public/saude` (resposta **204**, sem corpo), porque o aparelho pode indicar "online" sem ter rede útil.
+- Todas as chamadas têm **tempo limite** e mensagem amigável, sem tela travada (RNF-RES-06).
+
+### 5.6 Desempenho e bundle
+| Meta | Como a arquitetura atende |
+|---|---|
+| JS inicial ≤ 300 KB comprimido, LCP ≤ 3 s em Slow 4G | Rotas sob demanda por área, sem biblioteca de UI pesada, sem fontes ou scripts externos, orçamento de bundle com falha de build, checagem de tamanho na CI |
+| Toque ≥ 48 px | Tokens de design e componentes base (`botão grande`) usados em todas as telas |
+| Contraste ≥ 7:1 | Paleta de tokens validada, status sempre com texto e ícone, verificação de contraste na CI |
+| Instalável | `manifest.webmanifest` e Service Worker. Convite de instalação discreto (US-39) |
+
+---
+
+## 6. Contratos Principais da API REST
+
+Base: **`/api/v1`**. JSON em UTF-8. Autenticação por `Authorization: Bearer <token>`.
+
+### 6.1 Convenções
+| Tema | Regra |
+|---|---|
+| Paginação | `?page=0&size=20` (máximo 50). Resposta: `{content, page, size, totalElements}` |
+| Erros | `application/problem+json` com `type`, `title`, `status`, `detail`, **`codigo`** (estável, para a tela traduzir em português simples) e `campos` (erros de validação) |
+| Datas e horas | Datas `YYYY-MM-DD`, horários `HH:mm`, instantes em ISO-8601 com fuso |
+| Valores | Numéricos com 2 casas, BRL |
+
+**Códigos de status**
+| Status | Uso |
+|---|---|
+| 200 / 201 / 204 | Sucesso (201 em criação, 204 sem corpo) |
+| 400 | JSON inválido, falha de Bean Validation (com `campos`), cabeçalho obrigatório ausente |
+| 401 | Não autenticado ou token inválido, expirado ou revogado |
+| 403 | Autenticado, mas sem o perfil necessário |
+| 404 | Não encontrado, ou **não visível** para quem pergunta (inclui recurso de outro associado) |
+| 409 | Conflito de estado ou unicidade (telefone repetido, box já vinculado, reserva em estado incompatível, chave de idempotência reutilizada) |
+| 422 | Regra de negócio violada, com `codigo` |
+| 423 | Conta temporariamente bloqueada (com `Retry-After`) |
+| 429 | Limite de requisições (com `Retry-After`) |
+
+**Códigos de negócio principais:** `TELEFONE_JA_CADASTRADO`, `BOX_JA_VINCULADO`, `PIN_FRACO`, `RESERVA_BLOQUEADA`, `SEM_DIA_DE_FEIRA`, `HORARIO_FORA_DO_FUNCIONAMENTO`, `LIMITE_RESERVAS_PENDENTES`, `PRODUTO_INDISPONIVEL`, `RESERVA_EXPIRADA`, `LANCAMENTO_JA_PAGO`, `CATEGORIA_EM_USO`, `SETOR_COM_BOXES`, `IDEMPOTENCY_KEY_REUSADA`.
+
+### 6.2 Autenticação e conta (E01)
+| Método | Endpoint | Perfil | Resumo | Respostas |
+|---|---|---|---|---|
+| POST | `/auth/feirante/login` | Público | `{telefone, pin}` → `{accessToken, expiraEm, deveTrocarPin}` | 200 · 401 · 423 · 429 |
+| POST | `/auth/diretoria/login` | Público | `{email, senha}` → `{accessToken, expiraEm}` | 200 · 401 · 423 · 429 |
+| PUT | `/auth/pin` | Feirante | `{pinAtual, pinNovo}` troca o PIN e invalida tokens antigos | 204 · 401 · 422 (`PIN_FRACO`) |
+| GET | `/auth/me` | Feirante, Diretoria | Perfil e dados básicos do usuário | 200 · 401 |
+
+### 6.3 Associados, carteirinha e acesso (E01, painel Diretoria)
+| Método | Endpoint | Perfil | Resumo | Respostas |
+|---|---|---|---|---|
+| POST | `/admin/associados` | Diretoria | `{nome, telefone, pinInicial?}` cria associado `ativo` e o acesso do feirante. Se `pinInicial` for omitido, o sistema **gera** um PIN e o devolve **uma única vez** (Q-5). **A banca não é criada aqui** (D-2) | 201 · 400 · 409 (`TELEFONE_JA_CADASTRADO`) · 422 (`PIN_FRACO`) |
+| GET | `/admin/associados` | Diretoria | Filtros `status`, `q`, `pagamentoInformado`, paginado, com valor em aberto | 200 |
+| GET | `/admin/associados/{id}` | Diretoria | Detalhe com boxes e situação | 200 · 404 |
+| PUT | `/admin/associados/{id}` | Diretoria | `{nome, telefone}` | 200 · 400 · 409 |
+| PATCH | `/admin/associados/{id}/status` | Diretoria | `{status, motivo}` altera status e recalcula visibilidade | 200 · 404 · 422 |
+| PUT | `/admin/associados/{id}/pin` | Diretoria | `{pinNovo?}` redefine o PIN (troca obrigatória no próximo login). Se `pinNovo` for omitido, o sistema **gera** um PIN e o devolve **uma única vez** (Q-5) | 200 (PIN gerado, devolvido uma vez) · 204 (PIN informado) · 422 |
+| GET | `/admin/associados/{id}/historico-status` | Diretoria | Mudanças de status com autor, data e origem | 200 |
+| GET | `/feirante/carteirinha` | Feirante | `{nome, telefone, status, boxes:[{numero, setor}], atualizadoEm}` | 200 · 401 |
+
+### 6.4 Boxes, setores e dias de feira (E02)
+| Método | Endpoint | Perfil | Resumo | Respostas |
+|---|---|---|---|---|
+| GET / POST | `/admin/setores` | Diretoria | Lista e cria setor | 200 · 201 · 409 |
+| PUT / DELETE | `/admin/setores/{id}` | Diretoria | Edita e remove setor | 200 · 204 · 422 (`SETOR_COM_BOXES`) |
+| GET / POST | `/admin/boxes` | Diretoria | Lista e cria box `{numero, setorId}` | 200 · 201 · 409 |
+| PUT | `/admin/boxes/{id}` | Diretoria | Edita box | 200 · 404 · 409 |
+| PUT | `/admin/boxes/{id}/valor` | Diretoria | `{valorIndividual}` (nulo volta ao padrão) | 200 · 400 |
+| POST | `/admin/boxes/{id}/vinculo` | Diretoria | `{associadoId}` vincula | 201 · 404 · 409 (`BOX_JA_VINCULADO`) |
+| DELETE | `/admin/boxes/{id}/vinculo` | Diretoria | Desvincula e preserva o histórico | 204 · 404 |
+| GET | `/public/feira` | Público | Dias e horários ativos e **próximo dia de feira** | 200 |
+| PUT | `/admin/feira/dias` | Diretoria | Substitui a lista `[{diaSemana, abertura, fechamento, ativo}]` | 200 · 400 (fechamento ≤ abertura) |
+
+### 6.5 Configuração, mensalidades e pagamento (E03)
+| Método | Endpoint | Perfil | Resumo | Respostas |
+|---|---|---|---|---|
+| GET / PUT | `/admin/configuracao` | Diretoria | `{valorPadraoBox, diaVencimento, toleranciaDias, chavePix, whatsappAssociacao, limiteReservasPendentes}` (a alteração é auditada e recalcula visibilidade) | 200 · 400 |
+| POST | `/admin/mensalidades/geracao` | Diretoria | `{competencia: "AAAA-MM"}` → `{criadas, ignoradas}`. **Idempotente** | 200 · 400 |
+| POST | `/admin/lancamentos` | Diretoria | Taxa avulsa `{associadoId, descricao, valor, vencimento}` | 201 · 400 · 404 |
+| GET | `/admin/lancamentos` | Diretoria | Filtros `associadoId`, `estado`, `competencia`, `pagamentoInformado` | 200 |
+| POST | `/admin/lancamentos/{id}/baixa` | Diretoria | `{dataPagamento, forma, observacao}` → `PAGO` e recalcula status | 200 · 404 · 409 (`LANCAMENTO_JA_PAGO`) |
+| POST | `/admin/lancamentos/{id}/estorno` | Diretoria | Volta a `EM_ABERTO`, auditado | 200 · 404 · 409 |
+| POST | `/admin/lancamentos/{id}/cancelamento` | Diretoria | `CANCELADO`, auditado | 200 · 404 · 409 |
+| GET | `/feirante/situacao` | Feirante | `{status, inadimplenteDesde, diasToleranciaRestantes, visivelNaVitrine, totalEmAberto}` | 200 |
+| GET | `/feirante/lancamentos` | Feirante | Lançamentos do próprio associado com estado e `vencido` calculado | 200 |
+| GET | `/feirante/pagamento` | Feirante | `{chavePix, whatsappAssociacao}` | 200 |
+| POST | `/feirante/lancamentos/{id}/pagamento-informado` | Feirante | Marca "pagamento informado" e devolve `{informadoEm, whatsappAssociacao, mensagemSugerida}`. **Não dá baixa.** Idempotente | 200 · 404 |
+
+O botão "Copiar chave Pix" é uma ação local do app sobre `chavePix`. Não há endpoint para copiar.
+
+### 6.6 Comunicados (E04)
+| Método | Endpoint | Perfil | Resumo | Respostas |
+|---|---|---|---|---|
+| POST | `/admin/comunicados` | Diretoria | `{titulo, texto, visibilidade, validoAte}` | 201 · 400 |
+| GET | `/admin/comunicados` | Diretoria | Lista todos | 200 |
+| PUT / DELETE | `/admin/comunicados/{id}` | Diretoria | Edita e retira | 200 · 204 · 404 |
+| GET | `/feirante/comunicados` | Feirante | Internos e públicos vigentes, com `lido` | 200 |
+| POST | `/feirante/comunicados/{id}/leitura` | Feirante | Marca como lido. Idempotente | 204 · 404 |
+| GET | `/public/comunicados` | Público | Somente públicos vigentes | 200 |
+
+### 6.7 Vitrine pública (E05)
+| Método | Endpoint | Perfil | Resumo | Respostas |
+|---|---|---|---|---|
+| GET | `/public/bancas` | Público | Filtros `q`, `categoriaId`, paginado. Só bancas com `visivel_vitrine` | 200 |
+| GET | `/public/bancas/{id}` | Público | Banca, setor, box(es), `whatsappComercial` e produtos com disponibilidade | 200 · 404 |
+| GET | `/public/produtos` | Público | Busca de produtos `q`, `categoriaId`, com a banca de cada um | 200 |
+| GET | `/public/categorias` | Público | Categorias ativas | 200 |
+| GET | `/public/saude` | Público | Verificação leve de conectividade | 204 |
+
+O contato rápido por WhatsApp (US-35) usa o campo `whatsappComercial` do detalhe da banca. O app monta o link de WhatsApp. A API não expõe outro dado do feirante.
+
+### 6.8 Banca, produtos e categorias (E06)
+| Método | Endpoint | Perfil | Resumo | Respostas |
+|---|---|---|---|---|
+| GET / PUT | `/feirante/banca` | Feirante | Lê e edita `{nome, descricao, whatsappComercial}`. **Na primeira abertura, cria a banca** do associado, de forma idempotente (nome inicial = nome do associado). **Uma banca por associado**, reunindo todos os boxes vinculados a ele (D-2) | 200 · 400 |
+| GET | `/feirante/produtos` | Feirante | Produtos da própria banca | 200 |
+| POST | `/feirante/produtos` | Feirante | `{nome, categoriaId, descricaoCurta, precoInfo}` cria `disponível` | 201 · 400 |
+| PUT | `/feirante/produtos/{id}` | Feirante | Edita | 200 · 404 |
+| DELETE | `/feirante/produtos/{id}` | Feirante | Desativa (não apaga) | 204 · 404 |
+| PUT | `/feirante/produtos/{id}/disponibilidade` | Feirante | `{disponivel: true\|false}` valor **absoluto**, idempotente | 200 · 404 |
+| GET / POST | `/admin/categorias` | Diretoria | Lista e cria | 200 · 201 · 409 |
+| PUT / DELETE | `/admin/categorias/{id}` | Diretoria | Edita e remove | 200 · 204 · 422 (`CATEGORIA_EM_USO`) |
+
+### 6.9 Reservas e contato (E07)
+| Método | Endpoint | Perfil | Resumo | Respostas |
+|---|---|---|---|---|
+| POST | `/public/bancas/{id}/reservas` | Público | Cabeçalho **`Idempotency-Key`** (UUID, obrigatório). Corpo `{clienteNome, clienteTelefone, retiradaHorario, observacao, itens:[{produtoId, quantidade}]}` → `{codigo, estado, diaFeira, retiradaHorario, itens, whatsappBanca}` | 201 (inclui reenvio, com `Idempotent-Replayed`) · 400 · 404 (banca oculta) · 409 (`IDEMPOTENCY_KEY_REUSADA`) · 422 (`RESERVA_BLOQUEADA`, `SEM_DIA_DE_FEIRA`, `HORARIO_FORA_DO_FUNCIONAMENTO`, `LIMITE_RESERVAS_PENDENTES`, `PRODUTO_INDISPONIVEL`) · 429 |
+| GET | `/feirante/reservas` | Feirante | Filtros `estado`, `diaFeira`, ordenado por horário de retirada | 200 |
+| GET | `/feirante/reservas/{id}` | Feirante | Detalhe com itens e telefone do cliente (enquanto não anonimizado) | 200 · 404 |
+| POST | `/feirante/reservas/{id}/confirmacao` | Feirante | `PENDENTE` → `CONFIRMADA`, devolve `mensagemSugerida` para avisar o cliente | 200 (inclui repetição) · 404 · 409 (`RESERVA_EXPIRADA`) |
+| POST | `/feirante/reservas/{id}/recusa` | Feirante | `PENDENTE` → `RECUSADA` | 200 · 404 · 409 |
+| POST | `/feirante/reservas/{id}/conclusao` | Feirante | `CONFIRMADA` → `CONCLUIDA` | 200 · 404 · 409 |
+
+A expiração (US-33) e a anonimização aos 30 dias (US-36) são **jobs internos**, sem endpoint.
+
+### 6.10 Cobertura dos épicos
+
+| Épico | Endpoints / mecanismo |
+|---|---|
+| E01 Associados e Acesso | 6.2, 6.3 |
+| E02 Boxes, Setores e Dias | 6.4 |
+| E03 Mensalidades e Pagamento | 6.5 |
+| E04 Comunicados | 6.6 |
+| E05 Vitrine Pública | 6.7 |
+| E06 Banca e Produtos | 6.8 |
+| E07 Reservas e Contato | 6.9 e jobs da seção 3.3 |
+| E08 PWA e Resiliência | Seção 5 (frontend), `GET /public/saude`, `Idempotency-Key`, ETag, operações idempotentes |
+
+---
+
+## 7. Decisões Arquiteturais (ADRs resumidos)
+
+| # | Decisão | Motivo | Alternativa descartada |
+|---|---|---|---|
+| ADR-1 | **Monolito modular** por domínio, um deployável | Equipe pequena, ~200 usuários, `AGENTS.md` exige simplicidade. Transações simples entre módulos | Microserviços: custo operacional sem ganho no MVP |
+| ADR-2 | **PostgreSQL + Flyway**, JPA em `validate` | Open source, robusto, índices parciais e trigram úteis aqui. Esquema versionado e reproduzível | SQL Server: licença e hospedagem mais caras, sem benefício específico |
+| ADR-3 | **JWT stateless** (HS256), `versao_token` para revogação, sem refresh token | Simples, funciona com a fila offline e sem sessão em servidor. 30 dias evita deslogar o feirante na feira | Sessão em servidor ou cookie HttpOnly: exige estado ou proteção CSRF, e complica a fila e o PWA |
+| ADR-4 | **Dois logins** (Diretoria por e-mail e senha, Feirante por telefone e PIN) com BCrypt e pepper | Cada perfil tem fricção e risco diferentes. PIN curto pede defesa extra contra vazamento | Login único por telefone: senha fraca também para administradores |
+| ADR-5 | **`Idempotency-Key` só na reserva pública**. O resto é idempotente por desenho (PUT absoluto, máquina de estados) | A reserva é o único `POST` de criação que o usuário repete sem querer. Chave em todo lugar seria complexidade sem uso | Tabela genérica de idempotência para todo endpoint |
+| ADR-6 | **Dois caches no cliente:** Service Worker (assets e leituras públicas) e IndexedDB (dados autenticados) | Controle do carimbo "Atualizado em" e limpeza no logout. Dados pessoais fora do cache do SW | Cache do SW para tudo: não dá para apagar seletivamente no logout |
+| ADR-7 | **Fila de escrita no app**, sem Background Sync | Background Sync não existe em todos os celulares. A fila é pequena, ordenada e visível | Dependência de Background Sync ou "otimista sem fila" |
+| ADR-8 | **Visibilidade materializada** (`visivel_vitrine`) recalculada por eventos e por job diário | Vitrine rápida e simples. Mesma regra para vitrine e reserva | Calcular a cada consulta juntando lançamentos |
+| ADR-9 | **`@Scheduled` em processo**, jobs idempotentes e catch-up ao iniciar | Uma instância, três rotinas simples. Sem Quartz nem ShedLock | Quartz ou fila de jobs: infraestrutura extra sem necessidade |
+| ADR-10 | **Rate limit em memória** por IP (biblioteca leve de token bucket ou filtro próprio) | Instância única, sem Redis. Cobre abuso das rotas públicas | Redis ou gateway: componente novo para um problema pequeno |
+| ADR-11 | **Busca no PostgreSQL** (`nome_busca` + trigram) | Milhares de linhas. Sem novo componente | Elasticsearch ou Meilisearch |
+| ADR-12 | **Zero upload**, sem object storage | Decisão do PRD (D2, D7). Menos falhas em 4G, backup só do banco | Armazenamento de arquivos desde o MVP |
+| ADR-13 | **Docker Compose em um host**, proxy HTTPS na mesma origem | Barato, reproduzível, sem CORS. Backup diário do banco | Kubernetes ou serviços gerenciados múltiplos |
+| ADR-14 | **Anonimização por job diário em lotes**, contagem a partir de `criado_em` | Cumpre os 30 dias do PRD sem apagar histórico da banca | Apagar a reserva inteira: perderia métricas e histórico |
+| ADR-15 | **UI própria leve** com tokens de design, orçamento de bundle e rotas sob demanda | Toque, contraste e peso são requisitos de campo. Bibliotecas de UI completas pesam | Biblioteca de componentes completa |
+
+### 7.1 O que foi intencionalmente evitado no MVP
+- Microserviços, mensageria, Redis, Elasticsearch, Kubernetes e API Gateway.
+- Object storage e qualquer upload de arquivo ou imagem.
+- Refresh token, login social, CPF e autenticação multifator.
+- Notificações push, SMS e integração oficial com WhatsApp (só links `wa.me`).
+- Pagamento online, Pix dinâmico e conciliação.
+- Modo offline completo (escrita local com sincronização bidirecional). Há cache de leitura e fila simples.
+- CAPTCHA e serviços externos de terceiros no front (impacto em UX, peso e LGPD).
+- Bibliotecas de mapeamento, CRUD genérico e padrões "enterprise" sem necessidade direta.
+- Multiassociação.
+
+---
+
+## 8. Premissas Arquiteturais e Pontos em Aberto
+
+> **Status: AR-1 a AR-10 estão APROVADAS** pelo patrocinador como **linha de base do MVP Fase 1**. Isso inclui AR-1 (Diretoria com e-mail e senha), AR-3 (pepper + BCrypt), AR-9 (uma instância em um host) e o **isolamento dos dados autenticados no IndexedDB com limpeza no logout** (seção 5.1, ADR-6). Mudar qualquer uma exige nova decisão registrada aqui.
+
+Os itens abaixo continuam marcados como **[Premissa AR]** no texto das seções anteriores, como rastro de origem. Todos valem como decisão.
+
+### Decisões do PO registradas (rodada de 2026-12-09)
+
+| Decisão | Resultado | Onde está refletida |
+|---|---|---|
+| **D-1** Numeração das migrations | **Aprovada:** ordem incremental conforme cada fatia entra, mesmos conceitos | Seção 3.5 (nota D-1) |
+| **D-2** Criação da banca | **Aprovada:** a banca é criada na **primeira abertura de "Minha banca"** pelo feirante, e não no cadastro do associado. A banca reúne os boxes vinculados ao associado (uma banca por associado). Sobre "respeitar o limite de boxes do associado": **não há limite numérico de boxes no MVP** (ver Q-7b abaixo), então nada foi criado a esse respeito | Seções 6.3 e 6.8 |
+| **D-3** UX | **Aprovada:** tokens de alto contraste, alvos de toque ≥ 48 px e base mobile-first, em `docs/ux-tokens.md` | `docs/ux-tokens.md` |
+| **Q-5** Entrega do PIN inicial | **Definida:** a Diretoria cadastra ou gera o PIN inicial e o informa diretamente ao associado (presencial ou envio manual pela Diretoria, por exemplo via WhatsApp). O feirante pode trocar o PIN depois, pelo painel autenticado. O sistema não envia o PIN | Seção 6.3 (PIN gerado uma única vez) |
+| **Q-6** Troca do PIN no primeiro acesso | **Mantida obrigatória** (PRD US-04 e seção 4.2). `PUT /auth/pin` continua devolvendo **204** e o app faz **login silencioso** com o PIN novo | Seções 4.2 e 6.2 (sem mudança) |
+| **Q-7a** Pacote raiz do backend | **`br.org.associacaofeirantes`**, oficial | Seção 2.2 |
+| **Q-7b** Limite de boxes por associado | **Premissa registrada:** não há limite numérico fixo no MVP. O associado possui **um ou mais** boxes vinculados, sem trava numérica no modelo nem na validação. A modelagem já permite vários vínculos ativos por associado | Seção 3.2 (`box_vinculo`), `docs/prd.md` RN-BOX-06 |
+
+| # | Premissa | Impacto se mudar |
+|---|---|---|
+| AR-1 | A **Diretoria entra com e-mail + senha** (≥ 10 caracteres), enquanto o PRD só diz "login administrativo próprio". | Se for por telefone e PIN, o PIN fraco passa a proteger o painel administrativo. Não recomendo. |
+| AR-2 | A **primeira conta da Diretoria** é criada por comando de inicialização com variáveis de ambiente, sem senha em migration. | Define o procedimento de implantação. |
+| AR-3 | PIN passa por **pepper (HMAC) + BCrypt custo 11**. | Troca de pepper invalida todos os PINs. O segredo precisa de backup separado. |
+| AR-4 | JWT: **Feirante 30 dias, Diretoria 8 h**. | Tempo maior reduz o incômodo e aumenta a janela de uso de um aparelho perdido. A revogação por `versao_token` mitiga. |
+| AR-5 | **Fuso único** `America/Sao_Paulo`. | Feira em outro fuso exigiria fuso por configuração. |
+| AR-6 | **Sem CAPTCHA**, com rate limit, limite de negócio e campo isca. | Se houver abuso real no piloto, avaliar desafio leve. |
+| AR-7 | Retenção de **backup** curta, alinhada aos 30 dias de anonimização. | Backups longos guardam dados de reservas já anonimizadas no banco principal. |
+| AR-8 | **Sem biblioteca de componentes de UI**: estilos e componentes próprios. | Mais trabalho de UI inicial, em troca de peso e controle de contraste e toque. |
+| AR-9 | **Uma instância** da API e do banco, em **um host** (Docker Compose). **Hospedagem e domínio ainda não definidos.** | Mais de uma instância pede ShedLock (ou similar) para os jobs e rate limit compartilhado. |
+| AR-10 | **Teste de arquitetura** que bloqueia ciclos e acesso a pacotes internos de outro módulo. | Sem ele, a modularidade depende só de disciplina. |
+
+### Pontos que seguem para as próximas etapas
+- **Hospedagem, domínio e certificado** (impacta o proxy e o backup).
+- **Número de WhatsApp da associação** e **chave Pix** são dados de configuração, não de código, e a Diretoria os cadastra.
+- **Versões exatas** de Java, Spring Boot e Angular fixadas no scaffolding.
+- **Contagem real de associados e feirantes com smartphone** (premissas P1 e P6 do Brief) para validar o dimensionamento.
+- Detalhamento visual das telas de campo e da faixa de conexão fica com o **UX Designer**.
+- Fatiamento em épicos e histórias técnicas fica com o **Product Owner**.
+
+---
+
+## 9. Rastreabilidade
+
+| PRD | Onde está na arquitetura |
+|---|---|
+| RN-ASS, RN-STA | Seções 3.2, 3.3 (visibilidade), 4.2 |
+| RN-BOX, RN-DIA | Seção 3.2 (`box_vinculo`, `feira_dia`) |
+| RN-MEN | Seções 3.2 (`lancamento`, `configuracao_associacao`), 6.5 |
+| RN-VIT | Seções 3.2 (`produto`, `nome_busca`), 6.7 |
+| RN-RES | Seções 3.2 (`reserva`), 3.3, 3.4, 5.4, 6.9 |
+| RNF-USA, RNF-CON | Seções 2.3, 5.6 |
+| RNF-PWA, RNF-RES | Seção 5 |
+| RNF-SEG | Seção 4 |
+| RNF-CAP | Seções 1, 3.6, 7 |

@@ -1,0 +1,9 @@
+# Filhos acordados da iniciativa. Ordem da tabela = ordem de construção.
+# Só a S1 tem épico nesta etapa (D-5). S2 a S9 ainda não foram criadas.
+
+[[epic]]
+id = 1
+slug = "epic-acesso-ponta-a-ponta"
+title = "A Diretoria cadastra um associado e o feirante entra, troca o PIN e vê a carteirinha"
+description = "A Diretoria entra, cadastra um associado com PIN inicial, e o feirante entra no celular, troca o PIN e abre a carteirinha com nome, telefone e status. Prova a pilha inteira e a segurança."
+covers = ["E01"]

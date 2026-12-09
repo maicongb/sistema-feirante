@@ -1,0 +1,22 @@
+# S1 — Acesso ponta a ponta. Uma jornada, um ticket (plano do PO: setup dobrado na primeira fatia).
+
+[[entry]]
+id = 1
+type = "story"
+title = "Diretoria cadastra associado e feirante entra, troca o PIN e vê a carteirinha"
+description = "A Diretoria entra, cadastra um associado e define ou gera o PIN inicial. O feirante entra no celular com telefone e PIN, troca o PIN no primeiro acesso e abre a carteirinha com nome, telefone e status."
+verify = "Em ambiente limpo, a Diretoria cadastra um associado com PIN gerado, o feirante entra, troca o PIN, reentra com o novo e vê a carteirinha com o badge ATIVO em 360 x 640 px sem rolagem."
+covers = ["E01-REQ-01", "E01-REQ-02", "E01-REQ-03", "E01-REQ-04", "E01-REQ-05", "E01-REQ-06", "E01-REQ-07", "E01-REQ-08", "E01-REQ-09", "E01-REQ-10", "E01-REQ-11", "E01-REQ-12", "E01-REQ-13", "E01-REQ-14", "E01-REQ-15", "E01-REQ-16", "E01-REQ-17", "E01-REQ-18", "E01-REQ-19", "E01-REQ-20", "E01-REQ-21", "E01-REQ-22", "E01-REQ-23"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5", "INV-6", "INV-7", "INV-8", "INV-9"]
+context = [
+  "docs/s1-acesso-ponta-a-ponta.md",
+  "docs/architecture.md",
+  "docs/ux-tokens.md",
+  "docs/prd.md",
+  "docs/po-execution-plan.md",
+  "AGENTS.md",
+]
+after = []
+hitl = false
+risk = "high"
+refine = true
