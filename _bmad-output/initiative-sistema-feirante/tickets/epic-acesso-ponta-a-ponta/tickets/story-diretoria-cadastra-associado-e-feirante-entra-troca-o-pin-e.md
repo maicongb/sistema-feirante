@@ -8,7 +8,7 @@ okrs: []
 invariants: [INV-1, INV-2, INV-3, INV-4, INV-5, INV-6, INV-7, INV-8, INV-9]
 context: [docs/s1-acesso-ponta-a-ponta.md, docs/architecture.md, docs/ux-tokens.md, docs/prd.md, docs/po-execution-plan.md, AGENTS.md]
 after: []
-refined: false   # vira true quando o usuário aprovar Requirements e Verification
+refined: true   # aprovado pelo usuário em 2026-12-09
 hitl: false
 risk: high
 ---
