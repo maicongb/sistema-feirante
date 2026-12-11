@@ -1,0 +1,11 @@
+# Complemento do deploy/docker-compose.yml só para os testes E2E.
+# Uso (na raiz do repositório):
+#   docker compose -p feira-e2e -f deploy/docker-compose.yml -f e2e/compose.e2e.yml --env-file e2e/.env.e2e up -d --build
+services:
+  backend:
+    environment:
+      # Todos os testes saem do mesmo IP. Com os limites reais (10 logins e 120 leituras públicas por minuto)
+      # a suíte esbarraria neles. Cada limite tem teste próprio no backend (LimiteDeLoginIT e LimitePublicoIT);
+      # o bloqueio por conta continua valendo aqui.
+      FEIRA_LIMITE_LOGIN_POR_MINUTO: "1000"
+      FEIRA_LIMITE_PUBLICO_POR_MINUTO: "100000"

@@ -56,6 +56,23 @@ public class Associado {
         return a;
     }
 
+    /** Nome e telefone vêm já validados e normalizados (E.164). */
+    public void editar(String nome, String telefoneE164, Instant agora) {
+        this.nome = nome;
+        this.telefone = telefoneE164;
+        this.atualizadoEm = agora;
+    }
+
+    /**
+     * Troca o status e recalcula a visibilidade na vitrine. Na S2 só {@code ativo} aparece: a tolerância
+     * do {@code inadimplente} chega com a rotina de cobrança (S7).
+     */
+    public void mudarStatus(StatusAssociado novo, Instant agora) {
+        this.status = novo;
+        this.visivelVitrine = novo == StatusAssociado.ATIVO;
+        this.atualizadoEm = agora;
+    }
+
     public Long id() {
         return id;
     }
@@ -78,5 +95,13 @@ public class Associado {
 
     public Instant criadoEm() {
         return criadoEm;
+    }
+
+    public Instant atualizadoEm() {
+        return atualizadoEm;
+    }
+
+    public boolean visivelVitrine() {
+        return visivelVitrine;
     }
 }

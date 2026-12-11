@@ -55,6 +55,21 @@ export class SessaoService {
     this.aviso.set('Sua sessão acabou. Entre de novo.');
   }
 
+  /** Associado do feirante, lido do token (claim `associadoId`). Serve para separar os dados do aparelho. */
+  associadoId(): number | null {
+    const token = this.sessao()?.accessToken;
+    if (!token) {
+      return null;
+    }
+    try {
+      const corpo = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      const valor = (JSON.parse(atob(corpo)) as { associadoId?: unknown }).associadoId;
+      return typeof valor === 'number' ? valor : null;
+    } catch {
+      return null;
+    }
+  }
+
   /** Sessão válida do perfil pedido, ou null. Token vencido limpa a sessão. */
   valida(perfil: Perfil): Sessao | null {
     const s = this.sessao();

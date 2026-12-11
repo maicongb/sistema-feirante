@@ -1,0 +1,157 @@
+package br.org.associacaofeirantes.shared.ratelimit;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockFilterChain;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+
+/** Memória do limite por IP: IPs vencidos saem do mapa e o mapa tem teto. Cada regra conta o seu. */
+class LimitePorIpFilterTest {
+
+    private final RelogioManual relogio = new RelogioManual();
+
+    @Test
+    void bloqueiaAcimaDoLimiteComRetryAfter() throws Exception {
+        LimitePorIpFilter filtro = LimitePorIpFilter.paraLogin(relogio, 3, List.of());
+        for (int i = 0; i < 3; i++) {
+            assertThat(tentar(filtro, "10.0.0.1").getStatus()).isEqualTo(200);
+        }
+        relogio.avancar(Duration.ofSeconds(20));
+        MockHttpServletResponse bloqueada = tentar(filtro, "10.0.0.1");
+        assertThat(bloqueada.getStatus()).isEqualTo(429);
+        assertThat(bloqueada.getHeader("Retry-After")).isEqualTo("40");
+        assertThat(tentar(filtro, "10.0.0.2").getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void ipQueParouDeTentarSaiDoMapaNaLimpeza() throws Exception {
+        LimitePorIpFilter filtro = LimitePorIpFilter.paraLogin(relogio, 10, List.of());
+        for (int i = 0; i < 1_000; i++) {
+            tentar(filtro, "10.0." + (i / 256) + "." + (i % 256));
+        }
+        assertThat(filtro.ipsContados()).isEqualTo(1_000);
+
+        relogio.avancar(Duration.ofSeconds(61));
+        tentar(filtro, "192.168.0.1");
+
+        assertThat(filtro.ipsContados()).isEqualTo(1);
+    }
+
+    @Test
+    void limpezaMantemIpComTentativaDentroDaJanela() throws Exception {
+        LimitePorIpFilter filtro = LimitePorIpFilter.paraLogin(relogio, 10, List.of());
+        tentar(filtro, "10.0.0.1");
+        relogio.avancar(Duration.ofSeconds(30));
+        tentar(filtro, "10.0.0.2");
+        relogio.avancar(Duration.ofSeconds(31));
+
+        tentar(filtro, "10.0.0.3");
+
+        assertThat(filtro.ipsContados()).isEqualTo(2);
+    }
+
+    @Test
+    void bloqueioDeUmIpContinuaDepoisDaLimpeza() throws Exception {
+        LimitePorIpFilter filtro = LimitePorIpFilter.paraLogin(relogio, 2, List.of());
+        relogio.avancar(Duration.ofSeconds(50));
+        tentar(filtro, "10.0.0.1");
+        tentar(filtro, "10.0.0.1");
+        relogio.avancar(Duration.ofSeconds(11));
+
+        assertThat(tentar(filtro, "10.0.0.1").getStatus()).isEqualTo(429);
+        relogio.avancar(Duration.ofSeconds(50));
+        assertThat(tentar(filtro, "10.0.0.1").getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void tetoCheioRecusaIpNovoMasNaoOsJaContados() throws Exception {
+        LimitePorIpFilter filtro = new LimitePorIpFilter(LimitePorIpFilter.Regra.LOGIN, relogio, 10, List.of(), 3);
+        tentar(filtro, "10.0.0.1");
+        tentar(filtro, "10.0.0.2");
+        tentar(filtro, "10.0.0.3");
+        relogio.avancar(Duration.ofSeconds(15));
+
+        MockHttpServletResponse novo = tentar(filtro, "10.0.0.4");
+        assertThat(novo.getStatus()).isEqualTo(429);
+        assertThat(novo.getHeader("Retry-After")).isEqualTo("45");
+        assertThat(tentar(filtro, "10.0.0.1").getStatus()).isEqualTo(200);
+        assertThat(filtro.ipsContados()).isEqualTo(3);
+
+        relogio.avancar(Duration.ofSeconds(46));
+        assertThat(tentar(filtro, "10.0.0.4").getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void naoFiltraOutrasRotas() throws Exception {
+        LimitePorIpFilter filtro = new LimitePorIpFilter(LimitePorIpFilter.Regra.LOGIN, relogio, 1, List.of(), 1);
+        tentar(filtro, "10.0.0.1");
+        MockHttpServletRequest outra = new MockHttpServletRequest("GET", "/api/v1/auth/me");
+        outra.setRemoteAddr("10.0.0.2");
+        MockHttpServletResponse resposta = new MockHttpServletResponse();
+        filtro.doFilter(outra, resposta, new MockFilterChain());
+
+        assertThat(resposta.getStatus()).isEqualTo(200);
+        assertThat(filtro.ipsContados()).isEqualTo(1);
+    }
+
+    @Test
+    void leiturasPublicasTemContadorProprioESaudeFicaDeFora() throws Exception {
+        LimitePorIpFilter filtro = LimitePorIpFilter.paraLeiturasPublicas(relogio, 2, List.of());
+        assertThat(pedir(filtro, "GET", "/api/v1/public/bancas", "10.0.0.1").getStatus()).isEqualTo(200);
+        assertThat(pedir(filtro, "GET", "/api/v1/public/produtos", "10.0.0.1").getStatus()).isEqualTo(200);
+        assertThat(pedir(filtro, "GET", "/api/v1/public/categorias", "10.0.0.1").getStatus()).isEqualTo(429);
+        assertThat(pedir(filtro, "GET", "/api/v1/public/saude", "10.0.0.1").getStatus()).isEqualTo(200);
+        assertThat(pedir(filtro, "POST", "/api/v1/auth/feirante/login", "10.0.0.1").getStatus()).isEqualTo(200);
+        assertThat(filtro.ipsContados()).isEqualTo(1);
+    }
+
+    private static MockHttpServletResponse tentar(LimitePorIpFilter filtro, String ip) throws Exception {
+        return pedir(filtro, "POST", "/api/v1/auth/feirante/login", ip);
+    }
+
+    private static MockHttpServletResponse pedir(LimitePorIpFilter filtro, String metodo, String caminho, String ip)
+            throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest(metodo, caminho);
+        request.setRemoteAddr(ip);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockFilterChain chain = new MockFilterChain();
+        filtro.doFilter(request, response, chain);
+        if (response.getStatus() == 200) {
+            assertThat(chain.getRequest()).as("requisição liberada segue a cadeia").isNotNull();
+        }
+        return response;
+    }
+
+    /** Relógio parado que só anda quando o teste manda. */
+    private static final class RelogioManual extends Clock {
+
+        private Instant agora = Instant.parse("2026-01-01T12:00:00Z");
+
+        void avancar(Duration duracao) {
+            agora = agora.plus(duracao);
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return agora;
+        }
+    }
+}

@@ -1,0 +1,161 @@
+package br.org.associacaofeirantes.shared.ratelimit;
+
+import br.org.associacaofeirantes.shared.erro.ErroHttp;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.time.Clock;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Predicate;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+/**
+ * Limite por IP, em memória (ADR-10): janela deslizante de 1 minuto. Serve duas regras, cada uma com o seu
+ * contador: o login (além do bloqueio por conta) e as leituras públicas da vitrine (Arquitetura 4.4).
+ * O IP só vem de X-Forwarded-For quando a conexão é de um proxy confiável.
+ *
+ * <p>A memória fica limitada: um IP sem tentativas dentro da janela sai do mapa na limpeza periódica
+ * (no máximo uma vez por janela, feita pela própria requisição), e o mapa tem um teto de IPs.
+ * Com o teto cheio, um IP novo recebe 429 até a próxima limpeza, para o login não ficar sem contagem
+ * durante um ataque distribuído. IPs que já estão sendo contados seguem normalmente.
+ */
+public class LimitePorIpFilter extends OncePerRequestFilter {
+
+    static final long JANELA_MS = 60_000;
+    static final int MAXIMO_DE_IPS_PADRAO = 50_000;
+
+    /** Quais requisições cada regra conta e o que diz ao bloquear. */
+    enum Regra {
+        LOGIN(r -> "POST".equals(r.getMethod()) && r.getRequestURI().startsWith("/api/v1/auth/")
+                && r.getRequestURI().endsWith("/login"),
+                "Muitas tentativas. Aguarde um pouco e tente de novo."),
+        /** A checagem de conexão ({@code /public/saude}) fica de fora: o app a chama repetidamente. */
+        LEITURA_PUBLICA(r -> "GET".equals(r.getMethod()) && r.getRequestURI().startsWith("/api/v1/public/")
+                && !r.getRequestURI().equals("/api/v1/public/saude"),
+                "Muitas consultas seguidas. Aguarde um pouco e tente de novo.");
+
+        private final Predicate<HttpServletRequest> alvo;
+        private final String mensagem;
+
+        Regra(Predicate<HttpServletRequest> alvo, String mensagem) {
+            this.alvo = alvo;
+            this.mensagem = mensagem;
+        }
+    }
+
+    private final Clock relogio;
+    private final Regra regra;
+    private final int limite;
+    private final int maximoDeIps;
+    private final List<String> proxiesConfiaveis;
+    private final ConcurrentHashMap<String, Deque<Long>> acessos = new ConcurrentHashMap<>();
+    private final AtomicLong proximaLimpeza;
+
+    public static LimitePorIpFilter paraLogin(Clock relogio, int limitePorMinuto, List<String> proxiesConfiaveis) {
+        return new LimitePorIpFilter(Regra.LOGIN, relogio, limitePorMinuto, proxiesConfiaveis, MAXIMO_DE_IPS_PADRAO);
+    }
+
+    public static LimitePorIpFilter paraLeiturasPublicas(Clock relogio, int limitePorMinuto,
+            List<String> proxiesConfiaveis) {
+        return new LimitePorIpFilter(Regra.LEITURA_PUBLICA, relogio, limitePorMinuto, proxiesConfiaveis,
+                MAXIMO_DE_IPS_PADRAO);
+    }
+
+    LimitePorIpFilter(Regra regra, Clock relogio, int limitePorMinuto, List<String> proxiesConfiaveis,
+            int maximoDeIps) {
+        this.regra = regra;
+        this.relogio = relogio;
+        this.limite = limitePorMinuto;
+        this.proxiesConfiaveis = proxiesConfiaveis;
+        this.maximoDeIps = maximoDeIps;
+        this.proximaLimpeza = new AtomicLong(relogio.millis() + JANELA_MS);
+    }
+
+    /** Cada regra marca a requisição com o seu nome; sem isso a segunda instância se acharia já aplicada. */
+    @Override
+    protected String getAlreadyFilteredAttributeName() {
+        return LimitePorIpFilter.class.getName() + "." + regra.name() + ALREADY_FILTERED_SUFFIX;
+    }
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return !regra.alvo.test(request);
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
+        long agora = relogio.millis();
+        limparSeChegouAHora(agora);
+
+        String ip = ipDoCliente(request);
+        if (!acessos.containsKey(ip) && acessos.size() >= maximoDeIps) {
+            responderLimite(response, Math.max(1, (proximaLimpeza.get() - agora + 999) / 1000));
+            return;
+        }
+
+        long[] esperaMs = {0};
+        // compute é atômico por chave: a contagem não se perde se a limpeza remover o IP ao mesmo tempo.
+        acessos.compute(ip, (chave, fila) -> {
+            Deque<Long> atual = fila == null ? new ArrayDeque<>() : fila;
+            descartarVencidos(atual, agora);
+            if (atual.size() >= limite) {
+                esperaMs[0] = JANELA_MS - (agora - atual.peekFirst());
+            } else {
+                atual.addLast(agora);
+            }
+            return atual.isEmpty() ? null : atual;
+        });
+
+        if (esperaMs[0] > 0) {
+            responderLimite(response, Math.max(1, (esperaMs[0] + 999) / 1000));
+            return;
+        }
+        chain.doFilter(request, response);
+    }
+
+    /** Tira do mapa os IPs sem tentativas na janela. Roda no máximo uma vez por janela. */
+    private void limparSeChegouAHora(long agora) {
+        long prevista = proximaLimpeza.get();
+        if (agora < prevista || !proximaLimpeza.compareAndSet(prevista, agora + JANELA_MS)) {
+            return;
+        }
+        for (String ip : acessos.keySet()) {
+            acessos.computeIfPresent(ip, (chave, fila) -> {
+                descartarVencidos(fila, agora);
+                return fila.isEmpty() ? null : fila;
+            });
+        }
+    }
+
+    private static void descartarVencidos(Deque<Long> fila, long agora) {
+        while (!fila.isEmpty() && agora - fila.peekFirst() >= JANELA_MS) {
+            fila.pollFirst();
+        }
+    }
+
+    private void responderLimite(HttpServletResponse response, long esperaSegundos) throws IOException {
+        ErroHttp.escrever(response, 429, "Too Many Requests", regra.mensagem, "LIMITE_DE_REQUISICOES",
+                String.valueOf(esperaSegundos));
+    }
+
+    /** Quantos IPs estão sendo contados agora. Usado nos testes. */
+    int ipsContados() {
+        return acessos.size();
+    }
+
+    String ipDoCliente(HttpServletRequest request) {
+        String remoto = request.getRemoteAddr();
+        String encaminhado = request.getHeader("X-Forwarded-For");
+        if (encaminhado != null && !encaminhado.isBlank() && proxiesConfiaveis.contains(remoto)) {
+            return encaminhado.split(",")[0].trim();
+        }
+        return remoto;
+    }
+}

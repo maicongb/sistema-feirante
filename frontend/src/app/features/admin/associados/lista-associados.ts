@@ -56,7 +56,7 @@ const TAMANHO = 20;
             <tbody>
               @for (a of d.content; track a.id) {
                 <tr>
-                  <td data-rotulo="Nome" class="nome">{{ a.nome }}</td>
+                  <td data-rotulo="Nome" class="nome"><a [routerLink]="['/diretoria/associados', a.id]">{{ a.nome }}</a></td>
                   <td data-rotulo="Telefone">{{ telefone(a.telefone) }}</td>
                   <td data-rotulo="Status"><app-badge-status [status]="a.status" /></td>
                   <td data-rotulo="Ações">
@@ -136,6 +136,9 @@ const TAMANHO = 20;
     }
     .nome {
       font-weight: 700;
+    }
+    .nome a {
+      color: var(--feira-primaria);
     }
     .paginacao {
       display: flex;

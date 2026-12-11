@@ -1,6 +1,6 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
 const BASE = '/api/v1';
 
@@ -44,6 +44,167 @@ export interface AssociadoCriado extends AssociadoResumo {
   pinGerado?: string;
 }
 
+export interface BoxDoAssociado {
+  id: number;
+  numero: string;
+  setor: string;
+  /** Data (aaaa-mm-dd) em que o vínculo começou. */
+  desde: string;
+}
+
+export interface AssociadoDetalhe extends AssociadoResumo {
+  atualizadoEm: string;
+  boxes: BoxDoAssociado[];
+}
+
+export interface MudancaDeStatus {
+  id: number;
+  /** Ausente na primeira mudança registrada pelo sistema. */
+  statusAnterior?: StatusAssociado;
+  statusNovo: StatusAssociado;
+  origem: 'DIRETORIA' | 'SISTEMA';
+  autorId?: number;
+  motivo?: string;
+  criadoEm: string;
+}
+
+export interface Setor {
+  id: number;
+  nome: string;
+  ordem: number;
+}
+
+export interface Box {
+  id: number;
+  numero: string;
+  setorId: number;
+  setor: string;
+  /** Só vem quando o box está vinculado. */
+  titular?: { id: number; nome: string };
+}
+
+/** 1 = segunda ... 7 = domingo (ISO). Horários em "HH:mm". */
+export interface DiaDeFeira {
+  diaSemana: number;
+  abertura: string;
+  fechamento: string;
+  ativo: boolean;
+}
+
+/** Por que a banca não aparece na vitrine (ausente quando aparece). */
+export type MotivoOculta = 'SUSPENSO' | 'INADIMPLENTE' | 'SEM_PRODUTOS';
+
+export interface MinhaBanca {
+  id: number;
+  nome: string;
+  descricao?: string;
+  whatsappComercial?: string;
+  visivelNaVitrine: boolean;
+  motivoOculta?: MotivoOculta;
+  /** O feirante ainda não salvou a banca: a tela mostra a dica do nome. */
+  primeiraAbertura: boolean;
+}
+
+export interface MeuProduto {
+  id: number;
+  nome: string;
+  categoriaId: number;
+  categoria: string;
+  descricaoCurta?: string;
+  precoInfo?: string;
+  disponivel: boolean;
+}
+
+export interface DadosDoProduto {
+  nome: string;
+  categoriaId: number;
+  descricaoCurta?: string;
+  precoInfo?: string;
+}
+
+export interface CategoriaAdmin {
+  id: number;
+  nome: string;
+  ordem: number;
+  ativa: boolean;
+  produtosAtivos: number;
+}
+
+export interface Categoria {
+  id: number;
+  nome: string;
+}
+
+export interface BoxPublico {
+  numero: string;
+  setor: string;
+}
+
+export interface BancaResumo {
+  id: number;
+  nome: string;
+  descricao?: string;
+  boxes: BoxPublico[];
+}
+
+export interface ProdutoDaBanca {
+  id: number;
+  nome: string;
+  categoria: string;
+  descricaoCurta?: string;
+  precoInfo?: string;
+  disponivel: boolean;
+}
+
+export interface BancaPublica extends BancaResumo {
+  whatsappComercial?: string;
+  produtos: ProdutoDaBanca[];
+}
+
+export interface ProdutoPublico {
+  id: number;
+  nome: string;
+  categoria: string;
+  precoInfo?: string;
+  disponivel: boolean;
+  banca: { id: number; nome: string };
+}
+
+export interface FeiraPublica {
+  dias: { diaSemana: number; abertura: string; fechamento: string }[];
+  proximaFeira?: { data: string; diaSemana: number; abertura: string; fechamento: string };
+}
+
+/** Leitura pública com o momento em que o servidor a gerou (cabeçalho Date), que vem junto do cache offline. */
+export interface Leitura<T> {
+  dados: T;
+  geradoEm: Date | null;
+}
+
+export interface FiltroVitrine {
+  q?: string;
+  categoriaId?: number;
+  page?: number;
+  size?: number;
+}
+
+function leitura<T>(r: HttpResponse<T>): Leitura<T> {
+  const data = r.headers.get('Date');
+  const momento = data ? new Date(data) : null;
+  return { dados: r.body as T, geradoEm: momento && !isNaN(momento.getTime()) ? momento : null };
+}
+
+function parametros(f: FiltroVitrine): HttpParams {
+  let p = new HttpParams().set('page', f.page ?? 0).set('size', f.size ?? 20);
+  if (f.q?.trim()) {
+    p = p.set('q', f.q.trim());
+  }
+  if (f.categoriaId) {
+    p = p.set('categoriaId', f.categoriaId);
+  }
+  return p;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
@@ -82,5 +243,140 @@ export class ApiService {
       `${BASE}/admin/associados/${id}/pin`,
       pinNovo ? { pinNovo } : {},
     );
+  }
+
+  associado(id: number): Observable<AssociadoDetalhe> {
+    return this.http.get<AssociadoDetalhe>(`${BASE}/admin/associados/${id}`);
+  }
+
+  editarAssociado(id: number, nome: string, telefone: string): Observable<AssociadoDetalhe> {
+    return this.http.put<AssociadoDetalhe>(`${BASE}/admin/associados/${id}`, { nome, telefone });
+  }
+
+  mudarStatus(id: number, status: 'ativo' | 'suspenso', motivo?: string): Observable<AssociadoDetalhe> {
+    return this.http.patch<AssociadoDetalhe>(`${BASE}/admin/associados/${id}/status`, motivo ? { status, motivo } : { status });
+  }
+
+  historicoDeStatus(id: number): Observable<MudancaDeStatus[]> {
+    return this.http.get<MudancaDeStatus[]>(`${BASE}/admin/associados/${id}/historico-status`);
+  }
+
+  setores(): Observable<Setor[]> {
+    return this.http.get<Setor[]>(`${BASE}/admin/setores`);
+  }
+
+  criarSetor(nome: string): Observable<Setor> {
+    return this.http.post<Setor>(`${BASE}/admin/setores`, { nome });
+  }
+
+  editarSetor(id: number, nome: string, ordem: number): Observable<Setor> {
+    return this.http.put<Setor>(`${BASE}/admin/setores/${id}`, { nome, ordem });
+  }
+
+  removerSetor(id: number): Observable<void> {
+    return this.http.delete<void>(`${BASE}/admin/setores/${id}`);
+  }
+
+  boxes(livres = false): Observable<Box[]> {
+    return this.http.get<Box[]>(`${BASE}/admin/boxes`, livres ? { params: { livres: true } } : {});
+  }
+
+  criarBox(numero: string, setorId: number): Observable<Box> {
+    return this.http.post<Box>(`${BASE}/admin/boxes`, { numero, setorId });
+  }
+
+  editarBox(id: number, numero: string, setorId: number): Observable<Box> {
+    return this.http.put<Box>(`${BASE}/admin/boxes/${id}`, { numero, setorId });
+  }
+
+  vincularBox(boxId: number, associadoId: number): Observable<Box> {
+    return this.http.post<Box>(`${BASE}/admin/boxes/${boxId}/vinculo`, { associadoId });
+  }
+
+  desvincularBox(boxId: number): Observable<void> {
+    return this.http.delete<void>(`${BASE}/admin/boxes/${boxId}/vinculo`);
+  }
+
+  diasDeFeira(): Observable<DiaDeFeira[]> {
+    return this.http.get<DiaDeFeira[]>(`${BASE}/admin/feira/dias`);
+  }
+
+  salvarDiasDeFeira(dias: DiaDeFeira[]): Observable<DiaDeFeira[]> {
+    return this.http.put<DiaDeFeira[]>(`${BASE}/admin/feira/dias`, dias);
+  }
+
+  // ----- Feirante: banca e produtos (S3) -----
+
+  minhaBanca(): Observable<MinhaBanca> {
+    return this.http.get<MinhaBanca>(`${BASE}/feirante/banca`);
+  }
+
+  salvarBanca(nome: string, descricao: string, whatsappComercial: string): Observable<MinhaBanca> {
+    return this.http.put<MinhaBanca>(`${BASE}/feirante/banca`, { nome, descricao, whatsappComercial });
+  }
+
+  meusProdutos(): Observable<MeuProduto[]> {
+    return this.http.get<MeuProduto[]>(`${BASE}/feirante/produtos`);
+  }
+
+  cadastrarProduto(dados: DadosDoProduto): Observable<MeuProduto> {
+    return this.http.post<MeuProduto>(`${BASE}/feirante/produtos`, dados);
+  }
+
+  editarProduto(id: number, dados: DadosDoProduto): Observable<MeuProduto> {
+    return this.http.put<MeuProduto>(`${BASE}/feirante/produtos/${id}`, dados);
+  }
+
+  /** Valor absoluto: repetir dá o mesmo resultado. Quem chama é a fila de envio. */
+  alterarDisponibilidade(id: number, disponivel: boolean): Observable<MeuProduto> {
+    return this.http.put<MeuProduto>(`${BASE}/feirante/produtos/${id}/disponibilidade`, { disponivel });
+  }
+
+  removerProduto(id: number): Observable<void> {
+    return this.http.delete<void>(`${BASE}/feirante/produtos/${id}`);
+  }
+
+  // ----- Diretoria: categorias (S3) -----
+
+  categoriasAdmin(): Observable<CategoriaAdmin[]> {
+    return this.http.get<CategoriaAdmin[]>(`${BASE}/admin/categorias`);
+  }
+
+  criarCategoria(nome: string): Observable<CategoriaAdmin> {
+    return this.http.post<CategoriaAdmin>(`${BASE}/admin/categorias`, { nome });
+  }
+
+  renomearCategoria(id: number, nome: string): Observable<CategoriaAdmin> {
+    return this.http.put<CategoriaAdmin>(`${BASE}/admin/categorias/${id}`, { nome });
+  }
+
+  removerCategoria(id: number): Observable<void> {
+    return this.http.delete<void>(`${BASE}/admin/categorias/${id}`);
+  }
+
+  // ----- Vitrine pública (S3) -----
+
+  feira(): Observable<Leitura<FeiraPublica>> {
+    return this.http.get<FeiraPublica>(`${BASE}/public/feira`, { observe: 'response' }).pipe(map(leitura));
+  }
+
+  categorias(): Observable<Leitura<Categoria[]>> {
+    return this.http.get<Categoria[]>(`${BASE}/public/categorias`, { observe: 'response' }).pipe(map(leitura));
+  }
+
+  bancas(filtro: FiltroVitrine): Observable<Leitura<Pagina<BancaResumo>>> {
+    return this.http
+      .get<Pagina<BancaResumo>>(`${BASE}/public/bancas`, { observe: 'response', params: parametros(filtro) })
+      .pipe(map(leitura));
+  }
+
+  produtos(filtro: FiltroVitrine): Observable<Leitura<Pagina<ProdutoPublico>>> {
+    return this.http
+      .get<Pagina<ProdutoPublico>>(`${BASE}/public/produtos`, { observe: 'response', params: parametros(filtro) })
+      .pipe(map(leitura));
+  }
+
+  banca(id: number): Observable<Leitura<BancaPublica>> {
+    return this.http.get<BancaPublica>(`${BASE}/public/bancas/${id}`, { observe: 'response' }).pipe(map(leitura));
   }
 }

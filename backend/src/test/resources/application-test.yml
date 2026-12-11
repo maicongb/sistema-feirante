@@ -9,6 +9,7 @@ feira:
     jwt-segredo: segredo-de-teste-com-pelo-menos-32-bytes-aaaa
     pepper-pin: pepper-de-teste
   limite-login-por-minuto: 1000
+  limite-publico-por-minuto: 100000
   diretoria-inicial:
     email: diretoria@teste.local
     senha: senha-de-teste-1234

@@ -8,18 +8,32 @@ import { estabilizar } from '../testing/ajudas';
 import { FluxoAssociado } from './features/admin/associados/fluxo-associado';
 import { ListaAssociados } from './features/admin/associados/lista-associados';
 import { NovoAssociado } from './features/admin/associados/novo-associado';
+import { DetalheAssociado } from './features/admin/associados/detalhe-associado';
 import { PinGerado } from './features/admin/associados/pin-gerado';
+import { SetoresEBoxes } from './features/admin/estrutura/setores-e-boxes';
+import { DiasDeFeira } from './features/admin/feira/dias-de-feira';
 import { EntrarDiretoria } from './features/admin/entrar/entrar-diretoria';
 import { Carteirinha } from './features/feirante/carteirinha/carteirinha';
 import { EntrarFeirante } from './features/feirante/entrar/entrar-feirante';
 import { TrocarPin } from './features/feirante/trocar-pin/trocar-pin';
+import { Categorias } from './features/admin/categorias/categorias';
+import { FeiranteLayout } from './features/feirante/feirante-layout';
+import { MinhaBanca } from './features/feirante/banca/minha-banca';
+import { MeusProdutos } from './features/feirante/produtos/meus-produtos';
+import { Produto } from './features/feirante/produtos/produto';
+import { BancaPublica } from './features/vitrine/banca-publica';
+import { Vitrine } from './features/vitrine/vitrine';
 
 /**
  * INV-6 e INV-9 (docs/ux-tokens.md, seção 9): auditoria automática de acessibilidade (axe) nas
  * telas da fatia, sem violações críticas. O contraste é conferido nos tokens (tokens-ux.spec.ts),
  * porque o jsdom não calcula cores renderizadas.
  */
-async function auditar(componente: Type<unknown>, antes?: (b: HttpTestingController) => void) {
+async function auditar(
+  componente: Type<unknown>,
+  antes?: (b: HttpTestingController) => void,
+  entradas: Record<string, unknown> = {},
+) {
   localStorage.clear();
   TestBed.configureTestingModule({
     providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -27,10 +41,15 @@ async function auditar(componente: Type<unknown>, antes?: (b: HttpTestingControl
   const fluxo = TestBed.inject(FluxoAssociado);
   fluxo.pinGerado.set({ nome: 'Maria', pin: '483915', contexto: 'cadastro' });
   const fixture = TestBed.createComponent(componente);
+  for (const [nome, valor] of Object.entries(entradas)) {
+    fixture.componentRef.setInput(nome, valor);
+  }
   document.documentElement.lang = 'pt-BR';
   document.body.appendChild(fixture.nativeElement);
   await estabilizar(fixture);
   antes?.(TestBed.inject(HttpTestingController));
+  await estabilizar(fixture);
+  await new Promise((r) => setTimeout(r));
   await estabilizar(fixture);
   const resultado = await axe.run(fixture.nativeElement as HTMLElement, {
     runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
@@ -52,7 +71,7 @@ describe('acessibilidade (axe)', () => {
           nome: 'Maria Feirante',
           telefone: '+5511987654321',
           status: 'ativo',
-          boxes: [],
+          boxes: [{ numero: '12', setor: 'Hortifrúti' }],
           atualizadoEm: new Date().toISOString(),
         }),
       ),
@@ -71,4 +90,120 @@ describe('acessibilidade (axe)', () => {
     ).toEqual([]));
   it('T-A3 novo associado', async () => expect(await auditar(NovoAssociado)).toEqual([]));
   it('tela de PIN gerado', async () => expect(await auditar(PinGerado)).toEqual([]));
+  it('T-A4 ficha do associado (S2)', async () =>
+    expect(
+      await auditar(DetalheAssociado, (b) => {
+        b.expectOne('/api/v1/admin/associados/1').flush({
+          ...associado,
+          status: 'suspenso',
+          atualizadoEm: associado.criadoEm,
+          boxes: [{ id: 3, numero: '12', setor: 'Hortifrúti', desde: '2026-12-01' }],
+        });
+        b.expectOne('/api/v1/admin/associados/1/historico-status').flush([
+          { id: 1, statusAnterior: 'ativo', statusNovo: 'suspenso', origem: 'DIRETORIA', autorId: 1, criadoEm: associado.criadoEm },
+        ]);
+        b.expectOne('/api/v1/admin/boxes?livres=true').flush([{ id: 4, numero: '13', setorId: 1, setor: 'Hortifrúti' }]);
+      }, { id: '1' }),
+    ).toEqual([]));
+  it('T-A5 setores e boxes (S2)', async () =>
+    expect(
+      await auditar(SetoresEBoxes, (b) => {
+        b.expectOne('/api/v1/admin/setores').flush([{ id: 1, nome: 'Hortifrúti', ordem: 0 }]);
+        b.expectOne('/api/v1/admin/boxes').flush([
+          { id: 3, numero: '12', setorId: 1, setor: 'Hortifrúti', titular: { id: 1, nome: 'Ana' } },
+          { id: 4, numero: '13', setorId: 1, setor: 'Hortifrúti' },
+        ]);
+      }),
+    ).toEqual([]));
+  it('T-A6 dias de feira (S2)', async () =>
+    expect(
+      await auditar(DiasDeFeira, (b) =>
+        b.expectOne('/api/v1/admin/feira/dias').flush([{ diaSemana: 6, abertura: '06:00', fechamento: '13:00', ativo: true }]),
+      ),
+    ).toEqual([]));
+  it('T-A7 categorias (S3)', async () =>
+    expect(
+      await auditar(Categorias, (b) =>
+        b.expectOne('/api/v1/admin/categorias').flush([{ id: 1, nome: 'Hortifrúti', ordem: 0, ativa: true, produtosAtivos: 2 }]),
+      ),
+    ).toEqual([]));
+  it('T-C1 vitrine (S3)', async () =>
+    expect(
+      await auditar(Vitrine, (b) => {
+        b.expectOne('/api/v1/public/feira').flush({
+          dias: [{ diaSemana: 6, abertura: '06:00', fechamento: '12:00' }],
+          proximaFeira: { data: '2026-12-12', diaSemana: 6, abertura: '06:00', fechamento: '12:00' },
+        });
+        b.expectOne('/api/v1/public/categorias').flush([{ id: 1, nome: 'Hortifrúti' }]);
+        b.expectOne('/api/v1/public/bancas?page=0&size=20').flush({
+          content: [{ id: 5, nome: 'Banca da Maria', boxes: [{ numero: '12', setor: 'Hortifrúti' }] }],
+          page: 0,
+          size: 20,
+          totalElements: 1,
+        });
+      }),
+    ).toEqual([]));
+  it('T-C1 vitrine com busca (S3)', async () =>
+    expect(
+      await auditar(
+        Vitrine,
+        (b) => {
+          b.expectOne('/api/v1/public/feira').flush({ dias: [] });
+          b.expectOne('/api/v1/public/categorias').flush([{ id: 1, nome: 'Hortifrúti' }]);
+          b.expectOne('/api/v1/public/bancas?page=0&size=20&q=tomate').flush({ content: [], page: 0, size: 20, totalElements: 0 });
+          b.expectOne('/api/v1/public/produtos?page=0&size=20&q=tomate').flush({
+            content: [{ id: 9, nome: 'Tomate', categoria: 'Hortifrúti', disponivel: true, banca: { id: 5, nome: 'Banca da Maria' } }],
+            page: 0,
+            size: 20,
+            totalElements: 1,
+          });
+        },
+        { q: 'tomate' },
+      ),
+    ).toEqual([]));
+  it('T-C2 página da banca (S3)', async () =>
+    expect(
+      await auditar(
+        BancaPublica,
+        (b) =>
+          b.expectOne('/api/v1/public/bancas/5').flush({
+            id: 5,
+            nome: 'Banca da Maria',
+            descricao: 'Verduras',
+            whatsappComercial: '+5511988887777',
+            boxes: [{ numero: '12', setor: 'Hortifrúti' }],
+            produtos: [
+              { id: 1, nome: 'Alface', categoria: 'Hortifrúti', disponivel: true },
+              { id: 2, nome: 'Couve', categoria: 'Hortifrúti', disponivel: false },
+            ],
+          }),
+        { id: '5' },
+      ),
+    ).toEqual([]));
+  it('T-F4 minha banca (S3)', async () =>
+    expect(
+      await auditar(MinhaBanca, (b) =>
+        b.expectOne('/api/v1/feirante/banca').flush({
+          id: 3,
+          nome: 'Banca de Maria',
+          visivelNaVitrine: false,
+          motivoOculta: 'SUSPENSO',
+          primeiraAbertura: true,
+        }),
+      ),
+    ).toEqual([]));
+  it('T-F5 meus produtos (S3)', async () =>
+    expect(
+      await auditar(MeusProdutos, (b) =>
+        b.expectOne('/api/v1/feirante/produtos').flush([
+          { id: 1, nome: 'Alface', categoriaId: 1, categoria: 'Hortifrúti', disponivel: true },
+          { id: 2, nome: 'Couve', categoriaId: 1, categoria: 'Hortifrúti', precoInfo: 'R$ 3,00', disponivel: false },
+        ]),
+      ),
+    ).toEqual([]));
+  it('T-F6 produto (S3)', async () =>
+    expect(
+      await auditar(Produto, (b) => b.expectOne('/api/v1/public/categorias').flush([{ id: 1, nome: 'Hortifrúti' }])),
+    ).toEqual([]));
+  it('navegação do feirante (S3)', async () => expect(await auditar(FeiranteLayout)).toEqual([]));
 });

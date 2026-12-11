@@ -17,6 +17,17 @@ let proximoId = 0;
     <div class="campo">
       <label [for]="id">{{ rotulo() }}</label>
       <div class="linha">
+        @if (linhas() > 1) {
+          <textarea
+            [id]="id"
+            [rows]="linhas()"
+            [value]="valor()"
+            [attr.maxlength]="maximo()"
+            [attr.aria-invalid]="erro() ? 'true' : null"
+            [attr.aria-describedby]="erro() ? idErro : dica() ? idDica : null"
+            (input)="aoDigitar($event)"
+          ></textarea>
+        } @else {
         <input
           [id]="id"
           [type]="tipo()"
@@ -31,6 +42,7 @@ let proximoId = 0;
           autocapitalize="off"
           spellcheck="false"
         />
+        }
         <ng-content select="[acao]" />
       </div>
       @if (erro(); as mensagem) {
@@ -43,6 +55,8 @@ let proximoId = 0;
   styles: `
     .campo {
       display: grid;
+      /* Coluna que pode encolher: sem isso a largura natural do input alarga a tela em 360 px. */
+      grid-template-columns: minmax(0, 1fr);
       gap: var(--feira-espaco-2);
     }
     label {
@@ -52,6 +66,22 @@ let proximoId = 0;
     .linha {
       display: flex;
       gap: var(--feira-espaco-2);
+    }
+    textarea {
+      flex: 1;
+      min-width: 0;
+      padding: var(--feira-espaco-3) var(--feira-espaco-4);
+      border: var(--feira-borda-controle) solid var(--feira-borda);
+      border-radius: var(--feira-raio);
+      background: var(--feira-fundo);
+      color: var(--feira-texto);
+      font-size: var(--feira-fonte-corpo);
+      line-height: 1.4;
+      resize: vertical;
+    }
+    textarea[aria-invalid='true'] {
+      border-color: var(--feira-erro);
+      background: var(--feira-erro-fundo);
     }
     input {
       flex: 1;
@@ -94,6 +124,8 @@ export class Campo {
   readonly autocompletar = input<string | null>(null);
   readonly maximo = input<number | null>(null);
   readonly destaque = input(false);
+  /** Mais de uma linha vira caixa de texto (descrições). */
+  readonly linhas = input(1);
   readonly mascara = input<((valor: string) => string) | null>(null);
 
   protected readonly id = `campo-${++proximoId}`;
@@ -101,7 +133,7 @@ export class Campo {
   protected readonly idDica = `${this.id}-dica`;
 
   aoDigitar(evento: Event): void {
-    const entrada = evento.target as HTMLInputElement;
+    const entrada = evento.target as HTMLInputElement | HTMLTextAreaElement;
     const ajuste = this.mascara();
     const novo = ajuste ? ajuste(entrada.value) : entrada.value;
     if (novo !== entrada.value) {

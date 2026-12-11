@@ -14,7 +14,8 @@ export const MENSAGEM_SEM_CONEXAO_LOGIN = 'Sem conexão. Para entrar é preciso 
 
 export function paraErroApi(erro: unknown): ErroApi {
   if (erro instanceof HttpErrorResponse) {
-    if (erro.status === 0) {
+    // 0: a rede caiu. 504: o Service Worker não alcançou o servidor e não tinha cópia guardada.
+    if (erro.status === 0 || erro.status === 504) {
       return { status: 0, mensagem: MENSAGEM_SEM_CONEXAO, semConexao: true };
     }
     const corpo = (erro.error ?? {}) as { detail?: string; codigo?: string; campos?: Record<string, string> };

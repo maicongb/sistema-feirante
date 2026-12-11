@@ -1,0 +1,22 @@
+# S3 — Banca e vitrine. Uma jornada, um ticket.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Feirante publica a banca e os produtos, cliente descobre na vitrine, disponibilidade vai pela fila offline"
+description = "O feirante mantém a banca e os produtos e marca disponibilidade em um toque, com fila quando falta rede. A Diretoria mantém as categorias. O cliente, sem login, vê a vitrine, busca, filtra e abre a banca, também sem rede quando já visitou."
+verify = "O feirante troca o nome da banca e cadastra tomate e maçã; sem login, buscar TOMATE e maca encontra. Com a rede desligada, marcar indisponível mostra Pendente de envio e, ao religar, Enviado e a página pública mostra Indisponível. Suspender o associado faz a banca sumir."
+covers = ["E05-REQ-01", "E05-REQ-02", "E05-REQ-03", "E05-REQ-04", "E05-REQ-05", "E05-REQ-06", "E05-REQ-07", "E06-REQ-01", "E06-REQ-02", "E06-REQ-03", "E06-REQ-04", "E06-REQ-05", "E06-REQ-06", "E06-REQ-07", "E06-REQ-08"]
+invariants = ["INV-1", "INV-3", "INV-4", "INV-5", "INV-6", "INV-7", "INV-8", "INV-9", "INV-10"]
+context = [
+  "docs/s3-banca-e-vitrine.md",
+  "docs/po-execution-plan.md",
+  "docs/prd.md",
+  "docs/architecture.md",
+  "docs/ux-tokens.md",
+  "AGENTS.md",
+]
+after = []
+hitl = false
+risk = "medium"
+refine = true

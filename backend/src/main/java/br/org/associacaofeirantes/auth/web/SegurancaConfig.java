@@ -4,7 +4,7 @@ import br.org.associacaofeirantes.auth.repository.UsuarioRepository;
 import br.org.associacaofeirantes.auth.service.TokenRevogavelValidator;
 import br.org.associacaofeirantes.shared.config.FeiraProperties;
 import br.org.associacaofeirantes.shared.erro.ErroHttp;
-import br.org.associacaofeirantes.shared.ratelimit.LimiteDeLoginFilter;
+import br.org.associacaofeirantes.shared.ratelimit.LimitePorIpFilter;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -36,7 +36,8 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
 
 /**
- * INV-1: negar por padrão. Só os prefixos /auth, /admin (Diretoria) e /feirante (Feirante) existem.
+ * INV-1: negar por padrão. Só os prefixos /auth, /admin (Diretoria), /feirante (Feirante) e as leituras
+ * públicas listadas uma a uma em /public existem.
  * Sem CORS (mesma origem pelo proxy) e sem sessão (JWT).
  */
 @Configuration(proxyBeanMethods = false)
@@ -104,6 +105,9 @@ class SegurancaConfig {
                                 BASE + "/auth/diretoria/login").permitAll()
                         .requestMatchers(HttpMethod.PUT, BASE + "/auth/pin").hasRole("FEIRANTE")
                         .requestMatchers(HttpMethod.GET, BASE + "/auth/me").hasAnyRole("FEIRANTE", "DIRETORIA")
+                        .requestMatchers(HttpMethod.GET, BASE + "/public/feira", BASE + "/public/saude",
+                                BASE + "/public/categorias", BASE + "/public/bancas", BASE + "/public/bancas/*",
+                                BASE + "/public/produtos").permitAll()
                         .requestMatchers(BASE + "/admin/**").hasRole("DIRETORIA")
                         .requestMatchers(BASE + "/feirante/**").hasRole("FEIRANTE")
                         .anyRequest().denyAll())
@@ -113,7 +117,9 @@ class SegurancaConfig {
                         .accessDeniedHandler(semPermissao))
                 .exceptionHandling(e -> e.authenticationEntryPoint(naoAutenticado)
                         .accessDeniedHandler(semPermissao))
-                .addFilterBefore(new LimiteDeLoginFilter(relogio, propriedades.limiteLoginPorMinuto(),
+                .addFilterBefore(LimitePorIpFilter.paraLogin(relogio, propriedades.limiteLoginPorMinuto(),
+                        propriedades.seguranca().proxiesConfiaveis()), UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(LimitePorIpFilter.paraLeiturasPublicas(relogio, propriedades.limitePublicoPorMinuto(),
                         propriedades.seguranca().proxiesConfiaveis()), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }

@@ -118,6 +118,19 @@ describe('interceptor e erros da API', () => {
     expect(backend.expectOne('/ngsw.json').request.headers.has('Authorization')).toBe(false);
   });
 
+  it('login nunca leva token, nem com sessão guardada (login silencioso depois de trocar o PIN)', () => {
+    sessoes.entrar(sessaoValida('FEIRANTE'));
+    http.post('/api/v1/auth/feirante/login', {}).subscribe();
+    http.post('/api/v1/auth/diretoria/login', {}).subscribe();
+    http.put('/api/v1/auth/pin', {}).subscribe();
+    const login = backend.expectOne('/api/v1/auth/feirante/login').request;
+    const loginDiretoria = backend.expectOne('/api/v1/auth/diretoria/login').request;
+    const trocaDePin = backend.expectOne('/api/v1/auth/pin').request;
+    expect(login.headers.has('Authorization')).toBe(false);
+    expect(loginDiretoria.headers.has('Authorization')).toBe(false);
+    expect(trocaDePin.headers.get('Authorization')).toBe('Bearer token-de-teste');
+  });
+
   it('401 de sessão encerrada limpa a sessão e leva à entrada certa', () => {
     sessoes.entrar(sessaoValida('FEIRANTE'));
     http.get('/api/v1/feirante/carteirinha').subscribe({ error: () => undefined });

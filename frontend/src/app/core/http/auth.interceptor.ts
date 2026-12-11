@@ -3,8 +3,21 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError, timeout } from 'rxjs';
 import { SessaoService } from '../auth/sessao.service';
+import { ConexaoService } from '../conexao.service';
 
 const TEMPO_LIMITE_MS = 20_000;
+
+/**
+ * Rotas de login são públicas e nunca levam token. Com um token velho (ex.: logo depois de trocar
+ * o PIN, que invalida os tokens antigos), o backend recusaria o pedido com 401 antes de olhar o login.
+ */
+const ROTA_DE_LOGIN = /^\/api\/v1\/auth\/[^/]+\/login$/;
+
+/**
+ * Leituras públicas da vitrine também vão sem token: um token velho faria o servidor recusar uma leitura
+ * que não precisa de login, e a resposta guardada no cache não deve depender de quem a pediu.
+ */
+const ROTA_PUBLICA = /^\/api\/v1\/public\//;
 
 /** Põe o token nas chamadas à API, aplica tempo limite e trata "sessão acabou" (401 com NAO_AUTENTICADO). */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
@@ -13,14 +26,20 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   }
   const sessoes = inject(SessaoService);
   const router = inject(Router);
+  const conexao = inject(ConexaoService);
   const atual = sessoes.sessao();
-  const requisicao = atual
-    ? req.clone({ setHeaders: { Authorization: `Bearer ${atual.accessToken}` } })
-    : req;
+  const requisicao =
+    atual && !ROTA_DE_LOGIN.test(req.url) && !ROTA_PUBLICA.test(req.url)
+      ? req.clone({ setHeaders: { Authorization: `Bearer ${atual.accessToken}` } })
+      : req;
 
   return next(requisicao).pipe(
     timeout(TEMPO_LIMITE_MS),
     catchError((erro: unknown) => {
+      // Falha de rede ou tempo esgotado: o aparelho pode dizer "online" sem rede útil (seção 6.4).
+      if ((erro instanceof HttpErrorResponse && erro.status === 0) || (erro instanceof Error && erro.name === 'TimeoutError')) {
+        conexao.marcarSemRede();
+      }
       if (
         erro instanceof HttpErrorResponse &&
         erro.status === 401 &&

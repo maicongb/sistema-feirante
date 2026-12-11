@@ -41,8 +41,8 @@ IDs dos épicos do PRD, mantidos como estão. A coluna de filhos só nomeia o qu
 | E02 | Boxes, Setores e Dias de Feira | A criar (S2) | n/a |
 | E03 | Mensalidades e Pagamento | A criar (S6, S7) | n/a |
 | E04 | Comunicados | A criar (S8) | n/a |
-| E05 | Vitrine Pública | A criar (S3) | n/a |
-| E06 | Banca e Produtos (Feirante) | A criar (S3) | n/a |
+| E05 | Vitrine Pública | `epic-banca-e-vitrine` (S3: US-23 a US-25, núcleo da US-37) | n/a |
+| E06 | Banca e Produtos (Feirante) | `epic-banca-e-vitrine` (S3: US-26 a US-29, núcleo da US-38) | n/a |
 | E07 | Reservas e Contato | A criar (S4, S5) | n/a |
 | E08 | PWA e Resiliência (transversal) | Parte na S1 (PWA mínimo) e nas demais. Fecho na S9 | n/a |
 

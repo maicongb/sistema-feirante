@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { SessaoService } from '../../core/auth/sessao.service';
 import { ConexaoService } from '../../core/conexao.service';
+import { FilaDeEnvio } from '../../core/offline/fila-de-envio';
 import { botaoPorTexto, campoPorRotulo, digitar, enviar, estabilizar, texto } from '../../../testing/ajudas';
 import { Carteirinha } from './carteirinha/carteirinha';
 import { EntrarFeirante } from './entrar/entrar-feirante';
@@ -277,7 +278,7 @@ describe('T-F2 trocar PIN', () => {
 });
 
 describe('T-F3 carteirinha', () => {
-  async function abrir(status: 'ativo' | 'inadimplente' | 'suspenso') {
+  async function abrir(status: 'ativo' | 'inadimplente' | 'suspenso', boxes: { numero: string; setor: string }[] = []) {
     const ctx = preparar();
     const fixture = TestBed.createComponent(Carteirinha);
     await estabilizar(fixture);
@@ -285,7 +286,7 @@ describe('T-F3 carteirinha', () => {
       nome: 'Maria Feirante',
       telefone: '+5511987654321',
       status,
-      boxes: [],
+      boxes,
       atualizadoEm: new Date().toISOString(),
     });
     await estabilizar(fixture);
@@ -300,6 +301,17 @@ describe('T-F3 carteirinha', () => {
     expect(badge.textContent?.trim()).toBe('ATIVO');
     expect(badge.querySelector('svg')).not.toBeNull();
     expect(texto(el)).toContain('Boxes: nenhum box vinculado');
+  });
+
+  it('S2 (US-09): mostra cada box vinculado com o setor, em letra grande', async () => {
+    const { el } = await abrir('ativo', [
+      { numero: '12', setor: 'Hortifrúti' },
+      { numero: '13', setor: 'Hortifrúti' },
+    ]);
+    const itens = Array.from(el.querySelectorAll('.boxes li')).map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
+    expect(itens).toEqual(['Box 12 · Hortifrúti', 'Box 13 · Hortifrúti']);
+    expect(texto(el)).not.toContain('nenhum box vinculado');
+    expect(el.querySelectorAll('main > *').length).toBeLessThanOrEqual(3);
   });
 
   it.each([
@@ -335,7 +347,46 @@ describe('T-F3 carteirinha', () => {
     sessoes.entrar({ accessToken: 'x', expiraEm: new Date(Date.now() + 1e7).toISOString(), perfil: 'FEIRANTE', deveTrocarPin: false });
     botaoPorTexto(el, 'Sair').click();
     await estabilizar(fixture);
+    await new Promise((r) => setTimeout(r));
     expect(sessoes.sessao()).toBeNull();
+    expect(navegar).toHaveBeenCalledWith('/entrar');
+  });
+
+  it('S3: com ação pendente, Sair pergunta antes; "Sair mesmo assim" apaga a fila e sai', async () => {
+    const { el, sessoes, navegar, fixture } = await abrir('ativo');
+    const fila = TestBed.inject(FilaDeEnvio);
+    fila.acoes.set([
+      {
+        id: 1,
+        tipo: 'disponibilidade',
+        metodo: 'PUT',
+        rota: '/api/v1/feirante/produtos/3/disponibilidade',
+        corpo: { disponivel: false },
+        produtoId: 3,
+        estado: 'pendente',
+        tentativas: 0,
+        proximaTentativa: Date.now(),
+        associadoId: 7,
+      },
+    ]);
+    sessoes.entrar({ accessToken: 'x', expiraEm: new Date(Date.now() + 1e7).toISOString(), perfil: 'FEIRANTE', deveTrocarPin: false });
+    botaoPorTexto(el, 'Sair').click();
+    await estabilizar(fixture);
+    expect(texto(el)).toContain('Você tem 1 alteração pendente de envio. Se sair agora, ela será descartada.');
+    expect(navegar).not.toHaveBeenCalledWith('/entrar');
+
+    botaoPorTexto(el, 'Ficar').click();
+    await estabilizar(fixture);
+    expect(el.querySelector('app-dialogo-confirmacao')).toBeNull();
+    expect(sessoes.sessao()).not.toBeNull();
+
+    botaoPorTexto(el, 'Sair').click();
+    await estabilizar(fixture);
+    botaoPorTexto(el, 'Sair mesmo assim').click();
+    await estabilizar(fixture);
+    await new Promise((r) => setTimeout(r));
+    expect(sessoes.sessao()).toBeNull();
+    expect(fila.acoes()).toEqual([]);
     expect(navegar).toHaveBeenCalledWith('/entrar');
   });
 });
