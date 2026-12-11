@@ -243,6 +243,7 @@ const ROTULO_STATUS: Record<StatusAssociado, string> = {
     }
     .campo {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: var(--feira-espaco-2);
     }
     label {

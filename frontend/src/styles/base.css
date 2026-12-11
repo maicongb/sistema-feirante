@@ -98,6 +98,10 @@ a[appBotao] {
 
 /* Lista suspensa e campo de horário nativos (S2), com a mesma medida dos campos de texto. */
 .controle {
+  /* Ocupa a coluna e pode encolher: sem isso, a opção mais comprida de uma lista (ou a largura natural
+     do campo de horário) alarga a tela inteira em 360 px. */
+  width: 100%;
+  min-width: 0;
   height: var(--feira-campo);
   padding: 0 var(--feira-espaco-3);
   border: var(--feira-borda-controle) solid var(--feira-borda);

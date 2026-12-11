@@ -101,3 +101,89 @@ export async function semRolagemLateral(page: Page): Promise<void> {
     largura,
   );
 }
+
+// ---------------------------------------------------------------------------------------------
+// S2: setores, boxes e vínculos. Número de box e nome de setor são únicos na feira inteira, então
+// cada teste cria os seus com valores aleatórios (os testes rodam em paralelo no mesmo banco).
+
+/** Número de box com 6 dígitos: nenhum é prefixo de outro, então "Box N" acha só o box do teste. */
+export function novoNumeroDeBox(): string {
+  return String(randomInt(100_000, 1_000_000));
+}
+
+export function novoNomeDeSetor(prefixo = 'Setor'): string {
+  return `${prefixo} E2E ${randomInt(0, 1_000_000)}`;
+}
+
+function comToken(token: string): { Authorization: string } {
+  return { Authorization: `Bearer ${token}` };
+}
+
+export interface SetorDeTeste {
+  id: number;
+  nome: string;
+}
+
+export interface BoxDeTeste {
+  id: number;
+  numero: string;
+  setor: SetorDeTeste;
+}
+
+export async function criarSetor(api: APIRequestContext, nome = novoNomeDeSetor()): Promise<SetorDeTeste> {
+  const r = await api.post('/api/v1/admin/setores', {
+    headers: comToken(await tokenDaDiretoria(api)),
+    data: { nome },
+  });
+  expect(r.status(), 'cadastro do setor pela API').toBe(201);
+  const { id } = (await r.json()) as { id: number };
+  return { id, nome };
+}
+
+export async function criarBox(
+  api: APIRequestContext,
+  setor: SetorDeTeste,
+  numero = novoNumeroDeBox(),
+): Promise<BoxDeTeste> {
+  const r = await api.post('/api/v1/admin/boxes', {
+    headers: comToken(await tokenDaDiretoria(api)),
+    data: { numero, setorId: setor.id },
+  });
+  expect(r.status(), 'cadastro do box pela API').toBe(201);
+  const { id } = (await r.json()) as { id: number };
+  return { id, numero, setor };
+}
+
+export async function vincularBox(api: APIRequestContext, box: BoxDeTeste, associadoId: number): Promise<void> {
+  const r = await api.post(`/api/v1/admin/boxes/${box.id}/vinculo`, {
+    headers: comToken(await tokenDaDiretoria(api)),
+    data: { associadoId },
+  });
+  expect(r.status(), 'vínculo do box pela API').toBe(201);
+}
+
+/** Login do feirante pela API (para checar o que a API devolve a ele). O PIN já precisa ter sido trocado. */
+export async function tokenDoFeirante(api: APIRequestContext, telefone: Telefone, pin: string): Promise<string> {
+  const r = await api.post('/api/v1/auth/feirante/login', { data: { telefone: telefone.e164, pin } });
+  expect(r.status(), 'login do feirante pela API').toBe(200);
+  return ((await r.json()) as { accessToken: string }).accessToken;
+}
+
+/** Associado que já trocou o PIN inicial: entra direto na carteirinha. */
+export async function criarAssociadoComPinTrocado(
+  api: APIRequestContext,
+  pinNovo = PIN_NOVO,
+): Promise<AssociadoDeTeste> {
+  const associado = await criarAssociado(api);
+  const login = await api.post('/api/v1/auth/feirante/login', {
+    data: { telefone: associado.telefone.e164, pin: associado.pin },
+  });
+  expect(login.status(), 'primeiro login do feirante pela API').toBe(200);
+  const { accessToken } = (await login.json()) as { accessToken: string };
+  const troca = await api.put('/api/v1/auth/pin', {
+    headers: comToken(accessToken),
+    data: { pinAtual: associado.pin, pinNovo },
+  });
+  expect(troca.status(), 'troca do PIN pela API').toBe(204);
+  return { ...associado, pin: pinNovo };
+}

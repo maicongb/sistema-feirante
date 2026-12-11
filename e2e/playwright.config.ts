@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * Testes E2E da S1 contra a stack completa (nginx + backend + PostgreSQL) do Docker Compose.
+ * Testes E2E (S1 e S2) contra a stack completa (nginx + backend + PostgreSQL) do Docker Compose.
  * Suba a stack antes (`npm run stack:subir`). O endereço vem de E2E_URL (padrão: porta do .env.e2e).
  */
 const URL_BASE = process.env['E2E_URL'] ?? 'http://localhost:8090';

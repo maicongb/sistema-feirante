@@ -29,4 +29,4 @@ Variáveis de ambiente (modelo em `deploy/.env.example`, sem valores reais): `FE
 
 ## Testes E2E
 
-Testes de ponta a ponta da S1 em Playwright, contra a stack do Docker Compose. Como rodar: `e2e/README.md`.
+Testes de ponta a ponta da S1 e da S2 em Playwright, contra a stack do Docker Compose. Como rodar: `e2e/README.md`.

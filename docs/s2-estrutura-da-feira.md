@@ -27,10 +27,10 @@ A Diretoria edita associados e muda o status (com histórico), cadastra setores 
 
 | # | Critério | Onde é provado |
 |---|---|---|
-| 1 | Alterar status grava quem, quando e de qual para qual; reativar devolve a `ativo` | `StatusAssociadoIT`, spec da ficha do associado |
-| 2 | Box com número repetido é recusado; vincular box já vinculado dá conflito e orienta desvincular | `SetoresEBoxesIT`, `VinculoBoxIT` |
-| 3 | Associado com dois boxes mostra os dois, e a carteirinha exibe número e setor | `VinculoBoxIT`, spec da carteirinha |
-| 4 | Fechamento igual ou anterior à abertura é recusado; dia desativado não aparece | `DiasDeFeiraIT`, `FeiraServiceTest`, spec dos dias de feira |
+| 1 | Alterar status grava quem, quando e de qual para qual; reativar devolve a `ativo` | `StatusAssociadoIT`, spec da ficha do associado, E2E `ficha-associado.spec.ts` |
+| 2 | Box com número repetido é recusado; vincular box já vinculado dá conflito e orienta desvincular | `SetoresEBoxesIT`, `VinculoBoxIT`, E2E `estrutura.spec.ts` e `ficha-associado.spec.ts` |
+| 3 | Associado com dois boxes mostra os dois, e a carteirinha exibe número e setor | `VinculoBoxIT`, spec da carteirinha, E2E `ficha-associado.spec.ts` e `carteirinha.spec.ts` |
+| 4 | Fechamento igual ou anterior à abertura é recusado; dia desativado não aparece | `DiasDeFeiraIT`, `FeiraServiceTest`, spec dos dias de feira, E2E `dias-de-feira.spec.ts` |
 
 ## 3. Contratos (prefixo `/api/v1`)
 
