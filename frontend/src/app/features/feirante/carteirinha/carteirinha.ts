@@ -4,7 +4,9 @@ import { Router, RouterLink } from '@angular/router';
 import { SessaoService } from '../../../core/auth/sessao.service';
 import { ApiService, Carteirinha as DadosCarteirinha } from '../../../core/http/api.service';
 import { paraErroApi } from '../../../core/http/erro-api';
+import { ArmazenamentoLocal, CHAVE_CARTEIRINHA } from '../../../core/offline/armazenamento-local';
 import { FilaDeEnvio } from '../../../core/offline/fila-de-envio';
+import { AtualizadoEm } from '../../../shared/ui/atualizado-em';
 import { BadgeStatus } from '../../../shared/ui/badge-status';
 import { Botao } from '../../../shared/ui/botao';
 import { Cartao } from '../../../shared/ui/cartao';
@@ -17,13 +19,13 @@ import { formatarTelefoneGuardado } from '../../../shared/util/telefone';
 
 /**
  * T-F3: carteirinha, para mostrar na feira. Legível ao sol e sem rolagem em 360 × 640 px.
- * O cache offline da carteirinha fica para a S9. "Sair" apaga do aparelho a banca, os produtos e a fila
+ * Sem rede, abre a última carteirinha guardada no aparelho, com "Atualizado em" (S9, US-37). "Sair" apaga do aparelho a banca, os produtos e a fila
  * do feirante; com ações pendentes, pergunta antes (S3).
  */
 @Component({
   selector: 'app-carteirinha',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BadgeStatus, Botao, Cartao, DialogoConfirmacao, FaixaAviso, Icone, RouterLink],
+  imports: [AtualizadoEm, BadgeStatus, Botao, Cartao, DialogoConfirmacao, FaixaAviso, Icone, RouterLink],
   template: `
     <main class="tela">
       <header class="topo">
@@ -38,6 +40,9 @@ import { formatarTelefoneGuardado } from '../../../shared/util/telefone';
             <p class="nome">{{ c.nome }}</p>
             <p class="telefone">{{ telefone(c.telefone) }}</p>
             <app-badge-status [status]="c.status" />
+            @if (atualizadoEm(); as momento) {
+              <app-atualizado-em [momento]="momento" />
+            }
             @if (c.boxes.length === 0) {
               <p class="apoio">Boxes: nenhum box vinculado</p>
             } @else {
@@ -134,9 +139,12 @@ export class Carteirinha {
   private readonly fila = inject(FilaDeEnvio);
   private readonly cobranca = inject(CobrancaFeirante);
   private readonly comunicados = inject(ComunicadosFeirante);
+  private readonly armazenamento = inject(ArmazenamentoLocal);
 
   protected readonly dados = signal<DadosCarteirinha | null>(null);
   protected readonly erro = signal<string | null>(null);
+  /** Preenchido só quando a carteirinha veio do aparelho (sem rede). */
+  protected readonly atualizadoEm = signal<Date | null>(null);
   protected readonly telefone = formatarTelefoneGuardado;
   protected readonly confirmandoSaida = signal(false);
 
@@ -160,13 +168,35 @@ export class Carteirinha {
       .carteirinha()
       .pipe(takeUntilDestroyed(this.destruido))
       .subscribe({
-        next: (c) => this.dados.set(c),
+        next: (c) => {
+          this.atualizadoEm.set(null);
+          this.dados.set(c);
+          const dono = this.sessoes.associadoId();
+          if (dono !== null) {
+            void this.armazenamento.gravarDado(CHAVE_CARTEIRINHA, { associadoId: dono, valor: c, gravadoEm: Date.now() });
+          }
+        },
         error: (e: unknown) => {
           const erro = paraErroApi(e);
           // 401 já foi tratado pelo interceptor (sessão acabou). Aqui ficam rede e falhas.
-          this.erro.set(erro.semConexao ? 'Sem conexão. Tente novamente.' : erro.mensagem);
+          if (erro.semConexao) {
+            void this.mostrarGuardada();
+          } else {
+            this.erro.set(erro.mensagem);
+          }
         },
       });
+  }
+
+  /** Sem rede: a última carteirinha do próprio feirante, ou o aviso padrão se nunca foi aberta. */
+  private async mostrarGuardada(): Promise<void> {
+    const guardado = await this.armazenamento.lerDado<DadosCarteirinha>(CHAVE_CARTEIRINHA);
+    if (guardado && guardado.associadoId === this.sessoes.associadoId()) {
+      this.dados.set(guardado.valor);
+      this.atualizadoEm.set(new Date(guardado.gravadoEm));
+      return;
+    }
+    this.erro.set('Sem conexão. Tente novamente.');
   }
 
   /** Com ações na fila, pergunta antes: sair apaga tudo do aparelho (seção 6.5). */

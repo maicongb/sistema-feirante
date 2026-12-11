@@ -11,6 +11,8 @@ export default defineConfig({
   globalSetup: './global-setup.ts',
   fullyParallel: true,
   forbidOnly: !!process.env['CI'],
+  // Teste que só passa na repetição é oscilação: reprova a execução (a repetição serve só para gerar o traço).
+  failOnFlakyTests: true,
   retries: process.env['CI'] ? 1 : 0,
   workers: process.env['CI'] ? 2 : undefined,
   reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : [['list']],

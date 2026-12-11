@@ -100,7 +100,7 @@ describe('T-A8 configuração de cobrança (S6)', () => {
     submeter(el);
     backend.expectOne(`${ADMIN}/configuracao`).error(new ProgressEvent('error'), { status: 0 } as never);
     await rodar(fixture);
-    expect(texto(el)).toContain('Sem conexão. Tente de novo.');
+    expect(texto(el)).toContain('Sem conexão. Tente novamente.');
   });
 });
 
@@ -404,7 +404,7 @@ describe('T-A9 cobranças (S6)', () => {
       .error(new ProgressEvent('error'), { status: 0 } as never);
     await rodar(fixture);
     const el = fixture.nativeElement as HTMLElement;
-    expect(texto(el)).toContain('Sem conexão. Tente de novo.');
+    expect(texto(el)).toContain('Sem conexão. Tente novamente.');
     botaoPorTexto(el, 'Tentar de novo').click();
     backend.expectOne((r) => r.url === `${ADMIN}/lancamentos`).flush(pagina([]));
   });

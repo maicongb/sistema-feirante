@@ -1,0 +1,114 @@
+#!/bin/sh
+# Fumaça pós-implantação (S9, seção 8.4). Roda no servidor, ou na CI contra a stack local.
+#   ./scripts/verificar.sh [https://dominio]
+# Variáveis: FEIRA_URL_BASE (padrão: https://$FEIRA_DOMINIO:$FEIRA_PORTA_HTTPS), FEIRA_VERIFICAR_INSEGURO=1 aceita o
+# certificado interno do Caddy (só para teste local), FEIRA_VERIFICAR_HSTS=true exige HSTS,
+# FEIRA_LIMITE_LOGIN_POR_MINUTO (padrão 10) para o teste do IP real.
+# Sai com erro se qualquer item falhar. O teste do IP real consome o limite de login do minuto: rode por último.
+set -u
+. "$(dirname "$0")/lib.sh"
+
+dominio=${FEIRA_DOMINIO:-$(valor_do_env FEIRA_DOMINIO)}
+dominio=${dominio:-localhost}
+porta_https=${FEIRA_PORTA_HTTPS:-$(valor_do_env FEIRA_PORTA_HTTPS)}
+porta_https=${porta_https:-443}
+porta_http=${FEIRA_PORTA_HTTP:-$(valor_do_env FEIRA_PORTA_HTTP)}
+porta_http=${porta_http:-80}
+base=${1:-${FEIRA_URL_BASE:-https://$dominio:$porta_https}}
+hsts_exigido=${FEIRA_VERIFICAR_HSTS:-$(valor_do_env FEIRA_HSTS)}
+limite=${FEIRA_LIMITE_LOGIN_POR_MINUTO:-10}
+inseguro=""
+[ "${FEIRA_VERIFICAR_INSEGURO:-0}" = "1" ] && inseguro="-k"
+
+falhas=0
+ok() { echo "  ok   $1"; }
+falha() { echo "  FALHA $1" >&2; falhas=$((falhas + 1)); }
+cabecalho() { # <url> <nome>: valor do cabeçalho (minúsculas), vazio se ausente
+  curl -s $inseguro -o /dev/null -D - "$1" | tr -d '\r' | awk -F': ' -v n="$(echo "$2" | tr 'A-Z' 'a-z')" 'tolower($1) == n { print $2 }'
+}
+codigo() { curl -s $inseguro -o /dev/null -w '%{http_code}' "$@"; }
+
+echo "Verificando $base"
+
+# 1. HTTPS e redirecionamento de HTTP.
+[ "$(codigo "$base/")" = "200" ] && ok "HTTPS responde 200" || falha "HTTPS não respondeu 200"
+http_base="http://$dominio:$porta_http"
+[ -n "${FEIRA_URL_BASE:-}" ] && http_base=${FEIRA_URL_HTTP_BASE:-$http_base}
+redireciona=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$http_base/")
+case "$redireciona" in
+  30[1278]\ https://*) ok "HTTP redireciona para HTTPS" ;;
+  *) falha "HTTP não redireciona para HTTPS ($redireciona)" ;;
+esac
+
+# 2. Cabeçalhos de segurança.
+hsts=$(cabecalho "$base/" strict-transport-security)
+if [ "$hsts_exigido" = "true" ]; then
+  [ -n "$hsts" ] && ok "HSTS presente" || falha "HSTS ausente com FEIRA_HSTS=true"
+else
+  ok "HSTS não exigido (FEIRA_HSTS != true)"
+fi
+[ -n "$(cabecalho "$base/" content-security-policy)" ] && ok "CSP presente" || falha "CSP ausente"
+[ "$(cabecalho "$base/" x-content-type-options)" = "nosniff" ] && ok "nosniff" || falha "X-Content-Type-Options ausente"
+[ "$(cabecalho "$base/" x-frame-options)" = "DENY" ] && ok "X-Frame-Options DENY" || falha "X-Frame-Options ausente"
+
+# 3 e 4. API: saúde e proteção.
+[ "$(codigo "$base/api/v1/public/saude")" = "204" ] && ok "saúde 204" || falha "saúde não respondeu 204"
+[ "$(codigo "$base/api/v1/feirante/carteirinha")" = "401" ] && ok "API protegida (401 sem token)" || falha "API sem token não respondeu 401"
+
+# 5. Cache dos arquivos do app.
+for arq in index.html manifest.webmanifest ngsw.json; do
+  [ "$(cabecalho "$base/$arq" cache-control)" = "no-cache" ] && ok "$arq: no-cache" || falha "$arq sem Cache-Control: no-cache"
+done
+js=$(curl -s $inseguro "$base/" | grep -o 'main-[A-Za-z0-9]*\.js' | head -n 1)
+if [ -n "$js" ]; then
+  case "$(cabecalho "$base/$js" cache-control)" in
+    *immutable*) ok "$js: immutable" ;;
+    *) falha "$js sem Cache-Control immutable" ;;
+  esac
+else
+  falha "não achei o main-*.js no index.html"
+fi
+
+# 6. Banco sem porta publicada no servidor.
+publicada=$(compose port db 5432 2>/dev/null || true)
+# Sem publicação, o compose imprime nada ou ":0" (conforme a versão).
+case "$publicada" in
+  ""|":0"|"0.0.0.0:0") ok "PostgreSQL sem porta publicada" ;;
+  *) falha "PostgreSQL publicado em $publicada" ;;
+esac
+
+# 7. Relógio do servidor e do banco (JWT e rotinas dependem).
+host=$(date +%s)
+banco=$(psql_no_banco -tA -c "SELECT floor(extract(epoch FROM now()))::bigint" 2>/dev/null | tr -d '[:space:]')
+if [ -n "$banco" ]; then
+  d=$(( host > banco ? host - banco : banco - host ))
+  [ "$d" -lt 300 ] && ok "relógio do servidor e do banco (${d}s)" || falha "relógio do servidor e do banco diferem em ${d}s"
+else
+  falha "não consegui ler a hora do banco"
+fi
+
+# 8. Log do backend sem telefone nem PIN.
+if compose logs --no-color --tail 500 backend 2> /dev/null | grep -Eq '\+?55[0-9]{10,11}|pin[=:]'; then
+  falha "o log do backend tem telefone ou PIN"
+else
+  ok "log do backend sem telefone nem PIN"
+fi
+
+# 9. IP real: cabeçalho X-Forwarded-For forjado de fora não escapa do limite por IP.
+# Se o cabeçalho forjado valesse, cada tentativa pareceria vir de um cliente diferente e nenhuma levaria 429.
+bloqueou=0
+n=0
+while [ "$n" -lt $((limite + 3)) ]; do
+  n=$((n + 1))
+  c=$(curl -s $inseguro -o /dev/null -w '%{http_code}' -X POST "$base/api/v1/auth/feirante/login" \
+    -H 'Content-Type: application/json' -H "X-Forwarded-For: 203.0.113.$n" \
+    -d '{"telefone":"+5511900000000","pin":"000000"}')
+  [ "$c" = "429" ] && bloqueou=1
+done
+[ "$bloqueou" = "1" ] && ok "X-Forwarded-For forjado não escapa do limite por IP" || falha "o limite por IP não valeu: o X-Forwarded-For forjado foi aceito"
+
+if [ "$falhas" -gt 0 ]; then
+  alertar "Verificação pós-implantação: $falhas item(ns) falharam em $base."
+  exit 1
+fi
+echo "Tudo certo."

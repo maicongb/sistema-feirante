@@ -9,7 +9,7 @@ export interface ErroApi {
   semConexao: boolean;
 }
 
-export const MENSAGEM_SEM_CONEXAO = 'Sem conexão. Tente de novo.';
+export const MENSAGEM_SEM_CONEXAO = 'Sem conexão. Tente novamente.';
 export const MENSAGEM_SEM_CONEXAO_LOGIN = 'Sem conexão. Para entrar é preciso internet.';
 
 export function paraErroApi(erro: unknown): ErroApi {

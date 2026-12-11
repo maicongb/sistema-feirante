@@ -184,7 +184,7 @@ describe('interceptor e erros da API', () => {
       error: (e: unknown) => {
         const erro = paraErroApi(e);
         expect(erro.semConexao).toBe(true);
-        expect(erro.mensagem).toBe('Sem conexão. Tente de novo.');
+        expect(erro.mensagem).toBe('Sem conexão. Tente novamente.');
       },
     });
     backend.expectOne('/api/v1/feirante/carteirinha').error(new ProgressEvent('error'));

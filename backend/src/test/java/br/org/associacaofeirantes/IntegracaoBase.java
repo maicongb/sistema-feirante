@@ -36,7 +36,7 @@ public abstract class IntegracaoBase {
     protected static final String EMAIL_DIRETORIA = "diretoria@teste.local";
     protected static final String SENHA_DIRETORIA = "senha-de-teste-1234";
 
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+    protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
 
     static {
         POSTGRES.start();

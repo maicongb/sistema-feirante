@@ -49,6 +49,7 @@ const PARES_TEXTO: [string, string][] = [
   ['feira-neutro', 'feira-fundo'],
   ['feira-sobre-primaria', 'feira-faixa-offline'],
   ['feira-sobre-primaria', 'feira-faixa-reconectando'],
+  ['feira-sobre-primaria', 'feira-faixa-falha'],
   ['feira-sobre-primaria', 'feira-perigo'],
 ];
 

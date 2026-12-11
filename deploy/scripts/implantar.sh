@@ -1,0 +1,33 @@
+#!/bin/sh
+# Implanta ou atualiza (S9, seção 8.5). Faz backup antes, constrói as imagens, sobe, espera a saúde e verifica.
+#   ./scripts/implantar.sh
+# Se o build falhar, NADA é derrubado: o que está no ar continua. O Flyway só avança: para reverter uma versão que já
+# migrou o banco, restaure o backup feito antes da atualização (restaurar.sh) com a imagem anterior.
+set -eu
+. "$(dirname "$0")/lib.sh"
+
+[ -f "$ENV_FILE" ] || { echo "Falta $ENV_FILE (copie de .env.example e preencha; permissão 600)." >&2; exit 2; }
+modo=$(stat -c '%a' "$ENV_FILE" 2>/dev/null || echo "")
+if [ -n "$modo" ] && [ "$modo" != "600" ] && [ "${FEIRA_PERMITE_ENV_ABERTO:-0}" != "1" ]; then
+  echo "O $ENV_FILE tem segredos e precisa de permissão 600 (agora: $modo). Rode: chmod 600 $ENV_FILE" >&2
+  exit 2
+fi
+
+# 1. Backup antes de mexer (se já existe um banco no ar).
+if [ -n "$(compose ps -q db 2> /dev/null)" ]; then
+  echo "Backup antes da atualização..."
+  "$DEPLOY_DIR/scripts/backup.sh"
+fi
+
+# 2. Build primeiro: se falhar, o que está no ar não é tocado.
+echo "Construindo as imagens..."
+compose build
+
+# 3. Sobe e espera a saúde.
+echo "Subindo..."
+compose up -d
+esperar_saudavel backend 300 || { alertar "Implantação: o backend não ficou saudável."; compose logs --no-color --tail 80 backend; exit 1; }
+esperar_saudavel web 60 || { alertar "Implantação: o web não ficou saudável."; exit 1; }
+
+# 4. Fumaça.
+FEIRA_VERIFICAR_INSEGURO=${FEIRA_VERIFICAR_INSEGURO:-0} "$DEPLOY_DIR/scripts/verificar.sh"

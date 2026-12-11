@@ -1,6 +1,6 @@
 # Testes E2E (Playwright)
 
-Cobrem as jornadas das fatias S1 a S6 de ponta a ponta, no navegador, contra a stack completa do Docker Compose (nginx + backend + PostgreSQL):
+Cobrem as jornadas das fatias S1 a S9 de ponta a ponta, no navegador, contra a stack completa do Docker Compose (nginx + backend + PostgreSQL):
 
 | Arquivo | O que verifica |
 |---|---|
@@ -19,11 +19,19 @@ Cobrem as jornadas das fatias S1 a S6 de ponta a ponta, no navegador, contra a s
 | `testes/categorias.spec.ts` | S3: Diretoria cria, renomeia e remove categoria; categoria em uso não sai |
 | `testes/reserva.spec.ts` | S4: reserva do cliente (código, aviso de privacidade, reenvio automático com a mesma chave, sem rede, limite de 3 pendentes, banca sem produto ou suspensa, campo isca) e do feirante (confirmar, avisar por WhatsApp, recusar com diálogo, concluir, ação offline na fila, isolamento entre bancas) |
 | `testes/cobranca-diretoria.spec.ts` | S6: configuração de cobrança, valor individual do box, geração de mensalidades (prévia, sem duplicar), baixa, estorno, cancelamento e taxa avulsa, valor em aberto e em atraso na ficha, status inalterado, rotas barradas ao feirante. A jornada que grava roda em série e só no projeto **computador** (a configuração é única da feira) |
+| `testes/cobranca-feirante.spec.ts` | S7: feirante vê as mensalidades, informa o pagamento (mensagem sugerida e WhatsApp), faixa de cobrança; inadimplência e tolerância na vitrine |
+| `testes/comunicados-diretoria.spec.ts`, `comunicados-feirante.spec.ts`, `comunicados-visitante.spec.ts` | S8: Diretoria publica, edita e retira; o feirante lê e marca como lido; o visitante vê os públicos |
+| `testes/resiliencia-intermitente.spec.ts` | S9: 12 trocas de disponibilidade com quedas, 503, aborto e resposta perdida; todas chegam, no último valor, sem ninguém tocar (só `celular`, em série) |
+| `testes/pwa-instalavel.spec.ts` | S9 (com o service worker ligado): o Chrome não aponta impedimento de instalação, manifesto completo e nenhuma rota autenticada no Cache Storage (E01-REQ-21) |
+| `testes/acessibilidade-axe.spec.ts` | S9: `axe` no navegador real (contraste e alvo contam) em todas as rotas, nos dois projetos; falha com violação crítica ou séria. Exceções em `acessibilidade-excecoes.json` (vazio) |
+| `desempenho/capacidade.mjs` | S9: 100 leituras públicas simultâneas, p95 ≤ 1 s (`node desempenho/capacidade.mjs`, informativo) |
 | `desempenho/lcp-vitrine.spec.ts` | S3: LCP da vitrine com 20 bancas em Slow 4G e CPU 4x (`npm run desempenho`, fora da suíte normal) |
 
 Cada cenário roda em dois projetos: **celular** (360 × 640, toque) e **computador** (1280 × 800). Cada teste cria o próprio associado com telefone aleatório (e, na S2, setores com nome aleatório e boxes com número aleatório de 6 dígitos), então os testes não dependem uns dos outros nem da ordem.
 
 A exceção são os dias de feira: é uma configuração única da feira inteira. O teste que grava os dias roda só no projeto **computador**, para os dois projetos não gravarem ao mesmo tempo. No celular, a mesma tela é testada sem gravar (largura e validação).
+
+**Em série (mexem em estado global):** `cobranca-diretoria`, `resiliencia-intermitente` (rede do contexto) e os de comunicados. **Sem oscilação:** o Playwright está com `failOnFlakyTests`; um teste que só passa na repetição reprova a execução. Nomes e títulos de teste usam `sufixoUnico()` (8 hexadecimais) para a busca por trecho nunca casar dois testes.
 
 ## Rodar no computador
 

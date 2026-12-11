@@ -1,7 +1,15 @@
 # Uso: copiar .env.example para .env (editar) e rodar: docker compose up --build
+# Em produção, some o docker-compose.prod.yml (proxy TLS) e use deploy/scripts/implantar.sh. Ver docs/operacao.md.
+x-registro: &registro
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   db:
     image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: feira
       POSTGRES_USER: ${FEIRA_DB_USUARIO:?defina no .env}
@@ -9,6 +17,7 @@ services:
     volumes:
       - dados-db:/var/lib/postgresql/data
     networks: [feira]
+    logging: *registro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d feira"]
       interval: 5s
@@ -17,6 +26,7 @@ services:
 
   backend:
     build: ../backend
+    restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
@@ -35,16 +45,36 @@ services:
       # Sem isso, os limites por IP (login e leituras públicas) enxergariam o nginx e valeriam para todos juntos.
       FEIRA_PROXIES_CONFIAVEIS: 172.28.0.10
     networks: [feira]
+    logging: *registro
+    # A imagem do JRE não tem curl nem wget: o teste usa o /dev/tcp do bash, sem instalar nada.
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf "GET /api/v1/public/saude HTTP/1.0\r\n\r\n" >&3 && head -n 1 <&3 | grep -q " 204"'
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
 
   web:
     build: ../frontend
+    restart: unless-stopped
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
       - "${FEIRA_PORTA:-8080}:80"
     networks:
       feira:
         ipv4_address: 172.28.0.10
+    logging: *registro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/index.html"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
 
 networks:
   feira:

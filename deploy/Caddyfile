@@ -1,0 +1,21 @@
+# Proxy TLS de produção. Domínio e portas vêm de variáveis (.env). Com FEIRA_DOMINIO=localhost (padrão), o Caddy
+# usa uma autoridade interna: serve para testar o ciclo inteiro sem domínio. Com um domínio público apontado para
+# o servidor, pede e renova o certificado sozinho.
+{
+	http_port {$FEIRA_PORTA_HTTP:80}
+	https_port {$FEIRA_PORTA_HTTPS:443}
+}
+
+(hsts-true) {
+	header Strict-Transport-Security "max-age=31536000"
+}
+(hsts-false) {
+}
+
+{$FEIRA_DOMINIO:localhost} {
+	# HSTS só com FEIRA_HSTS=true, depois de o HTTPS estar funcionando no domínio.
+	import hsts-{$FEIRA_HSTS:false}
+	encode gzip
+	# O Caddy sobrescreve o X-Forwarded-For que chega de fora com o IP real de quem conectou.
+	reverse_proxy web:80
+}

@@ -280,6 +280,7 @@ erDiagram
 - A mesma coluna decide se a banca aceita **novas reservas** (RN-STA, PM-3).
 
 **Jobs agendados (`@Scheduled`, fuso `America/Sao_Paulo`)**
+> **S9, alerta das rotinas:** `deploy/verificar-lgpd.sql` (e `scripts/verificar-lgpd.sh`, diário às 04:45) acusa rotina parada: reserva com dado pessoal além de 31 dias ou reserva aberta com prazo vencido há mais de 1 hora. Provado por `InvariantesDeRotinasIT`. Sem migration e sem tabela de execução.
 
 | Job | Quando | O que faz | Por que é seguro repetir |
 |---|---|---|---|
@@ -399,6 +400,8 @@ Defesas adicionais na reserva pública:
 | Auditoria | `auditoria` não guarda dados de clientes |
 | Backup | `pg_dump` diário com retenção definida e **teste de restauração** antes do piloto. Backups contêm dados de reservas ainda não anonimizadas, então a retenção do backup não deve exceder em muito os 30 dias [Premissa AR-7] |
 
+> **S9, backup e restauração:** `pg_dump -Fc` às 04:30 (depois da anonimização das 03:30), retenção de 14 dias (`FEIRA_BACKUP_RETENCAO_DIAS`), arquivo com permissão 600. Restaurar só por `deploy/scripts/restaurar.sh`: tráfego fechado, a partida do backend reexecuta expiração e anonimização (idempotente) e o tráfego só abre com `verificar-lgpd.sql` em zero. Provado por `RestauracaoDeBackupIT` e pelo job `operacao` da CI. Passo a passo: `docs/operacao.md`.
+
 ### 4.7 Auditoria
 Mudanças de status (`associado_status_hist`), valores e configuração, baixas, estornos e cancelamentos registram autor, data e ação (RN-ASS-05, RN-MEN-09, RNF-SEG-07).
 
@@ -416,6 +419,8 @@ Mudanças de status (`associado_status_hist`), valores e configuração, baixas,
 | Escritas do feirante | Fila no **IndexedDB** | Seção 5.3 |
 
 Dados pessoais autenticados ficam fora do cache do Service Worker de propósito. Assim o app controla o carimbo de atualização e apaga tudo no logout, o que importa em celular compartilhado (ADR-6).
+
+> **S9:** a Carteirinha passou a ter cache no IndexedDB (chave `carteirinha`, por associado, com "Atualizado em", apagado no logout). O app avisa "Há uma versão nova do app. Atualizar" (`SwUpdate`) e guarda o convite de instalação do navegador (`PwaService`, dispensável e fora da Carteirinha). **`E01-REQ-21` lê-se como "nenhum dado pessoal autenticado no cache do Service Worker"**, mantido o cache de `/public/**`; `e2e/testes/pwa-instalavel.spec.ts` confere o Cache Storage depois de usar todas as telas do feirante e a instalabilidade pelo próprio Chrome.
 
 ### 5.2 Cabeçalhos HTTP que ajudam em 4G
 - **ETag** nas leituras públicas (resposta **304** sem corpo quando nada mudou) e `Cache-Control` curto (ex.: 60 s).
@@ -444,6 +449,8 @@ Dados pessoais autenticados ficam fora do cache do Service Worker de propósito.
 5. **Nunca mostrar "salvo" antes da confirmação.** A tela pode mostrar o novo valor como **provisório**, sempre junto do selo "Pendente de envio" (RNF-RES-03).
 6. **Sem Background Sync API.** Não há suporte em todos os navegadores móveis (notadamente iOS), então a fila **só envia com o app aberto** ou voltando ao primeiro plano. A tela de pendências deixa isso claro.
 7. **Tela de pendências:** lista a fila, mostra o estado de cada ação e permite tentar de novo ou descartar uma ação que falhou.
+
+> **S9, pendências:** `/pendencias` (T-F11) lista a fila em ordem com descrição legível, estado, motivo, "Tentar de novo" e "Descartar" (com a consequência), e diz que o envio só acontece com o app aberto. A faixa de conexão leva a ela ("N aguardando", "N ações falharam"). Depois de uma falha de rede o app confere a saúde em 5 s (antes, 30 s), para a escada de espera da fila valer. Medido em `fila-resiliencia.spec.ts` (20 sementes × 500 ações, relógio falso) e `resiliencia-intermitente.spec.ts` (navegador real).
 
 ### 5.4 Idempotência
 

@@ -1,0 +1,37 @@
+# Sobreposição de produção: proxy TLS (Caddy, certificado automático) na frente do nginx.
+# Uso: docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env up -d --build
+# (deploy/scripts/implantar.sh faz isso, com backup antes). Domínio, portas e HSTS vêm do .env.
+services:
+  web:
+    # O nginx deixa de publicar porta: só o proxy fala com o mundo.
+    ports: !reset []
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      FEIRA_DOMINIO: ${FEIRA_DOMINIO:-localhost}
+      FEIRA_PORTA_HTTP: ${FEIRA_PORTA_HTTP:-80}
+      FEIRA_PORTA_HTTPS: ${FEIRA_PORTA_HTTPS:-443}
+      FEIRA_HSTS: ${FEIRA_HSTS:-false}
+    ports:
+      - "${FEIRA_PORTA_HTTP:-80}:${FEIRA_PORTA_HTTP:-80}"
+      - "${FEIRA_PORTA_HTTPS:-443}:${FEIRA_PORTA_HTTPS:-443}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificados:/data
+    networks:
+      feira:
+        # É o único endereço em que o nginx confia para o IP real (frontend/nginx.conf).
+        ipv4_address: 172.28.0.20
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  certificados:

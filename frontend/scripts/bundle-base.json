@@ -1,0 +1,6 @@
+{
+  "descricao": "Linha de base do JS inicial (KB, gzip) e variação permitida por fatia (S9, RNF-PWA-04). Quem passar da margem para e pergunta; ao aceitar o aumento, atualize a base na mesma mudança.",
+  "baseKB": 84.0,
+  "margemKB": 2.0,
+  "chunkNovoMaxKB": 6.0
+}

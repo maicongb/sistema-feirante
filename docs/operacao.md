@@ -1,0 +1,80 @@
+# Operação do sistema (implantar, atualizar, backup, restaurar, monitorar)
+
+| Campo | Valor |
+|---|---|
+| Versão | 1.0 (S9) |
+| Para quem | Quem cuida do servidor do piloto |
+| Base | `docs/s9-pendencias-e-operacao.md` (seções 6.5, 8 e 9), `docs/architecture.md` (3.3, 4.5, 4.6) |
+| Arquivos | `deploy/` (`docker-compose.yml`, `docker-compose.prod.yml`, `Caddyfile`, `.env.example`, `verificar-lgpd.sql`, `scripts/`, `testes/`) |
+
+> **O que está pronto e provado, e o que falta.** Os scripts abaixo são exercitados a cada mudança na CI (job `operacao`: implantação com proxy TLS, fumaça, backup, restauração a partir de um banco vazio, conferência LGPD) e foram executados no Docker local. **Falta o gate de piloto**: escolher o servidor, o domínio e quem recebe os alertas (variáveis do `.env`, sem mudar código) e repetir `scripts/verificar.sh` no servidor real.
+
+Os scripts são shell POSIX para um servidor Linux com Docker Compose v2.24+ e `curl`.
+
+## 1. Primeira implantação
+
+1. Servidor Linux com Docker, IP público e um domínio apontando para ele (portas 80 e 443 livres).
+2. Copie o repositório e crie o `.env`:
+   ```sh
+   cd deploy && cp .env.example .env && chmod 600 .env
+   ```
+3. Edite o `.env`: troque **todos** os `troque-...` por valores longos e aleatórios (`FEIRA_JWT_SEGREDO` com pelo menos 32 caracteres e `FEIRA_PEPPER_PIN` **diferente** dele), defina `FEIRA_DOMINIO`, `FEIRA_DIRETORIA_EMAIL` e `FEIRA_DIRETORIA_SENHA` (conta inicial da Diretoria) e mantenha `FEIRA_HSTS=false` até o HTTPS funcionar no domínio.
+4. Rode `./scripts/implantar.sh`. Ele constrói as imagens, sobe tudo, espera a saúde e roda `verificar.sh`. O certificado do domínio é pedido sozinho (Caddy).
+5. Com o HTTPS funcionando, troque `FEIRA_HSTS=true` no `.env` e rode `./scripts/implantar.sh` de novo.
+6. **Guarde uma cópia do `.env` separada dos backups.** `FEIRA_PEPPER_PIN` perdido invalida **todos os PINs**.
+
+Para testar o procedimento sem domínio, `FEIRA_DOMINIO=localhost` usa um certificado interno do Caddy (o navegador avisa; `verificar.sh` aceita com `FEIRA_VERIFICAR_INSEGURO=1`). `deploy/testes/smoke.sh` faz isso sozinho, em portas altas e com segredos descartáveis.
+
+## 2. Atualizar e reverter
+
+- **Atualizar:** `git pull` e `./scripts/implantar.sh`. Ele faz **backup antes**, constrói primeiro (se o build falhar, o que está no ar continua no ar), sobe e verifica.
+- **Reverter:** o Flyway só avança. Se a versão nova já migrou o banco, voltar a imagem **não basta**: restaure o backup feito antes da atualização (seção 4) usando a imagem anterior.
+- Quem estava com o app aberto vê "Há uma versão nova do app. Atualizar" e escolhe o momento.
+
+## 3. Backup
+
+`./scripts/backup.sh` grava `feira-<data>.dump` (`pg_dump -Fc`) em `FEIRA_BACKUP_DIR`, com soma SHA-256, permissão 600 (diretório 700), confere com `pg_restore --list` e apaga os mais velhos que `FEIRA_BACKUP_RETENCAO_DIAS` (14). Agende **04:30**, depois da anonimização das 03:30:
+
+```
+30 4 * * *  cd /opt/feira/deploy && ./scripts/backup.sh >> /var/log/feira-backup.log 2>&1
+45 4 * * *  cd /opt/feira/deploy && ./scripts/verificar-lgpd.sh >> /var/log/feira-lgpd.log 2>&1
+```
+
+- **Cópia fora do servidor:** defina `FEIRA_BACKUP_COPIA_COMANDO` com o comando que envia o arquivo (já criptografado) para outro lugar; ele recebe o caminho do `.dump` como `$1`. Sem cópia externa, um disco perdido leva os backups junto.
+- **Alertas:** defina `FEIRA_ALERTA_COMANDO` (e-mail, mensagem) com o comando que avisa a pessoa responsável; ele recebe o texto como `$1`. Sem definição, o alerta sai no log e no código de saída (`cron` já manda e-mail de saída com erro, se o servidor tiver correio).
+- Um backup guarda dados de clientes por até 14 dias além da regra de 30 dias. Isso está na política de privacidade do piloto (S9, seção 9.2).
+
+## 4. Restaurar (e por que sempre por este script)
+
+```sh
+./scripts/restaurar.sh --confirmo /var/backups/feira/feira-20261211T073000Z.dump
+```
+
+**Destrói o banco atual.** Um backup antigo traz de volta nome e telefone de reservas que a rotina já tinha apagado. Por isso o script:
+
+1. confere a soma SHA-256 e se o relógio do servidor e do banco diferem em menos de 5 minutos;
+2. **fecha o tráfego** (para `proxy`, `web` e `backend`);
+3. restaura (`pg_restore --clean --if-exists --no-owner`, numa transação);
+4. sobe **só o backend**, que ao iniciar expira reservas vencidas e anonimiza as de mais de 30 dias (sem migration: a rotina é idempotente);
+5. só abre o tráfego quando `deploy/verificar-lgpd.sql` devolve zero violações. Se passar de `FEIRA_RESTAURACAO_ESPERA_SEGUNDOS` (300), **o tráfego continua fechado** e o script sai com erro e alerta.
+
+Restaurar numa máquina de teste ou desenvolvimento também passa por aqui. Abrir o `.dump` direto, com `pg_restore`, traz o dado vencido.
+
+## 5. Monitorar
+
+| O quê | Como | Quando alerta |
+|---|---|---|
+| Sistema no ar | Monitor externo em `GET https://<domínio>/api/v1/public/saude` a cada 5 min | Resposta diferente de 204 |
+| Rotinas em dia | `scripts/verificar-lgpd.sh` (diário, 04:45) | Reserva com dado pessoal além de 31 dias, ou reserva aberta com prazo vencido há mais de 1 h |
+| Backup feito | Saída do `backup.sh` | Qualquer falha, ou cópia externa que não completou |
+| Log sem dado pessoal | `scripts/verificar.sh` confere uma amostra | Telefone ou PIN no log do backend |
+
+Não há painel nem pilha de métricas no MVP. Logs: `docker compose logs backend` (rotação de 10 MB × 5 arquivos).
+
+## 6. Conferência pós-implantação (`scripts/verificar.sh`)
+
+HTTPS e redirecionamento de HTTP, HSTS (se ligado), CSP e cabeçalhos, saúde 204, API protegida (401 sem token), `no-cache` em `index.html`, `manifest.webmanifest` e `ngsw.json`, `immutable` nos `.js`, PostgreSQL sem porta publicada, relógio, log sem telefone nem PIN e **IP real**: um `X-Forwarded-For` forjado de fora não escapa do limite por IP (o nginx só confia no proxy, no endereço fixo `172.28.0.20`). O teste do IP real consome o limite de login do minuto: rode-o por último.
+
+## 7. Itens do gate de piloto (não são código)
+
+Escolher servidor e domínio e rodar a primeira implantação ali; definir quem recebe os alertas e onde fica a cópia externa dos backups; carga inicial dos associados; teste de usabilidade com feirantes (RNF-USA-06); roteiro de 10 minutos no celular real com o Chrome em Slow 4G (`docs/manual-diretoria.md`, seção 5).

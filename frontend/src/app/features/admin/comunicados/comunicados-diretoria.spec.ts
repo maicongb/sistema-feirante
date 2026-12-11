@@ -276,7 +276,7 @@ describe('T-A10 comunicados da Diretoria (S8)', () => {
     (await pedido(backend, LISTA)).error(new ProgressEvent('error'));
     await rodar(fixture);
     const el = fixture.nativeElement as HTMLElement;
-    expect(texto(el)).toContain('Sem conexão. Tente de novo.');
+    expect(texto(el)).toContain('Sem conexão. Tente novamente.');
     botaoPorTexto(el, 'Tentar de novo').click();
     (await pedido(backend, LISTA)).flush(pagina([item(1)]));
     await rodar(fixture);

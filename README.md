@@ -29,6 +29,12 @@ Variáveis de ambiente (modelo em `deploy/.env.example`, sem valores reais): `FE
 
 ## Testes E2E
 
-Testes de ponta a ponta da S1 à S8 em Playwright (a S8 tem `comunicados-diretoria`, `comunicados-feirante` e `comunicados-visitante`), contra a stack do Docker Compose. Como rodar: `e2e/README.md`.
+Testes de ponta a ponta da S1 à S9 em Playwright (a S9 acrescenta `resiliencia-intermitente`, `pwa-instalavel` e `acessibilidade-axe`, esta com o `axe` no navegador real em todas as rotas), contra a stack do Docker Compose. Como rodar: `e2e/README.md`.
 
 Medição do LCP da vitrine (20 bancas, Slow 4G, CPU 4x): `npm run desempenho` na pasta `e2e/`, com a stack no ar. Na CI é uma etapa informativa, que não bloqueia o merge.
+
+## Implantação, backup e restauração (S9)
+
+`deploy/` tem o compose de produção com proxy TLS (`docker-compose.prod.yml`, Caddy), os scripts `implantar.sh`, `verificar.sh`, `backup.sh`, `restaurar.sh` e `verificar-lgpd.sh`, e os testes de operação (`deploy/testes/smoke.sh` e `backup-restore.sh`, que a CI roda no job `operacao`). Domínio, portas, retenção e destino dos alertas são variáveis do `.env` (modelo em `deploy/.env.example`). Passo a passo para o servidor: `docs/operacao.md`; manual para a Diretoria: `docs/manual-diretoria.md`.
+
+Medições da S9: `frontend/scripts/check-bundle.mjs` falha se o JS inicial passar da linha de base de `bundle-base.json` mais 2,0 KB; `core/offline/fila-resiliencia.spec.ts` mede a fila sob rede intermitente (20 sementes × 500 ações); `e2e/desempenho/capacidade.mjs` mede o p95 com 100 leituras simultâneas.

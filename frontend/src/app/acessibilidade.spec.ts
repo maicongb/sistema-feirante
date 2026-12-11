@@ -35,6 +35,11 @@ import { ComunicadosDiretoria } from './features/admin/comunicados/comunicados-d
 import { Comunicados } from './features/feirante/comunicados/comunicados';
 import { ComunicadosFeirante } from './features/feirante/comunicados/comunicados-feirante';
 import { FaixaComunicados } from './features/feirante/comunicados/faixa-comunicados';
+import { Pendencias } from './features/feirante/pendencias/pendencias';
+import { FaixaConexao } from './shared/ui/faixa-conexao';
+import { FaixaPwa } from './shared/ui/faixa-pwa';
+import { PwaService } from './core/pwa/pwa.service';
+import { FilaDeEnvio } from './core/offline/fila-de-envio';
 import { botaoPorTexto } from '../testing/ajudas';
 import { ComunicadoDoFeirante } from './core/http/api.service';
 
@@ -104,6 +109,39 @@ describe('acessibilidade (axe)', () => {
         }),
       ),
     ).toEqual([]));
+  describe('S9: pendências e faixa de conexão', () => {
+    const acaoFalhou = {
+      id: 1, tipo: 'reserva', metodo: 'POST', rota: '/y', reservaId: 9, acaoReserva: 'confirmacao',
+      estado: 'falhou', tentativas: 1, proximaTentativa: 0, ultimoErro: 'Esta reserva expirou.', associadoId: 7,
+    } as const;
+    const acaoPendente = {
+      id: 2, tipo: 'disponibilidade', metodo: 'PUT', rota: '/x', corpo: { disponivel: false }, produtoId: 5,
+      estado: 'pendente', tentativas: 0, proximaTentativa: Date.now() + 90_000, associadoId: 7,
+    } as const;
+    it('T-F11 pendências vazia', async () => expect(await auditar(Pendencias)).toEqual([]));
+    it('T-F11 pendências com falha e pendente', async () =>
+      expect(
+        await auditar(Pendencias, () => TestBed.inject(FilaDeEnvio).acoes.set([acaoFalhou, acaoPendente])),
+      ).toEqual([]));
+    it('T-F11 pendências com o diálogo de descarte aberto', async () =>
+      expect(
+        await auditar(Pendencias, () => TestBed.inject(FilaDeEnvio).acoes.set([acaoFalhou]), {}, (el) => {
+          Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.includes('Descartar'))!.click();
+        }),
+      ).toEqual([]));
+    it('avisos do PWA: versão nova e convite de instalação', async () =>
+      expect(
+        await auditar(FaixaPwa, () => {
+          const pwa = TestBed.inject(PwaService);
+          pwa.versaoNova.set(true);
+          pwa.podeInstalar.set(true);
+        }),
+      ).toEqual([]));
+    it('faixa de conexão com falha', async () =>
+      expect(
+        await auditar(FaixaConexao, () => TestBed.inject(FilaDeEnvio).acoes.set([acaoFalhou]), { comPendencias: true }),
+      ).toEqual([]));
+  });
   it('T-A1 login da Diretoria', async () => expect(await auditar(EntrarDiretoria)).toEqual([]));
   it('T-A2 lista de associados', async () =>
     expect(

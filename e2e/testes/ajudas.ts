@@ -1,5 +1,5 @@
 import { APIRequestContext, Page, expect } from '@playwright/test';
-import { randomInt } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 
 export const URL_BASE = process.env['E2E_URL'] ?? 'http://localhost:8090';
 
@@ -34,8 +34,17 @@ export function novoTelefone(): Telefone {
   };
 }
 
+/**
+ * Sufixo de largura fixa (8 hexadecimais). A busca da vitrine casa por trecho (`LIKE %termo%`), então um sufixo
+ * curto como "1234" seria prefixo de "12345" de outro teste e a busca devolveria os dois (causa do flake da S8).
+ * Com largura fixa, um sufixo nunca contém outro.
+ */
+export function sufixoUnico(): string {
+  return randomBytes(4).toString('hex');
+}
+
 export function novoNome(prefixo = 'Feirante'): string {
-  return `${prefixo} E2E ${randomInt(0, 1_000_000)}`;
+  return `${prefixo} E2E ${sufixoUnico()}`;
 }
 
 export async function tokenDaDiretoria(api: APIRequestContext): Promise<string> {
@@ -112,7 +121,7 @@ export function novoNumeroDeBox(): string {
 }
 
 export function novoNomeDeSetor(prefixo = 'Setor'): string {
-  return `${prefixo} E2E ${randomInt(0, 1_000_000)}`;
+  return `${prefixo} E2E ${sufixoUnico()}`;
 }
 
 function comToken(token: string): { Authorization: string } {
@@ -286,7 +295,7 @@ export async function reservarPelaApi(
 // conferem por presença e retiram o que criaram.
 
 export function novoTitulo(prefixo = 'Aviso'): string {
-  return `${prefixo} E2E ${randomInt(0, 1_000_000)}`;
+  return `${prefixo} E2E ${sufixoUnico()}`;
 }
 
 /** Publica pela API da Diretoria e devolve o id. */

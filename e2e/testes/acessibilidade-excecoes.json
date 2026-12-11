@@ -1,0 +1,4 @@
+{
+  "descricao": "Exceções à auditoria axe no navegador real (S9). Cada item: { \"regra\": \"id-da-regra\", \"rota\": \"/caminho\", \"motivo\": \"por que\" }. Vazio é o objetivo: só entra aqui com motivo e decisão registrados.",
+  "excecoes": []
+}
