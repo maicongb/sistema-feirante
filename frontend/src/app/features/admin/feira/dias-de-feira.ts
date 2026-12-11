@@ -104,11 +104,17 @@ const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
       transform: scale(1.5);
       accent-color: var(--feira-primaria);
     }
+    /* No celular, abertura e fechamento ficam um embaixo do outro: lado a lado não cabem em 360 px. */
     .horas {
       display: grid;
-      grid-template-columns: auto 1fr auto 1fr;
+      grid-template-columns: auto minmax(0, 1fr);
       gap: var(--feira-espaco-2);
       align-items: center;
+    }
+    @media (min-width: 480px) {
+      .horas {
+        grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+      }
     }
     .horas input:disabled {
       opacity: 0.5;
