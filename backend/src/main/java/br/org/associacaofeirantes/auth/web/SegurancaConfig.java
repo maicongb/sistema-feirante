@@ -36,7 +36,8 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
 
 /**
- * INV-1: negar por padrão. Só os prefixos /auth, /admin (Diretoria) e /feirante (Feirante) existem.
+ * INV-1: negar por padrão. Só os prefixos /auth, /admin (Diretoria), /feirante (Feirante) e as leituras
+ * públicas listadas uma a uma em /public existem.
  * Sem CORS (mesma origem pelo proxy) e sem sessão (JWT).
  */
 @Configuration(proxyBeanMethods = false)
@@ -104,6 +105,7 @@ class SegurancaConfig {
                                 BASE + "/auth/diretoria/login").permitAll()
                         .requestMatchers(HttpMethod.PUT, BASE + "/auth/pin").hasRole("FEIRANTE")
                         .requestMatchers(HttpMethod.GET, BASE + "/auth/me").hasAnyRole("FEIRANTE", "DIRETORIA")
+                        .requestMatchers(HttpMethod.GET, BASE + "/public/feira").permitAll()
                         .requestMatchers(BASE + "/admin/**").hasRole("DIRETORIA")
                         .requestMatchers(BASE + "/feirante/**").hasRole("FEIRANTE")
                         .anyRequest().denyAll())

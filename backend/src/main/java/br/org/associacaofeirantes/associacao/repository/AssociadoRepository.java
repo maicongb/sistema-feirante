@@ -8,5 +8,7 @@ public interface AssociadoRepository extends JpaRepository<Associado, Long> {
 
     boolean existsByTelefone(String telefone);
 
+    boolean existsByTelefoneAndIdNot(String telefone, Long id);
+
     Optional<Associado> findByUsuarioId(Long usuarioId);
 }

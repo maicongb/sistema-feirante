@@ -1,6 +1,5 @@
 package br.org.associacaofeirantes.associacao.web;
 
-import br.org.associacaofeirantes.associacao.domain.Associado;
 import br.org.associacaofeirantes.associacao.service.AssociadoService;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
 import java.time.Instant;
@@ -23,7 +22,7 @@ class CarteirinhaController {
         this.servico = servico;
     }
 
-    /** A lista existe e vem vazia na S1. A S2 a preenche sem mudar o contrato. */
+    /** Boxes vinculados hoje, na ordem da feira (setor e número). Mesmo contrato da S1. */
     record BoxResposta(String numero, String setor) {
     }
 
@@ -37,8 +36,10 @@ class CarteirinhaController {
         if (!(claim instanceof Number associadoId)) {
             throw new NegocioException(HttpStatus.NOT_FOUND, "NAO_ENCONTRADO", "Carteirinha não encontrada.");
         }
-        Associado a = servico.carteirinha(associadoId.longValue());
-        return new CarteirinhaResposta(a.nome(), a.telefone(), a.status().valor(), List.of(),
-                servico.relogio().instant());
+        AssociadoService.ComBoxes c = servico.carteirinha(associadoId.longValue());
+        List<BoxResposta> boxes = c.boxes().stream()
+                .map(v -> new BoxResposta(v.box().numero(), v.box().setor().nome())).toList();
+        return new CarteirinhaResposta(c.associado().nome(), c.associado().telefone(),
+                c.associado().status().valor(), boxes, servico.relogio().instant());
     }
 }

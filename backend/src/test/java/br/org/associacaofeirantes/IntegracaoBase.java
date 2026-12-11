@@ -1,6 +1,8 @@
 package br.org.associacaofeirantes;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
@@ -57,7 +59,8 @@ public abstract class IntegracaoBase {
     @BeforeEach
     void limparBanco() {
         relogio.zerar();
-        jdbc.execute("TRUNCATE auditoria, associado_status_hist, associado, usuario RESTART IDENTITY CASCADE");
+        jdbc.execute("TRUNCATE auditoria, box_vinculo, box, setor, feira_dia, associado_status_hist, associado,"
+                + " usuario RESTART IDENTITY CASCADE");
         inicializador.garantirContaInicial();
     }
 
@@ -86,6 +89,18 @@ public abstract class IntegracaoBase {
 
     protected ResultActions colocar(String url, String token, String corpo) throws Exception {
         return mvc.perform(comJson(put(url), token, corpo));
+    }
+
+    protected ResultActions corrigir(String url, String token, String corpo) throws Exception {
+        return mvc.perform(comJson(patch(url), token, corpo));
+    }
+
+    protected ResultActions apagar(String url, String token) throws Exception {
+        MockHttpServletRequestBuilder b = delete(url);
+        if (token != null) {
+            b.header("Authorization", "Bearer " + token);
+        }
+        return mvc.perform(b);
     }
 
     protected ResultActions buscar(String url, String token) throws Exception {
@@ -124,5 +139,21 @@ public abstract class IntegracaoBase {
     protected long contar(String tabela) {
         Long total = jdbc.queryForObject("SELECT count(*) FROM " + tabela, Long.class);
         return total == null ? 0 : total;
+    }
+
+    protected long criarSetor(String token, String nome, int ordem) throws Exception {
+        ResultActions r = postar("/api/v1/admin/setores", token,
+                "{\"nome\":\"" + nome + "\",\"ordem\":" + ordem + "}");
+        return Long.parseLong(lerCampo(r, "$.id"));
+    }
+
+    protected long criarBox(String token, String numero, long setorId) throws Exception {
+        ResultActions r = postar("/api/v1/admin/boxes", token,
+                "{\"numero\":\"" + numero + "\",\"setorId\":" + setorId + "}");
+        return Long.parseLong(lerCampo(r, "$.id"));
+    }
+
+    protected ResultActions vincular(String token, long boxId, long associadoId) throws Exception {
+        return postar("/api/v1/admin/boxes/" + boxId + "/vinculo", token, "{\"associadoId\":" + associadoId + "}");
     }
 }
