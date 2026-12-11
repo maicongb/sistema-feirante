@@ -106,12 +106,12 @@ describe('T-C1 vitrine', () => {
 
   it('"Ver mais" traz a próxima página', async () => {
     const { backend, fixture, el } = await abrir();
-    backend.expectOne('/api/v1/public/bancas?page=0&size=20').flush(pagina([BANCA], 21));
+    backend.expectOne('/api/v1/public/bancas?page=0&size=20').flush(pagina([BANCA], 2));
     await assentar(fixture);
     botaoPorTexto(el, 'Ver mais bancas').click();
     backend
       .expectOne('/api/v1/public/bancas?page=1&size=20')
-      .flush({ content: [{ ...BANCA, id: 6, nome: 'Queijaria' }], page: 1, size: 20, totalElements: 21 });
+      .flush({ content: [{ ...BANCA, id: 6, nome: 'Queijaria' }], page: 1, size: 20, totalElements: 2 });
     await assentar(fixture);
     expect(texto(el)).toContain('Queijaria');
     expect(texto(el)).not.toContain('Ver mais bancas');

@@ -16,7 +16,7 @@ MVP Fase 1: monolito modular (Spring Boot) + PWA (Angular) + PostgreSQL. Regras 
 
 ## Backend
 
-Pacote raiz: `br.org.associacaofeirantes`. Módulos: `shared`, `auth`, `associacao`.
+Pacote raiz: `br.org.associacaofeirantes`. Módulos: `shared`, `auth`, `associacao`, `feirante` (banca, produtos e categorias) e `vitrine` (leitura pública).
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.4"
@@ -29,4 +29,6 @@ Variáveis de ambiente (modelo em `deploy/.env.example`, sem valores reais): `FE
 
 ## Testes E2E
 
-Testes de ponta a ponta da S1 e da S2 em Playwright, contra a stack do Docker Compose. Como rodar: `e2e/README.md`.
+Testes de ponta a ponta da S1 à S3 em Playwright, contra a stack do Docker Compose. Como rodar: `e2e/README.md`.
+
+Medição do LCP da vitrine (20 bancas, Slow 4G, CPU 4x): `npm run desempenho` na pasta `e2e/`, com a stack no ar. Na CI é uma etapa informativa, que não bloqueia o merge.

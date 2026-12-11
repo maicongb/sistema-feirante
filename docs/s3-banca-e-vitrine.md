@@ -7,7 +7,7 @@
 | Autoria | Registro a pedido do usuário |
 | Base | `docs/po-execution-plan.md` (seção 3.3, S3), `docs/prd.md` v1.2 (US-23 a 29, US-37 e 38, RN-VIT, RN-STA, RNF), `docs/architecture.md` (3.2, 3.5, 4.4, 4.6, 5, 6.7 e 6.8), `docs/ux-tokens.md` (seção 7), `docs/s2-estrutura-da-feira.md` |
 | Decisões aplicadas | D-1 (migration 2), D-2 (banca criada na primeira abertura), D-3 (tokens de UX) |
-| Estado | **Aguarda revisão.** Nenhum código da S3 foi escrito. O épico em `_bmad-output/` nasce junto do código, como na S2 |
+| Estado | **Implementada no PR #6, aguardando revisão.** Épico em `_bmad-output/initiative-sistema-feirante/tickets/epic-banca-e-vitrine/`. Premissas de código registradas em P-13 a P-16 |
 | Convenção | **[Premissa]** = escolha de mecânica feita onde o plano não decide, a confirmar no review · **Pergunta aberta** = decisão de produto, sem palpite |
 
 ---
@@ -277,7 +277,7 @@ Selo de disponibilidade, selo da fila (pendente, enviado, falhou), controle de a
 |---|---|---|
 | P-1 | Banca só aparece com pelo menos um produto ativo; sem isso, 404 também no link direto | Mostrar banca vazia |
 | P-2 | Banca de associado sem box aparece, sem a linha de box | Esconder até ter box |
-| P-3 | Feirante **suspenso** continua editando banca e produtos, com o aviso de que a banca está oculta | Bloquear a edição (RN-STA fala em "consultar"). **Confirme qual prefere** |
+| P-3 | Feirante **suspenso** continua editando banca e produtos, com o aviso de que a banca está oculta. **Confirmada pelo usuário em 11/12** | Bloquear a edição (RN-STA fala em "consultar") |
 | P-4 | Busca "contém", sem tolerância a erro de digitação, só nos nomes | Busca por semelhança (trigram) ou também nas descrições |
 | P-5 | Só alternar disponibilidade vai para a fila; banca e produto exigem internet para salvar | Pôr cadastro de produto na fila (exigiria chave de idempotência, ADR-5) |
 | P-6 | Remover categoria é desativar; recriar com o mesmo nome reativa | Apagar de fato quando nenhum produto, nem removido, a usa |
@@ -287,6 +287,10 @@ Selo de disponibilidade, selo da fila (pendente, enviado, falhou), controle de a
 | P-10 | Carimbo "Atualizado em" pelo cabeçalho `Date` da resposta | Campo `geradoEm` no corpo |
 | P-11 | LCP medido em etapa informativa da CI | Etapa que bloqueia o merge |
 | P-12 | Sair com ações pendentes pergunta antes e descarta | Bloquear a saída até enviar |
+| P-13 | Escolhas de código: a fila não gasta tentativa enquanto o app sabe que está sem rede, e espera a rede voltar | Contar tentativa mesmo sem rede |
+| P-14 | Escolhas de código: resposta 504 conta como "sem conexão", porque é o que o Service Worker devolve quando a rede cai e não há cópia | Tratar 504 como erro do servidor |
+| P-15 | Escolhas de código: a dica do nome na primeira abertura vem da coluna `banca.revisada` (falsa até o primeiro salvamento) | Comparar o nome da banca com o do associado |
+| P-16 | Escolhas de código: o feirante inadimplente vê "Sua banca não aparece na vitrine enquanto houver pendência com a associação. Fale com a Diretoria." A inadimplência automática só chega na S7 | Mesma mensagem da suspensão |
 
 ### 11.2 Pergunta aberta que a S3 toca
 - **Q-2 (WhatsApp comercial vazio ou com o telefone do associado):** a S3 é onde a banca nasce, então é aqui que o padrão começa a valer. **A S3 cria a banca com o WhatsApp vazio**, que é o padrão da Arquitetura (nulo) e não publica o telefone pessoal sem o feirante escolher. Se a resposta for "preenchido com o telefone do associado", a mudança é uma linha na criação da banca, e as bancas já criadas ficam como estão. A pergunta continua aberta e trava a S4.
