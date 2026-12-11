@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { criarFeiranteComBanca, entrarComoFeirante, novoNome } from './ajudas';
+import { comProduto, criarFeiranteComBanca, entrarComoFeirante, novoNome } from './ajudas';
 
 test.describe('Sair limpa o aparelho (critério 5 da S3)', () => {
   test('sair com ação pendente avisa e, confirmando, limpa os dados do aparelho', async ({ page, context, request }) => {
@@ -12,7 +12,7 @@ test.describe('Sair limpa o aparelho (critério 5 da S3)', () => {
     await expect(item).toBeVisible();
 
     await context.setOffline(true);
-    await item.getByRole('button', { name: `Disponível: ${nome}` }).click();
+    await item.getByRole('button', { name: comProduto('Disponível', nome) }).click();
     await expect(item.getByText('Pendente de envio')).toBeVisible();
 
     await page.getByRole('navigation', { name: 'Feirante' }).getByRole('link', { name: 'Carteirinha' }).click();

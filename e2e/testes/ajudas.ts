@@ -238,3 +238,12 @@ export async function mudarStatus(api: APIRequestContext, associadoId: number, s
   });
   expect(r.status(), `status ${status} pela API`).toBe(200);
 }
+
+/**
+ * Nome acessível do botão de disponibilidade: o estado visível e o produto (só para o leitor de tela).
+ * O navegador pode pôr espaço antes dos dois-pontos, porque o nome do produto fica num elemento à parte.
+ */
+export function comProduto(estado: 'Disponível' | 'Indisponível', produto: string): RegExp {
+  const escapar = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`^${estado}\\s*:\\s*${escapar(produto)}$`);
+}

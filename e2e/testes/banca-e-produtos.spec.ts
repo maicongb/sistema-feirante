@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { criarAssociadoComPinTrocado, entrarComoFeirante, novoNome, semRolagemLateral } from './ajudas';
+import { comProduto, criarAssociadoComPinTrocado, entrarComoFeirante, novoNome, semRolagemLateral } from './ajudas';
 
 test.describe('Banca e produtos do feirante (US-07, US-08, critérios 1 e 2 da S3)', () => {
   test('feirante nomeia a banca, cadastra um produto e a banca aparece na vitrine', async ({ page, browser }) => {
@@ -37,7 +37,7 @@ test.describe('Banca e produtos do feirante (US-07, US-08, critérios 1 e 2 da S
     await expect(page).toHaveURL(/\/produtos$/);
     const item = page.getByRole('listitem').filter({ hasText: produto });
     await expect(item).toContainText('Hortifrúti · R$ 8,00/kg');
-    await expect(item.getByRole('button', { name: `Disponível: ${produto}` })).toHaveAttribute('aria-pressed', 'true');
+    await expect(item.getByRole('button', { name: comProduto('Disponível', produto) })).toHaveAttribute('aria-pressed', 'true');
 
     await navegacao.getByRole('link', { name: 'Minha banca' }).click();
     await expect(page.getByText('Sua banca aparece na vitrine.')).toBeVisible();

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { criarFeiranteComBanca, entrarComoFeirante, novoNome } from './ajudas';
+import { comProduto, criarFeiranteComBanca, entrarComoFeirante, novoNome } from './ajudas';
 
 test.describe('Disponibilidade com e sem conexão (US-09, critérios 3 e 4 da S3)', () => {
   test('com conexão a troca vai na hora e mostra "Enviado"', async ({ page, request }) => {
@@ -10,8 +10,8 @@ test.describe('Disponibilidade com e sem conexão (US-09, critérios 3 e 4 da S3
     await page.goto('/produtos');
 
     const item = page.getByRole('listitem').filter({ hasText: nome });
-    await item.getByRole('button', { name: `Disponível: ${nome}` }).click();
-    await expect(item.getByRole('button', { name: `Indisponível: ${nome}` })).toHaveAttribute('aria-pressed', 'false');
+    await item.getByRole('button', { name: comProduto('Disponível', nome) }).click();
+    await expect(item.getByRole('button', { name: comProduto('Indisponível', nome) })).toHaveAttribute('aria-pressed', 'false');
     await expect(item.getByText('Enviado')).toBeVisible();
 
     const r = await request.get('/api/v1/feirante/produtos', { headers: { Authorization: `Bearer ${feirante.token}` } });
@@ -31,7 +31,7 @@ test.describe('Disponibilidade com e sem conexão (US-09, critérios 3 e 4 da S3
     await expect(page.getByText('Sem conexão. Você vê dados salvos.')).toBeVisible();
     for (const nome of nomes) {
       const item = page.getByRole('listitem').filter({ hasText: nome });
-      await item.getByRole('button', { name: `Disponível: ${nome}` }).click();
+      await item.getByRole('button', { name: comProduto('Disponível', nome) }).click();
       await expect(item.getByText('Pendente de envio')).toBeVisible();
     }
 
