@@ -1,0 +1,376 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { botaoPorTexto, campoPorRotulo, digitar, estabilizar, texto } from '../../../testing/ajudas';
+import { DetalheAssociado } from './associados/detalhe-associado';
+import { SetoresEBoxes } from './estrutura/setores-e-boxes';
+import { DiasDeFeira } from './feira/dias-de-feira';
+
+const ADMIN = '/api/v1/admin';
+
+function preparar() {
+  localStorage.clear();
+  TestBed.configureTestingModule({
+    providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+  });
+  return TestBed.inject(HttpTestingController);
+}
+
+/** Deixa as promessas encadeadas (Promise.all, recargas) terminarem antes de olhar a tela. */
+async function rodar(fixture: ComponentFixture<unknown>): Promise<void> {
+  await estabilizar(fixture);
+  await new Promise((r) => setTimeout(r));
+  await estabilizar(fixture);
+}
+
+function submeter(form: HTMLFormElement): void {
+  form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+}
+
+function escolher(el: HTMLElement, id: string, valor: string): void {
+  const select = el.querySelector<HTMLSelectElement>(`#${id}`)!;
+  select.value = valor;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+const detalhe = (extra: Record<string, unknown> = {}) => ({
+  id: 7,
+  nome: 'Maria Feirante',
+  telefone: '+5511987654321',
+  status: 'ativo',
+  criadoEm: '2026-12-01T12:00:00Z',
+  atualizadoEm: '2026-12-01T12:00:00Z',
+  boxes: [],
+  ...extra,
+});
+const boxLivre = { id: 3, numero: '12', setorId: 1, setor: 'Hortifrúti' };
+
+async function abrirDetalhe(backend: HttpTestingController, associado = detalhe(), livres = [boxLivre], historico: unknown[] = []) {
+  const fixture = TestBed.createComponent(DetalheAssociado);
+  fixture.componentRef.setInput('id', '7');
+  await estabilizar(fixture);
+  backend.expectOne(`${ADMIN}/associados/7`).flush(associado);
+  backend.expectOne(`${ADMIN}/associados/7/historico-status`).flush(historico);
+  backend.expectOne(`${ADMIN}/boxes?livres=true`).flush(livres);
+  await rodar(fixture);
+  return { fixture, el: fixture.nativeElement as HTMLElement };
+}
+
+describe('T-A4 ficha do associado (S2)', () => {
+  it('US-02: edita nome e telefone e avisa', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrirDetalhe(backend);
+    expect(campoPorRotulo(el, 'Nome').value).toBe('Maria Feirante');
+    digitar(el, 'Nome', ' Maria da Silva ');
+    digitar(el, 'Telefone', '11912345678');
+    submeter(el.querySelector('form')!);
+    const req = backend.expectOne(`${ADMIN}/associados/7`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ nome: 'Maria da Silva', telefone: '(11) 91234-5678' });
+    req.flush(detalhe({ nome: 'Maria da Silva', telefone: '+5511912345678' }));
+    await rodar(fixture);
+    expect(texto(el)).toContain('Dados salvos.');
+    expect(el.querySelector('h1')!.textContent).toContain('Maria da Silva');
+  });
+
+  it('telefone de outro associado mostra o erro no campo', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrirDetalhe(backend);
+    digitar(el, 'Telefone', '11912345678');
+    submeter(el.querySelector('form')!);
+    backend
+      .expectOne(`${ADMIN}/associados/7`)
+      .flush({ codigo: 'TELEFONE_JA_CADASTRADO', detail: 'Telefone já cadastrado.' }, { status: 409, statusText: 'x' });
+    await rodar(fixture);
+    expect(campoPorRotulo(el, 'Telefone').getAttribute('aria-invalid')).toBe('true');
+    expect(texto(el)).toContain('Telefone já cadastrado.');
+  });
+
+  it('US-02: suspende com motivo, confirma no diálogo e mostra o histórico', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrirDetalhe(backend);
+    botaoPorTexto(el, 'Suspender associado').click();
+    await rodar(fixture);
+    expect(el.querySelector('[role="dialog"]')).not.toBeNull();
+    digitar(el, 'Motivo (opcional)', 'Mensalidade atrasada');
+    botaoPorTexto(el.querySelector('[role="dialog"]')!, 'Suspender').click();
+    const req = backend.expectOne(`${ADMIN}/associados/7/status`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ status: 'suspenso', motivo: 'Mensalidade atrasada' });
+    req.flush(detalhe({ status: 'suspenso' }));
+    await rodar(fixture);
+    backend.expectOne(`${ADMIN}/associados/7/historico-status`).flush([
+      {
+        id: 1,
+        statusAnterior: 'ativo',
+        statusNovo: 'suspenso',
+        origem: 'DIRETORIA',
+        autorId: 1,
+        motivo: 'Mensalidade atrasada',
+        criadoEm: '2026-12-10T13:30:00Z',
+      },
+    ]);
+    await rodar(fixture);
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
+    expect(texto(el)).toContain('Associado suspenso.');
+    expect(texto(el)).toContain('De ATIVO para SUSPENSO, por Diretoria');
+    expect(texto(el)).toContain('Motivo: Mensalidade atrasada');
+    expect(texto(el)).toContain('10/12/2026 às 10:30');
+    expect(botaoPorTexto(el, 'Reativar associado')).toBeTruthy();
+  });
+
+  it('US-09: vincula um box livre e passa a mostrá-lo', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrirDetalhe(backend);
+    const form = el.querySelector<HTMLFormElement>('form.vincular')!;
+    submeter(form);
+    await rodar(fixture);
+    expect(texto(el)).toContain('Escolha o box.');
+    backend.expectNone(`${ADMIN}/boxes/3/vinculo`);
+
+    escolher(el, 'box-livre', '3');
+    submeter(form);
+    const req = backend.expectOne(`${ADMIN}/boxes/3/vinculo`);
+    expect(req.request.body).toEqual({ associadoId: 7 });
+    req.flush({ ...boxLivre, titular: { id: 7, nome: 'Maria Feirante' } }, { status: 201, statusText: 'Created' });
+    await rodar(fixture);
+    backend
+      .expectOne(`${ADMIN}/associados/7`)
+      .flush(detalhe({ boxes: [{ id: 3, numero: '12', setor: 'Hortifrúti', desde: '2026-12-10' }] }));
+    backend.expectOne(`${ADMIN}/boxes?livres=true`).flush([]);
+    await rodar(fixture);
+    expect(texto(el)).toContain('Box 12 vinculado.');
+    expect(texto(el)).toContain('Box 12 · Hortifrúti desde 10/12/2026');
+    expect(texto(el)).toContain('Nenhum box livre.');
+  });
+
+  it('box já vinculado a outro mostra a orientação do servidor', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrirDetalhe(backend);
+    escolher(el, 'box-livre', '3');
+    submeter(el.querySelector<HTMLFormElement>('form.vincular')!);
+    backend.expectOne(`${ADMIN}/boxes/3/vinculo`).flush(
+      {
+        codigo: 'BOX_JA_VINCULADO',
+        detail: 'O box 12 já está vinculado a João. Desvincule o box antes de vincular de novo.',
+      },
+      { status: 409, statusText: 'x' },
+    );
+    await rodar(fixture);
+    backend.expectOne(`${ADMIN}/associados/7`).flush(detalhe());
+    backend.expectOne(`${ADMIN}/boxes?livres=true`).flush([]);
+    await rodar(fixture);
+    expect(texto(el)).toContain('Desvincule o box antes de vincular de novo.');
+  });
+
+  it('desvincula com confirmação', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrirDetalhe(
+      backend,
+      detalhe({ boxes: [{ id: 3, numero: '12', setor: 'Hortifrúti', desde: '2026-12-01' }] }),
+      [],
+    );
+    botaoPorTexto(el, 'Desvincular').click();
+    await rodar(fixture);
+    botaoPorTexto(el.querySelector('[role="dialog"]')!, 'Desvincular').click();
+    const req = backend.expectOne(`${ADMIN}/boxes/3/vinculo`);
+    expect(req.request.method).toBe('DELETE');
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    await rodar(fixture);
+    backend.expectOne(`${ADMIN}/associados/7`).flush(detalhe());
+    backend.expectOne(`${ADMIN}/boxes?livres=true`).flush([boxLivre]);
+    await rodar(fixture);
+    expect(texto(el)).toContain('Box 12 desvinculado.');
+    expect(texto(el)).toContain('Nenhum box vinculado.');
+  });
+
+  it('associado inexistente mostra mensagem clara', async () => {
+    const backend = preparar();
+    const fixture = TestBed.createComponent(DetalheAssociado);
+    fixture.componentRef.setInput('id', '99');
+    await estabilizar(fixture);
+    backend.expectOne(`${ADMIN}/associados/99`).flush({ detail: 'x' }, { status: 404, statusText: 'x' });
+    backend.match(() => true).forEach((r) => r.flush([]));
+    await rodar(fixture);
+    expect(texto(fixture.nativeElement)).toContain('Associado não encontrado.');
+  });
+});
+
+describe('T-A5 setores e boxes (S2)', () => {
+  const setores = [
+    { id: 1, nome: 'Hortifrúti', ordem: 0 },
+    { id: 2, nome: 'Artesanato', ordem: 1 },
+  ];
+  const boxes = [
+    { id: 3, numero: '12', setorId: 1, setor: 'Hortifrúti', titular: { id: 7, nome: 'Maria Feirante' } },
+    { id: 4, numero: '13', setorId: 1, setor: 'Hortifrúti' },
+  ];
+
+  async function abrir(backend: HttpTestingController, s = setores, b = boxes) {
+    const fixture = TestBed.createComponent(SetoresEBoxes);
+    await estabilizar(fixture);
+    backend.expectOne(`${ADMIN}/setores`).flush(s);
+    backend.expectOne(`${ADMIN}/boxes`).flush(b);
+    await rodar(fixture);
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  function recarregar(backend: HttpTestingController, s = setores, b = boxes) {
+    backend.expectOne(`${ADMIN}/setores`).flush(s);
+    backend.expectOne(`${ADMIN}/boxes`).flush(b);
+  }
+
+  it('US-08: lista os boxes por setor, com titular ou livre', async () => {
+    const backend = preparar();
+    const { el } = await abrir(backend);
+    expect(texto(el)).toContain('Hortifrúti 2 boxes');
+    expect(texto(el)).toContain('Artesanato 0 boxes');
+    expect(texto(el)).toContain('Box 12 · Maria Feirante');
+    expect(texto(el)).toContain('Box 13 · Livre');
+    expect(el.querySelector('a[href="/diretoria/associados/7"]')).not.toBeNull();
+  });
+
+  it('cria setor e mostra nome repetido no campo', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    digitar(el, 'Nome do novo setor', ' Peixes ');
+    submeter(el.querySelector('form')!);
+    const req = backend.expectOne(`${ADMIN}/setores`);
+    expect(req.request.body).toEqual({ nome: 'Peixes' });
+    req.flush({ id: 5, nome: 'Peixes', ordem: 2 }, { status: 201, statusText: 'Created' });
+    await rodar(fixture);
+    recarregar(backend, [...setores, { id: 5, nome: 'Peixes', ordem: 2 }]);
+    await rodar(fixture);
+    expect(texto(el)).toContain('Setor Peixes adicionado.');
+
+    digitar(el, 'Nome do novo setor', 'Peixes');
+    submeter(el.querySelector('form')!);
+    backend
+      .expectOne(`${ADMIN}/setores`)
+      .flush({ codigo: 'SETOR_JA_CADASTRADO', detail: 'Já existe um setor com esse nome.' }, { status: 409, statusText: 'x' });
+    await rodar(fixture);
+    expect(campoPorRotulo(el, 'Nome do novo setor').getAttribute('aria-invalid')).toBe('true');
+    expect(texto(el)).toContain('Já existe um setor com esse nome.');
+  });
+
+  it('remover setor com boxes mostra o motivo no diálogo', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    botaoPorTexto(el, 'Remover setor Hortifrúti').click();
+    await rodar(fixture);
+    botaoPorTexto(el.querySelector('[role="dialog"]')!, 'Remover setor').click();
+    backend.expectOne(`${ADMIN}/setores/1`).flush(
+      { codigo: 'SETOR_COM_BOXES', detail: 'Este setor ainda tem boxes. Mude os boxes de setor antes de remover.' },
+      { status: 422, statusText: 'x' },
+    );
+    await rodar(fixture);
+    expect(texto(el.querySelector('[role="dialog"]')!)).toContain('Mude os boxes de setor antes de remover.');
+  });
+
+  it('cria box: exige número e setor e envia os dois', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    const form = el.querySelectorAll<HTMLFormElement>('form')[1];
+    submeter(form);
+    await rodar(fixture);
+    expect(texto(el)).toContain('Informe o número do box.');
+    expect(texto(el)).toContain('Escolha o setor.');
+    backend.expectNone(`${ADMIN}/boxes`);
+
+    digitar(el, 'Número do novo box', '20');
+    escolher(el, 'setor-do-box', '2');
+    submeter(form);
+    const req = backend.expectOne((r) => r.method === 'POST' && r.url === `${ADMIN}/boxes`);
+    expect(req.request.body).toEqual({ numero: '20', setorId: 2 });
+    req.flush({ id: 9, numero: '20', setorId: 2, setor: 'Artesanato' }, { status: 201, statusText: 'Created' });
+    await rodar(fixture);
+    recarregar(backend, setores, [...boxes, { id: 9, numero: '20', setorId: 2, setor: 'Artesanato' }]);
+    await rodar(fixture);
+    expect(texto(el)).toContain('Box 20 adicionado.');
+    expect(texto(el)).toContain('ArtesanatoBox 20 · Livre');
+  });
+
+  it('altera o número de um box existente', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    botaoPorTexto(el, 'Alterar box 13').click();
+    await rodar(fixture);
+    digitar(el, 'Número do box 13', '13A');
+    submeter(el.querySelectorAll<HTMLFormElement>('form')[1]);
+    const req = backend.expectOne(`${ADMIN}/boxes/4`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ numero: '13A', setorId: 1 });
+    req.flush({ id: 4, numero: '13A', setorId: 1, setor: 'Hortifrúti' });
+    await rodar(fixture);
+    recarregar(backend);
+    await rodar(fixture);
+    expect(texto(el)).toContain('Box 13A salvo.');
+  });
+});
+
+describe('T-A6 dias de feira (S2)', () => {
+  async function abrir(backend: HttpTestingController, dias: unknown[] = []) {
+    const fixture = TestBed.createComponent(DiasDeFeira);
+    await estabilizar(fixture);
+    backend.expectOne(`${ADMIN}/feira/dias`).flush(dias);
+    await rodar(fixture);
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  function marcar(el: HTMLElement, dia: string, ligado: boolean): void {
+    const caixa = Array.from(el.querySelectorAll('label.dia')).find((l) => l.textContent?.trim() === dia)!
+      .querySelector('input')!;
+    caixa.checked = ligado;
+    caixa.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  function hora(el: HTMLElement, id: string, valor: string): void {
+    const campo = el.querySelector<HTMLInputElement>(`#${id}`)!;
+    campo.value = valor;
+    campo.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  it('US-10: mostra os sete dias e salva só os configurados', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend, [{ diaSemana: 6, abertura: '06:00', fechamento: '13:00', ativo: true }]);
+    expect(el.querySelectorAll('label.dia').length).toBe(7);
+    expect(el.querySelector<HTMLInputElement>('#abertura-6')!.value).toBe('06:00');
+    expect(el.querySelector<HTMLInputElement>('#abertura-1')!.disabled).toBe(true);
+
+    marcar(el, 'Quarta', true);
+    await rodar(fixture);
+    hora(el, 'fechamento-3', '11:30');
+    submeter(el.querySelector('form')!);
+    const req = backend.expectOne(`${ADMIN}/feira/dias`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual([
+      { diaSemana: 3, abertura: '06:00', fechamento: '11:30', ativo: true },
+      { diaSemana: 6, abertura: '06:00', fechamento: '13:00', ativo: true },
+    ]);
+    req.flush(req.request.body);
+    await rodar(fixture);
+    expect(texto(el)).toContain('Dias de feira salvos.');
+  });
+
+  it('desativar mantém o horário guardado e envia ativo=false', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend, [{ diaSemana: 6, abertura: '06:00', fechamento: '13:00', ativo: true }]);
+    marcar(el, 'Sábado', false);
+    await rodar(fixture);
+    submeter(el.querySelector('form')!);
+    const req = backend.expectOne(`${ADMIN}/feira/dias`);
+    expect(req.request.body).toEqual([{ diaSemana: 6, abertura: '06:00', fechamento: '13:00', ativo: false }]);
+  });
+
+  it('fechamento antes da abertura é recusado na hora', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend, [{ diaSemana: 6, abertura: '06:00', fechamento: '13:00', ativo: true }]);
+    hora(el, 'fechamento-6', '05:00');
+    submeter(el.querySelector('form')!);
+    await rodar(fixture);
+    expect(texto(el)).toContain('O fechamento precisa ser depois da abertura.');
+    expect(el.querySelector('#fechamento-6')!.getAttribute('aria-invalid')).toBe('true');
+    backend.expectNone(`${ADMIN}/feira/dias`);
+  });
+});

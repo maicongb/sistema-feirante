@@ -28,13 +28,15 @@ import { formatarTelefoneGuardado } from '../../../shared/util/telefone';
             <p class="nome">{{ c.nome }}</p>
             <p class="telefone">{{ telefone(c.telefone) }}</p>
             <app-badge-status [status]="c.status" />
-            <p class="apoio">
-              @if (c.boxes.length === 0) {
-                Boxes: nenhum box vinculado
-              } @else {
-                Boxes: {{ c.boxes.length }}
-              }
-            </p>
+            @if (c.boxes.length === 0) {
+              <p class="apoio">Boxes: nenhum box vinculado</p>
+            } @else {
+              <ul class="boxes" [attr.aria-label]="c.boxes.length === 1 ? 'Box' : 'Boxes'">
+                @for (b of c.boxes; track b.numero) {
+                  <li><strong>Box {{ b.numero }}</strong> · {{ b.setor }}</li>
+                }
+              </ul>
+            }
           </div>
         </app-cartao>
       } @else if (erro(); as mensagem) {
@@ -65,6 +67,15 @@ import { formatarTelefoneGuardado } from '../../../shared/util/telefone';
     .telefone {
       font-size: var(--feira-fonte-secao);
       font-variant-numeric: tabular-nums;
+    }
+    .boxes {
+      display: grid;
+      gap: var(--feira-espaco-1);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-size: var(--feira-fonte-secao);
+      overflow-wrap: anywhere;
     }
   `,
 })

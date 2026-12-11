@@ -1,5 +1,5 @@
 # Filhos acordados da iniciativa. Ordem da tabela = ordem de construção.
-# Só a S1 tem épico nesta etapa (D-5). S2 a S9 ainda não foram criadas.
+# S1 e S2 têm épico. S3 a S9 ainda não foram criadas.
 
 [[epic]]
 id = 1
@@ -7,3 +7,10 @@ slug = "epic-acesso-ponta-a-ponta"
 title = "A Diretoria cadastra um associado e o feirante entra, troca o PIN e vê a carteirinha"
 description = "A Diretoria entra, cadastra um associado com PIN inicial, e o feirante entra no celular, troca o PIN e abre a carteirinha com nome, telefone e status. Prova a pilha inteira e a segurança."
 covers = ["E01"]
+
+[[epic]]
+id = 2
+slug = "epic-estrutura-da-feira"
+title = "A Diretoria organiza associados, setores, boxes e dias de feira, e a carteirinha mostra o box"
+description = "A Diretoria edita associados e muda status com histórico, cadastra setores e boxes, vincula boxes e configura os dias de feira. A carteirinha passa a mostrar box e setor."
+covers = ["E01", "E02"]

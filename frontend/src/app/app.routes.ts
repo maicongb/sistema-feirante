@@ -56,6 +56,23 @@ export const routes: Routes = [
         canActivate: [pinGeradoGuard],
         loadComponent: () => import('./features/admin/associados/pin-gerado').then((m) => m.PinGerado),
       },
+      {
+        path: 'associados/:id',
+        title: 'Associado',
+        loadComponent: () =>
+          import('./features/admin/associados/detalhe-associado').then((m) => m.DetalheAssociado),
+      },
+      {
+        path: 'setores',
+        title: 'Setores e boxes',
+        loadComponent: () =>
+          import('./features/admin/estrutura/setores-e-boxes').then((m) => m.SetoresEBoxes),
+      },
+      {
+        path: 'feira',
+        title: 'Dias de feira',
+        loadComponent: () => import('./features/admin/feira/dias-de-feira').then((m) => m.DiasDeFeira),
+      },
     ],
   },
   { path: '**', redirectTo: 'entrar' },

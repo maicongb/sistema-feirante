@@ -1,0 +1,22 @@
+# S2 — Estrutura da feira. Uma jornada, um ticket.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Diretoria organiza associados, setores, boxes e dias de feira, e a carteirinha mostra o box"
+description = "A Diretoria edita associados e muda status com histórico, cadastra setores e boxes, vincula boxes a associados e configura os dias de feira. A carteirinha mostra número e setor de cada box."
+verify = "Com a S1 no ar, a Diretoria suspende e reativa um associado e vê o histórico, cria um setor e dois boxes, vincula os dois ao associado e configura o sábado; o feirante abre a carteirinha e vê os dois boxes com o setor."
+covers = ["E02-REQ-01", "E02-REQ-02", "E02-REQ-03", "E02-REQ-04", "E02-REQ-05", "E02-REQ-06", "E02-REQ-07", "E02-REQ-08", "E02-REQ-09", "E02-REQ-10", "E02-REQ-11", "E02-REQ-12", "E02-REQ-13", "E02-REQ-14", "E02-REQ-15", "E02-REQ-16"]
+invariants = ["INV-1", "INV-3", "INV-4", "INV-5", "INV-6", "INV-7", "INV-8", "INV-9"]
+context = [
+  "docs/s2-estrutura-da-feira.md",
+  "docs/po-execution-plan.md",
+  "docs/prd.md",
+  "docs/architecture.md",
+  "docs/ux-tokens.md",
+  "AGENTS.md",
+]
+after = []
+hitl = false
+risk = "medium"
+refine = true
