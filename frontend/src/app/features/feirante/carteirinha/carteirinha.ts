@@ -10,6 +10,7 @@ import { Botao } from '../../../shared/ui/botao';
 import { Cartao } from '../../../shared/ui/cartao';
 import { DialogoConfirmacao } from '../../../shared/ui/dialogo-confirmacao';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
+import { ComunicadosFeirante } from '../comunicados/comunicados-feirante';
 import { CobrancaFeirante } from '../mensalidades/cobranca-feirante';
 import { Icone } from '../../../shared/ui/icone';
 import { formatarTelefoneGuardado } from '../../../shared/util/telefone';
@@ -25,7 +26,12 @@ import { formatarTelefoneGuardado } from '../../../shared/util/telefone';
   imports: [BadgeStatus, Botao, Cartao, DialogoConfirmacao, FaixaAviso, Icone, RouterLink],
   template: `
     <main class="tela">
-      <h1>Carteirinha</h1>
+      <header class="topo">
+        <h1>Carteirinha</h1>
+        <button appBotao variante="secundario" type="button" (click)="pedirSaida()">
+          <app-icone nome="sair" /> Sair
+        </button>
+      </header>
       @if (dados(); as c) {
         <app-cartao>
           <div class="corpo">
@@ -51,9 +57,14 @@ import { formatarTelefoneGuardado } from '../../../shared/util/telefone';
       }
       <div class="tela__acoes acoes-duplas">
         <a appBotao variante="secundario" routerLink="/mensalidades">Mensalidades</a>
-        <button appBotao variante="secundario" type="button" (click)="pedirSaida()">
-          <app-icone nome="sair" /> Sair
-        </button>
+        <a appBotao variante="secundario" routerLink="/comunicados">
+          Comunicados
+          @if (comunicados.novos(); as n) {
+            <span class="contagem">{{ n }}<span class="oculto"> {{ n === 1 ? 'novo' : 'novos' }}</span></span>
+          } @else {
+            <span class="oculto">Nenhum novo</span>
+          }
+        </a>
       </div>
     </main>
     @if (confirmandoSaida()) {
@@ -85,6 +96,20 @@ import { formatarTelefoneGuardado } from '../../../shared/util/telefone';
       font-size: var(--feira-fonte-secao);
       font-variant-numeric: tabular-nums;
     }
+    .topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--feira-espaco-3);
+    }
+    .contagem {
+      min-width: 1.75em;
+      padding: 0 var(--feira-espaco-2);
+      border-radius: var(--feira-raio);
+      background: var(--feira-primaria);
+      color: var(--feira-sobre-primaria);
+      font-weight: 700;
+    }
     .acoes-duplas {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -108,11 +133,13 @@ export class Carteirinha {
   private readonly destruido = inject(DestroyRef);
   private readonly fila = inject(FilaDeEnvio);
   private readonly cobranca = inject(CobrancaFeirante);
+  private readonly comunicados = inject(ComunicadosFeirante);
 
   protected readonly dados = signal<DadosCarteirinha | null>(null);
   protected readonly erro = signal<string | null>(null);
   protected readonly telefone = formatarTelefoneGuardado;
   protected readonly confirmandoSaida = signal(false);
+
   protected readonly textoPendencias = computed(() => {
     const n = this.fila.acoes().length;
     return n === 1
@@ -121,6 +148,9 @@ export class Carteirinha {
   });
 
   constructor() {
+    // O cartão já conta os novos: a faixa não repete na carteirinha, que precisa caber em 360 × 640 sem rolagem.
+    this.comunicados.semFaixa.set(true);
+    this.destruido.onDestroy(() => this.comunicados.semFaixa.set(false));
     this.carregar();
   }
 
@@ -152,6 +182,7 @@ export class Carteirinha {
     this.confirmandoSaida.set(false);
     this.sessoes.sair();
     this.cobranca.limpar();
+    this.comunicados.limpar();
     await this.fila.limpar();
     void this.router.navigateByUrl('/entrar');
   }

@@ -310,7 +310,7 @@ erDiagram
 |---|---|
 | `V1__identidade_e_associacao` | `usuario`, `associado`, `associado_status_hist`, `setor`, `box`, `box_vinculo`, `feira_dia`, `configuracao_associacao` |
 | `V2__catalogo` | `banca`, `categoria`, `produto` e extensão `pg_trgm` com os índices de busca |
-| `V3__cobranca_e_comunicados` | `lancamento`, `comunicado`, `comunicado_leitura`. **Na prática a S6 criou `V4__cobranca.sql`** (D-1): `lancamento` e as colunas de cobrança de `configuracao_associacao` (valor, dia, tolerância, Pix, WhatsApp); `comunicado` e `comunicado_leitura` ficam para a fatia dos comunicados |
+| `V3__cobranca_e_comunicados` | `lancamento`, `comunicado`, `comunicado_leitura`. **Na prática a S6 criou `V4__cobranca.sql`** (D-1): `lancamento` e as colunas de cobrança de `configuracao_associacao` (valor, dia, tolerância, Pix, WhatsApp); `comunicado` e `comunicado_leitura` vieram na S8, em **`V5__comunicados.sql`** (D-1), com `CHECK` de visibilidade e de validade e chave composta em `comunicado_leitura` |
 | `V4__reservas` | `reserva`, `reserva_item` e índices dos jobs. **Na prática foi a `V3__reservas`** (migrations por ordem de chegada, D-1), e a S5 não criou migration: usa os índices e o `CHECK` da `V3` |
 | `V5__auditoria` | `auditoria` |
 | `V6__dados_iniciais` | linha única de `configuracao_associacao` e as categorias iniciais (alimentos, hortifrúti, cosméticos, roupas, utilidades, outros) |
@@ -581,11 +581,11 @@ O botão "Copiar chave Pix" é uma ação local do app sobre `chavePix`. Não h�
 | Método | Endpoint | Perfil | Resumo | Respostas |
 |---|---|---|---|---|
 | POST | `/admin/comunicados` | Diretoria | `{titulo, texto, visibilidade, validoAte}` | 201 · 400 |
-| GET | `/admin/comunicados` | Diretoria | Lista todos | 200 |
-| PUT / DELETE | `/admin/comunicados/{id}` | Diretoria | Edita e retira | 200 · 204 · 404 |
+| GET | `/admin/comunicados` | Diretoria | Lista paginada (`page`, `size`, `situacao` = TODOS/VIGENTE/VENCIDO/RETIRADO). Itens com `situacao`, `leituras` e `totalAssociados`, sem autor | 200 |
+| PUT / DELETE | `/admin/comunicados/{id}` | Diretoria | Edita e retira. Retirar é definitivo; editar retirado dá `COMUNICADO_RETIRADO` | 200 · 204 · 404 · 409 |
 | GET | `/feirante/comunicados` | Feirante | Internos e públicos vigentes, com `lido` | 200 |
-| POST | `/feirante/comunicados/{id}/leitura` | Feirante | Marca como lido. Idempotente | 204 · 404 |
-| GET | `/public/comunicados` | Público | Somente públicos vigentes | 200 |
+| POST | `/feirante/comunicados/{id}/leitura` | Feirante | Marca como lido. Idempotente. Comunicado retirado ou vencido dá 404 | 204 · 404 |
+| GET | `/public/comunicados` | Público | Somente públicos vigentes (até 20), sem `visibilidade` nem autor. Cache público de 60 s | 200 |
 
 ### 6.7 Vitrine pública (E05)
 | Método | Endpoint | Perfil | Resumo | Respostas |

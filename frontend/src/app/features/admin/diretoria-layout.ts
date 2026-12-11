@@ -20,6 +20,7 @@ import { Icone } from '../../shared/ui/icone';
       <a routerLink="/diretoria/associados" routerLinkActive="ativo" ariaCurrentWhenActive="page">Associados</a>
       <a routerLink="/diretoria/setores" routerLinkActive="ativo" ariaCurrentWhenActive="page">Setores e boxes</a>
       <a routerLink="/diretoria/cobranca" routerLinkActive="ativo" ariaCurrentWhenActive="page">Cobrança</a>
+      <a routerLink="/diretoria/comunicados" routerLinkActive="ativo" ariaCurrentWhenActive="page">Comunicados</a>
       <a routerLink="/diretoria/feira" routerLinkActive="ativo" ariaCurrentWhenActive="page">Dias de feira</a>
       <a routerLink="/diretoria/categorias" routerLinkActive="ativo" ariaCurrentWhenActive="page">Categorias</a>
     </nav>

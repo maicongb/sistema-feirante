@@ -14,6 +14,7 @@ import {
 } from '../../core/http/api.service';
 import { paraErroApi } from '../../core/http/erro-api';
 import { AtualizadoEm } from '../../shared/ui/atualizado-em';
+import { AvisosDaFeira } from './avisos-da-feira';
 import { Botao } from '../../shared/ui/botao';
 import { Campo } from '../../shared/ui/campo';
 import { EstadoVazio } from '../../shared/ui/estado-vazio';
@@ -43,6 +44,7 @@ interface Lista<T> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     AtualizadoEm,
+    AvisosDaFeira,
     Botao,
     Campo,
     EstadoVazio,
@@ -60,6 +62,8 @@ interface Lista<T> {
         <h1>Feira</h1>
         <a class="feirante" routerLink="/entrar">Sou feirante</a>
       </header>
+
+      <app-avisos-da-feira />
 
       @if (feira(); as f) {
         <section class="dias" aria-labelledby="titulo-dias">

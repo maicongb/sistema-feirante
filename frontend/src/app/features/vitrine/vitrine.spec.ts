@@ -33,7 +33,7 @@ const CATEGORIAS = [
 const BANCA = { id: 5, nome: 'Banca da Maria', boxes: [{ numero: '12', setor: 'Hortifrúti' }] };
 const pagina = <T>(content: T[], totalElements = content.length) => ({ content, page: 0, size: 20, totalElements });
 
-async function abrir(entradas: Record<string, string> = {}) {
+async function abrir(entradas: Record<string, string> = {}, avisos: unknown[] = []) {
   const ctx = preparar();
   const fixture = TestBed.createComponent(Vitrine);
   for (const [nome, valor] of Object.entries(entradas)) {
@@ -42,6 +42,8 @@ async function abrir(entradas: Record<string, string> = {}) {
   await assentar(fixture);
   ctx.backend.expectOne('/api/v1/public/feira').flush(FEIRA);
   ctx.backend.expectOne('/api/v1/public/categorias').flush(CATEGORIAS);
+  ctx.backend.expectOne('/api/v1/public/comunicados').flush(avisos);
+  await assentar(fixture);
   return { ...ctx, fixture, el: fixture.nativeElement as HTMLElement };
 }
 
@@ -240,5 +242,70 @@ describe('T-C2 página da banca', () => {
     backend.expectOne('/api/v1/public/bancas/5').flush(null, { status: 504, statusText: 'Gateway Timeout' });
     await assentar(fixture);
     expect(texto(el)).toContain('Sem conexão. Tente novamente.');
+  });
+});
+
+const aviso = (id: number, extra: Record<string, unknown> = {}) => ({
+  id,
+  titulo: `Aviso ${id}`,
+  texto: `Texto do aviso ${id}\nsegunda linha`,
+  publicadoEm: '2026-12-10T15:00:00Z',
+  ...extra,
+});
+
+describe('T-C1 vitrine: avisos da feira (S8)', () => {
+  it('sem avisos a seção não aparece', async () => {
+    const { el } = await abrir();
+    expect(texto(el)).not.toContain('Avisos da feira');
+  });
+
+  it('mostra os avisos recolhidos e "Ler" expande o texto no lugar, com quebra de linha', async () => {
+    const { el, fixture } = await abrir({}, [aviso(1, { validoAte: '2026-12-20' }), aviso(2)]);
+    expect(texto(el)).toContain('Avisos da feira');
+    expect(texto(el)).toContain('Aviso 1');
+    expect(texto(el)).toContain('Publicado em 10/12 · Válido até 20/12/2026');
+    expect(texto(el)).not.toContain('Texto do aviso 1');
+    const ler = botaoPorTexto(el, 'Ler');
+    expect(ler.getAttribute('aria-expanded')).toBe('false');
+    ler.click();
+    await estabilizar(fixture);
+    expect(texto(el)).toContain('Texto do aviso 1');
+    expect(el.querySelector('#aviso-1')).not.toBeNull();
+    expect(botaoPorTexto(el, 'Fechar').getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('mostra até 5 e "Mostrar mais avisos (N)" expande a lista no lugar', async () => {
+    const { el, fixture } = await abrir({}, [1, 2, 3, 4, 5, 6, 7].map((i) => aviso(i)));
+    expect(el.querySelectorAll('.aviso').length).toBe(5);
+    botaoPorTexto(el, 'Mostrar mais avisos (2)').click();
+    await estabilizar(fixture);
+    expect(el.querySelectorAll('.aviso').length).toBe(7);
+    expect(texto(el)).not.toContain('Mostrar mais avisos');
+  });
+
+  it('texto com HTML aparece como texto e não vira elemento', async () => {
+    const { el, fixture } = await abrir({}, [aviso(1, { titulo: '<b>Atenção</b>', texto: '<script>alert(1)</script><img src=x>' })]);
+    expect(el.querySelector('.aviso b')).toBeNull();
+    expect(texto(el)).toContain('<b>Atenção</b>');
+    botaoPorTexto(el, 'Ler').click();
+    await estabilizar(fixture);
+    expect(texto(el)).toContain('<script>alert(1)</script><img src=x>');
+    expect(el.querySelector('.aviso script, .aviso img')).toBeNull();
+  });
+
+  it('se a chamada falhar, a vitrine segue inteira e a seção não aparece', async () => {
+    const ctx = preparar();
+    const fixture = TestBed.createComponent(Vitrine);
+    await assentar(fixture);
+    ctx.backend.expectOne('/api/v1/public/feira').flush(FEIRA);
+    ctx.backend.expectOne('/api/v1/public/categorias').flush(CATEGORIAS);
+    ctx.backend
+      .expectOne('/api/v1/public/comunicados')
+      .flush(null, { status: 500, statusText: 'Server Error' });
+    ctx.backend.expectOne('/api/v1/public/bancas?page=0&size=20').flush(pagina([BANCA]));
+    await assentar(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(texto(el)).not.toContain('Avisos da feira');
+    expect(texto(el)).toContain('Banca da Maria');
   });
 });

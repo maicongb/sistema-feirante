@@ -16,14 +16,15 @@ class MigracaoIT extends IntegracaoBase {
     }
 
     @Test
-    void aplicaAsMigrations1a4() {
+    void aplicaAsMigrations1a5() {
         Integer sucesso = jdbc.queryForObject(
-                "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4') AND success",
+                "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5') AND success",
                 Integer.class);
-        assertThat(sucesso).isEqualTo(4);
+        assertThat(sucesso).isEqualTo(5);
         assertThat(tabelas()).contains("usuario", "associado", "associado_status_hist", "setor", "box",
                 "box_vinculo", "feira_dia", "auditoria", "banca", "categoria", "produto",
-                "configuracao_associacao", "reserva", "reserva_item", "lancamento");
+                "configuracao_associacao", "reserva", "reserva_item", "lancamento", "comunicado",
+                "comunicado_leitura");
     }
 
     /** RN-VIT-05: seis categorias iniciais, nesta ordem. */
@@ -35,10 +36,26 @@ class MigracaoIT extends IntegracaoBase {
                 .isEqualTo(1);
     }
 
-    /** Never: nada de comunicado antes da S8. */
+    /** S8: o banco recusa visibilidade fora do combinado, validade anterior à publicação e leitura repetida. */
     @Test
-    void naoCriaTabelasDeOutrasFatias() {
-        assertThat(tabelas()).doesNotContain("comunicado", "comunicado_leitura");
+    void bancoRecusaComunicadoIncoerenteELeituraRepetida() throws Exception {
+        long usuario = jdbc.queryForObject("SELECT id FROM usuario WHERE perfil = 'DIRETORIA'", Long.class);
+        String inserir = "INSERT INTO comunicado (titulo, texto, visibilidade, publicado_em, valido_ate,"
+                + " autor_usuario_id) VALUES ('t', 'x', '%s', now(), %s, " + usuario + ")";
+        assertThatThrownBy(() -> jdbc.update(inserir.formatted("TODOS", "NULL")))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update(inserir.formatted("INTERNO", "now() - interval '1 hour'")))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        jdbc.update(inserir.formatted("PUBLICO", "now() + interval '1 day'"));
+        jdbc.update(inserir.formatted("INTERNO", "NULL"));
+        long comunicado = jdbc.queryForObject("SELECT min(id) FROM comunicado", Long.class);
+        long associado = cadastrar("Maria", "11987654321", "483915");
+        String leitura = "INSERT INTO comunicado_leitura (comunicado_id, associado_id, lido_em) VALUES ("
+                + comunicado + ", " + associado + ", now())";
+        jdbc.update(leitura);
+        assertThatThrownBy(() -> jdbc.update(leitura)).isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM pg_indexes WHERE indexname = 'ix_comunicado_visibilidade'"
+                + " AND indexdef LIKE '%WHERE ativo%'", Integer.class)).isEqualTo(1);
     }
 
     /** Q-3 (S6): a configuração nasce com limite 3 e tolerância 15; valor, vencimento, Pix e WhatsApp vazios. */
@@ -83,6 +100,6 @@ class MigracaoIT extends IntegracaoBase {
                 Integer.class);
         assertThat(total).isEqualTo(1);
         // A migration em si não insere nenhum usuário.
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(4);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(5);
     }
 }

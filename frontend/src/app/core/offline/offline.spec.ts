@@ -252,3 +252,91 @@ describe('dados do feirante no aparelho (seção 6.2 e 6.5)', () => {
     expect((await armazenamento.listarFila()).map((a) => (a.tipo === 'disponibilidade' ? a.produtoId : -1))).toEqual([3, 1]);
   });
 });
+
+describe('fila de envio: marcar comunicado como lido (S8)', () => {
+  const rotaLeitura = (id: number) => `/api/v1/feirante/comunicados/${id}/leitura`;
+
+  it('sem rede entra como pendente e sai quando a conexão volta, em ordem com os outros tipos', async () => {
+    const { fila, backend, conexao } = preparar();
+    await fila.iniciar(7);
+    conexao.online.set(false);
+    await fila.alternar(1, false);
+    await fila.marcarComunicadoLido(30);
+    expect(fila.pendentes()).toBe(2);
+    expect(fila.idsDeLeituraNaFila()).toEqual([30]);
+    expect(backend.match(() => true)).toEqual([]);
+
+    conexao.online.set(true);
+    const rodada = fila.processar(true);
+    (await pedido(backend, rota(1))).flush(produto(1, false));
+    expect(backend.match(rotaLeitura(30))).toEqual([]);
+    const leitura = await pedido(backend, rotaLeitura(30));
+    expect(leitura.request.method).toBe('POST');
+    leitura.flush(null, { status: 204, statusText: 'No Content' });
+    await rodada;
+    expect(fila.pendentes()).toBe(0);
+    expect(fila.idsDeLeituraNaFila()).toEqual([]);
+    backend.verify();
+  });
+
+  it('tocar de novo no que já está na fila não enfileira outra ação', async () => {
+    const { fila, conexao } = preparar();
+    await fila.iniciar(7);
+    conexao.online.set(false);
+    await fila.marcarComunicadoLido(30);
+    await fila.marcarComunicadoLido(30);
+    expect(fila.acoes().length).toBe(1);
+  });
+
+  it('erro de rede tenta de novo com espera crescente e depois "Falhou"', async () => {
+    const { fila, backend } = preparar();
+    await fila.iniciar(7);
+    const primeira = fila.marcarComunicadoLido(30);
+    for (let i = 0; i < ESPERAS_MS.length; i++) {
+      const rodada = i === 0 ? primeira : fila.processar(true);
+      (await pedido(backend, rotaLeitura(30))).error(new ProgressEvent('error'));
+      await rodada;
+      expect(fila.acoes()[0].estado).toBe('pendente');
+      expect(fila.acoes()[0].tentativas).toBe(i + 1);
+    }
+    const ultima = fila.processar(true);
+    (await pedido(backend, rotaLeitura(30))).error(new ProgressEvent('error'));
+    await ultima;
+    expect(fila.acoes()[0].estado).toBe('falhou');
+  });
+
+  it('404 (retirado ou vencido) descarta em silêncio: sem "Falhou" e a próxima ação segue', async () => {
+    const { fila, backend, conexao } = preparar();
+    await fila.iniciar(7);
+    conexao.online.set(false);
+    await fila.marcarComunicadoLido(30);
+    await fila.alternar(1, false);
+    conexao.online.set(true);
+    const rodada = fila.processar(true);
+    (await pedido(backend, rotaLeitura(30))).flush(
+      { detail: 'Comunicado não encontrado.', codigo: 'COMUNICADO_NAO_ENCONTRADO' },
+      { status: 404, statusText: 'Not Found' },
+    );
+    (await pedido(backend, rota(1))).flush(produto(1, false));
+    await rodada;
+    expect(fila.acoes()).toEqual([]);
+    expect((await TestBed.inject(ArmazenamentoLocal).listarFila()).length).toBe(0);
+  });
+
+  it('401 pausa sem perder a ação; o novo login retoma', async () => {
+    const { fila, backend } = preparar();
+    await fila.iniciar(7);
+    const envio = fila.marcarComunicadoLido(30);
+    (await pedido(backend, rotaLeitura(30))).flush(
+      { detail: 'Sua sessão acabou.', codigo: 'NAO_AUTENTICADO' },
+      { status: 401, statusText: 'Unauthorized' },
+    );
+    await envio;
+    expect(fila.pausada()).toBe(true);
+    expect(fila.idsDeLeituraNaFila()).toEqual([30]);
+    const retomada = fila.iniciar(7);
+    (await pedido(backend, rotaLeitura(30))).flush(null, { status: 204, statusText: 'No Content' });
+    await retomada;
+    expect(fila.pendentes()).toBe(0);
+  });
+});

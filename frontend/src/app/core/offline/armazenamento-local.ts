@@ -36,8 +36,15 @@ export interface AcaoPagamento extends AcaoBase {
   lancamentoId: number;
 }
 
+/** Marcar um comunicado como lido (S8). Repetir não muda nada: o servidor guarda a primeira leitura. */
+export interface AcaoLeitura extends AcaoBase {
+  tipo: 'leitura';
+  metodo: 'POST';
+  comunicadoId: number;
+}
+
 /** Ação de escrita guardada no aparelho até o servidor confirmar (Arquitetura 5.3). */
-export type AcaoNaFila = AcaoDisponibilidade | AcaoReserva | AcaoPagamento;
+export type AcaoNaFila = AcaoDisponibilidade | AcaoReserva | AcaoPagamento | AcaoLeitura;
 
 type SemId<T> = T extends unknown ? Omit<T, 'id'> : never;
 
@@ -55,6 +62,8 @@ export const CHAVE_PRODUTOS = 'produtos';
 export const CHAVE_RESERVAS = 'reservas';
 /** Situação, lançamentos e chave Pix do feirante (S7). */
 export const CHAVE_COBRANCA = 'cobranca';
+/** Lista de comunicados do feirante (S8). */
+export const CHAVE_COMUNICADOS = 'comunicados';
 
 const BANCO = 'feira';
 const VERSAO = 1;

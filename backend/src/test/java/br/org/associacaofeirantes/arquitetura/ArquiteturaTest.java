@@ -40,7 +40,7 @@ class ArquiteturaTest {
     static final ArchRule sharedNaoDependeDeModulos = noClasses().that().resideInAPackage("..shared..")
             .should().dependOnClassesThat()
             .resideInAnyPackage("..auth..", "..associacao..", "..feirante..", "..vitrine..", "..reserva..",
-                    "..cobranca..");
+                    "..cobranca..", "..comunicado..");
 
     @ArchTest
     static final ArchRule feiranteSoUsaAApiDaAssociacao = noClasses().that().resideInAPackage("..feirante..")
@@ -86,6 +86,17 @@ class ArquiteturaTest {
     @ArchTest
     static final ArchRule ninguemDependeDaCobranca = noClasses().that().resideOutsideOfPackage("..cobranca..")
             .should().dependOnClassesThat().resideInAPackage("..cobranca..");
+
+    /** S8: comunicados só usa a API da associação (total de associados) e do auth, nunca o miolo dos outros. */
+    @ArchTest
+    static final ArchRule comunicadoSoUsaApis = noClasses().that().resideInAPackage("..comunicado..")
+            .should().dependOnClassesThat().resideInAnyPackage(concatenar(concatenar(
+                    INTERNOS_DA_ASSOCIACAO, INTERNOS_DO_FEIRANTE), INTERNOS_DO_AUTH))
+            .orShould().dependOnClassesThat().resideInAnyPackage("..vitrine..", "..reserva..", "..cobranca..");
+
+    @ArchTest
+    static final ArchRule ninguemDependeDoComunicado = noClasses().that().resideOutsideOfPackage("..comunicado..")
+            .should().dependOnClassesThat().resideInAPackage("..comunicado..");
 
     private static String[] concatenar(String[] a, String[] b) {
         String[] r = java.util.Arrays.copyOf(a, a.length + b.length);

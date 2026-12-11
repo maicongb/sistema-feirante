@@ -42,6 +42,9 @@ const PARES_TEXTO: [string, string][] = [
   ['feira-erro', 'feira-erro-fundo'],
   ['feira-erro', 'feira-fundo'],
   ['feira-info', 'feira-info-fundo'],
+  // Cartão de comunicado novo (S8): texto comum sobre o fundo de destaque.
+  ['feira-texto', 'feira-info-fundo'],
+  ['feira-texto-2', 'feira-info-fundo'],
   ['feira-neutro', 'feira-neutro-fundo'],
   ['feira-neutro', 'feira-fundo'],
   ['feira-sobre-primaria', 'feira-faixa-offline'],

@@ -13,6 +13,7 @@ import {
 import { paraErroApi } from '../http/erro-api';
 import {
   AcaoDisponibilidade,
+  AcaoLeitura,
   AcaoNaFila,
   AcaoPagamento,
   AcaoReserva,
@@ -37,7 +38,7 @@ const ESTADO_DA_ACAO: Record<AcaoDeReserva, EstadoReserva> = {
 
 /**
  * Fila de escrita do feirante (Arquitetura 5.3). Passam por aqui "alternar disponibilidade" (S3),
- * "confirmar, recusar ou concluir reserva" (S4) e "informar pagamento" (S7).
+ * "confirmar, recusar ou concluir reserva" (S4), "informar pagamento" (S7) e "marcar comunicado como lido" (S8).
  * FIFO, para no primeiro erro de rede, tenta de novo com espera crescente, falha na hora em 4xx,
  * pausa em 401 sem perder nada. Nunca diz "Enviado" antes de o servidor confirmar.
  */
@@ -253,6 +254,42 @@ export class FilaDeEnvio {
     this.reservasConfirmadas.set(new Map());
   }
 
+  // ----- Marcar comunicado como lido (S8) -----
+
+  /**
+   * Abrir um comunicado: grava a marca no aparelho e tenta enviar. Marcar de novo o que já está na fila não
+   * enfileira outra. Se o comunicado sumiu no servidor (retirado ou vencido), a ação é descartada em silêncio.
+   */
+  async marcarComunicadoLido(comunicadoId: number): Promise<void> {
+    const associadoId = this.dono ?? this.sessoes.associadoId();
+    if (associadoId === null || this.daLeitura(comunicadoId).length > 0) {
+      return;
+    }
+    const nova = await this.armazenamento.adicionarNaFila({
+      tipo: 'leitura',
+      metodo: 'POST',
+      rota: `/api/v1/feirante/comunicados/${comunicadoId}/leitura`,
+      comunicadoId,
+      estado: 'pendente',
+      tentativas: 0,
+      proximaTentativa: Date.now(),
+      associadoId,
+    });
+    this.acoes.update((lista) => [...lista, nova]);
+    await this.processar(true);
+  }
+
+  /** Comunicados com a marca de leitura ainda esperando o servidor (a tela os mostra como lidos). */
+  idsDeLeituraNaFila(): number[] {
+    return this.acoes()
+      .filter((a): a is AcaoLeitura => a.tipo === 'leitura')
+      .map((a) => a.comunicadoId);
+  }
+
+  private daLeitura(comunicadoId: number): AcaoLeitura[] {
+    return this.acoes().filter((a): a is AcaoLeitura => a.tipo === 'leitura' && a.comunicadoId === comunicadoId);
+  }
+
   // ----- Informar pagamento (S7) -----
 
   /** Um toque em "Informar pagamento": grava a ação no aparelho e tenta enviar. Nada de baixa: só avisa. */
@@ -400,6 +437,10 @@ export class FilaDeEnvio {
           if (this.doPagamento(proxima.lancamentoId).length === 0) {
             this.marcarPagamentoEnviado(proxima.lancamentoId);
           }
+        } else if (proxima.tipo === 'leitura') {
+          await firstValueFrom(this.api.marcarComunicadoLido(proxima.comunicadoId).pipe(timeout(TEMPO_LIMITE_MS)));
+          await this.armazenamento.removerDaFila(proxima.id);
+          this.acoes.update((lista) => lista.filter((a) => a.id !== proxima.id));
         } else {
           const confirmada = await firstValueFrom(
             this.api.responderReserva(proxima.reservaId, proxima.acaoReserva).pipe(timeout(TEMPO_LIMITE_MS)),
@@ -429,6 +470,12 @@ export class FilaDeEnvio {
           this.agendar(aguardar);
           // FIFO: para no primeiro erro de rede para não passar uma ação na frente da outra.
           return;
+        }
+        // Comunicado que sumiu (retirado ou vencido): não há o que marcar, então a ação sai da fila sem barulho.
+        if (proxima.tipo === 'leitura' && erro.status === 404) {
+          await this.armazenamento.removerDaFila(proxima.id);
+          this.acoes.update((lista) => lista.filter((a) => a.id !== proxima.id));
+          continue;
         }
         // 4xx: tentar de novo não resolve. Falha na hora, com o motivo, e segue para a próxima.
         const motivo =
