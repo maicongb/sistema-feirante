@@ -292,6 +292,8 @@ export class Vitrine {
   protected readonly carregando = signal(false);
   protected readonly carregandoMais = signal(false);
   private readonly geradoEm = signal<Date | null>(null);
+  /** Só a resposta da busca mais recente vale: uma resposta atrasada de busca anterior é descartada. */
+  private ultimaBusca = 0;
 
   protected readonly termo = computed(() => (this.q() ?? '').trim());
   protected readonly categoriaId = computed(() => Number(this.categoria()) || null);
@@ -316,6 +318,7 @@ export class Vitrine {
   }
 
   protected async carregar(): Promise<void> {
+    const busca = ++this.ultimaBusca;
     this.erro.set(null);
     this.semConexao.set(false);
     this.carregando.set(true);
@@ -325,17 +328,25 @@ export class Vitrine {
         firstValueFrom(this.api.bancas(filtro)),
         this.filtrando() ? firstValueFrom(this.api.produtos(filtro)) : Promise.resolve(null),
       ]);
+      if (busca !== this.ultimaBusca) {
+        return;
+      }
       this.bancas.set(lista(bancas.dados));
       this.produtos.set(produtos ? lista(produtos.dados) : null);
       this.geradoEm.set(maisAntigo(bancas, produtos));
     } catch (e) {
+      if (busca !== this.ultimaBusca) {
+        return;
+      }
       const erro = paraErroApi(e);
       this.bancas.set(null);
       this.produtos.set(null);
       this.semConexao.set(erro.semConexao);
       this.erro.set(erro.semConexao ? 'Sem conexão. Tente novamente.' : erro.mensagem);
     } finally {
-      this.carregando.set(false);
+      if (busca === this.ultimaBusca) {
+        this.carregando.set(false);
+      }
     }
   }
 
@@ -367,7 +378,8 @@ export class Vitrine {
     }
     await this.mais(async (filtro) => {
       const r = await firstValueFrom(this.api.bancas({ ...filtro, page: atual.pagina + 1 }));
-      this.bancas.set({ itens: [...atual.itens, ...r.dados.content], total: r.dados.totalElements, pagina: r.dados.page });
+      return () =>
+        this.bancas.set({ itens: [...atual.itens, ...r.dados.content], total: r.dados.totalElements, pagina: r.dados.page });
     });
   }
 
@@ -378,15 +390,25 @@ export class Vitrine {
     }
     await this.mais(async (filtro) => {
       const r = await firstValueFrom(this.api.produtos({ ...filtro, page: atual.pagina + 1 }));
-      this.produtos.set({ itens: [...atual.itens, ...r.dados.content], total: r.dados.totalElements, pagina: r.dados.page });
+      return () =>
+        this.produtos.set({ itens: [...atual.itens, ...r.dados.content], total: r.dados.totalElements, pagina: r.dados.page });
     });
   }
 
-  private async mais(buscar: (filtro: { q?: string; categoriaId?: number; size: number }) => Promise<void>): Promise<void> {
+  private async mais(
+    buscar: (filtro: { q?: string; categoriaId?: number; size: number }) => Promise<() => void>,
+  ): Promise<void> {
+    const busca = this.ultimaBusca;
     this.carregandoMais.set(true);
     try {
-      await buscar({ q: this.termo() || undefined, categoriaId: this.categoriaId() ?? undefined, size: TAMANHO });
+      const aplicar = await buscar({ q: this.termo() || undefined, categoriaId: this.categoriaId() ?? undefined, size: TAMANHO });
+      if (busca === this.ultimaBusca) {
+        aplicar();
+      }
     } catch (e) {
+      if (busca !== this.ultimaBusca) {
+        return;
+      }
       const erro = paraErroApi(e);
       this.semConexao.set(erro.semConexao);
       this.erro.set(erro.semConexao ? 'Sem conexão. Tente novamente.' : erro.mensagem);

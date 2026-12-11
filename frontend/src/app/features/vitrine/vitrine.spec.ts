@@ -104,6 +104,26 @@ describe('T-C1 vitrine', () => {
     expect(navegar).toHaveBeenCalledWith([], { queryParams: { q: null, categoria: 2 }, replaceUrl: true });
   });
 
+  it('resposta atrasada de uma busca anterior não apaga o resultado da busca nova', async () => {
+    const { backend, fixture, el } = await abrir({ q: 'tomate' });
+    const bancasVelhas = backend.expectOne('/api/v1/public/bancas?page=0&size=20&q=tomate');
+    const produtosVelhos = backend.expectOne('/api/v1/public/produtos?page=0&size=20&q=tomate');
+    fixture.componentRef.setInput('q', 'maca');
+    await assentar(fixture);
+    backend.expectOne('/api/v1/public/bancas?page=0&size=20&q=maca').flush(pagina([]));
+    backend
+      .expectOne('/api/v1/public/produtos?page=0&size=20&q=maca')
+      .flush(pagina([{ id: 2, nome: 'Maçã', categoria: 'Hortifrúti', disponivel: true, banca: { id: 5, nome: 'Banca da Maria' } }]));
+    await assentar(fixture);
+    bancasVelhas.flush(pagina([]));
+    produtosVelhos.flush(
+      pagina([{ id: 1, nome: 'Tomate', categoria: 'Hortifrúti', disponivel: true, banca: { id: 5, nome: 'Banca da Maria' } }]),
+    );
+    await assentar(fixture);
+    expect(texto(el)).toContain('Maçã');
+    expect(texto(el)).not.toContain('Tomate');
+  });
+
   it('"Ver mais" traz a próxima página', async () => {
     const { backend, fixture, el } = await abrir();
     backend.expectOne('/api/v1/public/bancas?page=0&size=20').flush(pagina([BANCA], 2));
