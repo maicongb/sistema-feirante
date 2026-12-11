@@ -1,0 +1,70 @@
+# Guia do Feirante
+
+Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.0.
+
+## 1. Primeiro acesso
+
+1. Abra o endereço do app que a associação passou e toque em **Instalar** (Android) para ter o ícone na tela inicial. No iPhone: botão de compartilhar, depois **Adicionar à Tela de Início**.
+2. Na tela de entrada, digite seu **telefone** e o **PIN** que a Diretoria entregou, e toque em **Entrar**.
+3. No primeiro acesso o app pede para **trocar o PIN**: digite o PIN atual, o novo e repita o novo. Escolha um PIN que só você saiba.
+4. Pronto. Você cai na **Carteirinha**.
+
+Esqueceu o PIN ou errou muitas vezes e a conta bloqueou? Fale com a Diretoria: ela gera um PIN novo para você.
+
+## 2. O menu
+
+Embaixo da tela há quatro áreas: **Reservas**, **Produtos**, **Minha banca** e **Carteirinha**.
+
+## 3. Carteirinha
+
+Mostra seu nome, seu status na associação e o box (ou os boxes) em que você está. Funciona **sem internet**: aparece com "Atualizado em" e a data da última vez que foi atualizada. Aqui também ficam o botão **Mensalidades** e o botão **Sair**.
+
+## 4. Minha banca
+
+É a sua página na vitrine, que os clientes veem.
+- Escreva o **nome da banca** (aparece na vitrine), uma **descrição** e o **WhatsApp da banca**, se quiser (os dois últimos são opcionais).
+- Toque em **Salvar**.
+
+## 5. Produtos
+
+- **Novo produto:** nome, categoria, descrição curta e preço (descrição e preço são opcionais; o preço é só informação, ex.: "R$ 5,00/kg"). Toque em **Salvar**.
+- **Disponível ou indisponível:** na lista, um toque no botão do produto troca entre **Disponível** e **Indisponível**. É o que você mais vai usar no dia da feira: acabou o tomate, marque indisponível e a vitrine mostra na hora.
+- Para mudar ou tirar um produto, toque no nome dele: **Salvar** ou **Remover produto**.
+
+## 6. Reservas
+
+Um cliente reserva produtos da sua banca pela vitrine, sem cadastro. Você vê a reserva em **Reservas**, com um código.
+- **Confirmar:** você vai separar os produtos.
+- **Recusar:** o app pergunta antes. O cliente **não é avisado sozinho**: depois de recusar, você pode avisá-lo pelo WhatsApp.
+- **Marcar como retirada:** quando o cliente buscar na banca (ele mostra o código).
+- Se a feira fechar sem você responder, a reserva **expira** sozinha ("Esta reserva expirou: a feira fechou sem resposta").
+- **Privacidade:** o nome e o telefone do cliente somem sozinhos **30 dias** depois da reserva.
+
+## 7. Mensalidades
+
+Em **Carteirinha, Mensalidades** você vê o que está em aberto, vencido e pago.
+- A **Chave Pix** da associação aparece ali; toque para copiar.
+- Depois de pagar, toque em **Informar pagamento**: abre o WhatsApp com uma mensagem pronta para a Diretoria. **Quem dá a baixa é a Diretoria**, depois de conferir.
+- Mensalidade vencida além da tolerância deixa a banca **fora da vitrine** até regularizar.
+
+## 8. Comunicados
+
+Avisos da associação aparecem numa faixa no alto ("Ler comunicados"). Toque, leia, e eles ficam marcados como lidos.
+
+## 9. Sem sinal? Tudo bem
+
+Se a internet cair:
+- A faixa no alto avisa **"Sem conexão. Você vê dados salvos."**
+- Você ainda pode trocar disponibilidade, responder reservas, informar pagamento e marcar comunicado como lido. Cada ação fica como **Pendente de envio**.
+- Quando o sinal voltar, o app envia sozinho e mostra **Enviado**.
+- **Atenção: o envio só acontece com o app aberto.** Se você fechar o app, as ações esperam no celular até você abrir de novo.
+- A tela **Pendências** (pela faixa: "N aguardando" ou "N ações falharam") mostra cada ação e o estado. Se alguma **Falhou**, toque em **Tentar de novo** ou **Descartar** (o app diz o que acontece se descartar).
+- Ao tocar em **Sair** com ação pendente, o app avisa que ela será perdida. Prefira esperar o envio.
+
+## 10. Atualizar o app
+
+Se aparecer **"Há uma versão nova do app"**, toque em **Atualizar** quando terminar o que está fazendo.
+
+## 11. Sair
+
+**Carteirinha, Sair.** Em celular emprestado, sempre saia: o app apaga seus dados do aparelho.
