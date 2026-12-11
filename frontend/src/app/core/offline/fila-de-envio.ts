@@ -2,9 +2,24 @@ import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angul
 import { firstValueFrom, timeout } from 'rxjs';
 import { SessaoService } from '../auth/sessao.service';
 import { ConexaoService } from '../conexao.service';
-import { ApiService, MeuProduto } from '../http/api.service';
+import {
+  AcaoDeReserva,
+  ApiService,
+  EstadoReserva,
+  MeuProduto,
+  PagamentoInformado,
+  ReservaDoFeirante,
+} from '../http/api.service';
 import { paraErroApi } from '../http/erro-api';
-import { AcaoNaFila, ArmazenamentoLocal, CHAVE_PRODUTOS } from './armazenamento-local';
+import {
+  AcaoDisponibilidade,
+  AcaoNaFila,
+  AcaoPagamento,
+  AcaoReserva,
+  ArmazenamentoLocal,
+  CHAVE_PRODUTOS,
+  CHAVE_RESERVAS,
+} from './armazenamento-local';
 
 export type SeloDaFila = 'pendente' | 'enviado' | 'falhou';
 
@@ -14,9 +29,15 @@ const TEMPO_LIMITE_MS = 10_000;
 const ENVIADO_VISIVEL_MS = 5_000;
 const CHAVE_DONO = 'dono';
 const MOTIVO_SEM_CONEXAO = 'Sem conexão. Não foi possível enviar.';
+const ESTADO_DA_ACAO: Record<AcaoDeReserva, EstadoReserva> = {
+  confirmacao: 'CONFIRMADA',
+  recusa: 'RECUSADA',
+  conclusao: 'CONCLUIDA',
+};
 
 /**
- * Fila de escrita do feirante (Arquitetura 5.3). Na S3, só "alternar disponibilidade" passa por aqui.
+ * Fila de escrita do feirante (Arquitetura 5.3). Passam por aqui "alternar disponibilidade" (S3),
+ * "confirmar, recusar ou concluir reserva" (S4) e "informar pagamento" (S7).
  * FIFO, para no primeiro erro de rede, tenta de novo com espera crescente, falha na hora em 4xx,
  * pausa em 401 sem perder nada. Nunca diz "Enviado" antes de o servidor confirmar.
  */
@@ -32,6 +53,14 @@ export class FilaDeEnvio {
   private readonly enviados = signal<ReadonlySet<number>>(new Set());
   /** Último valor confirmado pelo servidor para cada produto enviado nesta sessão do app. */
   private readonly confirmados = signal<ReadonlyMap<number, boolean>>(new Map());
+  /** Reservas cujo envio o servidor acabou de confirmar (selo "Enviado" por 5 s). */
+  private readonly reservasEnviadas = signal<ReadonlySet<number>>(new Set());
+  /** Última versão da reserva confirmada pelo servidor nesta sessão do app (traz a mensagem sugerida). */
+  private readonly reservasConfirmadas = signal<ReadonlyMap<number, ReservaDoFeirante>>(new Map());
+  /** Lançamentos cujo envio o servidor acabou de confirmar (selo "Enviado" por 5 s). */
+  private readonly pagamentosEnviados = signal<ReadonlySet<number>>(new Set());
+  /** O que o servidor confirmou de cada "informar pagamento" nesta sessão do app (data do primeiro aviso). */
+  private readonly pagamentosConfirmados = signal<ReadonlyMap<number, PagamentoInformado>>(new Map());
   /** Sessão acabou (401): a fila espera um novo login e mantém as ações. */
   readonly pausada = signal(false);
   readonly enviando = signal(false);
@@ -107,7 +136,7 @@ export class FilaDeEnvio {
 
   /** Selo do produto: falhou vence pendente, que vence enviado. */
   selo(produtoId: number): SeloDaFila | null {
-    const doProduto = this.acoes().filter((a) => a.produtoId === produtoId);
+    const doProduto = this.doProduto(produtoId);
     if (doProduto.some((a) => a.estado === 'falhou')) {
       return 'falhou';
     }
@@ -119,7 +148,7 @@ export class FilaDeEnvio {
 
   /** Valor provisório do produto: o da última ação ainda na fila, ou null se não houver. */
   valorProvisorio(produtoId: number): boolean | null {
-    const doProduto = this.acoes().filter((a) => a.produtoId === produtoId);
+    const doProduto = this.doProduto(produtoId);
     return doProduto.length ? doProduto[doProduto.length - 1].corpo.disponivel : null;
   }
 
@@ -137,21 +166,167 @@ export class FilaDeEnvio {
   }
 
   motivoDaFalha(produtoId: number): string | null {
-    return this.acoes().find((a) => a.produtoId === produtoId && a.estado === 'falhou')?.ultimoErro ?? null;
+    return this.doProduto(produtoId).find((a) => a.estado === 'falhou')?.ultimoErro ?? null;
   }
 
   async tentarDeNovo(produtoId: number): Promise<void> {
-    for (const acao of this.acoes().filter((a) => a.produtoId === produtoId && a.estado === 'falhou')) {
+    for (const acao of this.doProduto(produtoId).filter((a) => a.estado === 'falhou')) {
       await this.salvar({ ...acao, estado: 'pendente', tentativas: 0, proximaTentativa: Date.now(), ultimoErro: undefined });
     }
     await this.processar(true);
   }
 
   async descartar(produtoId: number): Promise<void> {
-    for (const acao of this.acoes().filter((a) => a.produtoId === produtoId && a.estado === 'falhou')) {
+    await this.descartarFalhas(this.doProduto(produtoId));
+  }
+
+  // ----- Reservas (S4) -----
+
+  /** Um toque em "Confirmar", "Recusar" ou "Marcar como retirada": grava a ação no aparelho e tenta enviar. */
+  async responderReserva(reservaId: number, acao: AcaoDeReserva): Promise<void> {
+    const associadoId = this.dono ?? this.sessoes.associadoId();
+    if (associadoId === null) {
+      return;
+    }
+    const nova = await this.armazenamento.adicionarNaFila({
+      tipo: 'reserva',
+      metodo: 'POST',
+      rota: `/api/v1/feirante/reservas/${reservaId}/${acao}`,
+      reservaId,
+      acaoReserva: acao,
+      estado: 'pendente',
+      tentativas: 0,
+      proximaTentativa: Date.now(),
+      associadoId,
+    });
+    this.tirarReservaEnviada(reservaId);
+    this.acoes.update((lista) => [...lista, nova]);
+    await this.processar(true);
+  }
+
+  /** Selo da reserva: falhou vence pendente, que vence enviado. */
+  seloReserva(reservaId: number): SeloDaFila | null {
+    const delaReserva = this.daReserva(reservaId);
+    if (delaReserva.some((a) => a.estado === 'falhou')) {
+      return 'falhou';
+    }
+    if (delaReserva.length) {
+      return 'pendente';
+    }
+    return this.reservasEnviadas().has(reservaId) ? 'enviado' : null;
+  }
+
+  /**
+   * Estado que a tela deve mostrar: o da última ação ainda na fila (provisório), senão o último confirmado
+   * pelo servidor nesta sessão, senão o que veio na lista.
+   */
+  estadoDaReserva(reserva: { id: number; estado: EstadoReserva }): EstadoReserva {
+    const ultima = this.daReserva(reserva.id).filter((a) => a.estado === 'pendente').at(-1);
+    if (ultima) {
+      return ESTADO_DA_ACAO[ultima.acaoReserva];
+    }
+    return this.reservasConfirmadas().get(reserva.id)?.estado ?? reserva.estado;
+  }
+
+  /** A última versão da reserva que o servidor confirmou nesta sessão, se houver (traz a mensagem sugerida). */
+  reservaConfirmada(reservaId: number): ReservaDoFeirante | null {
+    return this.reservasConfirmadas().get(reservaId) ?? null;
+  }
+
+  motivoDaFalhaReserva(reservaId: number): string | null {
+    return this.daReserva(reservaId).find((a) => a.estado === 'falhou')?.ultimoErro ?? null;
+  }
+
+  async tentarDeNovoReserva(reservaId: number): Promise<void> {
+    for (const acao of this.daReserva(reservaId).filter((a) => a.estado === 'falhou')) {
+      await this.salvar({ ...acao, estado: 'pendente', tentativas: 0, proximaTentativa: Date.now(), ultimoErro: undefined });
+    }
+    await this.processar(true);
+  }
+
+  async descartarReserva(reservaId: number): Promise<void> {
+    await this.descartarFalhas(this.daReserva(reservaId));
+  }
+
+  /** A lista de reservas acabou de vir do servidor: ela passa a valer mais que as confirmações guardadas. */
+  esquecerReservasConfirmadas(): void {
+    this.reservasConfirmadas.set(new Map());
+  }
+
+  // ----- Informar pagamento (S7) -----
+
+  /** Um toque em "Informar pagamento": grava a ação no aparelho e tenta enviar. Nada de baixa: só avisa. */
+  async informarPagamento(lancamentoId: number): Promise<void> {
+    const associadoId = this.dono ?? this.sessoes.associadoId();
+    if (associadoId === null) {
+      return;
+    }
+    const nova = await this.armazenamento.adicionarNaFila({
+      tipo: 'pagamento',
+      metodo: 'POST',
+      rota: `/api/v1/feirante/lancamentos/${lancamentoId}/pagamento-informado`,
+      lancamentoId,
+      estado: 'pendente',
+      tentativas: 0,
+      proximaTentativa: Date.now(),
+      associadoId,
+    });
+    this.tirarPagamentoEnviado(lancamentoId);
+    this.acoes.update((lista) => [...lista, nova]);
+    await this.processar(true);
+  }
+
+  /** Selo do lançamento: falhou vence pendente, que vence enviado. */
+  seloPagamento(lancamentoId: number): SeloDaFila | null {
+    const dele = this.doPagamento(lancamentoId);
+    if (dele.some((a) => a.estado === 'falhou')) {
+      return 'falhou';
+    }
+    if (dele.length) {
+      return 'pendente';
+    }
+    return this.pagamentosEnviados().has(lancamentoId) ? 'enviado' : null;
+  }
+
+  /** Quando o servidor confirmou o aviso nesta sessão do app, se confirmou. */
+  pagamentoConfirmado(lancamentoId: number): PagamentoInformado | null {
+    return this.pagamentosConfirmados().get(lancamentoId) ?? null;
+  }
+
+  motivoDaFalhaPagamento(lancamentoId: number): string | null {
+    return this.doPagamento(lancamentoId).find((a) => a.estado === 'falhou')?.ultimoErro ?? null;
+  }
+
+  async tentarDeNovoPagamento(lancamentoId: number): Promise<void> {
+    for (const acao of this.doPagamento(lancamentoId).filter((a) => a.estado === 'falhou')) {
+      await this.salvar({ ...acao, estado: 'pendente', tentativas: 0, proximaTentativa: Date.now(), ultimoErro: undefined });
+    }
+    await this.processar(true);
+  }
+
+  async descartarPagamento(lancamentoId: number): Promise<void> {
+    await this.descartarFalhas(this.doPagamento(lancamentoId));
+  }
+
+  private doPagamento(lancamentoId: number): AcaoPagamento[] {
+    return this.acoes().filter((a): a is AcaoPagamento => a.tipo === 'pagamento' && a.lancamentoId === lancamentoId);
+  }
+
+  private doProduto(produtoId: number): AcaoDisponibilidade[] {
+    return this.acoes().filter((a): a is AcaoDisponibilidade => a.tipo === 'disponibilidade' && a.produtoId === produtoId);
+  }
+
+  private daReserva(reservaId: number): AcaoReserva[] {
+    return this.acoes().filter((a): a is AcaoReserva => a.tipo === 'reserva' && a.reservaId === reservaId);
+  }
+
+  private async descartarFalhas(acoes: AcaoNaFila[]): Promise<void> {
+    const falhas = acoes.filter((a) => a.estado === 'falhou');
+    for (const acao of falhas) {
       await this.armazenamento.removerDaFila(acao.id);
     }
-    this.acoes.update((lista) => lista.filter((a) => !(a.produtoId === produtoId && a.estado === 'falhou')));
+    const ids = new Set(falhas.map((a) => a.id));
+    this.acoes.update((lista) => lista.filter((a) => !ids.has(a.id)));
   }
 
   /** Sair do app: nada do feirante fica no aparelho (seção 6.5). */
@@ -161,6 +336,10 @@ export class FilaDeEnvio {
     this.acoes.set([]);
     this.enviados.set(new Set());
     this.confirmados.set(new Map());
+    this.reservasEnviadas.set(new Set());
+    this.reservasConfirmadas.set(new Map());
+    this.pagamentosEnviados.set(new Set());
+    this.pagamentosConfirmados.set(new Map());
     this.pausada.set(false);
     await this.armazenamento.limparTudo();
   }
@@ -201,14 +380,36 @@ export class FilaDeEnvio {
       forcar = false;
       this.enviando.set(true);
       try {
-        const confirmado = await firstValueFrom(
-          this.api.alterarDisponibilidade(proxima.produtoId, proxima.corpo.disponivel).pipe(timeout(TEMPO_LIMITE_MS)),
-        );
-        await this.armazenamento.removerDaFila(proxima.id);
-        await this.guardarConfirmado(confirmado);
-        this.acoes.update((lista) => lista.filter((a) => a.id !== proxima.id));
-        if (!this.acoes().some((a) => a.produtoId === proxima.produtoId)) {
-          this.marcarEnviado(proxima.produtoId);
+        if (proxima.tipo === 'disponibilidade') {
+          const confirmado = await firstValueFrom(
+            this.api.alterarDisponibilidade(proxima.produtoId, proxima.corpo.disponivel).pipe(timeout(TEMPO_LIMITE_MS)),
+          );
+          await this.armazenamento.removerDaFila(proxima.id);
+          await this.guardarConfirmado(confirmado);
+          this.acoes.update((lista) => lista.filter((a) => a.id !== proxima.id));
+          if (this.doProduto(proxima.produtoId).length === 0) {
+            this.marcarEnviado(proxima.produtoId);
+          }
+        } else if (proxima.tipo === 'pagamento') {
+          const confirmado = await firstValueFrom(
+            this.api.informarPagamento(proxima.lancamentoId).pipe(timeout(TEMPO_LIMITE_MS)),
+          );
+          await this.armazenamento.removerDaFila(proxima.id);
+          this.pagamentosConfirmados.update((m) => new Map(m).set(proxima.lancamentoId, confirmado));
+          this.acoes.update((lista) => lista.filter((a) => a.id !== proxima.id));
+          if (this.doPagamento(proxima.lancamentoId).length === 0) {
+            this.marcarPagamentoEnviado(proxima.lancamentoId);
+          }
+        } else {
+          const confirmada = await firstValueFrom(
+            this.api.responderReserva(proxima.reservaId, proxima.acaoReserva).pipe(timeout(TEMPO_LIMITE_MS)),
+          );
+          await this.armazenamento.removerDaFila(proxima.id);
+          await this.guardarReservaConfirmada(confirmada);
+          this.acoes.update((lista) => lista.filter((a) => a.id !== proxima.id));
+          if (this.daReserva(proxima.reservaId).length === 0) {
+            this.marcarReservaEnviada(proxima.reservaId);
+          }
         }
       } catch (e) {
         const erro = paraErroApi(e);
@@ -230,7 +431,14 @@ export class FilaDeEnvio {
           return;
         }
         // 4xx: tentar de novo não resolve. Falha na hora, com o motivo, e segue para a próxima.
-        const motivo = erro.status === 404 ? 'Este produto foi removido.' : erro.mensagem;
+        const motivo =
+          erro.status === 404
+            ? proxima.tipo === 'reserva'
+              ? 'Esta reserva não foi encontrada.'
+              : proxima.tipo === 'pagamento'
+                ? 'Esta cobrança não foi encontrada.'
+                : 'Este produto foi removido.'
+            : erro.mensagem;
         await this.salvar({ ...proxima, tentativas: proxima.tentativas + 1, estado: 'falhou', ultimoErro: motivo });
       }
     }
@@ -244,6 +452,48 @@ export class FilaDeEnvio {
       await this.armazenamento.gravarDado(CHAVE_PRODUTOS, {
         ...guardado,
         valor: guardado.valor.map((p) => (p.id === produto.id ? { ...p, disponivel: produto.disponivel } : p)),
+      });
+    }
+  }
+
+  /** O servidor confirmou: a lista guardada no aparelho passa a ter a reserva nova (sem esperar recarregar). */
+  private async guardarReservaConfirmada(reserva: ReservaDoFeirante): Promise<void> {
+    this.reservasConfirmadas.update((m) => new Map(m).set(reserva.id, reserva));
+    const guardado = await this.armazenamento.lerDado<ReservaDoFeirante[]>(CHAVE_RESERVAS);
+    if (guardado) {
+      await this.armazenamento.gravarDado(CHAVE_RESERVAS, {
+        ...guardado,
+        valor: guardado.valor.map((r) => (r.id === reserva.id ? reserva : r)),
+      });
+    }
+  }
+
+  private marcarPagamentoEnviado(lancamentoId: number): void {
+    this.pagamentosEnviados.update((s) => new Set(s).add(lancamentoId));
+    setTimeout(() => this.tirarPagamentoEnviado(lancamentoId), ENVIADO_VISIVEL_MS);
+  }
+
+  private tirarPagamentoEnviado(lancamentoId: number): void {
+    if (this.pagamentosEnviados().has(lancamentoId)) {
+      this.pagamentosEnviados.update((s) => {
+        const novo = new Set(s);
+        novo.delete(lancamentoId);
+        return novo;
+      });
+    }
+  }
+
+  private marcarReservaEnviada(reservaId: number): void {
+    this.reservasEnviadas.update((s) => new Set(s).add(reservaId));
+    setTimeout(() => this.tirarReservaEnviada(reservaId), ENVIADO_VISIVEL_MS);
+  }
+
+  private tirarReservaEnviada(reservaId: number): void {
+    if (this.reservasEnviadas().has(reservaId)) {
+      this.reservasEnviadas.update((s) => {
+        const novo = new Set(s);
+        novo.delete(reservaId);
+        return novo;
       });
     }
   }

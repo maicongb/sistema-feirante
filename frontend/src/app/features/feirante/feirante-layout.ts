@@ -3,21 +3,26 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { SessaoService } from '../../core/auth/sessao.service';
 import { FilaDeEnvio } from '../../core/offline/fila-de-envio';
 import { FaixaConexao } from '../../shared/ui/faixa-conexao';
+import { CobrancaFeirante } from './mensalidades/cobranca-feirante';
+import { FaixaCobranca } from './mensalidades/faixa-cobranca';
 
 /**
  * Moldura das telas do feirante (S3): faixa de conexão no topo e barra inferior ao alcance do polegar
- * (RNF-USA-02). Ao abrir, retoma a fila de envio do feirante que entrou.
+ * (RNF-USA-02). Ao abrir, retoma a fila de envio do feirante que entrou e busca a situação de cobrança para a
+ * faixa de alerta (S7); a cobrança não ganha aba, porque cinco itens de 16 px não cabem em 360 px (Q-11).
  */
 @Component({
   selector: 'app-feirante-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FaixaConexao, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [FaixaCobranca, FaixaConexao, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
     <app-faixa-conexao />
+    <app-faixa-cobranca />
     <div class="moldura__miolo">
       <router-outlet />
     </div>
     <nav class="barra" aria-label="Feirante">
+      <a routerLink="/reservas" routerLinkActive="ativo" ariaCurrentWhenActive="page">Reservas</a>
       <a routerLink="/produtos" routerLinkActive="ativo" ariaCurrentWhenActive="page">Produtos</a>
       <a routerLink="/minha-banca" routerLinkActive="ativo" ariaCurrentWhenActive="page">Minha banca</a>
       <a routerLink="/carteirinha" routerLinkActive="ativo" ariaCurrentWhenActive="page">Carteirinha</a>
@@ -33,7 +38,7 @@ import { FaixaConexao } from '../../shared/ui/faixa-conexao';
       position: sticky;
       bottom: 0;
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       border-top: var(--feira-borda-controle) solid var(--feira-borda);
       background: var(--feira-fundo);
     }
@@ -45,6 +50,7 @@ import { FaixaConexao } from '../../shared/ui/faixa-conexao';
       padding: 0 var(--feira-espaco-1);
       color: var(--feira-texto);
       font-size: var(--feira-fonte-apoio);
+      overflow-wrap: anywhere;
       font-weight: 600;
       text-align: center;
       text-decoration: none;
@@ -63,6 +69,7 @@ export class FeiranteLayout {
     const associadoId = inject(SessaoService).associadoId();
     if (associadoId !== null) {
       void inject(FilaDeEnvio).iniciar(associadoId);
+      void inject(CobrancaFeirante).carregar();
     }
   }
 }

@@ -1,0 +1,411 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { botaoPorTexto, campoPorRotulo, digitar, estabilizar, texto } from '../../../testing/ajudas';
+import { Cobrancas } from './cobranca/cobrancas';
+import { ConfiguracaoCobrancaTela } from './cobranca/configuracao-cobranca';
+
+const ADMIN = '/api/v1/admin';
+
+function preparar() {
+  localStorage.clear();
+  TestBed.configureTestingModule({
+    providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+  });
+  return TestBed.inject(HttpTestingController);
+}
+
+async function rodar(fixture: ComponentFixture<unknown>): Promise<void> {
+  await estabilizar(fixture);
+  await new Promise((r) => setTimeout(r));
+  await estabilizar(fixture);
+}
+
+function submeter(el: HTMLElement): void {
+  el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+}
+
+const configuracao = (extra: Record<string, unknown> = {}) => ({
+  toleranciaDias: 15,
+  limiteReservasPendentes: 3,
+  ...extra,
+});
+
+describe('T-A8 configuração de cobrança (S6)', () => {
+  async function abrir(backend: HttpTestingController, config = configuracao()) {
+    const fixture = TestBed.createComponent(ConfiguracaoCobrancaTela);
+    await estabilizar(fixture);
+    backend.expectOne(`${ADMIN}/configuracao`).flush(config);
+    await rodar(fixture);
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('nasce vazia: campos em branco, tolerância 15 e limite 3', async () => {
+    const backend = preparar();
+    const { el } = await abrir(backend);
+    expect(campoPorRotulo(el, 'Valor padrão por box (R$)').value).toBe('');
+    expect(campoPorRotulo(el, 'Dia do vencimento (1 a 28)').value).toBe('');
+    expect(campoPorRotulo(el, 'Tolerância em dias').value).toBe('15');
+    expect(campoPorRotulo(el, 'Limite de reservas pendentes por telefone e banca').value).toBe('3');
+  });
+
+  it('salva valor em reais, dia e Pix, e avisa', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    digitar(el, 'Valor padrão por box (R$)', '1.234,50');
+    digitar(el, 'Dia do vencimento (1 a 28)', '10');
+    digitar(el, 'Chave Pix da associação', ' associacao@exemplo.org ');
+    submeter(el);
+    const req = backend.expectOne(`${ADMIN}/configuracao`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({
+      valorPadraoBox: 1234.5,
+      diaVencimento: 10,
+      toleranciaDias: 15,
+      chavePix: 'associacao@exemplo.org',
+      limiteReservasPendentes: 3,
+    });
+    req.flush(configuracao({ valorPadraoBox: 1234.5, diaVencimento: 10, chavePix: 'associacao@exemplo.org' }));
+    await rodar(fixture);
+    expect(texto(el)).toContain('Configuração salva');
+    expect(campoPorRotulo(el, 'Valor padrão por box (R$)').value).toBe('1234,50');
+  });
+
+  it('recusa dia 29, tolerância 91 e valor zero sem chamar a API', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    digitar(el, 'Valor padrão por box (R$)', '0');
+    digitar(el, 'Dia do vencimento (1 a 28)', '29');
+    digitar(el, 'Tolerância em dias', '91');
+    submeter(el);
+    await rodar(fixture);
+    backend.expectNone(`${ADMIN}/configuracao`);
+    expect(texto(el)).toContain('O vencimento deve ser do dia 1 ao dia 28.');
+    expect(texto(el)).toContain('A tolerância deve ser de 0 a 90 dias.');
+    expect(texto(el)).toContain('Informe um valor maior que zero');
+  });
+
+  it('erro do servidor aparece no campo; sem rede mostra mensagem simples', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    digitar(el, 'WhatsApp da associação', '11987654321');
+    submeter(el);
+    backend
+      .expectOne(`${ADMIN}/configuracao`)
+      .flush({ codigo: 'VALIDACAO', detail: 'x', campos: { whatsappAssociacao: 'WhatsApp inválido.' } }, { status: 400, statusText: 'Bad Request' });
+    await rodar(fixture);
+    expect(texto(el)).toContain('WhatsApp inválido.');
+
+    submeter(el);
+    backend.expectOne(`${ADMIN}/configuracao`).error(new ProgressEvent('error'), { status: 0 } as never);
+    await rodar(fixture);
+    expect(texto(el)).toContain('Sem conexão. Tente de novo.');
+  });
+});
+
+const lancamento = (extra: Record<string, unknown> = {}) => ({
+  id: 1,
+  associadoId: 7,
+  associadoNome: 'Maria Feirante',
+  tipo: 'MENSALIDADE',
+  competencia: '2026-12',
+  descricao: 'Mensalidade 12/2026',
+  valor: 120,
+  vencimento: '2026-12-10',
+  estado: 'EM_ABERTO',
+  vencido: false,
+  criadoEm: '2026-12-01T12:00:00Z',
+  ...extra,
+});
+
+const pagina = (content: unknown[]) => ({ content, page: 0, size: 20, totalElements: content.length });
+
+describe('T-A9 cobranças (S6)', () => {
+  async function abrir(backend: HttpTestingController, itens: unknown[] = [lancamento()], associadoId?: string) {
+    const fixture = TestBed.createComponent(Cobrancas);
+    if (associadoId) {
+      fixture.componentRef.setInput('associadoId', associadoId);
+    }
+    await estabilizar(fixture);
+    const req = backend.expectOne((r) => r.url === `${ADMIN}/lancamentos`);
+    req.flush(pagina(itens));
+    await rodar(fixture);
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('lista com selo de situação em texto: Em aberto, Vencido, Pago e Cancelado', async () => {
+    const backend = preparar();
+    const { el } = await abrir(backend, [
+      lancamento({ id: 1 }),
+      lancamento({ id: 2, vencido: true }),
+      lancamento({ id: 3, estado: 'PAGO', pagoEm: '2026-12-09' }),
+      lancamento({ id: 4, estado: 'CANCELADO' }),
+    ]);
+    const selos = Array.from(el.querySelectorAll('app-selo-lancamento')).map((s) => s.textContent?.trim());
+    expect(selos).toEqual(['Em aberto', 'Vencido', 'Pago', 'Cancelado']);
+    expect(texto(el)).toContain('R$ 120,00');
+    expect(texto(el)).toContain('Vence em 10/12/2026');
+  });
+
+  it('só lançamento em aberto tem Dar baixa e Cancelar; só o pago tem Estornar', async () => {
+    const backend = preparar();
+    const { el } = await abrir(backend, [lancamento({ id: 1 }), lancamento({ id: 3, estado: 'PAGO', pagoEm: '2026-12-09' })]);
+    const botoes = Array.from(el.querySelectorAll('li')).map((li) =>
+      Array.from(li.querySelectorAll('button')).map((b) => b.textContent?.replace(/\s+/g, ' ').trim().split(' ')[0]),
+    );
+    expect(botoes).toEqual([['Dar', 'Cancelar'], ['Estornar']]);
+  });
+
+  it('filtra por situação e por mês', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    botaoPorTexto(el, 'Vencidos').click();
+    let req = backend.expectOne((r) => r.url === `${ADMIN}/lancamentos`);
+    expect(req.request.params.get('estado')).toBe('VENCIDO');
+    req.flush(pagina([]));
+    await rodar(fixture);
+    expect(texto(el)).toContain('Nenhum lançamento neste filtro');
+
+    const mes = el.querySelector<HTMLInputElement>('#filtro-mes')!;
+    mes.value = '2026-11';
+    mes.dispatchEvent(new Event('change', { bubbles: true }));
+    req = backend.expectOne((r) => r.url === `${ADMIN}/lancamentos`);
+    expect(req.request.params.get('competencia')).toBe('2026-11');
+    expect(req.request.params.get('estado')).toBe('VENCIDO');
+    req.flush(pagina([]));
+  });
+
+  it('vindo da ficha, mostra só o associado e permite ver todos', async () => {
+    const backend = preparar();
+    const fixture = TestBed.createComponent(Cobrancas);
+    fixture.componentRef.setInput('associadoId', '7');
+    await estabilizar(fixture);
+    const req = backend.expectOne((r) => r.url === `${ADMIN}/lancamentos`);
+    expect(req.request.params.get('associadoId')).toBe('7');
+    req.flush(pagina([lancamento()]));
+    await rodar(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    botaoPorTexto(el, 'Ver todos').click();
+    const todos = backend.expectOne((r) => r.url === `${ADMIN}/lancamentos`);
+    expect(todos.request.params.has('associadoId')).toBe(false);
+    todos.flush(pagina([]));
+  });
+
+  it('gerar mensalidades mostra a prévia e só gera depois de confirmar', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    botaoPorTexto(el, 'Gerar mensalidades').click();
+    await estabilizar(fixture);
+    const previa = backend.expectOne((r) => r.url === `${ADMIN}/mensalidades/previa`);
+    previa.flush({
+      competencia: '2026-12',
+      vencimento: '2026-12-10',
+      associadosAbrangidos: 2,
+      valorTotal: 300,
+      jaGeradas: 1,
+      ignoradasPorMotivo: [{ motivo: 'SUSPENSO', quantidade: 1 }],
+    });
+    await rodar(fixture);
+    expect(texto(el)).toContain('2 associados vão receber');
+    expect(texto(el)).toContain('R$ 300,00');
+    expect(texto(el)).toContain('1 suspensos');
+    backend.expectNone(`${ADMIN}/mensalidades/geracao`);
+
+    const confirmar = Array.from(el.querySelectorAll<HTMLButtonElement>('.dialogo button')).find((b) =>
+      b.textContent?.includes('Gerar mensalidades'),
+    )!;
+    confirmar.click();
+    confirmar.click();
+    const geracao = backend.expectOne(`${ADMIN}/mensalidades/geracao`);
+    expect(geracao.request.body.competencia).toMatch(/^\d{4}-\d{2}$/);
+    geracao.flush({ criadas: 2, ignoradas: 2, ignoradasPorMotivo: [] });
+    await rodar(fixture);
+    backend.expectOne((r) => r.url === `${ADMIN}/lancamentos`).flush(pagina([]));
+    await rodar(fixture);
+    expect(texto(el)).toContain('2 mensalidades criadas');
+  });
+
+  it('S7: filtro "Pagamento informado" pede só os informados e mostra o selo com a data', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    botaoPorTexto(el, 'Pagamento informado').click();
+    const req = backend.expectOne((r) => r.url === `${ADMIN}/lancamentos`);
+    expect(req.request.params.get('pagamentoInformado')).toBe('true');
+    req.flush(pagina([lancamento({ id: 9, pagamentoInformadoEm: '2026-12-10T15:00:00Z' })]));
+    await rodar(fixture);
+    expect(el.querySelectorAll('app-selo-informado').length).toBe(1);
+    expect(texto(el)).toContain('Informado em');
+    expect(botaoPorTexto(el, 'Pagamento informado').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('S7: estorno avisa que pode tornar o associado inadimplente e ocultar a banca', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend, [lancamento({ id: 3, estado: 'PAGO', pagoEm: '2026-12-09' })]);
+    botaoPorTexto(el, 'Estornar').click();
+    await estabilizar(fixture);
+    expect(texto(el.querySelector('.dialogo')!)).toContain('Estornar pode marcar o associado como inadimplente e ocultar a banca.');
+  });
+
+  it('S7: prévia de competência já vencida avisa que pode tornar associados inadimplentes', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    botaoPorTexto(el, 'Gerar mensalidades').click();
+    await estabilizar(fixture);
+    backend.expectOne((r) => r.url === `${ADMIN}/mensalidades/previa`).flush({
+      competencia: '2026-11',
+      vencimento: '2026-11-10',
+      associadosAbrangidos: 1,
+      valorTotal: 120,
+      jaGeradas: 0,
+      ignoradasPorMotivo: [],
+      vencimentoJaPassou: true,
+    });
+    await rodar(fixture);
+    expect(texto(el)).toContain('Esta competência já venceu. Os lançamentos nascem vencidos e podem tornar associados inadimplentes agora.');
+  });
+
+  it('configuração incompleta aparece como mensagem no diálogo, sem gerar', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    botaoPorTexto(el, 'Gerar mensalidades').click();
+    await estabilizar(fixture);
+    backend
+      .expectOne((r) => r.url === `${ADMIN}/mensalidades/previa`)
+      .flush(
+        { codigo: 'CONFIGURACAO_INCOMPLETA', detail: 'Falta configurar o valor padrão e o dia do vencimento.' },
+        { status: 422, statusText: 'Unprocessable' },
+      );
+    await rodar(fixture);
+    expect(texto(el)).toContain('Falta configurar o valor padrão e o dia do vencimento.');
+  });
+
+  it('dar baixa envia data, forma e observação, uma vez só', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    botaoPorTexto(el, 'Dar baixa').click();
+    await estabilizar(fixture);
+    expect(texto(el)).toContain('Maria Feirante: Mensalidade 12/2026, R$ 120,00');
+    const data = el.querySelector<HTMLInputElement>('#baixa-data')!;
+    data.value = '2026-12-09';
+    data.dispatchEvent(new Event('change', { bubbles: true }));
+    const forma = el.querySelector<HTMLSelectElement>('#baixa-forma')!;
+    forma.value = 'DINHEIRO';
+    forma.dispatchEvent(new Event('change', { bubbles: true }));
+    digitar(el, 'Observação (opcional)', 'Pago na feira');
+    const confirmar = botaoPorTexto(el.querySelector('.dialogo')!, 'Confirmar baixa');
+    confirmar.click();
+    confirmar.click();
+    const req = backend.expectOne(`${ADMIN}/lancamentos/1/baixa`);
+    expect(req.request.body).toEqual({ dataPagamento: '2026-12-09', forma: 'DINHEIRO', observacao: 'Pago na feira' });
+    req.flush(lancamento({ estado: 'PAGO', pagoEm: '2026-12-09' }));
+    await rodar(fixture);
+    backend.expectOne((r) => r.url === `${ADMIN}/lancamentos`).flush(pagina([lancamento({ estado: 'PAGO', pagoEm: '2026-12-09' })]));
+    await rodar(fixture);
+    expect(texto(el)).toContain('Baixa registrada.');
+    expect(el.querySelector('.dialogo')).toBeNull();
+  });
+
+  it('lançamento já pago por outra pessoa mostra o erro do servidor no diálogo', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    botaoPorTexto(el, 'Dar baixa').click();
+    await estabilizar(fixture);
+    botaoPorTexto(el.querySelector('.dialogo')!, 'Confirmar baixa').click();
+    backend
+      .expectOne(`${ADMIN}/lancamentos/1/baixa`)
+      .flush({ codigo: 'LANCAMENTO_JA_PAGO', detail: 'Este lançamento já foi pago.' }, { status: 409, statusText: 'Conflict' });
+    await rodar(fixture);
+    expect(texto(el)).toContain('Este lançamento já foi pago.');
+    expect(el.querySelector('.dialogo')).not.toBeNull();
+  });
+
+  it('data de pagamento no futuro é recusada na tela', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    botaoPorTexto(el, 'Dar baixa').click();
+    await estabilizar(fixture);
+    const data = el.querySelector<HTMLInputElement>('#baixa-data')!;
+    data.value = '2099-01-01';
+    data.dispatchEvent(new Event('change', { bubbles: true }));
+    botaoPorTexto(el.querySelector('.dialogo')!, 'Confirmar baixa').click();
+    await estabilizar(fixture);
+    backend.expectNone(`${ADMIN}/lancamentos/1/baixa`);
+    expect(texto(el)).toContain('não pode ser no futuro');
+  });
+
+  it('estornar e cancelar pedem confirmação com associado e valor, e chamam a API', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend, [
+      lancamento({ id: 3, estado: 'PAGO', pagoEm: '2026-12-09' }),
+      lancamento({ id: 4 }),
+    ]);
+    botaoPorTexto(el, 'Estornar').click();
+    await estabilizar(fixture);
+    expect(texto(el.querySelector('.dialogo')!)).toContain('Maria Feirante');
+    expect(texto(el.querySelector('.dialogo')!)).toContain('R$ 120,00');
+    botaoPorTexto(el.querySelector('.dialogo')!, 'Estornar baixa').click();
+    const estorno = backend.expectOne(`${ADMIN}/lancamentos/3/estorno`);
+    expect(estorno.request.body).toEqual({});
+    estorno.flush(lancamento({ id: 3 }));
+    await rodar(fixture);
+    backend.expectOne((r) => r.url === `${ADMIN}/lancamentos`).flush(pagina([lancamento({ id: 3 }), lancamento({ id: 4 })]));
+    await rodar(fixture);
+
+    const cancelar = Array.from(el.querySelectorAll<HTMLButtonElement>('li button')).filter((b) => b.textContent?.includes('Cancelar'))[1];
+    cancelar.click();
+    await estabilizar(fixture);
+    digitar(el, 'Motivo (opcional)', 'Lançado por engano');
+    botaoPorTexto(el.querySelector('.dialogo')!, 'Cancelar lançamento').click();
+    const cancel = backend.expectOne(`${ADMIN}/lancamentos/4/cancelamento`);
+    expect(cancel.request.body).toEqual({ motivo: 'Lançado por engano' });
+    cancel.flush(lancamento({ id: 4, estado: 'CANCELADO' }));
+    await rodar(fixture);
+    backend.expectOne((r) => r.url === `${ADMIN}/lancamentos`).flush(pagina([]));
+  });
+
+  it('nova taxa valida os campos e envia o valor em reais', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    botaoPorTexto(el, 'Nova taxa').click();
+    await estabilizar(fixture);
+    backend
+      .expectOne((r) => r.url === `${ADMIN}/associados`)
+      .flush({ content: [{ id: 7, nome: 'Maria Feirante' }], page: 0, size: 50, totalElements: 1 });
+    await rodar(fixture);
+    botaoPorTexto(el.querySelector('.dialogo')!, 'Lançar taxa').click();
+    await estabilizar(fixture);
+    backend.expectNone(`${ADMIN}/lancamentos`);
+    expect(texto(el)).toContain('Escolha o associado.');
+    expect(texto(el)).toContain('Informe a descrição.');
+
+    const select = el.querySelector<HTMLSelectElement>('#taxa-associado')!;
+    select.value = '7';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    digitar(el, 'Descrição', 'Taxa de limpeza');
+    digitar(el, 'Valor (R$)', '35,50');
+    const venc = el.querySelector<HTMLInputElement>('#taxa-vencimento')!;
+    venc.value = '2026-12-20';
+    venc.dispatchEvent(new Event('change', { bubbles: true }));
+    botaoPorTexto(el.querySelector('.dialogo')!, 'Lançar taxa').click();
+    const req = backend.expectOne((r) => r.url === `${ADMIN}/lancamentos` && r.method === 'POST');
+    expect(req.request.body).toEqual({ associadoId: 7, descricao: 'Taxa de limpeza', valor: 35.5, vencimento: '2026-12-20' });
+    req.flush(lancamento({ id: 9, tipo: 'TAXA' }));
+    await rodar(fixture);
+    backend.expectOne((r) => r.url === `${ADMIN}/lancamentos` && r.method === 'GET').flush(pagina([]));
+  });
+
+  it('sem rede: a lista mostra a mensagem e tenta de novo', async () => {
+    const backend = preparar();
+    const fixture = TestBed.createComponent(Cobrancas);
+    await estabilizar(fixture);
+    backend
+      .expectOne((r) => r.url === `${ADMIN}/lancamentos`)
+      .error(new ProgressEvent('error'), { status: 0 } as never);
+    await rodar(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(texto(el)).toContain('Sem conexão. Tente de novo.');
+    botaoPorTexto(el, 'Tentar de novo').click();
+    backend.expectOne((r) => r.url === `${ADMIN}/lancamentos`).flush(pagina([]));
+  });
+});

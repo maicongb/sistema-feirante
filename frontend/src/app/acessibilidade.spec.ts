@@ -17,12 +17,20 @@ import { Carteirinha } from './features/feirante/carteirinha/carteirinha';
 import { EntrarFeirante } from './features/feirante/entrar/entrar-feirante';
 import { TrocarPin } from './features/feirante/trocar-pin/trocar-pin';
 import { Categorias } from './features/admin/categorias/categorias';
+import { Cobrancas } from './features/admin/cobranca/cobrancas';
+import { ConfiguracaoCobrancaTela } from './features/admin/cobranca/configuracao-cobranca';
 import { FeiranteLayout } from './features/feirante/feirante-layout';
 import { MinhaBanca } from './features/feirante/banca/minha-banca';
 import { MeusProdutos } from './features/feirante/produtos/meus-produtos';
 import { Produto } from './features/feirante/produtos/produto';
 import { BancaPublica } from './features/vitrine/banca-publica';
 import { Vitrine } from './features/vitrine/vitrine';
+import { Reservar } from './features/vitrine/reservar';
+import { Reserva } from './features/feirante/reservas/reserva';
+import { Reservas } from './features/feirante/reservas/reservas';
+import { Mensalidades } from './features/feirante/mensalidades/mensalidades';
+import { FaixaCobranca } from './features/feirante/mensalidades/faixa-cobranca';
+import { CobrancaFeirante } from './features/feirante/mensalidades/cobranca-feirante';
 
 /**
  * INV-6 e INV-9 (docs/ux-tokens.md, seção 9): auditoria automática de acessibilidade (axe) nas
@@ -59,7 +67,16 @@ async function auditar(
   return resultado.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.html).join(' | ')}`);
 }
 
-const associado = { id: 1, nome: 'Ana', telefone: '+5511987654321', status: 'ativo', criadoEm: new Date().toISOString() };
+const associado = {
+  id: 1,
+  nome: 'Ana',
+  telefone: '+5511987654321',
+  status: 'ativo',
+  criadoEm: new Date().toISOString(),
+  valorEmAberto: 240,
+  valorVencido: 120,
+  emAtraso: true,
+};
 
 describe('acessibilidade (axe)', () => {
   it('T-F1 login do feirante', async () => expect(await auditar(EntrarFeirante)).toEqual([]));
@@ -127,6 +144,65 @@ describe('acessibilidade (axe)', () => {
         b.expectOne('/api/v1/admin/categorias').flush([{ id: 1, nome: 'Hortifrúti', ordem: 0, ativa: true, produtosAtivos: 2 }]),
       ),
     ).toEqual([]));
+  it('T-A8 configuração de cobrança (S6)', async () =>
+    expect(
+      await auditar(ConfiguracaoCobrancaTela, (b) =>
+        b.expectOne('/api/v1/admin/configuracao').flush({
+          valorPadraoBox: 120,
+          diaVencimento: 10,
+          toleranciaDias: 15,
+          chavePix: 'associacao@exemplo.org',
+          limiteReservasPendentes: 3,
+        }),
+      ),
+    ).toEqual([]));
+  it('T-A9 cobranças (S6)', async () =>
+    expect(
+      await auditar(Cobrancas, (b) =>
+        b.expectOne('/api/v1/admin/lancamentos?page=0&size=20').flush({
+          content: [
+            { id: 1, associadoId: 1, associadoNome: 'Ana', tipo: 'MENSALIDADE', competencia: '2026-12', descricao: 'Mensalidade 12/2026', valor: 120, vencimento: '2026-12-10', estado: 'EM_ABERTO', vencido: true, criadoEm: new Date().toISOString() },
+            { id: 2, associadoId: 1, associadoNome: 'Ana', tipo: 'TAXA', descricao: 'Taxa de limpeza', valor: 35, vencimento: '2026-12-20', estado: 'PAGO', vencido: false, pagoEm: '2026-12-11', forma: 'PIX', criadoEm: new Date().toISOString() },
+          ],
+          page: 0,
+          size: 20,
+          totalElements: 2,
+        }),
+      ),
+    ).toEqual([]));
+  it('T-F9 mensalidades (S7)', async () =>
+    expect(
+      await auditar(Mensalidades, (b) => {
+        b.expectOne('/api/v1/feirante/situacao').flush({
+          status: 'inadimplente',
+          inadimplenteDesde: '2026-12-01',
+          diasToleranciaRestantes: 5,
+          visivelNaVitrine: true,
+          totalEmAberto: 120,
+          totalVencido: 120,
+        });
+        b.expectOne('/api/v1/feirante/lancamentos').flush([
+          { id: 1, tipo: 'MENSALIDADE', competencia: '2026-11', descricao: 'Mensalidade 11/2026', valor: 120, vencimento: '2026-12-01', estado: 'EM_ABERTO', vencido: true, pagamentoInformadoEm: '2026-12-10T12:00:00Z', mensagemSugerida: 'Olá!' },
+          { id: 2, tipo: 'MENSALIDADE', competencia: '2026-10', descricao: 'Mensalidade 10/2026', valor: 120, vencimento: '2026-11-01', estado: 'PAGO', vencido: false, pagoEm: '2026-11-02' },
+        ]);
+        b.expectOne('/api/v1/feirante/pagamento').flush({ chavePix: 'associacao@pix.org', whatsappAssociacao: '+5511911112222' });
+      }),
+    ).toEqual([]));
+  it('faixa de cobrança (S7)', async () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.inject(CobrancaFeirante).situacao.set({ status: 'inadimplente', diasToleranciaRestantes: 3, visivelNaVitrine: true, totalEmAberto: 120, totalVencido: 120 });
+    const fixture = TestBed.createComponent(FaixaCobranca);
+    document.documentElement.lang = 'pt-BR';
+    document.body.appendChild(fixture.nativeElement);
+    await estabilizar(fixture);
+    const r = await axe.run(fixture.nativeElement as HTMLElement, {
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+      rules: { 'color-contrast': { enabled: false }, region: { enabled: false } },
+    });
+    fixture.nativeElement.remove();
+    expect(r.violations.map((v) => v.id)).toEqual([]);
+  });
   it('T-C1 vitrine (S3)', async () =>
     expect(
       await auditar(Vitrine, (b) => {
@@ -204,6 +280,64 @@ describe('acessibilidade (axe)', () => {
   it('T-F6 produto (S3)', async () =>
     expect(
       await auditar(Produto, (b) => b.expectOne('/api/v1/public/categorias').flush([{ id: 1, nome: 'Hortifrúti' }])),
+    ).toEqual([]));
+  it('T-C3 reservar (S4)', async () =>
+    expect(
+      await auditar(
+        Reservar,
+        (b) => {
+          b.expectOne('/api/v1/public/bancas/5').flush({
+            id: 5,
+            nome: 'Banca da Maria',
+            boxes: [],
+            aceitaReserva: true,
+            produtos: [
+              { id: 1, nome: 'Alface', categoria: 'Hortifrúti', disponivel: true },
+              { id: 3, nome: 'Tomate', categoria: 'Hortifrúti', disponivel: true },
+            ],
+          });
+          b.expectOne('/api/v1/public/feira').flush({ dias: [] });
+        },
+        { id: '5' },
+      ),
+    ).toEqual([]));
+  it('T-F7 reservas (S4)', async () =>
+    expect(
+      await auditar(Reservas, (b) =>
+        b.expectOne('/api/v1/feirante/reservas').flush([
+          {
+            id: 1,
+            codigo: 'R7K2M9XP',
+            estado: 'PENDENTE',
+            diaFeira: '2026-12-12',
+            retiradaHorario: '09:30',
+            clienteNome: 'Joana',
+            itens: [{ nome: 'Tomate', quantidade: '2 kg' }],
+            criadoEm: '2026-12-11T10:00:00Z',
+            fechamentoEm: '2026-12-12T15:00:00Z',
+          },
+        ]),
+      ),
+    ).toEqual([]));
+  it('T-F8 reserva (S4)', async () =>
+    expect(
+      await auditar(
+        Reserva,
+        (b) =>
+          b.expectOne('/api/v1/feirante/reservas/1').flush({
+            id: 1,
+            codigo: 'R7K2M9XP',
+            estado: 'PENDENTE',
+            diaFeira: '2026-12-12',
+            retiradaHorario: '09:30',
+            clienteNome: 'Joana',
+            clienteTelefone: '+5511977778888',
+            itens: [{ nome: 'Tomate', quantidade: '2 kg' }],
+            criadoEm: '2026-12-11T10:00:00Z',
+            fechamentoEm: '2026-12-12T15:00:00Z',
+          }),
+        { id: '1' },
+      ),
     ).toEqual([]));
   it('navegação do feirante (S3)', async () => expect(await auditar(FeiranteLayout)).toEqual([]));
 });

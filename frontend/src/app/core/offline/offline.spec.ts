@@ -249,6 +249,6 @@ describe('dados do feirante no aparelho (seção 6.2 e 6.5)', () => {
     };
     await armazenamento.adicionarNaFila({ ...base, rota: rota(3), produtoId: 3 });
     await armazenamento.adicionarNaFila({ ...base, rota: rota(1), produtoId: 1 });
-    expect((await armazenamento.listarFila()).map((a) => a.produtoId)).toEqual([3, 1]);
+    expect((await armazenamento.listarFila()).map((a) => (a.tipo === 'disponibilidade' ? a.produtoId : -1))).toEqual([3, 1]);
   });
 });

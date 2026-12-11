@@ -67,8 +67,11 @@ public abstract class IntegracaoBase {
         if (categoriasDaMigration == null) {
             categoriasDaMigration = jdbc.queryForList("SELECT nome, ordem, ativa FROM categoria ORDER BY id");
         }
-        jdbc.execute("TRUNCATE auditoria, produto, banca, categoria, box_vinculo, box, setor, feira_dia,"
+        jdbc.execute("TRUNCATE auditoria, lancamento, reserva_item, reserva, produto, banca, categoria, box_vinculo, box, setor, feira_dia,"
                 + " associado_status_hist, associado, usuario RESTART IDENTITY CASCADE");
+        jdbc.update("UPDATE configuracao_associacao SET valor_padrao_box = NULL, dia_vencimento = NULL,"
+                + " tolerancia_dias = 15, chave_pix = NULL, whatsapp_associacao = NULL,"
+                + " limite_reservas_pendentes = 3");
         for (Map<String, Object> c : categoriasDaMigration) {
             jdbc.update("INSERT INTO categoria (nome, ordem, ativa) VALUES (?, ?, ?)", c.get("nome"), c.get("ordem"),
                     c.get("ativa"));
@@ -185,6 +188,47 @@ public abstract class IntegracaoBase {
     /** Cadastra o produto na banca do feirante e devolve o id. */
     protected long cadastrarProduto(String tokenFeirante, String nome, long categoriaId) throws Exception {
         return Long.parseLong(lerCampo(postarProduto(tokenFeirante, nome, categoriaId), "$.id"));
+    }
+
+    /** Feira aberta todos os dias, das 00:00 às 23:59, para a reserva sempre ter um dia (o relógio é o real). */
+    protected void abrirFeiraTodoDia() throws Exception {
+        definirFeiraTodoDia("00:00", "23:59");
+    }
+
+    /** Pela API da Diretoria: a coluna de hora é lida pelo JPA com conversão de fuso, então SQL direto engana. */
+    protected void definirFeiraTodoDia(String abertura, String fechamento) throws Exception {
+        StringBuilder dias = new StringBuilder("[");
+        for (int dia = 1; dia <= 7; dia++) {
+            dias.append(dia > 1 ? "," : "").append("{\"diaSemana\":").append(dia).append(",\"abertura\":\"")
+                    .append(abertura).append("\",\"fechamento\":\"").append(fechamento).append("\",\"ativo\":true}");
+        }
+        colocar("/api/v1/admin/feira/dias", tokenDiretoria(), dias.append("]").toString());
+    }
+
+    /** Feira aberta, feirante com banca e dois produtos. Devolve {bancaId, tomateId, alfaceId}. */
+    protected long[] bancaComDoisProdutos(String telefone) throws Exception {
+        abrirFeiraTodoDia();
+        cadastrar("Maria", telefone, "483915");
+        String token = tokenFeirante(telefone, "483915");
+        long tomate = cadastrarProduto(token, "Tomate", categoria("Hortifrúti"));
+        long alface = cadastrarProduto(token, "Alface", categoria("Hortifrúti"));
+        long bancaId = Long.parseLong(lerCampo(buscar("/api/v1/feirante/banca", token), "$.id"));
+        return new long[] {bancaId, tomate, alface};
+    }
+
+    protected ResultActions reservar(long bancaId, String chave, String corpo) throws Exception {
+        return mvc.perform(post("/api/v1/public/bancas/" + bancaId + "/reservas")
+                .header("Idempotency-Key", chave).contentType(MediaType.APPLICATION_JSON).content(corpo));
+    }
+
+    protected static String corpoDeReserva(String telefone, long... produtos) {
+        StringBuilder itens = new StringBuilder();
+        for (long p : produtos) {
+            itens.append(itens.length() > 0 ? "," : "").append("{\"produtoId\":").append(p)
+                    .append(",\"quantidade\":\"2 kg\"}");
+        }
+        return "{\"clienteNome\":\"Joana Souza\",\"clienteTelefone\":\"" + telefone
+                + "\",\"retiradaHorario\":\"09:30\",\"observacao\":\"Bem madurinho\",\"itens\":[" + itens + "]}";
     }
 
     protected ResultActions vincular(String token, long boxId, long associadoId) throws Exception {

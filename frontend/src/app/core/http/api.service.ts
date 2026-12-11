@@ -31,6 +31,15 @@ export interface AssociadoResumo {
   telefone: string;
   status: StatusAssociado;
   criadoEm: string;
+  /** Soma dos lançamentos em aberto e a parte já vencida (S6). */
+  valorEmAberto: number;
+  valorVencido: number;
+  emAtraso: boolean;
+  /** Algum lançamento em aberto com "pagamento informado" (S7). */
+  pagamentoInformado: boolean;
+  /** Vencimento mais antigo em aberto, só para inadimplente (S7). */
+  inadimplenteDesde?: string;
+  visivelNaVitrine: boolean;
 }
 
 export interface Pagina<T> {
@@ -79,8 +88,106 @@ export interface Box {
   numero: string;
   setorId: number;
   setor: string;
+  /** Ausente quando o box usa o valor padrão da cobrança; 0 isenta. */
+  valorIndividual?: number;
   /** Só vem quando o box está vinculado. */
   titular?: { id: number; nome: string };
+}
+
+/** Campos que a Diretoria ainda não preencheu vêm ausentes. */
+export interface ConfiguracaoCobranca {
+  valorPadraoBox?: number;
+  diaVencimento?: number;
+  toleranciaDias: number;
+  chavePix?: string;
+  whatsappAssociacao?: string;
+  limiteReservasPendentes: number;
+}
+
+export type EstadoLancamento = 'EM_ABERTO' | 'PAGO' | 'CANCELADO';
+export type FiltroLancamento = 'EM_ABERTO' | 'VENCIDO' | 'PAGO' | 'CANCELADO';
+export type FormaPagamento = 'PIX' | 'DINHEIRO' | 'BOLETO' | 'OUTRO';
+
+export interface Lancamento {
+  id: number;
+  associadoId: number;
+  associadoNome?: string;
+  tipo: 'MENSALIDADE' | 'TAXA';
+  /** "AAAA-MM", só nas mensalidades. */
+  competencia?: string;
+  descricao: string;
+  valor: number;
+  vencimento: string;
+  estado: EstadoLancamento;
+  vencido: boolean;
+  pagoEm?: string;
+  forma?: FormaPagamento;
+  observacao?: string;
+  criadoEm: string;
+  /** O feirante avisou que pagou; o lançamento segue em aberto até a baixa (S7). */
+  pagamentoInformadoEm?: string;
+}
+
+/** O que o feirante vê da própria cobrança (S7). */
+export interface SituacaoCobranca {
+  status: StatusAssociado;
+  inadimplenteDesde?: string;
+  /** Só para inadimplente; 0 = hoje é o último dia visível. */
+  diasToleranciaRestantes?: number;
+  visivelNaVitrine: boolean;
+  totalEmAberto: number;
+  totalVencido: number;
+}
+
+export interface LancamentoDoFeirante {
+  id: number;
+  tipo: 'MENSALIDADE' | 'TAXA';
+  competencia?: string;
+  descricao: string;
+  valor: number;
+  vencimento: string;
+  estado: EstadoLancamento;
+  vencido: boolean;
+  pagoEm?: string;
+  forma?: FormaPagamento;
+  pagamentoInformadoEm?: string;
+  /** Só nos lançamentos em aberto. */
+  mensagemSugerida?: string;
+}
+
+export interface DadosDePagamento {
+  chavePix?: string;
+  whatsappAssociacao?: string;
+}
+
+export interface PagamentoInformado {
+  informadoEm: string;
+  whatsappAssociacao?: string;
+  mensagemSugerida: string;
+}
+
+export type MotivoIgnorada = 'SUSPENSO' | 'JA_GERADA' | 'SEM_BOX' | 'ISENTO';
+
+export interface PorMotivo {
+  motivo: MotivoIgnorada;
+  quantidade: number;
+}
+
+export interface PreviaMensalidades {
+  competencia: string;
+  vencimento: string;
+  associadosAbrangidos: number;
+  valorTotal: number;
+  jaGeradas: number;
+  ignoradasPorMotivo: PorMotivo[];
+  /** A competência já venceu: os lançamentos nascem vencidos (S7). */
+  vencimentoJaPassou: boolean;
+}
+
+export interface ResultadoGeracao {
+  criadas: number;
+  ignoradas: number;
+  ignoradasPorMotivo: PorMotivo[];
 }
 
 /** 1 = segunda ... 7 = domingo (ISO). Horários em "HH:mm". */
@@ -159,6 +266,56 @@ export interface ProdutoDaBanca {
 export interface BancaPublica extends BancaResumo {
   whatsappComercial?: string;
   produtos: ProdutoDaBanca[];
+  /** Há dia de feira aberto e produto disponível: o botão "Reservar" é oferecido (US-31). */
+  aceitaReserva: boolean;
+}
+
+// ----- Reservas (S4) -----
+
+export type EstadoReserva = 'PENDENTE' | 'CONFIRMADA' | 'RECUSADA' | 'EXPIRADA' | 'CONCLUIDA' | 'ENCERRADA';
+export type AcaoDeReserva = 'confirmacao' | 'recusa' | 'conclusao';
+
+export interface ItemDaReserva {
+  nome: string;
+  quantidade: string;
+}
+
+export interface PedidoDeReserva {
+  clienteNome: string;
+  clienteTelefone: string;
+  /** "HH:mm". */
+  retiradaHorario: string;
+  observacao?: string;
+  itens: { produtoId: number; quantidade: string }[];
+  /** Campo isca: sempre vazio para gente. */
+  contato?: string;
+}
+
+/** O que o cliente recebe ao reservar: o código, sem nome nem telefone de volta. */
+export interface ReservaCriada {
+  codigo: string;
+  estado: EstadoReserva;
+  diaFeira: string;
+  retiradaHorario: string;
+  itens: ItemDaReserva[];
+  whatsappBanca?: string;
+}
+
+/** Nome e telefone ficam ausentes depois da anonimização (S5). */
+export interface ReservaDoFeirante {
+  id: number;
+  codigo: string;
+  estado: EstadoReserva;
+  diaFeira: string;
+  retiradaHorario: string;
+  clienteNome?: string;
+  clienteTelefone?: string;
+  observacao?: string;
+  itens: ItemDaReserva[];
+  criadoEm: string;
+  fechamentoEm: string;
+  /** Texto pronto para avisar o cliente pelo WhatsApp (só em reserva confirmada ou recusada). */
+  mensagemSugerida?: string;
 }
 
 export interface ProdutoPublico {
@@ -225,8 +382,15 @@ export class ApiService {
     return this.http.get<Carteirinha>(`${BASE}/feirante/carteirinha`);
   }
 
-  associados(page: number, size: number): Observable<Pagina<AssociadoResumo>> {
-    return this.http.get<Pagina<AssociadoResumo>>(`${BASE}/admin/associados`, { params: { page, size } });
+  associados(page: number, size: number, emAtraso = false, pagamentoInformado = false): Observable<Pagina<AssociadoResumo>> {
+    const params: Record<string, number | boolean> = { page, size };
+    if (emAtraso) {
+      params['emAtraso'] = true;
+    }
+    if (pagamentoInformado) {
+      params['pagamentoInformado'] = true;
+    }
+    return this.http.get<Pagina<AssociadoResumo>>(`${BASE}/admin/associados`, { params });
   }
 
   cadastrarAssociado(nome: string, telefone: string, pinInicial?: string): Observable<AssociadoCriado> {
@@ -297,6 +461,92 @@ export class ApiService {
     return this.http.delete<void>(`${BASE}/admin/boxes/${boxId}/vinculo`);
   }
 
+  /** `valorIndividual` nulo devolve o box ao valor padrão. */
+  valorDoBox(boxId: number, valorIndividual: number | null): Observable<Box> {
+    return this.http.put<Box>(`${BASE}/admin/boxes/${boxId}/valor`, { valorIndividual });
+  }
+
+  // ----- Cobrança da Diretoria (S6) -----
+
+  configuracaoCobranca(): Observable<ConfiguracaoCobranca> {
+    return this.http.get<ConfiguracaoCobranca>(`${BASE}/admin/configuracao`);
+  }
+
+  salvarConfiguracaoCobranca(c: ConfiguracaoCobranca): Observable<ConfiguracaoCobranca> {
+    return this.http.put<ConfiguracaoCobranca>(`${BASE}/admin/configuracao`, c);
+  }
+
+  previaMensalidades(competencia: string): Observable<PreviaMensalidades> {
+    return this.http.get<PreviaMensalidades>(`${BASE}/admin/mensalidades/previa`, { params: { competencia } });
+  }
+
+  gerarMensalidades(competencia: string): Observable<ResultadoGeracao> {
+    return this.http.post<ResultadoGeracao>(`${BASE}/admin/mensalidades/geracao`, { competencia });
+  }
+
+  lancamentos(
+    filtro: { estado?: FiltroLancamento; competencia?: string; associadoId?: number; pagamentoInformado?: boolean },
+    page: number,
+    size: number,
+  ): Observable<Pagina<Lancamento>> {
+    const params: Record<string, string | number> = { page, size };
+    if (filtro.estado) {
+      params['estado'] = filtro.estado;
+    }
+    if (filtro.competencia) {
+      params['competencia'] = filtro.competencia;
+    }
+    if (filtro.associadoId) {
+      params['associadoId'] = filtro.associadoId;
+    }
+    if (filtro.pagamentoInformado) {
+      params['pagamentoInformado'] = 'true';
+    }
+    return this.http.get<Pagina<Lancamento>>(`${BASE}/admin/lancamentos`, { params });
+  }
+
+  criarTaxa(corpo: {
+    associadoId: number;
+    descricao: string;
+    valor: number;
+    vencimento: string;
+  }): Observable<Lancamento> {
+    return this.http.post<Lancamento>(`${BASE}/admin/lancamentos`, corpo);
+  }
+
+  darBaixa(
+    id: number,
+    corpo: { dataPagamento: string; forma: FormaPagamento; observacao?: string },
+  ): Observable<Lancamento> {
+    return this.http.post<Lancamento>(`${BASE}/admin/lancamentos/${id}/baixa`, corpo);
+  }
+
+  estornarBaixa(id: number, motivo?: string): Observable<Lancamento> {
+    return this.http.post<Lancamento>(`${BASE}/admin/lancamentos/${id}/estorno`, motivo ? { motivo } : {});
+  }
+
+  cancelarLancamento(id: number, motivo?: string): Observable<Lancamento> {
+    return this.http.post<Lancamento>(`${BASE}/admin/lancamentos/${id}/cancelamento`, motivo ? { motivo } : {});
+  }
+
+  // ----- Cobrança do feirante (S7) -----
+
+  situacaoCobranca(): Observable<SituacaoCobranca> {
+    return this.http.get<SituacaoCobranca>(`${BASE}/feirante/situacao`);
+  }
+
+  lancamentosDoFeirante(): Observable<LancamentoDoFeirante[]> {
+    return this.http.get<LancamentoDoFeirante[]>(`${BASE}/feirante/lancamentos`);
+  }
+
+  dadosDePagamento(): Observable<DadosDePagamento> {
+    return this.http.get<DadosDePagamento>(`${BASE}/feirante/pagamento`);
+  }
+
+  informarPagamento(lancamentoId: number): Observable<PagamentoInformado> {
+    return this.http.post<PagamentoInformado>(`${BASE}/feirante/lancamentos/${lancamentoId}/pagamento-informado`, {});
+  }
+
   diasDeFeira(): Observable<DiaDeFeira[]> {
     return this.http.get<DiaDeFeira[]>(`${BASE}/admin/feira/dias`);
   }
@@ -334,6 +584,21 @@ export class ApiService {
 
   removerProduto(id: number): Observable<void> {
     return this.http.delete<void>(`${BASE}/feirante/produtos/${id}`);
+  }
+
+  // ----- Reservas do feirante (S4) -----
+
+  reservasDoFeirante(): Observable<ReservaDoFeirante[]> {
+    return this.http.get<ReservaDoFeirante[]>(`${BASE}/feirante/reservas`);
+  }
+
+  reservaDoFeirante(id: number): Observable<ReservaDoFeirante> {
+    return this.http.get<ReservaDoFeirante>(`${BASE}/feirante/reservas/${id}`);
+  }
+
+  /** Repetir a ação já aplicada devolve a reserva sem mudar nada. Quem chama é a fila de envio. */
+  responderReserva(id: number, acao: AcaoDeReserva): Observable<ReservaDoFeirante> {
+    return this.http.post<ReservaDoFeirante>(`${BASE}/feirante/reservas/${id}/${acao}`, {});
   }
 
   // ----- Diretoria: categorias (S3) -----
@@ -374,6 +639,16 @@ export class ApiService {
     return this.http
       .get<Pagina<ProdutoPublico>>(`${BASE}/public/produtos`, { observe: 'response', params: parametros(filtro) })
       .pipe(map(leitura));
+  }
+
+  /**
+   * Reserva sem cadastro. A mesma `chave` em todas as tentativas faz o servidor devolver a mesma reserva
+   * em vez de criar outra (Arquitetura 5.4).
+   */
+  reservar(bancaId: number, chave: string, pedido: PedidoDeReserva): Observable<ReservaCriada> {
+    return this.http.post<ReservaCriada>(`${BASE}/public/bancas/${bancaId}/reservas`, pedido, {
+      headers: { 'Idempotency-Key': chave },
+    });
   }
 
   banca(id: number): Observable<Leitura<BancaPublica>> {

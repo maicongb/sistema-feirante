@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -55,7 +56,9 @@ class AssociadoAdminController {
     record PinGeradoResposta(String pinGerado) {
     }
 
-    record AssociadoResumo(Long id, String nome, String telefone, String status, Instant criadoEm) {
+    record AssociadoResumo(Long id, String nome, String telefone, String status, Instant criadoEm,
+            BigDecimal valorEmAberto, BigDecimal valorVencido, boolean emAtraso, boolean pagamentoInformado,
+            LocalDate inadimplenteDesde, boolean visivelNaVitrine) {
     }
 
     record EdicaoRequisicao(
@@ -73,7 +76,9 @@ class AssociadoAdminController {
     }
 
     record AssociadoDetalhe(Long id, String nome, String telefone, String status, Instant criadoEm,
-            Instant atualizadoEm, List<BoxDoAssociado> boxes) {
+            Instant atualizadoEm, List<BoxDoAssociado> boxes, BigDecimal valorEmAberto, BigDecimal valorVencido,
+            boolean emAtraso, boolean pagamentoInformado, LocalDate inadimplenteDesde,
+            boolean visivelNaVitrine) {
     }
 
     record MudancaDeStatusResposta(Long id, String statusAnterior, String statusNovo, String origem,
@@ -95,10 +100,15 @@ class AssociadoAdminController {
 
     @GetMapping
     PaginaResposta<AssociadoResumo> listar(@RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        var pagina = servico.listar(page, size);
+            @RequestParam(defaultValue = "20") int size, @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "false") boolean emAtraso,
+            @RequestParam(defaultValue = "false") boolean pagamentoInformado) {
+        var pagina = servico.listar(page, size, status, emAtraso, pagamentoInformado);
         List<AssociadoResumo> itens = pagina.getContent().stream()
-                .map(a -> new AssociadoResumo(a.id(), a.nome(), a.telefone(), a.status().valor(), a.criadoEm()))
+                .map(c -> new AssociadoResumo(c.associado().id(), c.associado().nome(), c.associado().telefone(),
+                        c.associado().status().valor(), c.associado().criadoEm(), c.resumo().emAberto(),
+                        c.resumo().vencido(), c.resumo().emAtraso(), c.resumo().pagamentoInformado(),
+                        c.associado().inadimplenteDesde(), c.associado().visivelVitrine()))
                 .toList();
         return new PaginaResposta<>(itens, pagina.getNumber(), pagina.getSize(), pagina.getTotalElements());
     }
@@ -135,13 +145,15 @@ class AssociadoAdminController {
         return servico.historicoDeStatus(id).stream().map(AssociadoAdminController::mudanca).toList();
     }
 
-    private static AssociadoDetalhe detalhe(AssociadoService.ComBoxes c) {
+    private AssociadoDetalhe detalhe(AssociadoService.ComBoxes c) {
         Associado a = c.associado();
         List<BoxDoAssociado> boxes = c.boxes().stream()
                 .map(v -> new BoxDoAssociado(v.box().id(), v.box().numero(), v.box().setor().nome(), v.inicio()))
                 .toList();
+        var resumo = servico.resumoFinanceiro(a.id());
         return new AssociadoDetalhe(a.id(), a.nome(), a.telefone(), a.status().valor(), a.criadoEm(),
-                a.atualizadoEm(), boxes);
+                a.atualizadoEm(), boxes, resumo.emAberto(), resumo.vencido(), resumo.emAtraso(),
+                resumo.pagamentoInformado(), a.inadimplenteDesde(), a.visivelVitrine());
     }
 
     private static MudancaDeStatusResposta mudanca(MudancaDeStatus m) {

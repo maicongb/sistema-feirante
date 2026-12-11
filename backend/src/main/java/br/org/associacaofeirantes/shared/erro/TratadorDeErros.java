@@ -5,6 +5,7 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -63,6 +64,14 @@ public class TratadorDeErros {
         LOG.warn("Violação de integridade no banco: {}", e.getClass().getSimpleName());
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(problema(HttpStatus.CONFLICT, "Esse dado já existe ou está em uso.", "CONFLITO"));
+    }
+
+    /** Duas pessoas (ou a rotina e a Diretoria) mexeram no mesmo registro: quem chegou depois recarrega. */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ResponseEntity<ProblemDetail> conflitoDeVersao(OptimisticLockingFailureException e) {
+        LOG.warn("Conflito de versão: {}", e.getClass().getSimpleName());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(problema(HttpStatus.CONFLICT,
+                "Os dados mudaram. Recarregue e tente de novo.", "CONFLITO_DE_VERSAO"));
     }
 
     @ExceptionHandler(Exception.class)

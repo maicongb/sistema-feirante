@@ -27,12 +27,16 @@ function preparar() {
   };
 }
 
-const resumo = (id: number, nome: string, status = 'ativo') => ({
+const resumo = (id: number, nome: string, status = 'ativo', extra: Record<string, unknown> = {}) => ({
   id,
   nome,
   telefone: '+5511987654321',
   status,
   criadoEm: new Date().toISOString(),
+  valorEmAberto: 0,
+  valorVencido: 0,
+  emAtraso: false,
+  ...extra,
 });
 
 describe('T-A1 entrar (Diretoria)', () => {
@@ -211,6 +215,40 @@ describe('T-A2 lista de associados', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(texto(el)).toContain('Nenhum associado cadastrado');
     expect(el.querySelectorAll('a[href="/diretoria/associados/novo"]').length).toBeGreaterThan(0);
+  });
+
+  it('S6: mostra valores em aberto e vencido e filtra os em atraso', async () => {
+    const { backend } = preparar();
+    const fixture = TestBed.createComponent(ListaAssociados);
+    await estabilizar(fixture);
+    backend.expectOne(`${ADMIN}?page=0&size=20`).flush({
+      content: [
+        resumo(1, 'Ana', 'ativo', { valorEmAberto: 240, valorVencido: 120, emAtraso: true }),
+        resumo(2, 'Zeca', 'ativo', { valorEmAberto: 120 }),
+      ],
+      page: 0,
+      size: 20,
+      totalElements: 2,
+    });
+    await estabilizar(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(texto(el)).toContain('R$ 240,00');
+    expect(texto(el)).toContain('R$ 120,00 (em atraso)');
+    expect(texto(el).match(/em atraso/g)?.length).toBe(1);
+
+    botaoPorTexto(el, 'Em atraso').click();
+    const req = backend.expectOne((r) => r.url === ADMIN && r.params.get('emAtraso') === 'true');
+    expect(req.request.params.get('page')).toBe('0');
+    req.flush({
+      content: [resumo(1, 'Ana', 'ativo', { valorEmAberto: 240, valorVencido: 120, emAtraso: true })],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+    });
+    await estabilizar(fixture);
+    expect(texto(el)).toContain('Ana');
+    expect(texto(el)).not.toContain('Zeca');
+    expect(botaoPorTexto(el, 'Em atraso').getAttribute('aria-pressed')).toBe('true');
   });
 
   it('mostra nome, telefone e badge de status, e pagina', async () => {

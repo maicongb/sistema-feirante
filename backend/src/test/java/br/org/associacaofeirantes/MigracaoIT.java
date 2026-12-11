@@ -1,9 +1,11 @@
 package br.org.associacaofeirantes;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 
 /** Migrations aplicadas em banco limpo; o JPA em modo validate já provou o esquema ao subir o contexto. */
 class MigracaoIT extends IntegracaoBase {
@@ -14,12 +16,14 @@ class MigracaoIT extends IntegracaoBase {
     }
 
     @Test
-    void aplicaAsMigrations1e2() {
+    void aplicaAsMigrations1a4() {
         Integer sucesso = jdbc.queryForObject(
-                "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2') AND success", Integer.class);
-        assertThat(sucesso).isEqualTo(2);
+                "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4') AND success",
+                Integer.class);
+        assertThat(sucesso).isEqualTo(4);
         assertThat(tabelas()).contains("usuario", "associado", "associado_status_hist", "setor", "box",
-                "box_vinculo", "feira_dia", "auditoria", "banca", "categoria", "produto");
+                "box_vinculo", "feira_dia", "auditoria", "banca", "categoria", "produto",
+                "configuracao_associacao", "reserva", "reserva_item", "lancamento");
     }
 
     /** RN-VIT-05: seis categorias iniciais, nesta ordem. */
@@ -31,11 +35,46 @@ class MigracaoIT extends IntegracaoBase {
                 .isEqualTo(1);
     }
 
-    /** Never: nada de reserva, cobrança, comunicado nem configuração antes das fatias delas. */
+    /** Never: nada de comunicado antes da S8. */
     @Test
     void naoCriaTabelasDeOutrasFatias() {
-        assertThat(tabelas()).doesNotContain("configuracao_associacao", "reserva", "reserva_item", "lancamento",
-                "comunicado", "comunicado_leitura");
+        assertThat(tabelas()).doesNotContain("comunicado", "comunicado_leitura");
+    }
+
+    /** Q-3 (S6): a configuração nasce com limite 3 e tolerância 15; valor, vencimento, Pix e WhatsApp vazios. */
+    @Test
+    void configuracaoNasceSemDadosDeCobranca() {
+        var linha = jdbc.queryForMap("SELECT * FROM configuracao_associacao WHERE id = 1");
+        assertThat(linha.get("limite_reservas_pendentes")).isEqualTo(3);
+        assertThat(linha.get("tolerancia_dias")).isEqualTo(15);
+        assertThat(linha.get("valor_padrao_box")).isNull();
+        assertThat(linha.get("dia_vencimento")).isNull();
+        assertThat(linha.get("chave_pix")).isNull();
+        assertThat(linha.get("whatsapp_associacao")).isNull();
+        assertThat(jdbc.queryForList(
+                "SELECT column_name FROM information_schema.columns WHERE table_name = 'configuracao_associacao'"
+                        + " ORDER BY ordinal_position", String.class))
+                .containsExactly("id", "limite_reservas_pendentes", "atualizado_em", "valor_padrao_box",
+                        "dia_vencimento", "tolerancia_dias", "chave_pix", "whatsapp_associacao");
+    }
+
+    /** US-15: a baixa é tudo ou nada no banco (pago exige data, forma e autor; o resto não pode ter). */
+    @Test
+    void bancoRecusaBaixaIncoerente() throws Exception {
+        long usuario = jdbc.queryForObject("SELECT id FROM usuario WHERE perfil = 'DIRETORIA'", Long.class);
+        long associado = cadastrar("Maria", "11987654321", "483915");
+        String base = "INSERT INTO lancamento (associado_id, tipo, descricao, valor, vencimento, estado, %s"
+                + " criado_em, atualizado_em) VALUES (" + associado + ", 'TAXA', 'x', 10, current_date, %s now(), now())";
+        assertThatThrownBy(() -> jdbc.update(base.formatted("", "'PAGO',")))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update(base.formatted("pago_em,", "'EM_ABERTO', current_date,")))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        jdbc.update(base.formatted("pago_em, forma_pagamento, baixa_usuario_id,",
+                "'PAGO', current_date, 'PIX', " + usuario + ","));
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO lancamento (associado_id, tipo, descricao, valor,"
+                + " vencimento, estado, criado_em, atualizado_em) VALUES (" + associado
+                + ", 'MENSALIDADE', 'x', 10, current_date, 'EM_ABERTO', now(), now())"))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
@@ -44,6 +83,6 @@ class MigracaoIT extends IntegracaoBase {
                 Integer.class);
         assertThat(total).isEqualTo(1);
         // A migration em si não insere nenhum usuário.
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(4);
     }
 }

@@ -1,14 +1,10 @@
 import { Injectable } from '@angular/core';
+import type { AcaoDeReserva } from '../http/api.service';
 
-/** Ação de escrita guardada no aparelho até o servidor confirmar (Arquitetura 5.3). */
-export interface AcaoNaFila {
+interface AcaoBase {
   /** Gerado pelo aparelho, em ordem de chegada. */
   id: number;
-  tipo: 'disponibilidade';
-  metodo: 'PUT';
   rota: string;
-  corpo: { disponivel: boolean };
-  produtoId: number;
   estado: 'pendente' | 'falhou';
   tentativas: number;
   /** Momento (ms) da próxima tentativa automática. */
@@ -16,6 +12,34 @@ export interface AcaoNaFila {
   ultimoErro?: string;
   associadoId: number;
 }
+
+/** Alternar a disponibilidade de um produto (S3). Valor absoluto: repetir dá o mesmo resultado. */
+export interface AcaoDisponibilidade extends AcaoBase {
+  tipo: 'disponibilidade';
+  metodo: 'PUT';
+  corpo: { disponivel: boolean };
+  produtoId: number;
+}
+
+/** Confirmar, recusar ou concluir uma reserva (S4). Repetir a ação já aplicada não muda nada. */
+export interface AcaoReserva extends AcaoBase {
+  tipo: 'reserva';
+  metodo: 'POST';
+  reservaId: number;
+  acaoReserva: AcaoDeReserva;
+}
+
+/** "Informar pagamento" (S7). Repetir não muda nada: o servidor guarda a data do primeiro aviso. */
+export interface AcaoPagamento extends AcaoBase {
+  tipo: 'pagamento';
+  metodo: 'POST';
+  lancamentoId: number;
+}
+
+/** Ação de escrita guardada no aparelho até o servidor confirmar (Arquitetura 5.3). */
+export type AcaoNaFila = AcaoDisponibilidade | AcaoReserva | AcaoPagamento;
+
+type SemId<T> = T extends unknown ? Omit<T, 'id'> : never;
 
 /** Cópia da banca e dos produtos do feirante, para ver e alternar sem rede. */
 export interface DadoGuardado<T> {
@@ -28,6 +52,9 @@ export interface DadoGuardado<T> {
 /** Chaves dos dados do feirante no aparelho. */
 export const CHAVE_BANCA = 'banca';
 export const CHAVE_PRODUTOS = 'produtos';
+export const CHAVE_RESERVAS = 'reservas';
+/** Situação, lançamentos e chave Pix do feirante (S7). */
+export const CHAVE_COBRANCA = 'cobranca';
 
 const BANCO = 'feira';
 const VERSAO = 1;
@@ -72,16 +99,16 @@ export class ArmazenamentoLocal {
     return todas.sort((a, b) => a.id - b.id);
   }
 
-  async adicionarNaFila(acao: Omit<AcaoNaFila, 'id'>): Promise<AcaoNaFila> {
+  async adicionarNaFila(acao: SemId<AcaoNaFila>): Promise<AcaoNaFila> {
     const db = await this.abrir();
     if (!db) {
       const id = Math.max(0, ...this.memoriaFila.keys()) + 1;
-      const nova = { ...acao, id };
+      const nova = { ...acao, id } as AcaoNaFila;
       this.memoriaFila.set(id, nova);
       return nova;
     }
     const id = await pedir<IDBValidKey>(db.transaction(FILA, 'readwrite').objectStore(FILA).add(acao));
-    return { ...acao, id: Number(id) };
+    return { ...acao, id: Number(id) } as AcaoNaFila;
   }
 
   async atualizarNaFila(acao: AcaoNaFila): Promise<void> {

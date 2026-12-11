@@ -1,5 +1,6 @@
 package br.org.associacaofeirantes.associacao.service;
 
+import br.org.associacaofeirantes.associacao.api.ProximoDiaDeFeira;
 import br.org.associacaofeirantes.associacao.domain.FeiraDia;
 import br.org.associacaofeirantes.associacao.repository.FeiraDiaRepository;
 import br.org.associacaofeirantes.shared.auditoria.AuditoriaService;
@@ -21,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** Dias e horários da feira (US-10, RN-DIA). Horários no fuso da associação (AR-5). */
 @Service
-public class FeiraService {
+public class FeiraService implements ProximoDiaDeFeira {
 
     private final FeiraDiaRepository dias;
     private final AuditoriaService auditoria;
@@ -121,6 +122,12 @@ public class FeiraService {
     public Publica publica() {
         List<FeiraDia> ativos = dias.findAllByOrderByDiaSemanaAsc().stream().filter(FeiraDia::ativo).toList();
         return new Publica(ativos, proxima(ativos, LocalDateTime.now(relogio)));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Dia> proximo() {
+        return publica().proxima().map(p -> new Dia(p.data(), p.dia().abertura(), p.dia().fechamento()));
     }
 
     /** Função pura para facilitar o teste. Hoje conta só se o horário de fechamento ainda não passou. */

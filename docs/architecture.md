@@ -310,8 +310,8 @@ erDiagram
 |---|---|
 | `V1__identidade_e_associacao` | `usuario`, `associado`, `associado_status_hist`, `setor`, `box`, `box_vinculo`, `feira_dia`, `configuracao_associacao` |
 | `V2__catalogo` | `banca`, `categoria`, `produto` e extensão `pg_trgm` com os índices de busca |
-| `V3__cobranca_e_comunicados` | `lancamento`, `comunicado`, `comunicado_leitura` |
-| `V4__reservas` | `reserva`, `reserva_item` e índices dos jobs |
+| `V3__cobranca_e_comunicados` | `lancamento`, `comunicado`, `comunicado_leitura`. **Na prática a S6 criou `V4__cobranca.sql`** (D-1): `lancamento` e as colunas de cobrança de `configuracao_associacao` (valor, dia, tolerância, Pix, WhatsApp); `comunicado` e `comunicado_leitura` ficam para a fatia dos comunicados |
+| `V4__reservas` | `reserva`, `reserva_item` e índices dos jobs. **Na prática foi a `V3__reservas`** (migrations por ordem de chegada, D-1), e a S5 não criou migration: usa os índices e o `CHECK` da `V3` |
 | `V5__auditoria` | `auditoria` |
 | `V6__dados_iniciais` | linha única de `configuracao_associacao` e as categorias iniciais (alimentos, hortifrúti, cosméticos, roupas, utilidades, outros) |
 
@@ -524,7 +524,7 @@ Base: **`/api/v1`**. JSON em UTF-8. Autenticação por `Authorization: Bearer <t
 | 423 | Conta temporariamente bloqueada (com `Retry-After`) |
 | 429 | Limite de requisições (com `Retry-After`) |
 
-**Códigos de negócio principais:** `TELEFONE_JA_CADASTRADO`, `BOX_JA_VINCULADO`, `PIN_FRACO`, `RESERVA_BLOQUEADA`, `SEM_DIA_DE_FEIRA`, `HORARIO_FORA_DO_FUNCIONAMENTO`, `LIMITE_RESERVAS_PENDENTES`, `PRODUTO_INDISPONIVEL`, `RESERVA_EXPIRADA`, `LANCAMENTO_JA_PAGO`, `CATEGORIA_EM_USO`, `SETOR_COM_BOXES`, `IDEMPOTENCY_KEY_REUSADA`.
+**Códigos de negócio principais:** `TELEFONE_JA_CADASTRADO`, `BOX_JA_VINCULADO`, `PIN_FRACO`, `RESERVA_BLOQUEADA`, `SEM_DIA_DE_FEIRA`, `HORARIO_FORA_DO_FUNCIONAMENTO`, `LIMITE_RESERVAS_PENDENTES`, `PRODUTO_INDISPONIVEL`, `RESERVA_EXPIRADA`, `RESERVA_ENCERRADA`, `LANCAMENTO_JA_PAGO`, `CATEGORIA_EM_USO`, `SETOR_COM_BOXES`, `IDEMPOTENCY_KEY_REUSADA`.
 
 ### 6.2 Autenticação e conta (E01)
 | Método | Endpoint | Perfil | Resumo | Respostas |
@@ -562,13 +562,14 @@ Base: **`/api/v1`**. JSON em UTF-8. Autenticação por `Authorization: Bearer <t
 ### 6.5 Configuração, mensalidades e pagamento (E03)
 | Método | Endpoint | Perfil | Resumo | Respostas |
 |---|---|---|---|---|
-| GET / PUT | `/admin/configuracao` | Diretoria | `{valorPadraoBox, diaVencimento, toleranciaDias, chavePix, whatsappAssociacao, limiteReservasPendentes}` (a alteração é auditada e recalcula visibilidade) | 200 · 400 |
-| POST | `/admin/mensalidades/geracao` | Diretoria | `{competencia: "AAAA-MM"}` → `{criadas, ignoradas}`. **Idempotente** | 200 · 400 |
+| GET / PUT | `/admin/configuracao` | Diretoria | `{valorPadraoBox, diaVencimento, toleranciaDias, chavePix, whatsappAssociacao, limiteReservasPendentes}` (a alteração é auditada; **a S6 só grava**: o recálculo de visibilidade pela tolerância é da S7. Pix e WhatsApp não vão para a auditoria) | 200 · 400 |
+| GET | `/admin/mensalidades/previa?competencia=AAAA-MM` | Diretoria | S6: `{competencia, vencimento, associadosAbrangidos, valorTotal, jaGeradas, ignoradasPorMotivo}`; não grava nada | 200 · 400 · 422 (`CONFIGURACAO_INCOMPLETA`, com `faltando`) |
+| POST | `/admin/mensalidades/geracao` | Diretoria | `{competencia: "AAAA-MM"}` → `{criadas, ignoradas, ignoradasPorMotivo}` (motivos `SUSPENSO`, `JA_GERADA`, `SEM_BOX`, `ISENTO`). **Idempotente** | 200 · 400 · 422 (`CONFIGURACAO_INCOMPLETA`) |
 | POST | `/admin/lancamentos` | Diretoria | Taxa avulsa `{associadoId, descricao, valor, vencimento}` | 201 · 400 · 404 |
-| GET | `/admin/lancamentos` | Diretoria | Filtros `associadoId`, `estado`, `competencia`, `pagamentoInformado` | 200 |
-| POST | `/admin/lancamentos/{id}/baixa` | Diretoria | `{dataPagamento, forma, observacao}` → `PAGO` e recalcula status | 200 · 404 · 409 (`LANCAMENTO_JA_PAGO`) |
-| POST | `/admin/lancamentos/{id}/estorno` | Diretoria | Volta a `EM_ABERTO`, auditado | 200 · 404 · 409 |
-| POST | `/admin/lancamentos/{id}/cancelamento` | Diretoria | `CANCELADO`, auditado | 200 · 404 · 409 |
+| GET | `/admin/lancamentos` | Diretoria | Filtros `associadoId`, `estado` (`EM_ABERTO`, `VENCIDO`, `PAGO`, `CANCELADO`; `EM_ABERTO` inclui os vencidos), `competencia`; `pagamentoInformado` fica para a S7 | 200 |
+| POST | `/admin/lancamentos/{id}/baixa` | Diretoria | `{dataPagamento, forma, observacao}` → `PAGO`; **o recálculo de status é da S7**; não aceita data futura | 200 · 400 · 404 · 409 (`LANCAMENTO_JA_PAGO`, `LANCAMENTO_ESTADO_INCOMPATIVEL`) |
+| POST | `/admin/lancamentos/{id}/estorno` | Diretoria | Volta a `EM_ABERTO`, auditado | 200 · 404 · 409 (`LANCAMENTO_ESTADO_INCOMPATIVEL`) |
+| POST | `/admin/lancamentos/{id}/cancelamento` | Diretoria | `CANCELADO`, auditado; cancelado não reabre | 200 · 404 · 409 (`LANCAMENTO_ESTADO_INCOMPATIVEL`) |
 | GET | `/feirante/situacao` | Feirante | `{status, inadimplenteDesde, diasToleranciaRestantes, visivelNaVitrine, totalEmAberto}` | 200 |
 | GET | `/feirante/lancamentos` | Feirante | Lançamentos do próprio associado com estado e `vencido` calculado | 200 |
 | GET | `/feirante/pagamento` | Feirante | `{chavePix, whatsappAssociacao}` | 200 |
@@ -612,7 +613,7 @@ O contato rápido por WhatsApp (US-35) usa o campo `whatsappComercial` do detalh
 ### 6.9 Reservas e contato (E07)
 | Método | Endpoint | Perfil | Resumo | Respostas |
 |---|---|---|---|---|
-| POST | `/public/bancas/{id}/reservas` | Público | Cabeçalho **`Idempotency-Key`** (UUID, obrigatório). Corpo `{clienteNome, clienteTelefone, retiradaHorario, observacao, itens:[{produtoId, quantidade}]}` → `{codigo, estado, diaFeira, retiradaHorario, itens, whatsappBanca}` | 201 (inclui reenvio, com `Idempotent-Replayed`) · 400 · 404 (banca oculta) · 409 (`IDEMPOTENCY_KEY_REUSADA`) · 422 (`RESERVA_BLOQUEADA`, `SEM_DIA_DE_FEIRA`, `HORARIO_FORA_DO_FUNCIONAMENTO`, `LIMITE_RESERVAS_PENDENTES`, `PRODUTO_INDISPONIVEL`) · 429 |
+| POST | `/public/bancas/{id}/reservas` | Público | Cabeçalho **`Idempotency-Key`** (UUID, obrigatório). Corpo `{clienteNome, clienteTelefone, retiradaHorario, observacao, itens:[{produtoId, quantidade}]}` → `{codigo, estado, diaFeira, retiradaHorario, itens, whatsappBanca}` | 201 (inclui reenvio, com `Idempotent-Replayed`) · 400 · 404 (banca inexistente; a **consulta pública** de banca oculta também é 404) · 409 (`IDEMPOTENCY_KEY_REUSADA`) · 422 (`RESERVA_BLOQUEADA`: banca existente mas oculta, por suspensão ou inadimplência além da tolerância, S7; `SEM_DIA_DE_FEIRA`, `HORARIO_FORA_DO_FUNCIONAMENTO`, `LIMITE_RESERVAS_PENDENTES`, `PRODUTO_INDISPONIVEL`) · 429 |
 | GET | `/feirante/reservas` | Feirante | Filtros `estado`, `diaFeira`, ordenado por horário de retirada | 200 |
 | GET | `/feirante/reservas/{id}` | Feirante | Detalhe com itens e telefone do cliente (enquanto não anonimizado) | 200 · 404 |
 | POST | `/feirante/reservas/{id}/confirmacao` | Feirante | `PENDENTE` → `CONFIRMADA`, devolve `mensagemSugerida` para avisar o cliente | 200 (inclui repetição) · 404 · 409 (`RESERVA_EXPIRADA`) |

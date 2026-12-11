@@ -1,0 +1,242 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { botaoPorTexto, digitar, enviar, estabilizar, texto } from '../../../testing/ajudas';
+import { ESPERAS_DO_REENVIO_MS, Reservar } from './reservar';
+
+const FEIRA = {
+  dias: [{ diaSemana: 6, abertura: '06:00', fechamento: '12:00' }],
+  proximaFeira: { data: '2026-12-12', diaSemana: 6, abertura: '06:00', fechamento: '12:00' },
+};
+const BANCA = {
+  id: 5,
+  nome: 'Banca da Maria',
+  boxes: [],
+  whatsappComercial: '+5511988887777',
+  aceitaReserva: true,
+  produtos: [
+    { id: 1, nome: 'Tomate', categoria: 'Hortifrúti', disponivel: true },
+    { id: 2, nome: 'Couve', categoria: 'Hortifrúti', disponivel: false },
+    { id: 3, nome: 'Alface', categoria: 'Hortifrúti', disponivel: true },
+  ],
+};
+const CRIADA = {
+  codigo: 'R7K2M9XP',
+  estado: 'PENDENTE',
+  diaFeira: '2026-12-12',
+  retiradaHorario: '09:30',
+  itens: [{ nome: 'Tomate', quantidade: '2 kg' }],
+  whatsappBanca: '+5511988887777',
+};
+
+async function folga(): Promise<void> {
+  for (let i = 0; i < 5; i++) {
+    await new Promise((r) => setTimeout(r));
+  }
+}
+
+async function pedido(backend: HttpTestingController, url: string, metodo = 'GET'): Promise<TestRequest> {
+  for (let i = 0; i < 50; i++) {
+    const achados = backend.match((r) => r.urlWithParams === url && r.method === metodo);
+    if (achados.length) {
+      return achados[0];
+    }
+    await new Promise((r) => setTimeout(r));
+  }
+  throw new Error(`Nenhum pedido ${metodo} ${url}`);
+}
+
+async function abrir(banca: object = BANCA) {
+  sessionStorage.clear();
+  TestBed.configureTestingModule({
+    providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+  });
+  const fixture = TestBed.createComponent(Reservar);
+  fixture.componentRef.setInput('id', '5');
+  const el = fixture.nativeElement as HTMLElement;
+  const assentar = async () => {
+    await estabilizar(fixture);
+    await folga();
+    await estabilizar(fixture);
+  };
+  await assentar();
+  const backend = TestBed.inject(HttpTestingController);
+  (await pedido(backend, '/api/v1/public/bancas/5')).flush(banca);
+  (await pedido(backend, '/api/v1/public/feira')).flush(FEIRA);
+  await assentar();
+  return { fixture, el, backend, assentar };
+}
+
+function preencher(el: HTMLElement) {
+  digitar(el, 'Quantidade de Tomate', '2 kg');
+  digitar(el, 'Seu nome', 'Joana Souza');
+  digitar(el, 'Seu WhatsApp', '11977778888');
+  digitar(el, 'Horário de retirada', '09:30');
+}
+
+const URL_RESERVA = '/api/v1/public/bancas/5/reservas';
+
+describe('T-C3 reservar', () => {
+  const esperasOriginais = [...ESPERAS_DO_REENVIO_MS];
+  beforeEach(() => ESPERAS_DO_REENVIO_MS.splice(0, ESPERAS_DO_REENVIO_MS.length, 0, 0, 0));
+  afterEach(() => ESPERAS_DO_REENVIO_MS.splice(0, ESPERAS_DO_REENVIO_MS.length, ...esperasOriginais));
+
+  it('mostra só os produtos disponíveis, o dia da feira e o aviso de privacidade com prazo', async () => {
+    const { el } = await abrir();
+    expect(texto(el)).toContain('Quantidade de Tomate');
+    expect(texto(el)).toContain('Quantidade de Alface');
+    expect(texto(el)).not.toContain('Quantidade de Couve');
+    expect(texto(el)).toContain('Sábado, 12/12/2026, das 06:00 às 12:00');
+    expect(texto(el)).toContain('Eles são apagados em 30 dias.');
+  });
+
+  it('banca que não aceita reserva explica em vez de mostrar o formulário', async () => {
+    const { el } = await abrir({ ...BANCA, aceitaReserva: false });
+    expect(texto(el)).toContain('Esta banca não está aceitando reservas agora');
+    expect(el.querySelector('form')).toBeNull();
+  });
+
+  it('valida no aparelho: sem produto, nome, telefone e horário não chama a API', async () => {
+    const { el, backend, assentar } = await abrir();
+    enviar(el);
+    await assentar();
+    expect(texto(el)).toContain('Informe seu nome.');
+    expect(texto(el)).toContain('Telefone inválido. Use DDD e número.');
+    expect(texto(el)).toContain('Escolha o horário de retirada.');
+    expect(texto(el)).toContain('Informe a quantidade de pelo menos um produto.');
+    backend.expectNone(URL_RESERVA);
+  });
+
+  it('envia com Idempotency-Key, sem o campo isca, e mostra o código com o WhatsApp da banca', async () => {
+    const { el, backend, assentar } = await abrir();
+    preencher(el);
+    enviar(el);
+    const req = await pedido(backend, URL_RESERVA, 'POST');
+    expect(req.request.headers.get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/);
+    expect(req.request.body).toEqual({
+      clienteNome: 'Joana Souza',
+      clienteTelefone: '(11) 97777-8888',
+      retiradaHorario: '09:30',
+      itens: [{ produtoId: 1, quantidade: '2 kg' }],
+    });
+    req.flush(CRIADA, { status: 201, statusText: 'Created' });
+    await assentar();
+    expect(el.querySelector('.codigo')?.textContent?.trim()).toBe('R7K2M9XP');
+    expect(texto(el)).toContain('Aguarde o feirante confirmar');
+    const whatsapp = el.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/5511988887777"]')!;
+    expect(decodeURIComponent(whatsapp.href)).toContain('R7K2M9XP');
+    expect(sessionStorage.getItem('feira:reserva:5')).toBeNull();
+  });
+
+  it('campo isca preenchido vai no corpo para o servidor descartar', async () => {
+    const { el, backend } = await abrir();
+    preencher(el);
+    const isca = el.querySelector<HTMLInputElement>('input[name="contato"]')!;
+    isca.value = 'robo@exemplo.com';
+    isca.dispatchEvent(new Event('input', { bubbles: true }));
+    enviar(el);
+    const req = await pedido(backend, URL_RESERVA, 'POST');
+    expect(req.request.body.contato).toBe('robo@exemplo.com');
+  });
+
+  it('a rede cai no envio: reenvia sozinho com a MESMA chave e o formulário intacto', async () => {
+    const { el, backend, assentar } = await abrir();
+    preencher(el);
+    enviar(el);
+    const primeira = await pedido(backend, URL_RESERVA, 'POST');
+    const chave = primeira.request.headers.get('Idempotency-Key');
+    primeira.error(new ProgressEvent('error'));
+    const segunda = await pedido(backend, URL_RESERVA, 'POST');
+    expect(segunda.request.headers.get('Idempotency-Key')).toBe(chave);
+    segunda.flush(CRIADA, { status: 201, statusText: 'Created' });
+    await assentar();
+    expect(el.querySelector('.codigo')?.textContent?.trim()).toBe('R7K2M9XP');
+  });
+
+  it('depois de 3 reenvios sem rede, preserva o formulário e deixa tentar de novo com a mesma chave', async () => {
+    const { el, backend, assentar } = await abrir();
+    preencher(el);
+    enviar(el);
+    let chave: string | null = null;
+    for (let i = 0; i < 4; i++) {
+      const req = await pedido(backend, URL_RESERVA, 'POST');
+      chave ??= req.request.headers.get('Idempotency-Key');
+      expect(req.request.headers.get('Idempotency-Key')).toBe(chave);
+      req.error(new ProgressEvent('error'));
+    }
+    await assentar();
+    expect(texto(el)).toContain('Sem conexão. Toque para tentar de novo.');
+    expect(botaoPorTexto(el, 'Tentar de novo')).toBeTruthy();
+    expect(el.querySelector<HTMLInputElement>('input[type="time"]')!.value).toBe('09:30');
+    expect(el.querySelector<HTMLInputElement>('#' + (Array.from(el.querySelectorAll('label')).find((l) => l.textContent?.trim() === 'Seu nome')!.htmlFor))!.value).toBe('Joana Souza');
+
+    enviar(el);
+    const nova = await pedido(backend, URL_RESERVA, 'POST');
+    expect(nova.request.headers.get('Idempotency-Key')).toBe(chave);
+    nova.flush(CRIADA, { status: 201, statusText: 'Created' });
+    await assentar();
+    expect(el.querySelector('.codigo')).not.toBeNull();
+  });
+
+  it('mudou o formulário depois de uma falha: é outro pedido, com outra chave', async () => {
+    const { el, backend, assentar } = await abrir();
+    preencher(el);
+    enviar(el);
+    let primeira: string | null = null;
+    for (let i = 0; i < 4; i++) {
+      const req = await pedido(backend, URL_RESERVA, 'POST');
+      primeira ??= req.request.headers.get('Idempotency-Key');
+      req.error(new ProgressEvent('error'));
+    }
+    await assentar();
+    digitar(el, 'Quantidade de Tomate', '3 kg');
+    enviar(el);
+    const req = await pedido(backend, URL_RESERVA, 'POST');
+    expect(req.request.headers.get('Idempotency-Key')).not.toBe(primeira);
+  });
+
+  it('erro de negócio (limite de pendentes) não repete e mostra a mensagem', async () => {
+    const { el, backend, assentar } = await abrir();
+    preencher(el);
+    enviar(el);
+    (await pedido(backend, URL_RESERVA, 'POST')).flush(
+      { detail: 'Você já tem 3 reservas aguardando resposta desta banca. Espere o feirante responder.', codigo: 'LIMITE_RESERVAS_PENDENTES' },
+      { status: 422, statusText: 'Unprocessable Content' },
+    );
+    await assentar();
+    expect(texto(el)).toContain('Você já tem 3 reservas aguardando resposta desta banca.');
+    backend.expectNone(URL_RESERVA);
+  });
+
+  it('erro de campo do servidor aparece no campo', async () => {
+    const { el, backend, assentar } = await abrir();
+    preencher(el);
+    enviar(el);
+    (await pedido(backend, URL_RESERVA, 'POST')).flush(
+      { detail: 'Confira os campos e tente de novo.', codigo: 'VALIDACAO', campos: { retiradaHorario: 'Horário inválido. Use hora e minuto.' } },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await assentar();
+    expect(texto(el)).toContain('Horário inválido. Use hora e minuto.');
+  });
+
+  it('guarda o formulário e a chave na aba e os restaura ao reabrir', async () => {
+    const { el, backend, assentar } = await abrir();
+    preencher(el);
+    enviar(el);
+    const primeira = await pedido(backend, URL_RESERVA, 'POST');
+    const chave = primeira.request.headers.get('Idempotency-Key');
+    for (let i = 0; i < 3; i++) {
+      (i === 0 ? primeira : await pedido(backend, URL_RESERVA, 'POST')).error(new ProgressEvent('error'));
+    }
+    (await pedido(backend, URL_RESERVA, 'POST')).error(new ProgressEvent('error'));
+    await assentar();
+    const guardado = JSON.parse(sessionStorage.getItem('feira:reserva:5')!);
+    expect(guardado.chave).toBe(chave);
+    expect(guardado.nome).toBe('Joana Souza');
+    expect(guardado.quantidades).toEqual({ 1: '2 kg' });
+    // Nada vai para armazenamento durável (P-6).
+    expect(localStorage.getItem('feira:reserva:5')).toBeNull();
+  });
+});

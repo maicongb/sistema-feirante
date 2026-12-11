@@ -7,6 +7,7 @@ import { Botao } from '../../../shared/ui/botao';
 import { Campo } from '../../../shared/ui/campo';
 import { EstadoVazio } from '../../../shared/ui/estado-vazio';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
+import { formatarDinheiro, lerDinheiro, valorParaCampo } from '../../../shared/util/dinheiro';
 import { focarPrimeiroErro } from '../../../shared/util/foco';
 import { DialogoConfirmacao } from '../../../shared/ui/dialogo-confirmacao';
 
@@ -126,15 +127,37 @@ interface GrupoDeBoxes {
                     · <span class="apoio">Livre</span>
                   }
                 </span>
-                <button appBotao variante="secundario" type="button" (click)="editarBox(b)">
-                  Alterar <span class="oculto">box {{ b.numero }}</span>
-                </button>
+                <span class="apoio">{{ valorDoBox(b) }}</span>
+                <div class="botoes">
+                  <button appBotao variante="secundario" type="button" (click)="abrirValor(b)">
+                    Valor <span class="oculto">do box {{ b.numero }}</span>
+                  </button>
+                  <button appBotao variante="secundario" type="button" (click)="editarBox(b)">
+                    Alterar <span class="oculto">box {{ b.numero }}</span>
+                  </button>
+                </div>
               </li>
             }
           </ul>
         }
       </section>
     </main>
+
+    @if (valorSelecionado(); as b) {
+      <app-dialogo-confirmacao
+        [titulo]="'Valor do box ' + b.numero"
+        texto="Vale para as próximas mensalidades. Zero isenta o box. Mensalidades já geradas não mudam."
+        rotuloConfirmar="Salvar valor"
+        textoCarregando="Salvando..."
+        [erro]="erroValor()"
+        [carregando]="salvando()"
+        (confirmada)="salvarValor(b, false)"
+        (cancelar)="valorSelecionado.set(null)"
+      >
+        <app-campo rotulo="Valor deste box (R$)" [(valor)]="valorTexto" modoDeEntrada="decimal" [maximo]="12" autocompletar="off" />
+        <button appBotao variante="secundario" type="button" (click)="salvarValor(b, true)">Voltar ao valor padrão</button>
+      </app-dialogo-confirmacao>
+    }
 
     @if (removerSelecionado(); as s) {
       <app-dialogo-confirmacao
@@ -230,6 +253,10 @@ export class SetoresEBoxes implements OnInit {
   protected readonly removerSelecionado = signal<Setor | null>(null);
   protected readonly erroRemover = signal<string | null>(null);
 
+  protected readonly valorSelecionado = signal<Box | null>(null);
+  protected readonly valorTexto = signal('');
+  protected readonly erroValor = signal<string | null>(null);
+
   protected readonly editandoBox = signal<Box | null>(null);
   protected readonly numeroBox = signal('');
   protected readonly setorDoBox = signal('');
@@ -307,6 +334,41 @@ export class SetoresEBoxes implements OnInit {
       this.removerSelecionado.set(null);
       return `Setor ${setor.nome} removido.`;
     }, (mensagem) => this.erroRemover.set(mensagem));
+  }
+
+  protected valorDoBox(b: Box): string {
+    if (b.valorIndividual === undefined || b.valorIndividual === null) {
+      return 'Valor padrão';
+    }
+    return b.valorIndividual === 0 ? 'Isento' : formatarDinheiro(b.valorIndividual);
+  }
+
+  protected abrirValor(b: Box): void {
+    this.aviso.set(null);
+    this.erroValor.set(null);
+    this.valorTexto.set(b.valorIndividual === undefined || b.valorIndividual === null ? '' : valorParaCampo(b.valorIndividual));
+    this.valorSelecionado.set(b);
+  }
+
+  /** `padrao` devolve o box ao valor padrão da configuração (valor nulo). */
+  protected async salvarValor(b: Box, padrao: boolean): Promise<void> {
+    if (this.salvando()) {
+      return;
+    }
+    let valor: number | null = null;
+    if (!padrao) {
+      valor = lerDinheiro(this.valorTexto());
+      if (valor === null) {
+        this.erroValor.set('Informe um valor, como 120,00. Zero isenta o box.');
+        return;
+      }
+    }
+    this.erroValor.set(null);
+    await this.executar(async () => {
+      await firstValueFrom(this.api.valorDoBox(b.id, valor));
+      this.valorSelecionado.set(null);
+      return padrao ? `Box ${b.numero} voltou ao valor padrão.` : `Valor do box ${b.numero} salvo.`;
+    }, (mensagem) => this.erroValor.set(mensagem));
   }
 
   protected editarBox(box: Box): void {

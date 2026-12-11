@@ -116,7 +116,7 @@ let proximoId = 0;
 })
 export class Campo {
   readonly rotulo = input.required<string>();
-  readonly tipo = input<'text' | 'password' | 'email'>('text');
+  readonly tipo = input<'text' | 'password' | 'email' | 'time'>('text');
   readonly valor = model('');
   readonly erro = input<string | null>(null);
   readonly dica = input<string | null>(null);

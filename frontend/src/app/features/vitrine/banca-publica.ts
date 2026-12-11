@@ -36,8 +36,13 @@ import { momentoDoCarimbo } from './recente';
         @for (box of b.boxes; track box.numero) {
           <p class="box"><strong>Box {{ box.numero }}</strong> · {{ box.setor }}</p>
         }
+        @if (b.aceitaReserva) {
+          <a appBotao [routerLink]="['/bancas', b.id, 'reservar']">Reservar produtos</a>
+        } @else {
+          <app-faixa-aviso variante="info">Esta banca não está aceitando reservas agora.</app-faixa-aviso>
+        }
         @if (linkWhatsapp(); as link) {
-          <a appBotao [href]="link" target="_blank" rel="noopener noreferrer"><app-icone nome="conversa" /> Falar no WhatsApp</a>
+          <a appBotao variante="secundario" [href]="link" target="_blank" rel="noopener noreferrer"><app-icone nome="conversa" /> Falar no WhatsApp</a>
         }
         <section class="secao" aria-labelledby="titulo-produtos">
           <h2 id="titulo-produtos">Produtos</h2>
@@ -123,8 +128,10 @@ export class BancaPublica {
   private readonly geradoEm = signal<Date | null>(null);
   protected readonly carimbo = computed(() => momentoDoCarimbo(this.conexao, this.geradoEm()));
   protected readonly linkWhatsapp = computed(() => {
-    const numero = this.banca()?.whatsappComercial?.replace(/\D/g, '');
-    return numero ? `https://wa.me/${numero}` : null;
+    const banca = this.banca();
+    const numero = banca?.whatsappComercial?.replace(/\D/g, '');
+    // US-35: a conversa já abre com o nome da banca.
+    return numero ? `https://wa.me/${numero}?text=${encodeURIComponent(`Olá! Vi a banca ${banca?.nome} na vitrine da feira.`)}` : null;
   });
 
   constructor() {
