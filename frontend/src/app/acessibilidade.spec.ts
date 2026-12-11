@@ -23,6 +23,9 @@ import { MeusProdutos } from './features/feirante/produtos/meus-produtos';
 import { Produto } from './features/feirante/produtos/produto';
 import { BancaPublica } from './features/vitrine/banca-publica';
 import { Vitrine } from './features/vitrine/vitrine';
+import { Reservar } from './features/vitrine/reservar';
+import { Reserva } from './features/feirante/reservas/reserva';
+import { Reservas } from './features/feirante/reservas/reservas';
 
 /**
  * INV-6 e INV-9 (docs/ux-tokens.md, seção 9): auditoria automática de acessibilidade (axe) nas
@@ -204,6 +207,64 @@ describe('acessibilidade (axe)', () => {
   it('T-F6 produto (S3)', async () =>
     expect(
       await auditar(Produto, (b) => b.expectOne('/api/v1/public/categorias').flush([{ id: 1, nome: 'Hortifrúti' }])),
+    ).toEqual([]));
+  it('T-C3 reservar (S4)', async () =>
+    expect(
+      await auditar(
+        Reservar,
+        (b) => {
+          b.expectOne('/api/v1/public/bancas/5').flush({
+            id: 5,
+            nome: 'Banca da Maria',
+            boxes: [],
+            aceitaReserva: true,
+            produtos: [
+              { id: 1, nome: 'Alface', categoria: 'Hortifrúti', disponivel: true },
+              { id: 3, nome: 'Tomate', categoria: 'Hortifrúti', disponivel: true },
+            ],
+          });
+          b.expectOne('/api/v1/public/feira').flush({ dias: [] });
+        },
+        { id: '5' },
+      ),
+    ).toEqual([]));
+  it('T-F7 reservas (S4)', async () =>
+    expect(
+      await auditar(Reservas, (b) =>
+        b.expectOne('/api/v1/feirante/reservas').flush([
+          {
+            id: 1,
+            codigo: 'R7K2M9XP',
+            estado: 'PENDENTE',
+            diaFeira: '2026-12-12',
+            retiradaHorario: '09:30',
+            clienteNome: 'Joana',
+            itens: [{ nome: 'Tomate', quantidade: '2 kg' }],
+            criadoEm: '2026-12-11T10:00:00Z',
+            fechamentoEm: '2026-12-12T15:00:00Z',
+          },
+        ]),
+      ),
+    ).toEqual([]));
+  it('T-F8 reserva (S4)', async () =>
+    expect(
+      await auditar(
+        Reserva,
+        (b) =>
+          b.expectOne('/api/v1/feirante/reservas/1').flush({
+            id: 1,
+            codigo: 'R7K2M9XP',
+            estado: 'PENDENTE',
+            diaFeira: '2026-12-12',
+            retiradaHorario: '09:30',
+            clienteNome: 'Joana',
+            clienteTelefone: '+5511977778888',
+            itens: [{ nome: 'Tomate', quantidade: '2 kg' }],
+            criadoEm: '2026-12-11T10:00:00Z',
+            fechamentoEm: '2026-12-12T15:00:00Z',
+          }),
+        { id: '1' },
+      ),
     ).toEqual([]));
   it('navegação do feirante (S3)', async () => expect(await auditar(FeiranteLayout)).toEqual([]));
 });

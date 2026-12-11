@@ -247,3 +247,36 @@ export function comProduto(estado: 'Disponível' | 'Indisponível', produto: str
   const escapar = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`^${estado}\\s*:\\s*${escapar(produto)}$`);
 }
+
+// ---------------------------------------------------------------------------------------------
+// S4: reservas. Os dias de feira são globais; as reservas abrem a feira todos os dias, o dia todo.
+
+/** Abre a feira todos os dias, de 00:00 a 23:59, para a reserva nunca esbarrar no horário. */
+export async function abrirFeiraTodoDia(api: APIRequestContext): Promise<void> {
+  const dias = [1, 2, 3, 4, 5, 6, 7].map((diaSemana) => ({ diaSemana, abertura: '00:00', fechamento: '23:59', ativo: true }));
+  const r = await api.put('/api/v1/admin/feira/dias', { headers: comToken(await tokenDaDiretoria(api)), data: dias });
+  expect(r.status(), 'dias de feira pela API').toBe(200);
+}
+
+/** Reserva feita pela API pública (o cliente não tem login). Devolve o id e o código. */
+export async function reservarPelaApi(
+  api: APIRequestContext,
+  feirante: FeiranteComBanca,
+  telefone = novoTelefone(),
+): Promise<{ id: number; codigo: string; telefone: Telefone }> {
+  const r = await api.post(`/api/v1/public/bancas/${feirante.bancaId}/reservas`, {
+    headers: { 'Idempotency-Key': crypto.randomUUID() },
+    data: {
+      clienteNome: 'Joana Cliente',
+      clienteTelefone: telefone.e164,
+      retiradaHorario: '12:00',
+      itens: [{ produtoId: feirante.produtos[0].id, quantidade: '2 kg' }],
+    },
+  });
+  expect(r.status(), 'reserva pela API pública').toBe(201);
+  const corpo = (await r.json()) as { id?: number; codigo: string };
+  const lista = await api.get('/api/v1/feirante/reservas', { headers: comToken(feirante.token) });
+  const achada = ((await lista.json()) as { id: number; codigo: string }[]).find((x) => x.codigo === corpo.codigo);
+  expect(achada, 'reserva aparece para o feirante').toBeTruthy();
+  return { id: achada!.id, codigo: corpo.codigo, telefone };
+}

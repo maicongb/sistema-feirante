@@ -159,6 +159,56 @@ export interface ProdutoDaBanca {
 export interface BancaPublica extends BancaResumo {
   whatsappComercial?: string;
   produtos: ProdutoDaBanca[];
+  /** Há dia de feira aberto e produto disponível: o botão "Reservar" é oferecido (US-31). */
+  aceitaReserva: boolean;
+}
+
+// ----- Reservas (S4) -----
+
+export type EstadoReserva = 'PENDENTE' | 'CONFIRMADA' | 'RECUSADA' | 'EXPIRADA' | 'CONCLUIDA' | 'ENCERRADA';
+export type AcaoDeReserva = 'confirmacao' | 'recusa' | 'conclusao';
+
+export interface ItemDaReserva {
+  nome: string;
+  quantidade: string;
+}
+
+export interface PedidoDeReserva {
+  clienteNome: string;
+  clienteTelefone: string;
+  /** "HH:mm". */
+  retiradaHorario: string;
+  observacao?: string;
+  itens: { produtoId: number; quantidade: string }[];
+  /** Campo isca: sempre vazio para gente. */
+  contato?: string;
+}
+
+/** O que o cliente recebe ao reservar: o código, sem nome nem telefone de volta. */
+export interface ReservaCriada {
+  codigo: string;
+  estado: EstadoReserva;
+  diaFeira: string;
+  retiradaHorario: string;
+  itens: ItemDaReserva[];
+  whatsappBanca?: string;
+}
+
+/** Nome e telefone ficam ausentes depois da anonimização (S5). */
+export interface ReservaDoFeirante {
+  id: number;
+  codigo: string;
+  estado: EstadoReserva;
+  diaFeira: string;
+  retiradaHorario: string;
+  clienteNome?: string;
+  clienteTelefone?: string;
+  observacao?: string;
+  itens: ItemDaReserva[];
+  criadoEm: string;
+  fechamentoEm: string;
+  /** Texto pronto para avisar o cliente pelo WhatsApp (só em reserva confirmada ou recusada). */
+  mensagemSugerida?: string;
 }
 
 export interface ProdutoPublico {
@@ -336,6 +386,21 @@ export class ApiService {
     return this.http.delete<void>(`${BASE}/feirante/produtos/${id}`);
   }
 
+  // ----- Reservas do feirante (S4) -----
+
+  reservasDoFeirante(): Observable<ReservaDoFeirante[]> {
+    return this.http.get<ReservaDoFeirante[]>(`${BASE}/feirante/reservas`);
+  }
+
+  reservaDoFeirante(id: number): Observable<ReservaDoFeirante> {
+    return this.http.get<ReservaDoFeirante>(`${BASE}/feirante/reservas/${id}`);
+  }
+
+  /** Repetir a ação já aplicada devolve a reserva sem mudar nada. Quem chama é a fila de envio. */
+  responderReserva(id: number, acao: AcaoDeReserva): Observable<ReservaDoFeirante> {
+    return this.http.post<ReservaDoFeirante>(`${BASE}/feirante/reservas/${id}/${acao}`, {});
+  }
+
   // ----- Diretoria: categorias (S3) -----
 
   categoriasAdmin(): Observable<CategoriaAdmin[]> {
@@ -374,6 +439,16 @@ export class ApiService {
     return this.http
       .get<Pagina<ProdutoPublico>>(`${BASE}/public/produtos`, { observe: 'response', params: parametros(filtro) })
       .pipe(map(leitura));
+  }
+
+  /**
+   * Reserva sem cadastro. A mesma `chave` em todas as tentativas faz o servidor devolver a mesma reserva
+   * em vez de criar outra (Arquitetura 5.4).
+   */
+  reservar(bancaId: number, chave: string, pedido: PedidoDeReserva): Observable<ReservaCriada> {
+    return this.http.post<ReservaCriada>(`${BASE}/public/bancas/${bancaId}/reservas`, pedido, {
+      headers: { 'Idempotency-Key': chave },
+    });
   }
 
   banca(id: number): Observable<Leitura<BancaPublica>> {

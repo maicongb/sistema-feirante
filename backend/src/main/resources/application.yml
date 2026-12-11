@@ -36,6 +36,8 @@ feira:
     hsts: ${FEIRA_HSTS:false}
   limite-login-por-minuto: ${FEIRA_LIMITE_LOGIN_POR_MINUTO:10}
   limite-publico-por-minuto: ${FEIRA_LIMITE_PUBLICO_POR_MINUTO:120}
+  limite-reserva-por-minuto: ${FEIRA_LIMITE_RESERVA_POR_MINUTO:5}
+  limite-reserva-por-hora: ${FEIRA_LIMITE_RESERVA_POR_HORA:20}
   diretoria-inicial:
     email: ${FEIRA_DIRETORIA_EMAIL:}
     senha: ${FEIRA_DIRETORIA_SENHA:}

@@ -47,10 +47,10 @@ class VitrineController {
     }
 
     record BancaResposta(long id, String nome, String descricao, List<BoxResposta> boxes, String whatsappComercial,
-            List<ProdutoDaBancaResposta> produtos) {
+            List<ProdutoDaBancaResposta> produtos, boolean aceitaReserva) {
         static BancaResposta de(BancaCompleta b) {
             return new BancaResposta(b.id(), b.nome(), b.descricao(), BoxResposta.de(b.boxes()), b.whatsappComercial(),
-                    b.produtos().stream().map(ProdutoDaBancaResposta::de).toList());
+                    b.produtos().stream().map(ProdutoDaBancaResposta::de).toList(), b.aceitaReserva());
         }
     }
 

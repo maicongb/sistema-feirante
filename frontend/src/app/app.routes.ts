@@ -21,6 +21,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/vitrine/banca-publica').then((m) => m.BancaPublica),
   },
   {
+    path: 'bancas/:id/reservar',
+    title: 'Reservar',
+    loadComponent: () => import('./features/vitrine/reservar').then((m) => m.Reservar),
+  },
+  {
     path: 'entrar',
     title: 'Entrar',
     loadComponent: () => import('./features/feirante/entrar/entrar-feirante').then((m) => m.EntrarFeirante),
@@ -45,6 +50,16 @@ export const routes: Routes = [
         path: 'minha-banca',
         title: 'Minha banca',
         loadComponent: () => import('./features/feirante/banca/minha-banca').then((m) => m.MinhaBanca),
+      },
+      {
+        path: 'reservas',
+        title: 'Reservas',
+        loadComponent: () => import('./features/feirante/reservas/reservas').then((m) => m.Reservas),
+      },
+      {
+        path: 'reservas/:id',
+        title: 'Reserva',
+        loadComponent: () => import('./features/feirante/reservas/reserva').then((m) => m.Reserva),
       },
       {
         path: 'produtos',

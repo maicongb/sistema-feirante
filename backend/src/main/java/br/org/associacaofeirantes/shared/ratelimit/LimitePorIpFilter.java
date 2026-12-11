@@ -38,7 +38,10 @@ public class LimitePorIpFilter extends OncePerRequestFilter {
         /** A checagem de conexão ({@code /public/saude}) fica de fora: o app a chama repetidamente. */
         LEITURA_PUBLICA(r -> "GET".equals(r.getMethod()) && r.getRequestURI().startsWith("/api/v1/public/")
                 && !r.getRequestURI().equals("/api/v1/public/saude"),
-                "Muitas consultas seguidas. Aguarde um pouco e tente de novo.");
+                "Muitas consultas seguidas. Aguarde um pouco e tente de novo."),
+        /** Criação de reserva pública (Arquitetura 4.4): 5 por minuto e 20 por hora, uma instância para cada janela. */
+        RESERVA(r -> "POST".equals(r.getMethod()) && r.getRequestURI().matches("/api/v1/public/bancas/[0-9]+/reservas"),
+                "Muitas reservas seguidas. Tente mais tarde.");
 
         private final Predicate<HttpServletRequest> alvo;
         private final String mensagem;
@@ -51,6 +54,7 @@ public class LimitePorIpFilter extends OncePerRequestFilter {
 
     private final Clock relogio;
     private final Regra regra;
+    private final long janelaMs;
     private final int limite;
     private final int maximoDeIps;
     private final List<String> proxiesConfiaveis;
@@ -67,20 +71,33 @@ public class LimitePorIpFilter extends OncePerRequestFilter {
                 MAXIMO_DE_IPS_PADRAO);
     }
 
+    /** Reserva pública: {@code limite} requisições por IP dentro de {@code janela}. */
+    public static LimitePorIpFilter paraReservas(Clock relogio, int limite, java.time.Duration janela,
+            List<String> proxiesConfiaveis) {
+        return new LimitePorIpFilter(Regra.RESERVA, relogio, limite, janela.toMillis(), proxiesConfiaveis,
+                MAXIMO_DE_IPS_PADRAO);
+    }
+
     LimitePorIpFilter(Regra regra, Clock relogio, int limitePorMinuto, List<String> proxiesConfiaveis,
             int maximoDeIps) {
+        this(regra, relogio, limitePorMinuto, JANELA_MS, proxiesConfiaveis, maximoDeIps);
+    }
+
+    LimitePorIpFilter(Regra regra, Clock relogio, int limitePorMinuto, long janelaMs,
+            List<String> proxiesConfiaveis, int maximoDeIps) {
         this.regra = regra;
+        this.janelaMs = janelaMs;
         this.relogio = relogio;
         this.limite = limitePorMinuto;
         this.proxiesConfiaveis = proxiesConfiaveis;
         this.maximoDeIps = maximoDeIps;
-        this.proximaLimpeza = new AtomicLong(relogio.millis() + JANELA_MS);
+        this.proximaLimpeza = new AtomicLong(relogio.millis() + janelaMs);
     }
 
     /** Cada regra marca a requisição com o seu nome; sem isso a segunda instância se acharia já aplicada. */
     @Override
     protected String getAlreadyFilteredAttributeName() {
-        return LimitePorIpFilter.class.getName() + "." + regra.name() + ALREADY_FILTERED_SUFFIX;
+        return LimitePorIpFilter.class.getName() + "." + regra.name() + "." + janelaMs + ALREADY_FILTERED_SUFFIX;
     }
 
     @Override
@@ -104,9 +121,9 @@ public class LimitePorIpFilter extends OncePerRequestFilter {
         // compute é atômico por chave: a contagem não se perde se a limpeza remover o IP ao mesmo tempo.
         acessos.compute(ip, (chave, fila) -> {
             Deque<Long> atual = fila == null ? new ArrayDeque<>() : fila;
-            descartarVencidos(atual, agora);
+            descartarVencidos(atual, agora, janelaMs);
             if (atual.size() >= limite) {
-                esperaMs[0] = JANELA_MS - (agora - atual.peekFirst());
+                esperaMs[0] = janelaMs - (agora - atual.peekFirst());
             } else {
                 atual.addLast(agora);
             }
@@ -123,19 +140,19 @@ public class LimitePorIpFilter extends OncePerRequestFilter {
     /** Tira do mapa os IPs sem tentativas na janela. Roda no máximo uma vez por janela. */
     private void limparSeChegouAHora(long agora) {
         long prevista = proximaLimpeza.get();
-        if (agora < prevista || !proximaLimpeza.compareAndSet(prevista, agora + JANELA_MS)) {
+        if (agora < prevista || !proximaLimpeza.compareAndSet(prevista, agora + janelaMs)) {
             return;
         }
         for (String ip : acessos.keySet()) {
             acessos.computeIfPresent(ip, (chave, fila) -> {
-                descartarVencidos(fila, agora);
+                descartarVencidos(fila, agora, janelaMs);
                 return fila.isEmpty() ? null : fila;
             });
         }
     }
 
-    private static void descartarVencidos(Deque<Long> fila, long agora) {
-        while (!fila.isEmpty() && agora - fila.peekFirst() >= JANELA_MS) {
+    private static void descartarVencidos(Deque<Long> fila, long agora, long janelaMs) {
+        while (!fila.isEmpty() && agora - fila.peekFirst() >= janelaMs) {
             fila.pollFirst();
         }
     }

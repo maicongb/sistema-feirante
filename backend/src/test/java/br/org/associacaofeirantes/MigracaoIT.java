@@ -14,12 +14,14 @@ class MigracaoIT extends IntegracaoBase {
     }
 
     @Test
-    void aplicaAsMigrations1e2() {
+    void aplicaAsMigrations1a3() {
         Integer sucesso = jdbc.queryForObject(
-                "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2') AND success", Integer.class);
-        assertThat(sucesso).isEqualTo(2);
+                "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3') AND success",
+                Integer.class);
+        assertThat(sucesso).isEqualTo(3);
         assertThat(tabelas()).contains("usuario", "associado", "associado_status_hist", "setor", "box",
-                "box_vinculo", "feira_dia", "auditoria", "banca", "categoria", "produto");
+                "box_vinculo", "feira_dia", "auditoria", "banca", "categoria", "produto",
+                "configuracao_associacao", "reserva", "reserva_item");
     }
 
     /** RN-VIT-05: seis categorias iniciais, nesta ordem. */
@@ -31,11 +33,21 @@ class MigracaoIT extends IntegracaoBase {
                 .isEqualTo(1);
     }
 
-    /** Never: nada de reserva, cobrança, comunicado nem configuração antes das fatias delas. */
+    /** Never: nada de cobrança nem comunicado antes das fatias delas. */
     @Test
     void naoCriaTabelasDeOutrasFatias() {
-        assertThat(tabelas()).doesNotContain("configuracao_associacao", "reserva", "reserva_item", "lancamento",
-                "comunicado", "comunicado_leitura");
+        assertThat(tabelas()).doesNotContain("lancamento", "comunicado", "comunicado_leitura");
+    }
+
+    /** Q-4: a configuração nasce só com o limite de reservas pendentes (padrão 3); o resto é da S6. */
+    @Test
+    void configuracaoNasceSoComOLimiteDeReservasPendentes() {
+        assertThat(jdbc.queryForObject("SELECT limite_reservas_pendentes FROM configuracao_associacao WHERE id = 1",
+                Integer.class)).isEqualTo(3);
+        assertThat(jdbc.queryForList(
+                "SELECT column_name FROM information_schema.columns WHERE table_name = 'configuracao_associacao'"
+                        + " ORDER BY ordinal_position", String.class))
+                .containsExactly("id", "limite_reservas_pendentes", "atualizado_em");
     }
 
     @Test
@@ -44,6 +56,6 @@ class MigracaoIT extends IntegracaoBase {
                 Integer.class);
         assertThat(total).isEqualTo(1);
         // A migration em si não insere nenhum usuário.
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(3);
     }
 }

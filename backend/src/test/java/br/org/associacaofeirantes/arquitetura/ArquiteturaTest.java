@@ -39,7 +39,7 @@ class ArquiteturaTest {
     @ArchTest
     static final ArchRule sharedNaoDependeDeModulos = noClasses().that().resideInAPackage("..shared..")
             .should().dependOnClassesThat()
-            .resideInAnyPackage("..auth..", "..associacao..", "..feirante..", "..vitrine..");
+            .resideInAnyPackage("..auth..", "..associacao..", "..feirante..", "..vitrine..", "..reserva..");
 
     @ArchTest
     static final ArchRule feiranteSoUsaAApiDaAssociacao = noClasses().that().resideInAPackage("..feirante..")
@@ -57,6 +57,20 @@ class ArquiteturaTest {
     @ArchTest
     static final ArchRule associacaoNaoDependeDoCatalogo = noClasses().that().resideInAPackage("..associacao..")
             .should().dependOnClassesThat().resideInAnyPackage("..feirante..", "..vitrine..");
+
+    @ArchTest
+    static final ArchRule reservaSoUsaApis = noClasses().that().resideInAPackage("..reserva..")
+            .should().dependOnClassesThat().resideInAnyPackage(
+                    concatenar(concatenar(INTERNOS_DA_ASSOCIACAO, INTERNOS_DO_FEIRANTE), INTERNOS_DO_AUTH));
+
+    @ArchTest
+    static final ArchRule ninguemDependeDaReserva = noClasses().that().resideOutsideOfPackage("..reserva..")
+            .should().dependOnClassesThat().resideInAPackage("..reserva..");
+
+    @ArchTest
+    static final ArchRule feiranteEAssociacaoNaoDependemDaReserva = noClasses()
+            .that().resideInAnyPackage("..feirante..", "..associacao..", "..auth..", "..vitrine..")
+            .should().dependOnClassesThat().resideInAPackage("..reserva..");
 
     private static String[] concatenar(String[] a, String[] b) {
         String[] r = java.util.Arrays.copyOf(a, a.length + b.length);

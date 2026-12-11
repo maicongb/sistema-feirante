@@ -192,11 +192,30 @@ describe('T-C2 página da banca', () => {
     expect(el.querySelector('h1')?.textContent?.trim()).toBe('Banca da Maria');
     expect(texto(el)).toContain('Box 12 · Hortifrúti');
     const whatsapp = el.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/"]')!;
-    expect(whatsapp.getAttribute('href')).toBe('https://wa.me/5511988887777');
+    // US-35: a conversa abre com o nome da banca.
+    const href = whatsapp.getAttribute('href')!;
+    expect(href.startsWith('https://wa.me/5511988887777?text=')).toBe(true);
+    expect(decodeURIComponent(href)).toContain('Banca da Maria');
     expect(whatsapp.textContent).toContain('Falar no WhatsApp');
     const selos = Array.from(el.querySelectorAll('app-selo-disponibilidade')).map((s) => s.textContent?.trim());
     expect(selos).toEqual(['Disponível', 'Indisponível']);
     expect(el.querySelectorAll('.indisponivel').length).toBe(1);
+  });
+
+  it('US-31: com reserva aceita mostra "Reservar produtos"; sem, explica', async () => {
+    const aceita = await abrirBanca();
+    aceita.backend.expectOne('/api/v1/public/bancas/5').flush({ ...BANCA, produtos: [], aceitaReserva: true });
+    await assentar(aceita.fixture);
+    const reservar = aceita.el.querySelector<HTMLAnchorElement>('a[href="/bancas/5/reservar"]')!;
+    expect(reservar.textContent).toContain('Reservar produtos');
+    expect(texto(aceita.el)).not.toContain('não está aceitando reservas');
+    TestBed.resetTestingModule();
+
+    const nega = await abrirBanca();
+    nega.backend.expectOne('/api/v1/public/bancas/5').flush({ ...BANCA, produtos: [], aceitaReserva: false });
+    await assentar(nega.fixture);
+    expect(nega.el.querySelector('a[href="/bancas/5/reservar"]')).toBeNull();
+    expect(texto(nega.el)).toContain('Esta banca não está aceitando reservas agora.');
   });
 
   it('sem WhatsApp, não mostra o botão', async () => {

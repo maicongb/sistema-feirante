@@ -9,3 +9,6 @@ services:
       # o bloqueio por conta continua valendo aqui.
       FEIRA_LIMITE_LOGIN_POR_MINUTO: "1000"
       FEIRA_LIMITE_PUBLICO_POR_MINUTO: "100000"
+      # Os limites de reserva (5 por minuto e 20 por hora por IP) têm teste próprio no backend (LimiteReservaIT).
+      FEIRA_LIMITE_RESERVA_POR_MINUTO: "100000"
+      FEIRA_LIMITE_RESERVA_POR_HORA: "100000"

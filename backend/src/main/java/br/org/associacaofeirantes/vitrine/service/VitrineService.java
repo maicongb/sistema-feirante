@@ -2,6 +2,7 @@ package br.org.associacaofeirantes.vitrine.service;
 
 import br.org.associacaofeirantes.associacao.api.DiretorioPublico;
 import br.org.associacaofeirantes.associacao.api.DiretorioPublico.BoxPublico;
+import br.org.associacaofeirantes.associacao.api.ProximoDiaDeFeira;
 import br.org.associacaofeirantes.feirante.api.CatalogoPublico;
 import br.org.associacaofeirantes.feirante.api.CatalogoPublico.BancaDetalhada;
 import br.org.associacaofeirantes.feirante.api.CatalogoPublico.CategoriaPublica;
@@ -25,17 +26,19 @@ public class VitrineService {
 
     private final DiretorioPublico diretorio;
     private final CatalogoPublico catalogo;
+    private final ProximoDiaDeFeira feira;
 
-    VitrineService(DiretorioPublico diretorio, CatalogoPublico catalogo) {
+    VitrineService(DiretorioPublico diretorio, CatalogoPublico catalogo, ProximoDiaDeFeira feira) {
         this.diretorio = diretorio;
         this.catalogo = catalogo;
+        this.feira = feira;
     }
 
     public record BancaResumo(long id, String nome, String descricao, List<BoxPublico> boxes) {
     }
 
     public record BancaCompleta(long id, String nome, String descricao, List<BoxPublico> boxes,
-            String whatsappComercial, List<CatalogoPublico.ProdutoDaBanca> produtos) {
+            String whatsappComercial, List<CatalogoPublico.ProdutoDaBanca> produtos, boolean aceitaReserva) {
     }
 
     public List<CategoriaPublica> categorias() {
@@ -56,8 +59,11 @@ public class VitrineService {
         BancaDetalhada b = catalogo.banca(bancaId, visiveis.keySet())
                 .orElseThrow(() -> new NegocioException(HttpStatus.NOT_FOUND, "BANCA_NAO_ENCONTRADA",
                         "Banca não encontrada."));
+        // US-31: sem produto disponível ou sem dia de feira aberto, o botão "Reservar" nem é oferecido.
+        boolean aceitaReserva = b.produtos().stream().anyMatch(CatalogoPublico.ProdutoDaBanca::disponivel)
+                && feira.proximo().isPresent();
         return new BancaCompleta(b.id(), b.nome(), b.descricao(), visiveis.get(b.associadoId()), b.whatsappComercial(),
-                b.produtos());
+                b.produtos(), aceitaReserva);
     }
 
     public Pagina<ProdutoPublico> produtos(String q, Long categoriaId, int page, int size) {

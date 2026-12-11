@@ -11,6 +11,8 @@ public record FeiraProperties(
         Seguranca seguranca,
         int limiteLoginPorMinuto,
         int limitePublicoPorMinuto,
+        int limiteReservaPorMinuto,
+        int limiteReservaPorHora,
         DiretoriaInicial diretoriaInicial) {
 
     public FeiraProperties {
