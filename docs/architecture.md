@@ -374,6 +374,8 @@ Limites por IP, em memória (ADR-10). Valores iniciais configuráveis por propri
 | `GET /public/**` (vitrine, busca) | 120 por minuto, por IP | 429 |
 | `POST /auth/*/login` | 10 por minuto, por IP (além do bloqueio por conta) | 429 |
 
+Os contadores em memória expiram com a janela: um IP sem tentativas recentes sai da contagem na limpeza periódica, e há um teto de IPs contados ao mesmo tempo (50 mil). Com o teto cheio, um IP novo recebe **429** até a próxima limpeza, e os IPs já contados seguem normalmente.
+
 Defesas adicionais na reserva pública:
 - **Limite de negócio:** no máximo **3 reservas `PENDENTE`** por telefone e por banca (padrão configurável, RN-RES-08). Resposta **422** com código `LIMITE_RESERVAS_PENDENTES`.
 - **Validação estrita:** telefone no formato brasileiro, nome e observação com tamanho máximo, até **20 itens** por reserva, apenas produtos `disponível` da própria banca.

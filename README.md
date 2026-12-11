@@ -26,3 +26,7 @@ mvn -f backend/pom.xml verify
 Os testes de integração usam Testcontainers: o Docker Desktop precisa estar ligado.
 
 Variáveis de ambiente (modelo em `deploy/.env.example`, sem valores reais): `FEIRA_DB_*`, `FEIRA_JWT_SEGREDO` (32 bytes ou mais), `FEIRA_PEPPER_PIN`, `FEIRA_DIRETORIA_EMAIL`, `FEIRA_DIRETORIA_SENHA` (10 caracteres ou mais).
+
+## Testes E2E
+
+Testes de ponta a ponta da S1 em Playwright, contra a stack do Docker Compose. Como rodar: `e2e/README.md`.
