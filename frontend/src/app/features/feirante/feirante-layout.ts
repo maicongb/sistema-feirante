@@ -19,7 +19,7 @@ import { FaixaCobranca } from './mensalidades/faixa-cobranca';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FaixaCobranca, FaixaComunicados, FaixaConexao, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
-    <app-faixa-conexao />
+    <app-faixa-conexao [comPendencias]="true" />
     <app-faixa-cobranca />
     <app-faixa-comunicados />
     <div class="moldura__miolo">

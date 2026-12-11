@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { SessaoService } from '../../core/auth/sessao.service';
 import { ConexaoService } from '../../core/conexao.service';
+import { ArmazenamentoLocal } from '../../core/offline/armazenamento-local';
 import { FilaDeEnvio } from '../../core/offline/fila-de-envio';
 import { botaoPorTexto, campoPorRotulo, digitar, enviar, estabilizar, texto } from '../../../testing/ajudas';
 import { Carteirinha } from './carteirinha/carteirinha';
@@ -335,11 +336,79 @@ describe('T-F3 carteirinha', () => {
     const fixture = TestBed.createComponent(Carteirinha);
     await estabilizar(fixture);
     ctx.backend.expectOne('/api/v1/feirante/carteirinha').error(new ProgressEvent('error'));
+    await new Promise((r) => setTimeout(r, 20));
     await estabilizar(fixture);
     const el = fixture.nativeElement as HTMLElement;
     expect(texto(el)).toContain('Sem conexão. Tente novamente.');
     botaoPorTexto(el, 'Tentar de novo').click();
     ctx.backend.expectOne('/api/v1/feirante/carteirinha');
+  });
+
+  describe('S9 (US-37): carteirinha sem rede', () => {
+    const dados = { nome: 'Maria Feirante', telefone: '+5511987654321', status: 'ativo', boxes: [{ numero: '12', setor: 'Hortifrúti' }], atualizadoEm: new Date().toISOString() };
+    const tokenDe = (associadoId: number) =>
+      `c.${btoa(JSON.stringify({ sub: '1', perfil: 'FEIRANTE', associadoId })).replace(/=+$/, '')}.a`;
+
+    function entrarComo(ctx: ReturnType<typeof preparar>, associadoId: number) {
+      ctx.sessoes.entrar({
+        accessToken: tokenDe(associadoId),
+        expiraEm: new Date(Date.now() + 1e7).toISOString(),
+        perfil: 'FEIRANTE',
+        deveTrocarPin: false,
+      });
+    }
+
+    it('guarda a carteirinha e, sem rede, mostra a guardada com "Atualizado em"', async () => {
+      const ctx = preparar();
+      entrarComo(ctx, 7);
+      let fixture = TestBed.createComponent(Carteirinha);
+      await estabilizar(fixture);
+      ctx.backend.expectOne('/api/v1/feirante/carteirinha').flush(dados);
+      await estabilizar(fixture);
+      await new Promise((r) => setTimeout(r));
+      expect(texto(fixture.nativeElement)).not.toContain('Atualizado em');
+
+      fixture = TestBed.createComponent(Carteirinha);
+      await estabilizar(fixture);
+      ctx.backend.expectOne('/api/v1/feirante/carteirinha').error(new ProgressEvent('error'));
+      await new Promise((r) => setTimeout(r, 20));
+      await estabilizar(fixture);
+      const el = fixture.nativeElement as HTMLElement;
+      expect(texto(el)).toContain('Maria Feirante');
+      expect(texto(el)).toContain('Box 12 · Hortifrúti');
+      expect(texto(el)).toContain('Atualizado em');
+      expect(texto(el)).not.toContain('Sem conexão. Tente novamente.');
+    });
+
+    it('não mostra a carteirinha guardada de outro feirante', async () => {
+      const ctx = preparar();
+      entrarComo(ctx, 7);
+      let fixture = TestBed.createComponent(Carteirinha);
+      await estabilizar(fixture);
+      ctx.backend.expectOne('/api/v1/feirante/carteirinha').flush(dados);
+      await new Promise((r) => setTimeout(r));
+      entrarComo(ctx, 8);
+      fixture = TestBed.createComponent(Carteirinha);
+      await estabilizar(fixture);
+      ctx.backend.expectOne('/api/v1/feirante/carteirinha').error(new ProgressEvent('error'));
+      await new Promise((r) => setTimeout(r, 20));
+      await estabilizar(fixture);
+      expect(texto(fixture.nativeElement)).toContain('Sem conexão. Tente novamente.');
+      expect(texto(fixture.nativeElement)).not.toContain('Maria Feirante');
+    });
+
+    it('o logout apaga a carteirinha guardada', async () => {
+      const ctx = preparar();
+      entrarComo(ctx, 7);
+      const fixture = TestBed.createComponent(Carteirinha);
+      await estabilizar(fixture);
+      ctx.backend.expectOne('/api/v1/feirante/carteirinha').flush(dados);
+      await new Promise((r) => setTimeout(r));
+      const armazenamento = TestBed.inject(ArmazenamentoLocal);
+      expect(await armazenamento.lerDado('carteirinha')).not.toBeNull();
+      await TestBed.inject(FilaDeEnvio).limpar();
+      expect(await armazenamento.lerDado('carteirinha')).toBeNull();
+    });
   });
 
   it('Sair limpa a sessão e volta à entrada', async () => {

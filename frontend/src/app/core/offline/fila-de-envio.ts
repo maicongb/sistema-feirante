@@ -66,6 +66,7 @@ export class FilaDeEnvio {
   readonly pausada = signal(false);
   readonly enviando = signal(false);
   readonly pendentes = computed(() => this.acoes().filter((a) => a.estado === 'pendente').length);
+  readonly falhas = computed(() => this.acoes().filter((a) => a.estado === 'falhou').length);
 
   private relogio: ReturnType<typeof setTimeout> | null = null;
   private emAndamento: Promise<void> | null = null;
@@ -252,6 +253,27 @@ export class FilaDeEnvio {
   /** A lista de reservas acabou de vir do servidor: ela passa a valer mais que as confirmações guardadas. */
   esquecerReservasConfirmadas(): void {
     this.reservasConfirmadas.set(new Map());
+  }
+
+  // ----- Tela de pendências (S9, Arquitetura 5.3 regra 7) -----
+
+  /** "Tentar de novo" numa ação que falhou: volta a pendente e envia na hora. */
+  async tentarDeNovoAcao(id: number): Promise<void> {
+    const acao = this.acoes().find((a) => a.id === id && a.estado === 'falhou');
+    if (acao) {
+      await this.salvar({ ...acao, estado: 'pendente', tentativas: 0, proximaTentativa: Date.now(), ultimoErro: undefined });
+    }
+    await this.processar(true);
+  }
+
+  /** "Descartar": a ação sai da fila e nada é enviado. O servidor continua como estava. */
+  async descartarAcao(id: number): Promise<void> {
+    await this.descartarFalhas(this.acoes().filter((a) => a.id === id));
+  }
+
+  /** "Tentar agora" numa ação pendente: ignora a espera e envia, se houver conexão. */
+  async tentarAgora(): Promise<void> {
+    await this.processar(true);
   }
 
   // ----- Marcar comunicado como lido (S8) -----

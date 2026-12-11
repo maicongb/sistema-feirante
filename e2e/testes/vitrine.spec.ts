@@ -22,7 +22,7 @@ test.describe('Vitrine pública (US-23 a US-25, critérios 1 e 4 da S3)', () => 
 
     await busca.fill(`maca e2e ${sufixo}`);
     await page.getByRole('button', { name: 'Buscar' }).click();
-    await expect(page.getByRole('region', { name: 'Produtos' }).getByText(maca)).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Produtos' }).getByText(maca, { exact: true })).toBeVisible();
     await expect(page).toHaveURL(/q=maca/);
 
     await busca.fill(feirante.banca.toUpperCase());

@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 1.4 (S4 a S7 na `main`; S8 implementada, aguardando validação, 2026-12-11) |
+| Versão | 1.7 (S4 a S8 na `main`; S9 concluída e commitada na branch `claude/s9-planejamento-detalhado-c2c5d9`, merge na `main` a seguir; 2026-12-11) |
 | Data | 2026-12-09 |
 | Autoria | Registro a pedido do usuário, antes da pausa da sessão |
 | Base | `AGENTS.md` (seção 5), `docs/project-brief.md` (seção 3), `docs/prd.md` v1.2 (seções 3 e 5), `docs/po-execution-plan.md` (seções 3.2 e 3.8) |
@@ -27,8 +27,8 @@ Nove fatias verticais (S1 a S9) do `docs/po-execution-plan.md`, 38 histórias at
 | S5 | Expiração de reservas e anonimização em 30 dias | **Concluída e na `main`** (merge direto `b9ff09e`, 2026-12-11) (`docs/s5-expiracao-anonimizacao.md`) |
 | S6 | Diretoria configura cobrança, gera mensalidades e dá baixa | **Concluída e na `main`** (merge direto `b9ff09e`, 2026-12-11) (`docs/s6-cobranca-diretoria.md`) |
 | S7 | Feirante vê situação, copia Pix, informa pagamento; inadimplência e tolerância na vitrine | **Concluída e na `main`** (merge direto `b9ff09e`, 2026-12-11) (`docs/s7-cobranca-feirante-e-inadimplencia.md`) |
-| S8 | Comunicados internos e públicos | **Implementada, aguardando validação final, sem commit** (`docs/s8-comunicados.md`, seção 14). Migration: `V5__comunicados.sql` |
-| S9 | 4G intermitente, PWA instalável, deploy e backup | Planejada |
+| S8 | Comunicados internos e públicos | **Concluída e na `main`** (merge direto `c9073c6`, 2026-12-11) (`docs/s8-comunicados.md`, seção 14). Migration: `V5__comunicados.sql` |
+| S9 | Pendências, 4G intermitente, PWA instalável, deploy, backup/restauração com LGPD e verificações finais | **Concluída e commitada na branch `claude/s9-planejamento-detalhado-c2c5d9`** (`7fcbfc0`), merge direto na `main` a seguir (`docs/s9-pendencias-e-operacao.md`, seções 15 e 18; roteiro do gate em `docs/gate-de-piloto.md`). Backend 351 testes, frontend 352, E2E 127 em 3 execuções sem oscilação, JS inicial 85,0 KB, taxa de conclusão sob rede intermitente 100% sem duplicados, `axe` real sem violação grave, ciclo de backup e restauração provado em ambiente limpo (job `operacao`). Falta o gate de piloto (`docs/gate-de-piloto.md`): servidor e domínio reais, operador dos alertas, carga dos associados e teste com feirantes |
 
 A ordem das fatias (D-4) segue como proposta.
 

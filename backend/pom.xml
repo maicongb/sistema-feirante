@@ -95,6 +95,8 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
+          <!-- Fuso fixo em UTC: os testes de relógio (vigência, 30 dias, virada do dia em Brasília) assumem UTC. -->
+          <argLine>-Duser.timezone=UTC</argLine>
           <!-- Testes de unidade (*Test) e de integração com banco real (*IT) na mesma fase. -->
           <includes>
             <include>**/*Test.java</include>

@@ -64,6 +64,8 @@ export const CHAVE_RESERVAS = 'reservas';
 export const CHAVE_COBRANCA = 'cobranca';
 /** Lista de comunicados do feirante (S8). */
 export const CHAVE_COMUNICADOS = 'comunicados';
+/** Dados da carteirinha do feirante (S9, US-37). */
+export const CHAVE_CARTEIRINHA = 'carteirinha';
 
 const BANCO = 'feira';
 const VERSAO = 1;

@@ -151,7 +151,7 @@ Evidência local: backend `mvn -B verify` com JDK 25, 88 testes verdes (banco re
 | 11 | Suspenso entra e vê SUSPENSO | Aprovado | `LoginFeiranteIT` e componente |
 | 12 | Logs, auditoria e respostas sem dado sensível | Aprovado | `SegurancaIT` (log) e ITs de auditoria (`ASSOCIADO_CRIADO`, `PIN_REDEFINIDO` sem PIN) |
 | 13 | CI verde | **Pendente** | Todos os testes passam localmente; o workflow nunca rodou em ambiente remoto |
-| 14 | Instalar no celular, sem dados em cache | **Pendente** | Configuração conferida (sem `dataGroups`, `/api/**` excluído). Instalação, tela cheia e inspeção do cache em Chrome Android ou Lighthouse não foram feitas |
+| 14 | Instalar no celular, sem dados em cache | **Atendida na S9 (2026-12-11)** | `e2e/testes/pwa-instalavel.spec.ts`, no Chrome real: o protocolo de depuração não aponta nenhum impedimento de instalação (`Page.getInstallabilityErrors` vazio) e o manifesto está completo; depois de entrar como feirante e visitar todas as telas, o Cache Storage não tem nenhuma rota `/api/v1/auth`, `/admin` ou `/feirante`. **Leitura aprovada de E01-REQ-21 (S9, Q-6): nenhum dado pessoal autenticado no cache do service worker**; o cache de `/api/v1/public/**` da S3 (vitrine) continua, por ser público. Instalação num celular Android físico fica no roteiro do gate de piloto (`docs/manual-diretoria.md`, seção 5) |
 
 **Pontos de atenção e desvios documentados**
 

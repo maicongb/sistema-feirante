@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ConexaoService } from '../../core/conexao.service';
 import { FilaDeEnvio } from '../../core/offline/fila-de-envio';
 import { Icone } from './icone';
@@ -10,16 +11,25 @@ import { Icone } from './icone';
 @Component({
   selector: 'app-faixa-conexao',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icone],
+  imports: [Icone, RouterLink],
   host: { role: 'status' },
   template: `
     @if (!conexao.online()) {
       <div class="faixa faixa--offline">
         <app-icone nome="sem-sinal" /><span>{{ textoSemConexao() }}</span>
+        @if (comPendencias() && aguardando() > 0) {
+          <a routerLink="/pendencias">{{ aguardando() }} aguardando · Ver pendências</a>
+        }
       </div>
     } @else if (enviandoFila()) {
       <div class="faixa faixa--reconectando">
         <app-icone nome="sincronizar" /><span>Conexão restabelecida. Enviando {{ acoes() }}.</span>
+      </div>
+    } @else if (comPendencias() && falhas() > 0) {
+      <div class="faixa faixa--falha">
+        <app-icone nome="exclamacao" />
+        <span>{{ falhas() === 1 ? '1 ação falhou.' : falhas() + ' ações falharam.' }}</span>
+        <a routerLink="/pendencias">Ver pendências</a>
       </div>
     }
   `,
@@ -46,6 +56,17 @@ import { Icone } from './icone';
     .faixa--reconectando {
       background: var(--feira-faixa-reconectando);
     }
+    .faixa--falha {
+      background: var(--feira-faixa-falha);
+    }
+    .faixa a {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--feira-alvo);
+      color: inherit;
+      font-weight: 700;
+      text-decoration: underline;
+    }
   `,
 })
 export class FaixaConexao {
@@ -53,6 +74,10 @@ export class FaixaConexao {
   private readonly fila = inject(FilaDeEnvio);
   /** Texto sem conexão. A vitrine e o feirante veem dados salvos; quem não guarda nada pode trocar. */
   readonly textoSemConexao = input('Sem conexão. Você vê dados salvos.');
+  /** Só o layout do feirante tem fila e tela de pendências. */
+  readonly comPendencias = input(false);
+  protected readonly falhas = this.fila.falhas;
+  protected readonly aguardando = this.fila.pendentes;
   protected readonly enviandoFila = computed(() => this.fila.enviando() && this.fila.pendentes() > 0);
   protected readonly acoes = computed(() => {
     const n = this.fila.pendentes();
