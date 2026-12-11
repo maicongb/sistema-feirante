@@ -41,19 +41,19 @@ const MOTIVOS: Record<MotivoOculta, string> = {
           <app-faixa-aviso variante="info">Este nome aparece na vitrine. Troque se quiser.</app-faixa-aviso>
         }
         <form (submit)="salvar($event)" novalidate>
-          <app-campo rotulo="Nome da banca" [(valor)]="nome" [maximo]="60" [erro]="erros().nome ?? null" />
+          <app-campo rotulo="Nome da banca" [(valor)]="nome" [maximo]="60" [erro]="erros()['nome'] ?? null" />
           <app-campo
             rotulo="Descrição (opcional)"
             [(valor)]="descricao"
             [linhas]="3"
             [maximo]="300"
             dica="O que você vende. Até 300 letras."
-            [erro]="erros().descricao ?? null"
+            [erro]="erros()['descricao'] ?? null"
           />
           <app-campo-telefone
             rotulo="WhatsApp da banca (opcional)"
             [(valor)]="whatsapp"
-            [erro]="erros().whatsappComercial ?? null"
+            [erro]="erros()['whatsappComercial'] ?? null"
           />
           @if (aviso(); as texto) {
             <app-faixa-aviso variante="sucesso">{{ texto }}</app-faixa-aviso>

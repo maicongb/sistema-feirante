@@ -22,15 +22,15 @@ import { SEM_CONEXAO_PARA_SALVAR } from '../banca/minha-banca';
       <h1>{{ id() ? 'Editar produto' : 'Novo produto' }}</h1>
       @if (pronto()) {
         <form (submit)="salvar($event)" novalidate>
-          <app-campo rotulo="Nome do produto" [(valor)]="nome" [maximo]="60" [erro]="erros().nome ?? null" />
+          <app-campo rotulo="Nome do produto" [(valor)]="nome" [maximo]="60" [erro]="erros()['nome'] ?? null" />
           <div class="campo">
             <label for="categoria">Categoria</label>
             <select
               id="categoria"
               class="controle"
               [value]="categoriaId()"
-              [attr.aria-invalid]="erros().categoriaId ? 'true' : null"
-              [attr.aria-describedby]="erros().categoriaId ? 'categoria-erro' : null"
+              [attr.aria-invalid]="erros()['categoriaId'] ? 'true' : null"
+              [attr.aria-describedby]="erros()['categoriaId'] ? 'categoria-erro' : null"
               (change)="categoriaId.set($any($event.target).value)"
             >
               <option value="">Escolha uma categoria</option>
@@ -38,7 +38,7 @@ import { SEM_CONEXAO_PARA_SALVAR } from '../banca/minha-banca';
                 <option [value]="c.id" [selected]="'' + c.id === categoriaId()">{{ c.nome }}</option>
               }
             </select>
-            @if (erros().categoriaId; as mensagem) {
+            @if (erros()['categoriaId']; as mensagem) {
               <p class="erro" id="categoria-erro" role="alert">{{ mensagem }}</p>
             }
           </div>
@@ -47,14 +47,14 @@ import { SEM_CONEXAO_PARA_SALVAR } from '../banca/minha-banca';
             [(valor)]="descricaoCurta"
             [linhas]="2"
             [maximo]="140"
-            [erro]="erros().descricaoCurta ?? null"
+            [erro]="erros()['descricaoCurta'] ?? null"
           />
           <app-campo
             rotulo="Preço (opcional)"
             [(valor)]="precoInfo"
             [maximo]="40"
             dica="Só informativo. Ex.: R$ 15,00/kg"
-            [erro]="erros().precoInfo ?? null"
+            [erro]="erros()['precoInfo'] ?? null"
           />
           @if (erro(); as mensagem) {
             <app-faixa-aviso [variante]="semConexao() ? 'offline' : 'erro'">{{ mensagem }}</app-faixa-aviso>

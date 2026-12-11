@@ -65,6 +65,12 @@ jobs:
         working-directory: e2e
         env:
           CI: 'true'
+      - name: LCP da vitrine (informativo, não bloqueia)
+        continue-on-error: true
+        run: npm run desempenho
+        working-directory: e2e
+        env:
+          CI: 'true'
       - name: Logs da stack (se falhar)
         if: failure()
         run: docker compose -p feira-e2e -f deploy/docker-compose.yml -f e2e/compose.e2e.yml --env-file e2e/.env.e2e logs --no-color --tail 300
