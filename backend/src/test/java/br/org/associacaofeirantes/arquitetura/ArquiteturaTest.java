@@ -39,7 +39,8 @@ class ArquiteturaTest {
     @ArchTest
     static final ArchRule sharedNaoDependeDeModulos = noClasses().that().resideInAPackage("..shared..")
             .should().dependOnClassesThat()
-            .resideInAnyPackage("..auth..", "..associacao..", "..feirante..", "..vitrine..", "..reserva..");
+            .resideInAnyPackage("..auth..", "..associacao..", "..feirante..", "..vitrine..", "..reserva..",
+                    "..cobranca..");
 
     @ArchTest
     static final ArchRule feiranteSoUsaAApiDaAssociacao = noClasses().that().resideInAPackage("..feirante..")
@@ -71,6 +72,15 @@ class ArquiteturaTest {
     static final ArchRule feiranteEAssociacaoNaoDependemDaReserva = noClasses()
             .that().resideInAnyPackage("..feirante..", "..associacao..", "..auth..", "..vitrine..")
             .should().dependOnClassesThat().resideInAPackage("..reserva..");
+
+    @ArchTest
+    static final ArchRule cobrancaSoUsaApis = noClasses().that().resideInAPackage("..cobranca..")
+            .should().dependOnClassesThat().resideInAnyPackage(
+                    concatenar(concatenar(INTERNOS_DA_ASSOCIACAO, INTERNOS_DO_FEIRANTE), INTERNOS_DO_AUTH));
+
+    @ArchTest
+    static final ArchRule ninguemDependeDaCobranca = noClasses().that().resideOutsideOfPackage("..cobranca..")
+            .should().dependOnClassesThat().resideInAPackage("..cobranca..");
 
     private static String[] concatenar(String[] a, String[] b) {
         String[] r = java.util.Arrays.copyOf(a, a.length + b.length);

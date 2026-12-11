@@ -11,7 +11,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 
-/** Box numerado de um setor (RN-BOX-01). O valor individual é da S6 e não é mexido aqui. */
+/** Box numerado de um setor (RN-BOX-01). {@code valorIndividual} nulo usa o valor padrão da cobrança (US-12). */
 @Entity
 @Table(name = "box")
 public class Box {
@@ -45,6 +45,14 @@ public class Box {
     public void alterar(String numero, Setor setor) {
         this.numero = numero;
         this.setor = setor;
+    }
+
+    public void alterarValor(BigDecimal valorIndividual) {
+        this.valorIndividual = valorIndividual;
+    }
+
+    public BigDecimal valorIndividual() {
+        return valorIndividual;
     }
 
     public Long id() {

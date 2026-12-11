@@ -17,6 +17,8 @@ import { Carteirinha } from './features/feirante/carteirinha/carteirinha';
 import { EntrarFeirante } from './features/feirante/entrar/entrar-feirante';
 import { TrocarPin } from './features/feirante/trocar-pin/trocar-pin';
 import { Categorias } from './features/admin/categorias/categorias';
+import { Cobrancas } from './features/admin/cobranca/cobrancas';
+import { ConfiguracaoCobrancaTela } from './features/admin/cobranca/configuracao-cobranca';
 import { FeiranteLayout } from './features/feirante/feirante-layout';
 import { MinhaBanca } from './features/feirante/banca/minha-banca';
 import { MeusProdutos } from './features/feirante/produtos/meus-produtos';
@@ -62,7 +64,16 @@ async function auditar(
   return resultado.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.html).join(' | ')}`);
 }
 
-const associado = { id: 1, nome: 'Ana', telefone: '+5511987654321', status: 'ativo', criadoEm: new Date().toISOString() };
+const associado = {
+  id: 1,
+  nome: 'Ana',
+  telefone: '+5511987654321',
+  status: 'ativo',
+  criadoEm: new Date().toISOString(),
+  valorEmAberto: 240,
+  valorVencido: 120,
+  emAtraso: true,
+};
 
 describe('acessibilidade (axe)', () => {
   it('T-F1 login do feirante', async () => expect(await auditar(EntrarFeirante)).toEqual([]));
@@ -128,6 +139,32 @@ describe('acessibilidade (axe)', () => {
     expect(
       await auditar(Categorias, (b) =>
         b.expectOne('/api/v1/admin/categorias').flush([{ id: 1, nome: 'Hortifrúti', ordem: 0, ativa: true, produtosAtivos: 2 }]),
+      ),
+    ).toEqual([]));
+  it('T-A8 configuração de cobrança (S6)', async () =>
+    expect(
+      await auditar(ConfiguracaoCobrancaTela, (b) =>
+        b.expectOne('/api/v1/admin/configuracao').flush({
+          valorPadraoBox: 120,
+          diaVencimento: 10,
+          toleranciaDias: 15,
+          chavePix: 'associacao@exemplo.org',
+          limiteReservasPendentes: 3,
+        }),
+      ),
+    ).toEqual([]));
+  it('T-A9 cobranças (S6)', async () =>
+    expect(
+      await auditar(Cobrancas, (b) =>
+        b.expectOne('/api/v1/admin/lancamentos?page=0&size=20').flush({
+          content: [
+            { id: 1, associadoId: 1, associadoNome: 'Ana', tipo: 'MENSALIDADE', competencia: '2026-12', descricao: 'Mensalidade 12/2026', valor: 120, vencimento: '2026-12-10', estado: 'EM_ABERTO', vencido: true, criadoEm: new Date().toISOString() },
+            { id: 2, associadoId: 1, associadoNome: 'Ana', tipo: 'TAXA', descricao: 'Taxa de limpeza', valor: 35, vencimento: '2026-12-20', estado: 'PAGO', vencido: false, pagoEm: '2026-12-11', forma: 'PIX', criadoEm: new Date().toISOString() },
+          ],
+          page: 0,
+          size: 20,
+          totalElements: 2,
+        }),
       ),
     ).toEqual([]));
   it('T-C1 vitrine (S3)', async () =>

@@ -2,9 +2,12 @@ package br.org.associacaofeirantes.associacao.web;
 
 import br.org.associacaofeirantes.associacao.service.SetorBoxService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -39,16 +42,23 @@ class BoxAdminController {
     record VinculoRequisicao(@NotNull(message = "Escolha o associado.") Long associadoId) {
     }
 
+    record ValorRequisicao(
+            @DecimalMin(value = "0.00", message = "O valor não pode ser negativo.")
+            @Digits(integer = 8, fraction = 2, message = "Use no máximo 2 casas depois da vírgula.")
+            BigDecimal valorIndividual) {
+    }
+
     record TitularResposta(Long id, String nome) {
     }
 
     /** {@code titular} só vem quando o box está vinculado. */
-    record BoxResposta(Long id, String numero, Long setorId, String setor, TitularResposta titular) {
+    record BoxResposta(Long id, String numero, Long setorId, String setor, BigDecimal valorIndividual,
+            TitularResposta titular) {
         static BoxResposta de(SetorBoxService.BoxComTitular b) {
             TitularResposta titular = b.titular() == null ? null
                     : new TitularResposta(b.titular().id(), b.titular().nome());
             return new BoxResposta(b.box().id(), b.box().numero(), b.box().setor().id(), b.box().setor().nome(),
-                    titular);
+                    b.box().valorIndividual(), titular);
         }
     }
 
@@ -69,6 +79,13 @@ class BoxAdminController {
     @PutMapping("/{id}")
     BoxResposta editar(@AuthenticationPrincipal Jwt jwt, @PathVariable long id, @Valid @RequestBody BoxRequisicao r) {
         return BoxResposta.de(servico.editarBox(id, r.numero(), r.setorId(), Long.parseLong(jwt.getSubject())));
+    }
+
+    /** Corpo vazio ou {@code valorIndividual} nulo volta o box ao valor padrão. */
+    @PutMapping("/{id}/valor")
+    BoxResposta alterarValor(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+            @Valid @RequestBody ValorRequisicao r) {
+        return BoxResposta.de(servico.alterarValor(id, r.valorIndividual(), Long.parseLong(jwt.getSubject())));
     }
 
     @PostMapping("/{id}/vinculo")

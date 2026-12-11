@@ -31,6 +31,10 @@ export interface AssociadoResumo {
   telefone: string;
   status: StatusAssociado;
   criadoEm: string;
+  /** Soma dos lançamentos em aberto e a parte já vencida (S6). */
+  valorEmAberto: number;
+  valorVencido: number;
+  emAtraso: boolean;
 }
 
 export interface Pagina<T> {
@@ -79,8 +83,64 @@ export interface Box {
   numero: string;
   setorId: number;
   setor: string;
+  /** Ausente quando o box usa o valor padrão da cobrança; 0 isenta. */
+  valorIndividual?: number;
   /** Só vem quando o box está vinculado. */
   titular?: { id: number; nome: string };
+}
+
+/** Campos que a Diretoria ainda não preencheu vêm ausentes. */
+export interface ConfiguracaoCobranca {
+  valorPadraoBox?: number;
+  diaVencimento?: number;
+  toleranciaDias: number;
+  chavePix?: string;
+  whatsappAssociacao?: string;
+  limiteReservasPendentes: number;
+}
+
+export type EstadoLancamento = 'EM_ABERTO' | 'PAGO' | 'CANCELADO';
+export type FiltroLancamento = 'EM_ABERTO' | 'VENCIDO' | 'PAGO' | 'CANCELADO';
+export type FormaPagamento = 'PIX' | 'DINHEIRO' | 'BOLETO' | 'OUTRO';
+
+export interface Lancamento {
+  id: number;
+  associadoId: number;
+  associadoNome?: string;
+  tipo: 'MENSALIDADE' | 'TAXA';
+  /** "AAAA-MM", só nas mensalidades. */
+  competencia?: string;
+  descricao: string;
+  valor: number;
+  vencimento: string;
+  estado: EstadoLancamento;
+  vencido: boolean;
+  pagoEm?: string;
+  forma?: FormaPagamento;
+  observacao?: string;
+  criadoEm: string;
+}
+
+export type MotivoIgnorada = 'SUSPENSO' | 'JA_GERADA' | 'SEM_BOX' | 'ISENTO';
+
+export interface PorMotivo {
+  motivo: MotivoIgnorada;
+  quantidade: number;
+}
+
+export interface PreviaMensalidades {
+  competencia: string;
+  vencimento: string;
+  associadosAbrangidos: number;
+  valorTotal: number;
+  jaGeradas: number;
+  ignoradasPorMotivo: PorMotivo[];
+}
+
+export interface ResultadoGeracao {
+  criadas: number;
+  ignoradas: number;
+  ignoradasPorMotivo: PorMotivo[];
 }
 
 /** 1 = segunda ... 7 = domingo (ISO). Horários em "HH:mm". */
@@ -275,8 +335,12 @@ export class ApiService {
     return this.http.get<Carteirinha>(`${BASE}/feirante/carteirinha`);
   }
 
-  associados(page: number, size: number): Observable<Pagina<AssociadoResumo>> {
-    return this.http.get<Pagina<AssociadoResumo>>(`${BASE}/admin/associados`, { params: { page, size } });
+  associados(page: number, size: number, emAtraso = false): Observable<Pagina<AssociadoResumo>> {
+    const params: Record<string, number | boolean> = { page, size };
+    if (emAtraso) {
+      params['emAtraso'] = true;
+    }
+    return this.http.get<Pagina<AssociadoResumo>>(`${BASE}/admin/associados`, { params });
   }
 
   cadastrarAssociado(nome: string, telefone: string, pinInicial?: string): Observable<AssociadoCriado> {
@@ -345,6 +409,71 @@ export class ApiService {
 
   desvincularBox(boxId: number): Observable<void> {
     return this.http.delete<void>(`${BASE}/admin/boxes/${boxId}/vinculo`);
+  }
+
+  /** `valorIndividual` nulo devolve o box ao valor padrão. */
+  valorDoBox(boxId: number, valorIndividual: number | null): Observable<Box> {
+    return this.http.put<Box>(`${BASE}/admin/boxes/${boxId}/valor`, { valorIndividual });
+  }
+
+  // ----- Cobrança da Diretoria (S6) -----
+
+  configuracaoCobranca(): Observable<ConfiguracaoCobranca> {
+    return this.http.get<ConfiguracaoCobranca>(`${BASE}/admin/configuracao`);
+  }
+
+  salvarConfiguracaoCobranca(c: ConfiguracaoCobranca): Observable<ConfiguracaoCobranca> {
+    return this.http.put<ConfiguracaoCobranca>(`${BASE}/admin/configuracao`, c);
+  }
+
+  previaMensalidades(competencia: string): Observable<PreviaMensalidades> {
+    return this.http.get<PreviaMensalidades>(`${BASE}/admin/mensalidades/previa`, { params: { competencia } });
+  }
+
+  gerarMensalidades(competencia: string): Observable<ResultadoGeracao> {
+    return this.http.post<ResultadoGeracao>(`${BASE}/admin/mensalidades/geracao`, { competencia });
+  }
+
+  lancamentos(
+    filtro: { estado?: FiltroLancamento; competencia?: string; associadoId?: number },
+    page: number,
+    size: number,
+  ): Observable<Pagina<Lancamento>> {
+    const params: Record<string, string | number> = { page, size };
+    if (filtro.estado) {
+      params['estado'] = filtro.estado;
+    }
+    if (filtro.competencia) {
+      params['competencia'] = filtro.competencia;
+    }
+    if (filtro.associadoId) {
+      params['associadoId'] = filtro.associadoId;
+    }
+    return this.http.get<Pagina<Lancamento>>(`${BASE}/admin/lancamentos`, { params });
+  }
+
+  criarTaxa(corpo: {
+    associadoId: number;
+    descricao: string;
+    valor: number;
+    vencimento: string;
+  }): Observable<Lancamento> {
+    return this.http.post<Lancamento>(`${BASE}/admin/lancamentos`, corpo);
+  }
+
+  darBaixa(
+    id: number,
+    corpo: { dataPagamento: string; forma: FormaPagamento; observacao?: string },
+  ): Observable<Lancamento> {
+    return this.http.post<Lancamento>(`${BASE}/admin/lancamentos/${id}/baixa`, corpo);
+  }
+
+  estornarBaixa(id: number, motivo?: string): Observable<Lancamento> {
+    return this.http.post<Lancamento>(`${BASE}/admin/lancamentos/${id}/estorno`, motivo ? { motivo } : {});
+  }
+
+  cancelarLancamento(id: number, motivo?: string): Observable<Lancamento> {
+    return this.http.post<Lancamento>(`${BASE}/admin/lancamentos/${id}/cancelamento`, motivo ? { motivo } : {});
   }
 
   diasDeFeira(): Observable<DiaDeFeira[]> {

@@ -28,6 +28,14 @@ public interface BoxVinculoRepository extends JpaRepository<BoxVinculo, Long> {
             """)
     List<BoxVinculo> vigentesDeVisiveisNaVitrine();
 
+    /** Boxes ativos com vínculo aberto, para a cobrança. */
+    @Query("""
+            select v from BoxVinculo v join fetch v.associado join fetch v.box b
+            where v.fim is null and b.ativo = true
+            order by b.numero
+            """)
+    List<BoxVinculo> vigentesDeBoxesAtivos();
+
     @Query("select v from BoxVinculo v join fetch v.associado where v.fim is null")
     List<BoxVinculo> todosVigentes();
 }

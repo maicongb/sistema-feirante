@@ -6,7 +6,7 @@
 | Data | 2026-12-11 |
 | Autoria | Registro a pedido do usuário |
 | Base | `docs/po-execution-plan.md` (seção 3.3, S5), `docs/prd.md` v1.2 (US-33, US-36, US-38, RN-RES-04, 06 e 10, RN-DIA-04, RNF-SEG-06, D5), `docs/architecture.md` (3.3, 3.4, 3.5, 5.4, 6.9, AR-5, AR-7, AR-9), `docs/s4-reserva.md` (premissas, seção 8 e riscos), `docs/roadmap-fases.md` |
-| Estado | **Aprovada em 11/12 e implementada, aguardando validação final (sem commit).** Decisões Q-1 a Q-6 na seção 13; diferenças do plano na seção 14 |
+| Estado | **Concluída e commitada em 11/12 (commit `3d4ca68`, branch `claude/project-phase-b7c72b`).** Decisões Q-1 a Q-6 na seção 13; diferenças do plano na seção 14 |
 | Convenção | **[Premissa]** = escolha de mecânica onde o plano não decide, a confirmar no review · **Pergunta aberta** = decisão que precisa de você antes do código, sem palpite meu além da recomendação indicada |
 
 > Nome do arquivo de referência: o plano da S3 chama-se `docs/s3-banca-e-vitrine.md` (não `s3-vitrine.md`). O formato seguido é o dele e o da S4.

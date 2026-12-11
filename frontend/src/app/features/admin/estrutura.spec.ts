@@ -42,6 +42,9 @@ const detalhe = (extra: Record<string, unknown> = {}) => ({
   criadoEm: '2026-12-01T12:00:00Z',
   atualizadoEm: '2026-12-01T12:00:00Z',
   boxes: [],
+  valorEmAberto: 0,
+  valorVencido: 0,
+  emAtraso: false,
   ...extra,
 });
 const boxLivre = { id: 3, numero: '12', setorId: 1, setor: 'Hortifrúti' };
@@ -207,7 +210,7 @@ describe('T-A5 setores e boxes (S2)', () => {
     { id: 4, numero: '13', setorId: 1, setor: 'Hortifrúti' },
   ];
 
-  async function abrir(backend: HttpTestingController, s = setores, b = boxes) {
+  async function abrir(backend: HttpTestingController, s: unknown[] = setores, b: unknown[] = boxes) {
     const fixture = TestBed.createComponent(SetoresEBoxes);
     await estabilizar(fixture);
     backend.expectOne(`${ADMIN}/setores`).flush(s);
@@ -216,10 +219,56 @@ describe('T-A5 setores e boxes (S2)', () => {
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }
 
-  function recarregar(backend: HttpTestingController, s = setores, b = boxes) {
+  function recarregar(backend: HttpTestingController, s: unknown[] = setores, b: unknown[] = boxes) {
     backend.expectOne(`${ADMIN}/setores`).flush(s);
     backend.expectOne(`${ADMIN}/boxes`).flush(b);
   }
+
+  it('S6: mostra o valor de cada box, altera e volta ao valor padrão', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend, setores, [
+      { ...boxes[0], valorIndividual: 80 },
+      { ...boxes[1], valorIndividual: 0 },
+      { id: 5, numero: '14', setorId: 1, setor: 'Hortifrúti' },
+    ]);
+    expect(texto(el)).toContain('R$ 80,00');
+    expect(texto(el)).toContain('Isento');
+    expect(texto(el)).toContain('Valor padrão');
+
+    botaoPorTexto(el, 'Valor do box 14').click();
+    await estabilizar(fixture);
+    digitar(el, 'Valor deste box (R$)', '95,5');
+    botaoPorTexto(el.querySelector('.dialogo')!, 'Salvar valor').click();
+    let req = backend.expectOne(`${ADMIN}/boxes/5/valor`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ valorIndividual: 95.5 });
+    req.flush({ ...boxes[1], id: 5, valorIndividual: 95.5 });
+    await rodar(fixture);
+    recarregar(backend);
+    await rodar(fixture);
+    expect(texto(el)).toContain('Valor do box 14 salvo.');
+
+    botaoPorTexto(el, 'Valor do box 12').click();
+    await estabilizar(fixture);
+    botaoPorTexto(el.querySelector('.dialogo')!, 'Voltar ao valor padrão').click();
+    req = backend.expectOne(`${ADMIN}/boxes/3/valor`);
+    expect(req.request.body).toEqual({ valorIndividual: null });
+    req.flush(boxes[0]);
+    await rodar(fixture);
+    recarregar(backend);
+  });
+
+  it('S6: valor inválido não chama a API', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    botaoPorTexto(el, 'Valor do box 12').click();
+    await estabilizar(fixture);
+    digitar(el, 'Valor deste box (R$)', 'abc');
+    botaoPorTexto(el.querySelector('.dialogo')!, 'Salvar valor').click();
+    await estabilizar(fixture);
+    backend.expectNone(`${ADMIN}/boxes/3/valor`);
+    expect(texto(el)).toContain('Informe um valor');
+  });
 
   it('US-08: lista os boxes por setor, com titular ou livre', async () => {
     const backend = preparar();

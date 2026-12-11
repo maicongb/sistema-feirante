@@ -10,6 +10,7 @@ import br.org.associacaofeirantes.associacao.repository.BoxVinculoRepository;
 import br.org.associacaofeirantes.associacao.repository.SetorRepository;
 import br.org.associacaofeirantes.shared.auditoria.AuditoriaService;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
@@ -122,6 +123,25 @@ public class SetorBoxService {
         box.alterar(numeroLimpo, setor);
         boxes.saveAndFlush(box);
         auditoria.registrar("box", box.id(), "BOX_EDITADO", autorUsuarioId, Map.of("setorId", setor.id()));
+        return new BoxComTitular(box, vinculos.vigenteDoBox(box.id()).map(BoxVinculo::associado).orElse(null));
+    }
+
+    /** Valor individual do box (US-12). Nulo volta ao padrão; zero isenta. Vale também para box sem titular. */
+    @Transactional
+    public BoxComTitular alterarValor(long boxId, BigDecimal valorIndividual, long autorUsuarioId) {
+        Box box = boxes.buscarParaAtualizar(boxId)
+                .orElseThrow(() -> NegocioException.naoEncontrado("Box não encontrado."));
+        BigDecimal novo = valorIndividual == null ? null : valorIndividual.setScale(2);
+        BigDecimal anterior = box.valorIndividual();
+        boolean mudou = anterior == null ? novo != null : novo == null || anterior.compareTo(novo) != 0;
+        if (mudou) {
+            box.alterarValor(novo);
+            boxes.saveAndFlush(box);
+            Map<String, Object> detalhe = new java.util.LinkedHashMap<>();
+            detalhe.put("de", anterior == null ? null : anterior.toPlainString());
+            detalhe.put("para", novo == null ? null : novo.toPlainString());
+            auditoria.registrar("box", box.id(), "BOX_VALOR_ALTERADO", autorUsuarioId, detalhe);
+        }
         return new BoxComTitular(box, vinculos.vigenteDoBox(box.id()).map(BoxVinculo::associado).orElse(null));
     }
 

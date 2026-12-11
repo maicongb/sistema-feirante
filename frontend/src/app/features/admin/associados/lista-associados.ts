@@ -9,6 +9,7 @@ import { Botao } from '../../../shared/ui/botao';
 import { EstadoVazio } from '../../../shared/ui/estado-vazio';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
 import { Icone } from '../../../shared/ui/icone';
+import { formatarDinheiro } from '../../../shared/util/dinheiro';
 import { formatarTelefoneGuardado } from '../../../shared/util/telefone';
 import { DialogoRedefinirPin } from './dialogo-redefinir-pin';
 import { FluxoAssociado } from './fluxo-associado';
@@ -28,6 +29,18 @@ const TAMANHO = 20;
           <app-icone nome="mais" /> Novo associado
         </a>
       </header>
+
+      <div class="filtro">
+        <button
+          appBotao
+          type="button"
+          [variante]="soEmAtraso() ? 'principal' : 'secundario'"
+          [attr.aria-pressed]="soEmAtraso()"
+          (click)="alternarAtraso()"
+        >
+          Em atraso
+        </button>
+      </div>
 
       @if (fluxo.aviso(); as aviso) {
         <app-faixa-aviso variante="sucesso">{{ aviso }}</app-faixa-aviso>
@@ -50,6 +63,8 @@ const TAMANHO = 20;
                 <th scope="col">Nome</th>
                 <th scope="col">Telefone</th>
                 <th scope="col">Status</th>
+                <th scope="col">Em aberto</th>
+                <th scope="col">Vencido</th>
                 <th scope="col">Ações</th>
               </tr>
             </thead>
@@ -59,6 +74,14 @@ const TAMANHO = 20;
                   <td data-rotulo="Nome" class="nome"><a [routerLink]="['/diretoria/associados', a.id]">{{ a.nome }}</a></td>
                   <td data-rotulo="Telefone">{{ telefone(a.telefone) }}</td>
                   <td data-rotulo="Status"><app-badge-status [status]="a.status" /></td>
+                  <td data-rotulo="Em aberto">{{ dinheiro(a.valorEmAberto) }}</td>
+                  <td data-rotulo="Vencido">
+                    @if (a.emAtraso) {
+                      <strong class="atraso">{{ dinheiro(a.valorVencido) }} (em atraso)</strong>
+                    } @else {
+                      {{ dinheiro(a.valorVencido) }}
+                    }
+                  </td>
                   <td data-rotulo="Ações">
                     <button appBotao variante="secundario" type="button" (click)="abrirDialogo(a)">
                       Redefinir PIN
@@ -111,6 +134,12 @@ const TAMANHO = 20;
     }
     .novo {
       width: auto;
+    }
+    .filtro button {
+      width: auto;
+    }
+    .atraso {
+      color: var(--feira-erro);
     }
     .oculto {
       position: absolute;
@@ -203,6 +232,8 @@ export class ListaAssociados {
   protected readonly erroDialogo = signal<string | null>(null);
   protected readonly redefinindo = signal(false);
   protected readonly telefone = formatarTelefoneGuardado;
+  protected readonly dinheiro = formatarDinheiro;
+  protected readonly soEmAtraso = signal(false);
   protected readonly totalPaginas = computed(() => {
     const d = this.dados();
     return d ? Math.max(1, Math.ceil(d.totalElements / d.size)) : 1;
@@ -216,12 +247,17 @@ export class ListaAssociados {
     this.erro.set(null);
     this.pagina.set(pagina);
     this.api
-      .associados(pagina, TAMANHO)
+      .associados(pagina, TAMANHO, this.soEmAtraso())
       .pipe(takeUntilDestroyed(this.destruido))
       .subscribe({
         next: (d) => this.dados.set(d),
         error: (e: unknown) => this.erro.set(paraErroApi(e).mensagem),
       });
+  }
+
+  protected alternarAtraso(): void {
+    this.soEmAtraso.update((v) => !v);
+    this.carregar(0);
   }
 
   protected abrirDialogo(associado: AssociadoResumo): void {

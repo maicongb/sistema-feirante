@@ -22,3 +22,26 @@ export const NOMES_DOS_DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta',
 export function nomeDoDia(diaSemana: number): string {
   return NOMES_DOS_DIAS[diaSemana - 1] ?? '';
 }
+
+/** Hoje na data da feira ("2026-12-11"), não na do aparelho. */
+export function hojeIso(agora: Date = new Date()): string {
+  return agora.toLocaleDateString('sv-SE', { timeZone: FUSO });
+}
+
+/** Mês de hoje na feira ("2026-12"). */
+export function competenciaAtual(agora: Date = new Date()): string {
+  return hojeIso(agora).slice(0, 7);
+}
+
+/** "2026-12" somado a n meses, sem passar por fuso. */
+export function somarMeses(competencia: string, meses: number): string {
+  const [ano, mes] = competencia.split('-').map(Number);
+  const indice = ano * 12 + (mes - 1) + meses;
+  return `${Math.floor(indice / 12)}-${String((indice % 12) + 1).padStart(2, '0')}`;
+}
+
+/** "2026-12" → "12/2026". */
+export function formatarCompetencia(competencia: string): string {
+  const [ano, mes] = competencia.split('-');
+  return `${mes}/${ano}`;
+}

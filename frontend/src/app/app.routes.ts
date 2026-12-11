@@ -125,6 +125,17 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/feira/dias-de-feira').then((m) => m.DiasDeFeira),
       },
       {
+        path: 'cobranca',
+        title: 'Cobranças',
+        loadComponent: () => import('./features/admin/cobranca/cobrancas').then((m) => m.Cobrancas),
+      },
+      {
+        path: 'cobranca/configuracao',
+        title: 'Configuração de cobrança',
+        loadComponent: () =>
+          import('./features/admin/cobranca/configuracao-cobranca').then((m) => m.ConfiguracaoCobrancaTela),
+      },
+      {
         path: 'categorias',
         title: 'Categorias',
         loadComponent: () => import('./features/admin/categorias/categorias').then((m) => m.Categorias),

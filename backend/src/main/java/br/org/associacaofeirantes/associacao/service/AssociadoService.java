@@ -1,5 +1,7 @@
 package br.org.associacaofeirantes.associacao.service;
 
+import br.org.associacaofeirantes.associacao.api.ResumoFinanceiroDoAssociado;
+import br.org.associacaofeirantes.associacao.api.ResumoFinanceiroDoAssociado.Resumo;
 import br.org.associacaofeirantes.associacao.domain.Associado;
 import br.org.associacaofeirantes.associacao.domain.BoxVinculo;
 import br.org.associacaofeirantes.associacao.domain.MudancaDeStatus;
@@ -33,16 +35,18 @@ public class AssociadoService {
     private final MudancaDeStatusRepository historico;
     private final GestaoDeAcessoFeirante acesso;
     private final AuditoriaService auditoria;
+    private final ResumoFinanceiroDoAssociado financeiro;
     private final Clock relogio;
 
     AssociadoService(AssociadoRepository associados, BoxVinculoRepository vinculos,
             MudancaDeStatusRepository historico, GestaoDeAcessoFeirante acesso, AuditoriaService auditoria,
-            Clock relogio) {
+            ResumoFinanceiroDoAssociado financeiro, Clock relogio) {
         this.associados = associados;
         this.vinculos = vinculos;
         this.historico = historico;
         this.acesso = acesso;
         this.auditoria = auditoria;
+        this.financeiro = financeiro;
         this.relogio = relogio;
     }
 
@@ -68,10 +72,42 @@ public class AssociadoService {
         return new Cadastrado(associado, criado.pinGerado());
     }
 
+    /** Associado da lista com o que ele deve (US-16). */
+    public record ComResumo(Associado associado, Resumo resumo) {
+    }
+
+    /**
+     * Lista da Diretoria. {@code status} e {@code emAtraso} são filtros opcionais; "em atraso" é calculado dos
+     * lançamentos vencidos e independe do status (Q-8). O resumo vem de uma consulta só para a página inteira.
+     */
     @Transactional(readOnly = true)
-    public Page<Associado> listar(int pagina, int tamanho) {
+    public Page<ComResumo> listar(int pagina, int tamanho, String status, boolean emAtraso) {
         int tam = Math.min(Math.max(tamanho, 1), TAMANHO_MAXIMO_PAGINA);
-        return associados.findAll(PageRequest.of(Math.max(pagina, 0), tam, Sort.by("nome", "id")));
+        var pedido = PageRequest.of(Math.max(pagina, 0), tam, Sort.by("nome", "id"));
+        StatusAssociado filtro = null;
+        if (status != null && !status.isBlank()) {
+            try {
+                filtro = StatusAssociado.deValor(status);
+            } catch (IllegalArgumentException e) {
+                throw NegocioException.campoInvalido("status", "Escolha ativo, inadimplente ou suspenso.");
+            }
+        }
+        Page<Associado> pg;
+        if (emAtraso) {
+            var ids = financeiro.idsEmAtraso();
+            pg = ids.isEmpty() ? Page.empty(pedido)
+                    : filtro == null ? associados.findByIdIn(ids, pedido)
+                            : associados.findByIdInAndStatus(ids, filtro, pedido);
+        } else {
+            pg = filtro == null ? associados.findAll(pedido) : associados.findByStatus(filtro, pedido);
+        }
+        var resumos = financeiro.resumos(pg.getContent().stream().map(Associado::id).toList());
+        return pg.map(a -> new ComResumo(a, resumos.getOrDefault(a.id(), Resumo.ZERO)));
+    }
+
+    @Transactional(readOnly = true)
+    public Resumo resumoFinanceiro(long associadoId) {
+        return financeiro.resumos(List.of(associadoId)).getOrDefault(associadoId, Resumo.ZERO);
     }
 
     /** Devolve o PIN só se o sistema o gerou. */

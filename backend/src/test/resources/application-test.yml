@@ -1,5 +1,9 @@
 # Valores só de teste. Não são segredos reais.
 spring:
+  jpa:
+    properties:
+      hibernate:
+        generate_statistics: true
   datasource:
     username: teste
     password: teste

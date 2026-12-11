@@ -310,7 +310,7 @@ erDiagram
 |---|---|
 | `V1__identidade_e_associacao` | `usuario`, `associado`, `associado_status_hist`, `setor`, `box`, `box_vinculo`, `feira_dia`, `configuracao_associacao` |
 | `V2__catalogo` | `banca`, `categoria`, `produto` e extensão `pg_trgm` com os índices de busca |
-| `V3__cobranca_e_comunicados` | `lancamento`, `comunicado`, `comunicado_leitura` |
+| `V3__cobranca_e_comunicados` | `lancamento`, `comunicado`, `comunicado_leitura`. **Na prática a S6 criou `V4__cobranca.sql`** (D-1): `lancamento` e as colunas de cobrança de `configuracao_associacao` (valor, dia, tolerância, Pix, WhatsApp); `comunicado` e `comunicado_leitura` ficam para a fatia dos comunicados |
 | `V4__reservas` | `reserva`, `reserva_item` e índices dos jobs. **Na prática foi a `V3__reservas`** (migrations por ordem de chegada, D-1), e a S5 não criou migration: usa os índices e o `CHECK` da `V3` |
 | `V5__auditoria` | `auditoria` |
 | `V6__dados_iniciais` | linha única de `configuracao_associacao` e as categorias iniciais (alimentos, hortifrúti, cosméticos, roupas, utilidades, outros) |
@@ -562,13 +562,14 @@ Base: **`/api/v1`**. JSON em UTF-8. Autenticação por `Authorization: Bearer <t
 ### 6.5 Configuração, mensalidades e pagamento (E03)
 | Método | Endpoint | Perfil | Resumo | Respostas |
 |---|---|---|---|---|
-| GET / PUT | `/admin/configuracao` | Diretoria | `{valorPadraoBox, diaVencimento, toleranciaDias, chavePix, whatsappAssociacao, limiteReservasPendentes}` (a alteração é auditada e recalcula visibilidade) | 200 · 400 |
-| POST | `/admin/mensalidades/geracao` | Diretoria | `{competencia: "AAAA-MM"}` → `{criadas, ignoradas}`. **Idempotente** | 200 · 400 |
+| GET / PUT | `/admin/configuracao` | Diretoria | `{valorPadraoBox, diaVencimento, toleranciaDias, chavePix, whatsappAssociacao, limiteReservasPendentes}` (a alteração é auditada; **a S6 só grava**: o recálculo de visibilidade pela tolerância é da S7. Pix e WhatsApp não vão para a auditoria) | 200 · 400 |
+| GET | `/admin/mensalidades/previa?competencia=AAAA-MM` | Diretoria | S6: `{competencia, vencimento, associadosAbrangidos, valorTotal, jaGeradas, ignoradasPorMotivo}`; não grava nada | 200 · 400 · 422 (`CONFIGURACAO_INCOMPLETA`, com `faltando`) |
+| POST | `/admin/mensalidades/geracao` | Diretoria | `{competencia: "AAAA-MM"}` → `{criadas, ignoradas, ignoradasPorMotivo}` (motivos `SUSPENSO`, `JA_GERADA`, `SEM_BOX`, `ISENTO`). **Idempotente** | 200 · 400 · 422 (`CONFIGURACAO_INCOMPLETA`) |
 | POST | `/admin/lancamentos` | Diretoria | Taxa avulsa `{associadoId, descricao, valor, vencimento}` | 201 · 400 · 404 |
-| GET | `/admin/lancamentos` | Diretoria | Filtros `associadoId`, `estado`, `competencia`, `pagamentoInformado` | 200 |
-| POST | `/admin/lancamentos/{id}/baixa` | Diretoria | `{dataPagamento, forma, observacao}` → `PAGO` e recalcula status | 200 · 404 · 409 (`LANCAMENTO_JA_PAGO`) |
-| POST | `/admin/lancamentos/{id}/estorno` | Diretoria | Volta a `EM_ABERTO`, auditado | 200 · 404 · 409 |
-| POST | `/admin/lancamentos/{id}/cancelamento` | Diretoria | `CANCELADO`, auditado | 200 · 404 · 409 |
+| GET | `/admin/lancamentos` | Diretoria | Filtros `associadoId`, `estado` (`EM_ABERTO`, `VENCIDO`, `PAGO`, `CANCELADO`; `EM_ABERTO` inclui os vencidos), `competencia`; `pagamentoInformado` fica para a S7 | 200 |
+| POST | `/admin/lancamentos/{id}/baixa` | Diretoria | `{dataPagamento, forma, observacao}` → `PAGO`; **o recálculo de status é da S7**; não aceita data futura | 200 · 400 · 404 · 409 (`LANCAMENTO_JA_PAGO`, `LANCAMENTO_ESTADO_INCOMPATIVEL`) |
+| POST | `/admin/lancamentos/{id}/estorno` | Diretoria | Volta a `EM_ABERTO`, auditado | 200 · 404 · 409 (`LANCAMENTO_ESTADO_INCOMPATIVEL`) |
+| POST | `/admin/lancamentos/{id}/cancelamento` | Diretoria | `CANCELADO`, auditado; cancelado não reabre | 200 · 404 · 409 (`LANCAMENTO_ESTADO_INCOMPATIVEL`) |
 | GET | `/feirante/situacao` | Feirante | `{status, inadimplenteDesde, diasToleranciaRestantes, visivelNaVitrine, totalEmAberto}` | 200 |
 | GET | `/feirante/lancamentos` | Feirante | Lançamentos do próprio associado com estado e `vencido` calculado | 200 |
 | GET | `/feirante/pagamento` | Feirante | `{chavePix, whatsappAssociacao}` | 200 |

@@ -16,6 +16,7 @@ import { Campo } from '../../../shared/ui/campo';
 import { CampoTelefone } from '../../../shared/ui/campo-telefone';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
 import { formatarData, formatarDataHora } from '../../../shared/util/data';
+import { formatarDinheiro } from '../../../shared/util/dinheiro';
 import { focarPrimeiroErro } from '../../../shared/util/foco';
 import { formatarTelefoneGuardado, telefoneValido } from '../../../shared/util/telefone';
 import { DialogoConfirmacao } from '../../../shared/ui/dialogo-confirmacao';
@@ -70,6 +71,20 @@ const ROTULO_STATUS: Record<StatusAssociado, string> = {
             }
             <button appBotao variante="perigo" type="button" (click)="abrirStatus('suspenso')">Suspender associado</button>
           }
+        </section>
+
+        <section aria-labelledby="sec-cobranca">
+          <h2 id="sec-cobranca">Cobrança</h2>
+          <p>
+            Em aberto: <strong>{{ dinheiro(a.valorEmAberto) }}</strong>
+            · Vencido: <strong [class.atraso]="a.emAtraso">{{ dinheiro(a.valorVencido) }}</strong>
+            @if (a.emAtraso) {
+              <span class="atraso"> (em atraso)</span>
+            }
+          </p>
+          <a appBotao variante="secundario" [routerLink]="['/diretoria/cobranca']" [queryParams]="{ associadoId: a.id }">
+            Ver lançamentos
+          </a>
         </section>
 
         <section aria-labelledby="sec-boxes">
@@ -254,6 +269,10 @@ const ROTULO_STATUS: Record<StatusAssociado, string> = {
       font-size: var(--feira-fonte-apoio);
       font-weight: 600;
     }
+    .atraso {
+      color: var(--feira-erro);
+      font-weight: 700;
+    }
   `,
 })
 export class DetalheAssociado implements OnInit {
@@ -289,6 +308,7 @@ export class DetalheAssociado implements OnInit {
   protected readonly erroDesvincular = signal<string | null>(null);
   protected readonly desvinculando = signal(false);
 
+  protected readonly dinheiro = formatarDinheiro;
   protected readonly data = formatarData;
   protected readonly dataHora = formatarDataHora;
   private readonly numero = computed(() => Number(this.id()));
