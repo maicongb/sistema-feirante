@@ -43,6 +43,8 @@ let proximoId = 0;
   styles: `
     .campo {
       display: grid;
+      /* Coluna que pode encolher: sem isso a largura natural do input alarga a tela em 360 px. */
+      grid-template-columns: minmax(0, 1fr);
       gap: var(--feira-espaco-2);
     }
     label {
