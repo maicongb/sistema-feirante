@@ -10,6 +10,8 @@ CREATE TABLE banca (
     nome_busca         varchar(60)  NOT NULL,
     descricao          varchar(300),
     whatsapp_comercial varchar(14),
+    -- Falso até o feirante salvar a banca pela primeira vez: a tela mostra a dica do nome (T-F4).
+    revisada           boolean      NOT NULL DEFAULT false,
     atualizado_em      timestamptz  NOT NULL,
     CONSTRAINT uk_banca_associado UNIQUE (associado_id),
     CONSTRAINT ck_banca_whatsapp CHECK (whatsapp_comercial IS NULL OR whatsapp_comercial ~ '^\+55[0-9]{10,11}$')

@@ -20,6 +20,7 @@ class BancaIT extends IntegracaoBase {
                 .andExpect(jsonPath("$.nome").value("Maria das Flores"))
                 .andExpect(jsonPath("$.visivelNaVitrine").value(false))
                 .andExpect(jsonPath("$.motivoOculta").value("SEM_PRODUTOS"))
+                .andExpect(jsonPath("$.primeiraAbertura").value(true))
                 .andExpect(jsonPath("$.whatsappComercial").doesNotExist());
         buscar(URL, token).andExpect(status().isOk());
         buscar("/api/v1/feirante/produtos", token).andExpect(status().isOk());
@@ -44,7 +45,9 @@ class BancaIT extends IntegracaoBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nome").value("Banca da Maria"))
                 .andExpect(jsonPath("$.descricao").value("Verduras sem agrotóxico"))
-                .andExpect(jsonPath("$.whatsappComercial").value("+5511988887777"));
+                .andExpect(jsonPath("$.whatsappComercial").value("+5511988887777"))
+                .andExpect(jsonPath("$.primeiraAbertura").value(false));
+        buscar(URL, token).andExpect(jsonPath("$.primeiraAbertura").value(false));
         colocar(URL, token, json("nome", "Banca da Maria", "whatsappComercial", ""))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.whatsappComercial").doesNotExist())

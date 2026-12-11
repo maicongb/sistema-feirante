@@ -11,7 +11,10 @@ export type NomeIcone =
   | 'sair'
   | 'mais'
   | 'copiar'
-  | 'info';
+  | 'info'
+  | 'sincronizar'
+  | 'busca'
+  | 'conversa';
 
 /** Ícones SVG embutidos, decorativos (o sentido vem sempre do texto ao lado). */
 @Component({
@@ -64,6 +67,16 @@ export type NomeIcone =
         @case ('copiar') {
           <rect x="9" y="9" width="11" height="11" rx="2" />
           <path d="M5 15V5a1 1 0 011-1h10" />
+        }
+        @case ('sincronizar') {
+          <path d="M20 11a8 8 0 00-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0014.5 4.5L20 16M20 20v-4h-4" />
+        }
+        @case ('busca') {
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-4-4" />
+        }
+        @case ('conversa') {
+          <path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z" />
         }
         @case ('info') {
           <circle cx="12" cy="12" r="9" />

@@ -34,6 +34,9 @@ public class Banca {
     private String whatsappComercial;
 
     @Column(nullable = false)
+    private boolean revisada;
+
+    @Column(nullable = false)
     private Instant atualizadoEm;
 
     protected Banca() {
@@ -43,6 +46,7 @@ public class Banca {
         Banca b = new Banca();
         b.associadoId = associadoId;
         b.alterar(nome, null, null, agora);
+        b.revisada = false;
         return b;
     }
 
@@ -52,6 +56,7 @@ public class Banca {
         this.descricao = descricao;
         this.whatsappComercial = whatsappE164;
         this.atualizadoEm = agora;
+        this.revisada = true;
     }
 
     public Long id() {
@@ -72,6 +77,11 @@ public class Banca {
 
     public String whatsappComercial() {
         return whatsappComercial;
+    }
+
+    /** O feirante já salvou a banca alguma vez (antes disso, a tela mostra a dica do nome). */
+    public boolean revisada() {
+        return revisada;
     }
 
     public Instant atualizadoEm() {

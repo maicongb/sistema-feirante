@@ -16,6 +16,13 @@ import { EntrarDiretoria } from './features/admin/entrar/entrar-diretoria';
 import { Carteirinha } from './features/feirante/carteirinha/carteirinha';
 import { EntrarFeirante } from './features/feirante/entrar/entrar-feirante';
 import { TrocarPin } from './features/feirante/trocar-pin/trocar-pin';
+import { Categorias } from './features/admin/categorias/categorias';
+import { FeiranteLayout } from './features/feirante/feirante-layout';
+import { MinhaBanca } from './features/feirante/banca/minha-banca';
+import { MeusProdutos } from './features/feirante/produtos/meus-produtos';
+import { Produto } from './features/feirante/produtos/produto';
+import { BancaPublica } from './features/vitrine/banca-publica';
+import { Vitrine } from './features/vitrine/vitrine';
 
 /**
  * INV-6 e INV-9 (docs/ux-tokens.md, seção 9): auditoria automática de acessibilidade (axe) nas
@@ -114,4 +121,89 @@ describe('acessibilidade (axe)', () => {
         b.expectOne('/api/v1/admin/feira/dias').flush([{ diaSemana: 6, abertura: '06:00', fechamento: '13:00', ativo: true }]),
       ),
     ).toEqual([]));
+  it('T-A7 categorias (S3)', async () =>
+    expect(
+      await auditar(Categorias, (b) =>
+        b.expectOne('/api/v1/admin/categorias').flush([{ id: 1, nome: 'Hortifrúti', ordem: 0, ativa: true, produtosAtivos: 2 }]),
+      ),
+    ).toEqual([]));
+  it('T-C1 vitrine (S3)', async () =>
+    expect(
+      await auditar(Vitrine, (b) => {
+        b.expectOne('/api/v1/public/feira').flush({
+          dias: [{ diaSemana: 6, abertura: '06:00', fechamento: '12:00' }],
+          proximaFeira: { data: '2026-12-12', diaSemana: 6, abertura: '06:00', fechamento: '12:00' },
+        });
+        b.expectOne('/api/v1/public/categorias').flush([{ id: 1, nome: 'Hortifrúti' }]);
+        b.expectOne('/api/v1/public/bancas?page=0&size=20').flush({
+          content: [{ id: 5, nome: 'Banca da Maria', boxes: [{ numero: '12', setor: 'Hortifrúti' }] }],
+          page: 0,
+          size: 20,
+          totalElements: 1,
+        });
+      }),
+    ).toEqual([]));
+  it('T-C1 vitrine com busca (S3)', async () =>
+    expect(
+      await auditar(
+        Vitrine,
+        (b) => {
+          b.expectOne('/api/v1/public/feira').flush({ dias: [] });
+          b.expectOne('/api/v1/public/categorias').flush([{ id: 1, nome: 'Hortifrúti' }]);
+          b.expectOne('/api/v1/public/bancas?page=0&size=20&q=tomate').flush({ content: [], page: 0, size: 20, totalElements: 0 });
+          b.expectOne('/api/v1/public/produtos?page=0&size=20&q=tomate').flush({
+            content: [{ id: 9, nome: 'Tomate', categoria: 'Hortifrúti', disponivel: true, banca: { id: 5, nome: 'Banca da Maria' } }],
+            page: 0,
+            size: 20,
+            totalElements: 1,
+          });
+        },
+        { q: 'tomate' },
+      ),
+    ).toEqual([]));
+  it('T-C2 página da banca (S3)', async () =>
+    expect(
+      await auditar(
+        BancaPublica,
+        (b) =>
+          b.expectOne('/api/v1/public/bancas/5').flush({
+            id: 5,
+            nome: 'Banca da Maria',
+            descricao: 'Verduras',
+            whatsappComercial: '+5511988887777',
+            boxes: [{ numero: '12', setor: 'Hortifrúti' }],
+            produtos: [
+              { id: 1, nome: 'Alface', categoria: 'Hortifrúti', disponivel: true },
+              { id: 2, nome: 'Couve', categoria: 'Hortifrúti', disponivel: false },
+            ],
+          }),
+        { id: '5' },
+      ),
+    ).toEqual([]));
+  it('T-F4 minha banca (S3)', async () =>
+    expect(
+      await auditar(MinhaBanca, (b) =>
+        b.expectOne('/api/v1/feirante/banca').flush({
+          id: 3,
+          nome: 'Banca de Maria',
+          visivelNaVitrine: false,
+          motivoOculta: 'SUSPENSO',
+          primeiraAbertura: true,
+        }),
+      ),
+    ).toEqual([]));
+  it('T-F5 meus produtos (S3)', async () =>
+    expect(
+      await auditar(MeusProdutos, (b) =>
+        b.expectOne('/api/v1/feirante/produtos').flush([
+          { id: 1, nome: 'Alface', categoriaId: 1, categoria: 'Hortifrúti', disponivel: true },
+          { id: 2, nome: 'Couve', categoriaId: 1, categoria: 'Hortifrúti', precoInfo: 'R$ 3,00', disponivel: false },
+        ]),
+      ),
+    ).toEqual([]));
+  it('T-F6 produto (S3)', async () =>
+    expect(
+      await auditar(Produto, (b) => b.expectOne('/api/v1/public/categorias').flush([{ id: 1, nome: 'Hortifrúti' }])),
+    ).toEqual([]));
+  it('navegação do feirante (S3)', async () => expect(await auditar(FeiranteLayout)).toEqual([]));
 });

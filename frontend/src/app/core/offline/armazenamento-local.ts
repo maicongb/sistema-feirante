@@ -25,6 +25,10 @@ export interface DadoGuardado<T> {
   gravadoEm: number;
 }
 
+/** Chaves dos dados do feirante no aparelho. */
+export const CHAVE_BANCA = 'banca';
+export const CHAVE_PRODUTOS = 'produtos';
+
 const BANCO = 'feira';
 const VERSAO = 1;
 const DADOS = 'dados';

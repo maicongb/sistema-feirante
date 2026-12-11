@@ -18,7 +18,7 @@ import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
 import { formatarData, formatarDataHora } from '../../../shared/util/data';
 import { focarPrimeiroErro } from '../../../shared/util/foco';
 import { formatarTelefoneGuardado, telefoneValido } from '../../../shared/util/telefone';
-import { DialogoConfirmacao } from '../dialogo-confirmacao';
+import { DialogoConfirmacao } from '../../../shared/ui/dialogo-confirmacao';
 
 const ROTULO_STATUS: Record<StatusAssociado, string> = {
   ativo: 'ATIVO',

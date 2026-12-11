@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { SessaoService } from '../../core/auth/sessao.service';
 import { ConexaoService } from '../../core/conexao.service';
+import { FilaDeEnvio } from '../../core/offline/fila-de-envio';
 import { botaoPorTexto, campoPorRotulo, digitar, enviar, estabilizar, texto } from '../../../testing/ajudas';
 import { Carteirinha } from './carteirinha/carteirinha';
 import { EntrarFeirante } from './entrar/entrar-feirante';
@@ -346,7 +347,46 @@ describe('T-F3 carteirinha', () => {
     sessoes.entrar({ accessToken: 'x', expiraEm: new Date(Date.now() + 1e7).toISOString(), perfil: 'FEIRANTE', deveTrocarPin: false });
     botaoPorTexto(el, 'Sair').click();
     await estabilizar(fixture);
+    await new Promise((r) => setTimeout(r));
     expect(sessoes.sessao()).toBeNull();
+    expect(navegar).toHaveBeenCalledWith('/entrar');
+  });
+
+  it('S3: com ação pendente, Sair pergunta antes; "Sair mesmo assim" apaga a fila e sai', async () => {
+    const { el, sessoes, navegar, fixture } = await abrir('ativo');
+    const fila = TestBed.inject(FilaDeEnvio);
+    fila.acoes.set([
+      {
+        id: 1,
+        tipo: 'disponibilidade',
+        metodo: 'PUT',
+        rota: '/api/v1/feirante/produtos/3/disponibilidade',
+        corpo: { disponivel: false },
+        produtoId: 3,
+        estado: 'pendente',
+        tentativas: 0,
+        proximaTentativa: Date.now(),
+        associadoId: 7,
+      },
+    ]);
+    sessoes.entrar({ accessToken: 'x', expiraEm: new Date(Date.now() + 1e7).toISOString(), perfil: 'FEIRANTE', deveTrocarPin: false });
+    botaoPorTexto(el, 'Sair').click();
+    await estabilizar(fixture);
+    expect(texto(el)).toContain('Você tem 1 alteração pendente de envio. Se sair agora, ela será descartada.');
+    expect(navegar).not.toHaveBeenCalledWith('/entrar');
+
+    botaoPorTexto(el, 'Ficar').click();
+    await estabilizar(fixture);
+    expect(el.querySelector('app-dialogo-confirmacao')).toBeNull();
+    expect(sessoes.sessao()).not.toBeNull();
+
+    botaoPorTexto(el, 'Sair').click();
+    await estabilizar(fixture);
+    botaoPorTexto(el, 'Sair mesmo assim').click();
+    await estabilizar(fixture);
+    await new Promise((r) => setTimeout(r));
+    expect(sessoes.sessao()).toBeNull();
+    expect(fila.acoes()).toEqual([]);
     expect(navegar).toHaveBeenCalledWith('/entrar');
   });
 });

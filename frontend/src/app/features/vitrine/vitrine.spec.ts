@@ -1,0 +1,205 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { ConexaoService } from '../../core/conexao.service';
+import { botaoPorTexto, digitar, enviar, estabilizar, texto } from '../../../testing/ajudas';
+import { BancaPublica } from './banca-publica';
+import { Vitrine } from './vitrine';
+
+function preparar() {
+  localStorage.clear();
+  TestBed.configureTestingModule({
+    providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+  });
+  const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+  return { backend: TestBed.inject(HttpTestingController), navegar, conexao: TestBed.inject(ConexaoService) };
+}
+
+async function assentar(fixture: { detectChanges(): void; whenStable(): Promise<unknown> }) {
+  await estabilizar(fixture as never);
+  await new Promise((r) => setTimeout(r));
+  await estabilizar(fixture as never);
+}
+
+const FEIRA = {
+  dias: [{ diaSemana: 6, abertura: '06:00', fechamento: '12:00' }],
+  proximaFeira: { data: '2026-12-12', diaSemana: 6, abertura: '06:00', fechamento: '12:00' },
+};
+const CATEGORIAS = [
+  { id: 1, nome: 'Hortifrúti' },
+  { id: 2, nome: 'Queijos' },
+];
+const BANCA = { id: 5, nome: 'Banca da Maria', boxes: [{ numero: '12', setor: 'Hortifrúti' }] };
+const pagina = <T>(content: T[], totalElements = content.length) => ({ content, page: 0, size: 20, totalElements });
+
+async function abrir(entradas: Record<string, string> = {}) {
+  const ctx = preparar();
+  const fixture = TestBed.createComponent(Vitrine);
+  for (const [nome, valor] of Object.entries(entradas)) {
+    fixture.componentRef.setInput(nome, valor);
+  }
+  await assentar(fixture);
+  ctx.backend.expectOne('/api/v1/public/feira').flush(FEIRA);
+  ctx.backend.expectOne('/api/v1/public/categorias').flush(CATEGORIAS);
+  return { ...ctx, fixture, el: fixture.nativeElement as HTMLElement };
+}
+
+describe('T-C1 vitrine', () => {
+  it('sem filtro mostra a próxima feira, os filtros e as bancas com "Box N · Setor"', async () => {
+    const { backend, fixture, el } = await abrir();
+    backend.expectOne('/api/v1/public/bancas?page=0&size=20').flush(pagina([BANCA]));
+    await assentar(fixture);
+    expect(texto(el)).toContain('Próxima feira: Sábado, 12/12, das 06:00 às 12:00');
+    expect(texto(el)).toContain('Box 12 · Hortifrúti');
+    expect(el.querySelector('a[href="/bancas/5"]')?.textContent?.trim()).toBe('Banca da Maria');
+    expect(el.querySelector('[aria-pressed="true"]')?.textContent?.trim()).toBe('Todas');
+    expect(texto(el)).toContain('Sou feirante');
+    backend.verify();
+  });
+
+  it('com busca mostra Produtos (com selo e banca) e Bancas', async () => {
+    const { backend, fixture, el } = await abrir({ q: 'tomate' });
+    backend.expectOne('/api/v1/public/bancas?page=0&size=20&q=tomate').flush(pagina([]));
+    backend.expectOne('/api/v1/public/produtos?page=0&size=20&q=tomate').flush(
+      pagina([
+        { id: 9, nome: 'Tomate italiano', categoria: 'Hortifrúti', precoInfo: 'R$ 8,00/kg', disponivel: false, banca: { id: 5, nome: 'Banca da Maria' } },
+      ]),
+    );
+    await assentar(fixture);
+    expect(texto(el)).toContain('Produtos');
+    expect(texto(el)).toContain('Tomate italiano');
+    expect(texto(el)).toContain('Hortifrúti · R$ 8,00/kg');
+    expect(el.querySelector('app-selo-disponibilidade')?.textContent?.trim()).toBe('Indisponível');
+    expect(el.querySelector('a[href="/bancas/5"]')).not.toBeNull();
+  });
+
+  it('nada encontrado mostra "Limpar busca", que tira o filtro do endereço', async () => {
+    const { backend, fixture, el, navegar } = await abrir({ q: 'xyz', categoria: '2' });
+    backend.expectOne('/api/v1/public/bancas?page=0&size=20&q=xyz&categoriaId=2').flush(pagina([]));
+    backend.expectOne('/api/v1/public/produtos?page=0&size=20&q=xyz&categoriaId=2').flush(pagina([]));
+    await assentar(fixture);
+    expect(texto(el)).toContain('Nada encontrado');
+    botaoPorTexto(el, 'Limpar busca').click();
+    expect(navegar).toHaveBeenCalledWith([], { queryParams: { q: null, categoria: null }, replaceUrl: true });
+  });
+
+  it('busca com uma letra avisa e não chama a API', async () => {
+    const { backend, fixture, el, navegar } = await abrir();
+    backend.expectOne('/api/v1/public/bancas?page=0&size=20').flush(pagina([BANCA]));
+    await assentar(fixture);
+    digitar(el, 'Buscar produto ou banca', 't');
+    enviar(el);
+    await assentar(fixture);
+    expect(texto(el)).toContain('Digite de 2 a 60 letras para buscar.');
+    expect(navegar).not.toHaveBeenCalled();
+    backend.verify();
+  });
+
+  it('filtro de categoria vai para o endereço', async () => {
+    const { backend, fixture, el, navegar } = await abrir();
+    backend.expectOne('/api/v1/public/bancas?page=0&size=20').flush(pagina([BANCA]));
+    await assentar(fixture);
+    botaoPorTexto(el, 'Queijos').click();
+    expect(navegar).toHaveBeenCalledWith([], { queryParams: { q: null, categoria: 2 }, replaceUrl: true });
+  });
+
+  it('"Ver mais" traz a próxima página', async () => {
+    const { backend, fixture, el } = await abrir();
+    backend.expectOne('/api/v1/public/bancas?page=0&size=20').flush(pagina([BANCA], 21));
+    await assentar(fixture);
+    botaoPorTexto(el, 'Ver mais bancas').click();
+    backend
+      .expectOne('/api/v1/public/bancas?page=1&size=20')
+      .flush({ content: [{ ...BANCA, id: 6, nome: 'Queijaria' }], page: 1, size: 20, totalElements: 21 });
+    await assentar(fixture);
+    expect(texto(el)).toContain('Queijaria');
+    expect(texto(el)).not.toContain('Ver mais bancas');
+  });
+
+  it('sem conexão e sem cópia guardada: "Sem conexão. Tente novamente."', async () => {
+    const { backend, fixture, el } = await abrir();
+    backend.expectOne('/api/v1/public/bancas?page=0&size=20').error(new ProgressEvent('error'));
+    await assentar(fixture);
+    expect(texto(el)).toContain('Sem conexão. Tente novamente.');
+    botaoPorTexto(el, 'Tentar de novo').click();
+    backend.expectOne('/api/v1/public/bancas?page=0&size=20');
+  });
+
+  it('sem conexão, a cópia do cache mostra "Atualizado em dd/mm hh:mm"', async () => {
+    const { backend, fixture, el, conexao } = await abrir();
+    conexao.online.set(false);
+    const momento = new Date(2026, 11, 10, 7, 5);
+    backend
+      .expectOne('/api/v1/public/bancas?page=0&size=20')
+      .flush(pagina([BANCA]), { headers: { Date: momento.toUTCString() } });
+    await assentar(fixture);
+    expect(texto(el)).toContain('Atualizado em 10/12 07:05');
+    expect(texto(el)).toContain('Sem conexão. Você vê dados salvos.');
+  });
+
+  it('com conexão e dado novo, não mostra o carimbo', async () => {
+    const { backend, fixture, el } = await abrir();
+    backend
+      .expectOne('/api/v1/public/bancas?page=0&size=20')
+      .flush(pagina([BANCA]), { headers: { Date: new Date().toUTCString() } });
+    await assentar(fixture);
+    expect(texto(el)).not.toContain('Atualizado em');
+  });
+});
+
+describe('T-C2 página da banca', () => {
+  async function abrirBanca(id = '5') {
+    const ctx = preparar();
+    const fixture = TestBed.createComponent(BancaPublica);
+    fixture.componentRef.setInput('id', id);
+    await assentar(fixture);
+    return { ...ctx, fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('mostra boxes, WhatsApp (wa.me) e produtos com selo; indisponível fica marcado', async () => {
+    const { backend, fixture, el } = await abrirBanca();
+    backend.expectOne('/api/v1/public/bancas/5').flush({
+      ...BANCA,
+      descricao: 'Verduras da roça',
+      whatsappComercial: '+5511988887777',
+      produtos: [
+        { id: 1, nome: 'Alface', categoria: 'Hortifrúti', disponivel: true },
+        { id: 2, nome: 'Couve', categoria: 'Hortifrúti', precoInfo: 'R$ 3,00', disponivel: false },
+      ],
+    });
+    await assentar(fixture);
+    expect(el.querySelector('h1')?.textContent?.trim()).toBe('Banca da Maria');
+    expect(texto(el)).toContain('Box 12 · Hortifrúti');
+    const whatsapp = el.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/"]')!;
+    expect(whatsapp.getAttribute('href')).toBe('https://wa.me/5511988887777');
+    expect(whatsapp.textContent).toContain('Falar no WhatsApp');
+    const selos = Array.from(el.querySelectorAll('app-selo-disponibilidade')).map((s) => s.textContent?.trim());
+    expect(selos).toEqual(['Disponível', 'Indisponível']);
+    expect(el.querySelectorAll('.indisponivel').length).toBe(1);
+  });
+
+  it('sem WhatsApp, não mostra o botão', async () => {
+    const { backend, fixture, el } = await abrirBanca();
+    backend.expectOne('/api/v1/public/bancas/5').flush({ ...BANCA, produtos: [] });
+    await assentar(fixture);
+    expect(texto(el)).not.toContain('Falar no WhatsApp');
+  });
+
+  it('banca oculta ou inexistente: "Banca não encontrada" com link para a vitrine', async () => {
+    const { backend, fixture, el } = await abrirBanca();
+    backend
+      .expectOne('/api/v1/public/bancas/5')
+      .flush({ detail: 'Banca não encontrada.', codigo: 'BANCA_NAO_ENCONTRADA' }, { status: 404, statusText: 'Not Found' });
+    await assentar(fixture);
+    expect(texto(el)).toContain('Banca não encontrada');
+    expect(el.querySelector('a[href="/"]')).not.toBeNull();
+  });
+
+  it('sem conexão e nunca visitada: "Sem conexão. Tente novamente."', async () => {
+    const { backend, fixture, el } = await abrirBanca();
+    backend.expectOne('/api/v1/public/bancas/5').flush(null, { status: 504, statusText: 'Gateway Timeout' });
+    await assentar(fixture);
+    expect(texto(el)).toContain('Sem conexão. Tente novamente.');
+  });
+});

@@ -7,9 +7,19 @@ import { FluxoAssociado } from './features/admin/associados/fluxo-associado';
 const pinGeradoGuard: CanActivateFn = () =>
   inject(FluxoAssociado).pinGerado() ? true : inject(Router).createUrlTree(['/diretoria/associados']);
 
-/** Três áreas carregadas sob demanda. A vitrine pública chega na S3. */
+/** Três áreas carregadas sob demanda: vitrine pública (S3), feirante e Diretoria. */
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'entrar' },
+  {
+    path: '',
+    pathMatch: 'full',
+    title: 'Vitrine da feira',
+    loadComponent: () => import('./features/vitrine/vitrine').then((m) => m.Vitrine),
+  },
+  {
+    path: 'bancas/:id',
+    title: 'Banca',
+    loadComponent: () => import('./features/vitrine/banca-publica').then((m) => m.BancaPublica),
+  },
   {
     path: 'entrar',
     title: 'Entrar',
@@ -22,10 +32,36 @@ export const routes: Routes = [
     loadComponent: () => import('./features/feirante/trocar-pin/trocar-pin').then((m) => m.TrocarPin),
   },
   {
-    path: 'carteirinha',
-    title: 'Carteirinha',
+    path: '',
     canActivate: [feiranteGuard],
-    loadComponent: () => import('./features/feirante/carteirinha/carteirinha').then((m) => m.Carteirinha),
+    loadComponent: () => import('./features/feirante/feirante-layout').then((m) => m.FeiranteLayout),
+    children: [
+      {
+        path: 'carteirinha',
+        title: 'Carteirinha',
+        loadComponent: () => import('./features/feirante/carteirinha/carteirinha').then((m) => m.Carteirinha),
+      },
+      {
+        path: 'minha-banca',
+        title: 'Minha banca',
+        loadComponent: () => import('./features/feirante/banca/minha-banca').then((m) => m.MinhaBanca),
+      },
+      {
+        path: 'produtos',
+        title: 'Meus produtos',
+        loadComponent: () => import('./features/feirante/produtos/meus-produtos').then((m) => m.MeusProdutos),
+      },
+      {
+        path: 'produtos/novo',
+        title: 'Novo produto',
+        loadComponent: () => import('./features/feirante/produtos/produto').then((m) => m.Produto),
+      },
+      {
+        path: 'produtos/:id',
+        title: 'Produto',
+        loadComponent: () => import('./features/feirante/produtos/produto').then((m) => m.Produto),
+      },
+    ],
   },
   {
     path: 'diretoria/entrar',
@@ -73,7 +109,12 @@ export const routes: Routes = [
         title: 'Dias de feira',
         loadComponent: () => import('./features/admin/feira/dias-de-feira').then((m) => m.DiasDeFeira),
       },
+      {
+        path: 'categorias',
+        title: 'Categorias',
+        loadComponent: () => import('./features/admin/categorias/categorias').then((m) => m.Categorias),
+      },
     ],
   },
-  { path: '**', redirectTo: 'entrar' },
+  { path: '**', redirectTo: '' },
 ];

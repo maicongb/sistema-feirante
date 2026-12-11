@@ -31,11 +31,11 @@ class BancaController {
     }
 
     record BancaResposta(Long id, String nome, String descricao, String whatsappComercial, boolean visivelNaVitrine,
-            String motivoOculta) {
+            String motivoOculta, boolean primeiraAbertura) {
         static BancaResposta de(BancaDoFeirante b) {
             return new BancaResposta(b.banca().id(), b.banca().nome(), b.banca().descricao(),
                     b.banca().whatsappComercial(), b.motivoOculta() == null,
-                    b.motivoOculta() == null ? null : b.motivoOculta().name());
+                    b.motivoOculta() == null ? null : b.motivoOculta().name(), !b.banca().revisada());
         }
     }
 

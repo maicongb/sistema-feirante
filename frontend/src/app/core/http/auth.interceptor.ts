@@ -3,6 +3,7 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError, timeout } from 'rxjs';
 import { SessaoService } from '../auth/sessao.service';
+import { ConexaoService } from '../conexao.service';
 
 const TEMPO_LIMITE_MS = 20_000;
 
@@ -25,6 +26,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   }
   const sessoes = inject(SessaoService);
   const router = inject(Router);
+  const conexao = inject(ConexaoService);
   const atual = sessoes.sessao();
   const requisicao =
     atual && !ROTA_DE_LOGIN.test(req.url) && !ROTA_PUBLICA.test(req.url)
@@ -34,6 +36,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   return next(requisicao).pipe(
     timeout(TEMPO_LIMITE_MS),
     catchError((erro: unknown) => {
+      // Falha de rede ou tempo esgotado: o aparelho pode dizer "online" sem rede útil (seção 6.4).
+      if ((erro instanceof HttpErrorResponse && erro.status === 0) || (erro instanceof Error && erro.name === 'TimeoutError')) {
+        conexao.marcarSemRede();
+      }
       if (
         erro instanceof HttpErrorResponse &&
         erro.status === 401 &&

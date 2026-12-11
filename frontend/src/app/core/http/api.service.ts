@@ -101,6 +101,8 @@ export interface MinhaBanca {
   whatsappComercial?: string;
   visivelNaVitrine: boolean;
   motivoOculta?: MotivoOculta;
+  /** O feirante ainda não salvou a banca: a tela mostra a dica do nome. */
+  primeiraAbertura: boolean;
 }
 
 export interface MeuProduto {
@@ -323,6 +325,11 @@ export class ApiService {
 
   editarProduto(id: number, dados: DadosDoProduto): Observable<MeuProduto> {
     return this.http.put<MeuProduto>(`${BASE}/feirante/produtos/${id}`, dados);
+  }
+
+  /** Valor absoluto: repetir dá o mesmo resultado. Quem chama é a fila de envio. */
+  alterarDisponibilidade(id: number, disponivel: boolean): Observable<MeuProduto> {
+    return this.http.put<MeuProduto>(`${BASE}/feirante/produtos/${id}/disponibilidade`, { disponivel });
   }
 
   removerProduto(id: number): Observable<void> {

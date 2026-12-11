@@ -1,0 +1,423 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { ConexaoService } from '../../core/conexao.service';
+import {
+  ApiService,
+  BancaResumo,
+  Categoria,
+  FeiraPublica,
+  Leitura,
+  Pagina,
+  ProdutoPublico,
+} from '../../core/http/api.service';
+import { paraErroApi } from '../../core/http/erro-api';
+import { AtualizadoEm } from '../../shared/ui/atualizado-em';
+import { Botao } from '../../shared/ui/botao';
+import { Campo } from '../../shared/ui/campo';
+import { EstadoVazio } from '../../shared/ui/estado-vazio';
+import { FaixaAviso } from '../../shared/ui/faixa-aviso';
+import { FaixaConexao } from '../../shared/ui/faixa-conexao';
+import { Icone } from '../../shared/ui/icone';
+import { SeloDisponibilidade } from '../../shared/ui/selo-disponibilidade';
+import { formatarData, nomeDoDia } from '../../shared/util/data';
+import { momentoDoCarimbo } from './recente';
+
+const TAMANHO = 20;
+const BUSCA_INVALIDA = 'Digite de 2 a 60 letras para buscar.';
+
+interface Lista<T> {
+  itens: T[];
+  total: number;
+  pagina: number;
+}
+
+/**
+ * T-C1: vitrine pública (US-23, US-24). Sem filtro, mostra as bancas; com busca ou categoria, os produtos
+ * e as bancas que combinam. A busca e a categoria ficam no endereço (`?q=`, `?categoria=`), para voltar da
+ * página da banca sem perder o filtro. Lida do cache do Service Worker quando não há rede.
+ */
+@Component({
+  selector: 'app-vitrine',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    AtualizadoEm,
+    Botao,
+    Campo,
+    EstadoVazio,
+    FaixaAviso,
+    FaixaConexao,
+    Icone,
+    NgTemplateOutlet,
+    RouterLink,
+    SeloDisponibilidade,
+  ],
+  template: `
+    <app-faixa-conexao />
+    <main class="tela">
+      <header class="topo">
+        <h1>Feira</h1>
+        <a class="feirante" routerLink="/entrar">Sou feirante</a>
+      </header>
+
+      @if (feira(); as f) {
+        <section class="dias" aria-labelledby="titulo-dias">
+          <h2 id="titulo-dias" class="oculto">Dias e horários</h2>
+          @if (f.proximaFeira; as p) {
+            <p class="proxima">
+              <strong>Próxima feira:</strong> {{ nomeDoDia(p.diaSemana) }}, {{ dataCurta(p.data) }}, das
+              {{ p.abertura }} às {{ p.fechamento }}
+            </p>
+          }
+          @if (f.dias.length) {
+            <ul class="lista-dias">
+              @for (d of f.dias; track d.diaSemana) {
+                <li>{{ nomeDoDia(d.diaSemana) }}: {{ d.abertura }} às {{ d.fechamento }}</li>
+              }
+            </ul>
+          }
+        </section>
+      }
+
+      <form class="busca" role="search" (submit)="buscar($event)" novalidate>
+        <app-campo
+          rotulo="Buscar produto ou banca"
+          [(valor)]="texto"
+          [maximo]="60"
+          [erro]="erroBusca()"
+          autocompletar="off"
+        />
+        <button appBotao variante="secundario" type="submit"><app-icone nome="busca" /> Buscar</button>
+      </form>
+
+      @if (categorias().length) {
+        <div class="categorias" role="group" aria-label="Categorias">
+          <button type="button" class="filtro" [attr.aria-pressed]="!categoriaId()" (click)="filtrar(null)">Todas</button>
+          @for (c of categorias(); track c.id) {
+            <button
+              type="button"
+              class="filtro"
+              [attr.aria-pressed]="categoriaId() === c.id"
+              (click)="filtrar(c.id)"
+            >
+              {{ c.nome }}
+            </button>
+          }
+        </div>
+      }
+
+      @if (carimbo(); as momento) {
+        <app-atualizado-em [momento]="momento" />
+      }
+
+      @if (erro(); as mensagem) {
+        <app-faixa-aviso [variante]="semConexao() ? 'offline' : 'erro'">{{ mensagem }}</app-faixa-aviso>
+        <button appBotao variante="secundario" type="button" (click)="carregar()">Tentar de novo</button>
+      } @else if (carregando() && !bancas()) {
+        <p class="apoio" role="status">Carregando...</p>
+      } @else if (filtrando()) {
+        @if (nadaEncontrado()) {
+          <app-estado-vazio texto="Nada encontrado">
+            <button appBotao variante="secundario" type="button" (click)="limpar()">Limpar busca</button>
+          </app-estado-vazio>
+        } @else {
+          @if (produtos(); as lista) {
+            @if (lista.itens.length) {
+              <section class="secao" aria-labelledby="titulo-produtos">
+                <h2 id="titulo-produtos">Produtos</h2>
+                <ul class="itens">
+                  @for (p of lista.itens; track p.id) {
+                    <li class="item" [class.indisponivel]="!p.disponivel">
+                      <span class="nome">{{ p.nome }}</span>
+                      <span class="apoio">{{ p.categoria }}@if (p.precoInfo) { · {{ p.precoInfo }} }</span>
+                      <app-selo-disponibilidade [disponivel]="p.disponivel" />
+                      <a class="link" [routerLink]="['/bancas', p.banca.id]">{{ p.banca.nome }}</a>
+                    </li>
+                  }
+                </ul>
+                @if (lista.itens.length < lista.total) {
+                  <button appBotao variante="secundario" type="button" [carregando]="carregandoMais()" textoCarregando="Carregando..." (click)="verMaisProdutos()">
+                    Ver mais produtos
+                  </button>
+                }
+              </section>
+            }
+          }
+          @if (bancas(); as lista) {
+            @if (lista.itens.length) {
+              <ng-container [ngTemplateOutlet]="listaDeBancas" />
+            }
+          }
+        }
+      } @else {
+        @if (bancas(); as lista) {
+          @if (lista.itens.length) {
+            <ng-container [ngTemplateOutlet]="listaDeBancas" />
+          } @else {
+            <app-estado-vazio texto="Nenhuma banca na vitrine ainda" />
+          }
+        }
+      }
+
+      <ng-template #listaDeBancas>
+        @if (bancas(); as lista) {
+          <section class="secao" aria-labelledby="titulo-bancas">
+            <h2 id="titulo-bancas">Bancas</h2>
+            <ul class="itens">
+              @for (b of lista.itens; track b.id) {
+                <li class="item">
+                  <a class="nome link" [routerLink]="['/bancas', b.id]">{{ b.nome }}</a>
+                  @for (box of b.boxes; track box.numero) {
+                    <span class="apoio">Box {{ box.numero }} · {{ box.setor }}</span>
+                  }
+                </li>
+              }
+            </ul>
+            @if (lista.itens.length < lista.total) {
+              <button appBotao variante="secundario" type="button" [carregando]="carregandoMais()" textoCarregando="Carregando..." (click)="verMaisBancas()">
+                Ver mais bancas
+              </button>
+            }
+          </section>
+        }
+      </ng-template>
+    </main>
+  `,
+  styles: `
+    .topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--feira-espaco-3);
+    }
+    .feirante,
+    .link {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--feira-alvo);
+      color: var(--feira-primaria);
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+    .dias {
+      display: grid;
+      gap: var(--feira-espaco-2);
+      padding: var(--feira-espaco-3);
+      border-radius: var(--feira-raio);
+      background: var(--feira-superficie);
+    }
+    .proxima {
+      font-size: var(--feira-fonte-corpo);
+    }
+    .lista-dias {
+      display: grid;
+      gap: var(--feira-espaco-1);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-size: var(--feira-fonte-apoio);
+      color: var(--feira-texto-2);
+    }
+    .busca {
+      display: grid;
+      gap: var(--feira-espaco-3);
+    }
+    .categorias {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--feira-espaco-2);
+    }
+    .filtro {
+      min-height: var(--feira-alvo);
+      padding: 0 var(--feira-espaco-4);
+      border: var(--feira-borda-controle) solid var(--feira-borda);
+      border-radius: var(--feira-raio);
+      background: var(--feira-fundo);
+      color: var(--feira-texto);
+      font-size: var(--feira-fonte-apoio);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filtro[aria-pressed='true'] {
+      border-color: var(--feira-primaria);
+      background: var(--feira-primaria);
+      color: var(--feira-sobre-primaria);
+    }
+    .secao {
+      display: grid;
+      gap: var(--feira-espaco-3);
+    }
+    .itens {
+      display: grid;
+      gap: var(--feira-espaco-3);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .item {
+      display: grid;
+      gap: var(--feira-espaco-1);
+      justify-items: start;
+      padding: var(--feira-espaco-3);
+      border-radius: var(--feira-raio);
+      background: var(--feira-superficie);
+    }
+    .item .nome {
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+    .indisponivel .nome {
+      text-decoration: line-through;
+    }
+  `,
+})
+export class Vitrine {
+  private readonly api = inject(ApiService);
+  private readonly router = inject(Router);
+  private readonly conexao = inject(ConexaoService);
+
+  /** Parâmetros do endereço (`withComponentInputBinding`). */
+  readonly q = input<string>();
+  readonly categoria = input<string>();
+
+  protected readonly feira = signal<FeiraPublica | null>(null);
+  protected readonly categorias = signal<Categoria[]>([]);
+  protected readonly bancas = signal<Lista<BancaResumo> | null>(null);
+  protected readonly produtos = signal<Lista<ProdutoPublico> | null>(null);
+  protected readonly texto = signal('');
+  protected readonly erroBusca = signal<string | null>(null);
+  protected readonly erro = signal<string | null>(null);
+  protected readonly semConexao = signal(false);
+  protected readonly carregando = signal(false);
+  protected readonly carregandoMais = signal(false);
+  private readonly geradoEm = signal<Date | null>(null);
+
+  protected readonly termo = computed(() => (this.q() ?? '').trim());
+  protected readonly categoriaId = computed(() => Number(this.categoria()) || null);
+  protected readonly filtrando = computed(() => !!this.termo() || this.categoriaId() !== null);
+  protected readonly nadaEncontrado = computed(
+    () => this.produtos()?.total === 0 && this.bancas()?.total === 0,
+  );
+  protected readonly carimbo = computed(() => momentoDoCarimbo(this.conexao, this.geradoEm()));
+  protected readonly nomeDoDia = nomeDoDia;
+  protected readonly dataCurta = (iso: string) => formatarData(iso).slice(0, 5);
+
+  constructor() {
+    void this.carregarFeira();
+    effect(() => {
+      const termo = this.termo();
+      this.categoriaId();
+      untracked(() => {
+        this.texto.set(termo);
+        void this.carregar();
+      });
+    });
+  }
+
+  protected async carregar(): Promise<void> {
+    this.erro.set(null);
+    this.semConexao.set(false);
+    this.carregando.set(true);
+    const filtro = { q: this.termo() || undefined, categoriaId: this.categoriaId() ?? undefined, size: TAMANHO };
+    try {
+      const [bancas, produtos] = await Promise.all([
+        firstValueFrom(this.api.bancas(filtro)),
+        this.filtrando() ? firstValueFrom(this.api.produtos(filtro)) : Promise.resolve(null),
+      ]);
+      this.bancas.set(lista(bancas.dados));
+      this.produtos.set(produtos ? lista(produtos.dados) : null);
+      this.geradoEm.set(maisAntigo(bancas, produtos));
+    } catch (e) {
+      const erro = paraErroApi(e);
+      this.bancas.set(null);
+      this.produtos.set(null);
+      this.semConexao.set(erro.semConexao);
+      this.erro.set(erro.semConexao ? 'Sem conexão. Tente novamente.' : erro.mensagem);
+    } finally {
+      this.carregando.set(false);
+    }
+  }
+
+  protected buscar(evento: Event): void {
+    evento.preventDefault();
+    const termo = this.texto().trim();
+    if (termo && (termo.length < 2 || termo.length > 60)) {
+      this.erroBusca.set(BUSCA_INVALIDA);
+      return;
+    }
+    this.erroBusca.set(null);
+    this.navegar(termo || null, this.categoriaId());
+  }
+
+  protected filtrar(categoriaId: number | null): void {
+    this.navegar(this.termo() || null, categoriaId);
+  }
+
+  protected limpar(): void {
+    this.texto.set('');
+    this.erroBusca.set(null);
+    this.navegar(null, null);
+  }
+
+  protected async verMaisBancas(): Promise<void> {
+    const atual = this.bancas();
+    if (!atual) {
+      return;
+    }
+    await this.mais(async (filtro) => {
+      const r = await firstValueFrom(this.api.bancas({ ...filtro, page: atual.pagina + 1 }));
+      this.bancas.set({ itens: [...atual.itens, ...r.dados.content], total: r.dados.totalElements, pagina: r.dados.page });
+    });
+  }
+
+  protected async verMaisProdutos(): Promise<void> {
+    const atual = this.produtos();
+    if (!atual) {
+      return;
+    }
+    await this.mais(async (filtro) => {
+      const r = await firstValueFrom(this.api.produtos({ ...filtro, page: atual.pagina + 1 }));
+      this.produtos.set({ itens: [...atual.itens, ...r.dados.content], total: r.dados.totalElements, pagina: r.dados.page });
+    });
+  }
+
+  private async mais(buscar: (filtro: { q?: string; categoriaId?: number; size: number }) => Promise<void>): Promise<void> {
+    this.carregandoMais.set(true);
+    try {
+      await buscar({ q: this.termo() || undefined, categoriaId: this.categoriaId() ?? undefined, size: TAMANHO });
+    } catch (e) {
+      const erro = paraErroApi(e);
+      this.semConexao.set(erro.semConexao);
+      this.erro.set(erro.semConexao ? 'Sem conexão. Tente novamente.' : erro.mensagem);
+    } finally {
+      this.carregandoMais.set(false);
+    }
+  }
+
+  private async carregarFeira(): Promise<void> {
+    try {
+      const [feira, categorias] = await Promise.all([
+        firstValueFrom(this.api.feira()),
+        firstValueFrom(this.api.categorias()),
+      ]);
+      this.feira.set(feira.dados);
+      this.categorias.set(categorias.dados);
+    } catch {
+      // A lista de bancas mostra o erro; dias e categorias só não aparecem.
+    }
+  }
+
+  private navegar(q: string | null, categoria: number | null): void {
+    void this.router.navigate([], { queryParams: { q, categoria }, replaceUrl: true });
+  }
+}
+
+function lista<T>(p: Pagina<T>): Lista<T> {
+  return { itens: p.content, total: p.totalElements, pagina: p.page };
+}
+
+function maisAntigo(...leituras: (Leitura<unknown> | null)[]): Date | null {
+  const momentos = leituras.map((l) => l?.geradoEm).filter((d): d is Date => !!d);
+  return momentos.length ? new Date(Math.min(...momentos.map((d) => d.getTime()))) : null;
+}
