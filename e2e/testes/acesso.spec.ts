@@ -1,5 +1,15 @@
 import { expect, test } from '@playwright/test';
-import { PIN_NOVO, criarAssociado, entrarComoFeirante, tokenDaDiretoria, trocarPin } from './ajudas';
+import {
+  PIN_NOVO,
+  criarAssociado,
+  criarAssociadoComPinTrocado,
+  criarBox,
+  criarSetor,
+  entrarComoFeirante,
+  tokenDaDiretoria,
+  tokenDoFeirante,
+  trocarPin,
+} from './ajudas';
 
 test.describe('Acesso por perfil e sessão (US-04, critérios 8 e 9)', () => {
   test('sem sessão, a carteirinha leva à entrada do feirante', async ({ page }) => {
@@ -48,5 +58,64 @@ test.describe('Acesso por perfil e sessão (US-04, critérios 8 e 9)', () => {
     // Com o PIN redefinido, a troca volta a ser exigida.
     await entrarComoFeirante(page, associado.telefone.mascarado, '357924');
     await expect(page).toHaveURL(/\/trocar-pin$/);
+  });
+});
+
+test.describe('Acesso às telas e rotas da S2', () => {
+  test('feirante não abre as telas novas da Diretoria', async ({ page, request }) => {
+    const associado = await criarAssociadoComPinTrocado(request);
+    await entrarComoFeirante(page, associado.telefone.mascarado, associado.pin);
+    await expect(page).toHaveURL(/\/carteirinha$/);
+
+    for (const rota of ['/diretoria/setores', '/diretoria/feira', `/diretoria/associados/${associado.id}`]) {
+      await page.goto(rota);
+      await expect(page, `${rota} leva à entrada da Diretoria`).toHaveURL(/\/diretoria\/entrar$/);
+    }
+  });
+
+  test('a API da S2 só atende a Diretoria: feirante recebe 403 e quem não entrou recebe 401', async ({ request }) => {
+    const associado = await criarAssociadoComPinTrocado(request);
+    const setor = await criarSetor(request);
+    const box = await criarBox(request, setor);
+    const feirante = { Authorization: `Bearer ${await tokenDoFeirante(request, associado.telefone, associado.pin)}` };
+
+    const chamadas = [
+      { metodo: 'GET', rota: `/api/v1/admin/associados/${associado.id}` },
+      {
+        metodo: 'PUT',
+        rota: `/api/v1/admin/associados/${associado.id}`,
+        corpo: { nome: 'Outro nome', telefone: associado.telefone.e164 },
+      },
+      { metodo: 'PATCH', rota: `/api/v1/admin/associados/${associado.id}/status`, corpo: { status: 'suspenso' } },
+      { metodo: 'GET', rota: `/api/v1/admin/associados/${associado.id}/historico-status` },
+      { metodo: 'GET', rota: '/api/v1/admin/setores' },
+      { metodo: 'POST', rota: '/api/v1/admin/setores', corpo: { nome: 'Setor do feirante' } },
+      { metodo: 'DELETE', rota: `/api/v1/admin/setores/${setor.id}` },
+      { metodo: 'GET', rota: '/api/v1/admin/boxes' },
+      { metodo: 'POST', rota: `/api/v1/admin/boxes/${box.id}/vinculo`, corpo: { associadoId: associado.id } },
+      { metodo: 'GET', rota: '/api/v1/admin/feira/dias' },
+      { metodo: 'PUT', rota: '/api/v1/admin/feira/dias', corpo: [] },
+    ];
+    for (const { metodo, rota, corpo } of chamadas) {
+      const comoFeirante = await request.fetch(rota, { method: metodo, headers: feirante, data: corpo });
+      expect(comoFeirante.status(), `${metodo} ${rota} como feirante`).toBe(403);
+      const semLogin = await request.fetch(rota, { method: metodo, data: corpo });
+      expect(semLogin.status(), `${metodo} ${rota} sem login`).toBe(401);
+    }
+
+    // Nada mudou: o box segue livre, o setor existe e o associado segue ativo.
+    const diretoria = { Authorization: `Bearer ${await tokenDaDiretoria(request)}` };
+    const ficha = await (await request.get(`/api/v1/admin/associados/${associado.id}`, { headers: diretoria })).json();
+    expect(ficha).toMatchObject({ nome: associado.nome, status: 'ativo', boxes: [] });
+    const setores = (await (await request.get('/api/v1/admin/setores', { headers: diretoria })).json()) as {
+      id: number;
+    }[];
+    expect(setores.map((s) => s.id)).toContain(setor.id);
+  });
+
+  test('a leitura pública da feira abre sem login', async ({ request }) => {
+    const r = await request.get('/api/v1/public/feira');
+    expect(r.status()).toBe(200);
+    expect(Array.isArray(((await r.json()) as { dias: unknown }).dias)).toBe(true);
   });
 });
