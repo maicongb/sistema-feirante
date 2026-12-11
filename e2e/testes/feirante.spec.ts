@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { PIN_ERRADO, PIN_NOVO, criarAssociado, entrarComoFeirante, novoTelefone, trocarPin } from './ajudas';
+import {
+  PIN_ERRADO,
+  PIN_NOVO,
+  criarAssociado,
+  entrarComoFeirante,
+  novoTelefone,
+  semRolagemLateral,
+  trocarPin,
+} from './ajudas';
 
 test.describe('Feirante: login, troca de PIN e carteirinha (US-03, US-04, US-06)', () => {
   test('primeiro acesso: entra com telefone mascarado, troca o PIN e vê a carteirinha sem rolagem', async ({
@@ -8,9 +16,12 @@ test.describe('Feirante: login, troca de PIN e carteirinha (US-03, US-04, US-06)
   }) => {
     const associado = await criarAssociado(request);
 
+    await page.goto('/entrar');
+    await semRolagemLateral(page);
     await entrarComoFeirante(page, associado.telefone.mascarado, associado.pin);
     await expect(page).toHaveURL(/\/trocar-pin$/);
     await expect(page.getByRole('heading', { name: 'Troque seu PIN' })).toBeVisible();
+    await semRolagemLateral(page);
 
     await trocarPin(page, associado.pin, PIN_NOVO);
     await expect(page).toHaveURL(/\/carteirinha$/);
@@ -30,6 +41,7 @@ test.describe('Feirante: login, troca de PIN e carteirinha (US-03, US-04, US-06)
       janela: window.innerHeight,
     }));
     expect(rolagem.conteudo, 'a carteirinha cabe na tela sem rolar').toBeLessThanOrEqual(rolagem.janela);
+    await semRolagemLateral(page);
   });
 
   test('depois da troca, o PIN antigo não entra mais e o novo entra (telefone sem máscara)', async ({

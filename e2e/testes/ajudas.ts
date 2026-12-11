@@ -89,3 +89,15 @@ export async function trocarPin(page: Page, atual: string, novo: string, repetic
   await page.getByLabel('Repita o novo PIN').fill(repeticao);
   await page.getByRole('button', { name: 'Trocar PIN' }).click();
 }
+
+/**
+ * A tela cabe na largura do aparelho (sem rolagem para o lado). No celular emulado, um conteúdo mais
+ * largo que 360 px alarga a página inteira e desloca os toques, então isso é checado à parte.
+ */
+export async function semRolagemLateral(page: Page): Promise<void> {
+  const largura = page.viewportSize()?.width ?? 0;
+  const conteudo = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(conteudo, `a tela ${new URL(page.url()).pathname} cabe em ${largura} px de largura`).toBeLessThanOrEqual(
+    largura,
+  );
+}

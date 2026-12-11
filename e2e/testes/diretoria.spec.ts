@@ -6,6 +6,7 @@ import {
   entrarComoFeirante,
   novoNome,
   novoTelefone,
+  semRolagemLateral,
   trocarPin,
 } from './ajudas';
 
@@ -19,6 +20,7 @@ test.describe('Diretoria cadastra associado (US-01, US-05)', () => {
     await entrarComoDiretoria(page);
     await page.getByRole('link', { name: 'Novo associado' }).first().click();
     await expect(page.getByRole('heading', { name: 'Novo associado' })).toBeVisible();
+    await semRolagemLateral(page);
     await page.getByLabel('Nome').fill(nome);
     await page.getByLabel('Telefone').fill(telefone.digitos);
     await expect(page.getByLabel('Telefone')).toHaveValue(telefone.mascarado);
@@ -37,6 +39,8 @@ test.describe('Diretoria cadastra associado (US-01, US-05)', () => {
     await page.reload();
     await expect(page).toHaveURL(/\/diretoria\/associados$/);
     await expect(page.getByText(pinGerado, { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Associados' })).toBeVisible();
+    await semRolagemLateral(page);
 
     await page.getByRole('button', { name: 'Sair' }).click();
     await expect(page).toHaveURL(/\/diretoria\/entrar$/);
@@ -71,6 +75,8 @@ test.describe('Diretoria cadastra associado (US-01, US-05)', () => {
     await page.getByLabel('Telefone').fill(novoTelefone().digitos);
     await page.getByRole('button', { name: 'Digitar PIN' }).click();
     await page.getByLabel('PIN inicial').fill('123456');
+    // Com o campo de PIN aberto, o formulário ainda cabe em 360 px.
+    await semRolagemLateral(page);
     await page.getByRole('button', { name: 'Cadastrar associado' }).click();
 
     await expect(page.getByText('PIN muito fácil. Não use 123456 nem números repetidos.')).toBeVisible();
