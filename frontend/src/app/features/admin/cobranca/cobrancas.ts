@@ -19,11 +19,13 @@ import { DialogoConfirmacao } from '../../../shared/ui/dialogo-confirmacao';
 import { EstadoVazio } from '../../../shared/ui/estado-vazio';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
 import { Icone } from '../../../shared/ui/icone';
+import { SeloInformado } from '../../../shared/ui/selo-informado';
 import { SeloLancamento } from '../../../shared/ui/selo-lancamento';
 import {
   competenciaAtual,
   formatarCompetencia,
   formatarData,
+  formatarDataHora,
   hojeIso,
   somarMeses,
 } from '../../../shared/util/data';
@@ -67,7 +69,7 @@ type Dialogo =
 @Component({
   selector: 'app-cobrancas',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Botao, Campo, DialogoConfirmacao, EstadoVazio, FaixaAviso, Icone, RouterLink, SeloLancamento],
+  imports: [Botao, Campo, DialogoConfirmacao, EstadoVazio, FaixaAviso, Icone, RouterLink, SeloInformado, SeloLancamento],
   template: `
     <main class="tela tela--larga">
       <header class="topo">
@@ -105,6 +107,16 @@ type Dialogo =
               {{ f.rotulo }}
             </button>
           }
+          <button
+            appBotao
+            type="button"
+            [variante]="informados() ? 'principal' : 'secundario'"
+            [attr.aria-pressed]="informados()"
+            class="chip"
+            (click)="alternarInformados()"
+          >
+            Pagamento informado
+          </button>
         </div>
         <div class="campo">
           <label for="filtro-mes">Mês da mensalidade</label>
@@ -128,12 +140,18 @@ type Dialogo =
                 <div class="linha">
                   <strong>{{ l.associadoNome ?? 'Associado' }}</strong>
                   <app-selo-lancamento [estado]="l.estado" [vencido]="l.vencido" />
+                  @if (l.estado === 'EM_ABERTO' && l.pagamentoInformadoEm) {
+                    <app-selo-informado />
+                  }
                 </div>
                 <p>{{ l.descricao }} · {{ dinheiro(l.valor) }}</p>
                 <p class="apoio">
                   Vence em {{ data(l.vencimento) }}
                   @if (l.pagoEm) {
                     · Pago em {{ data(l.pagoEm) }}
+                  }
+                  @if (l.estado === 'EM_ABERTO' && l.pagamentoInformadoEm) {
+                    · Informado em {{ dataInformado(l.pagamentoInformadoEm) }}
                   }
                 </p>
                 <div class="botoes">
@@ -206,8 +224,10 @@ type Dialogo =
               @for (i of p.ignoradasPorMotivo; track i.motivo) {
                 <p class="apoio">{{ i.quantidade }} {{ motivo(i.motivo) }}: não recebem agora.</p>
               }
-              @if (mesPassado()) {
-                <app-faixa-aviso variante="alerta">Mês que já passou: as mensalidades já nascem vencidas.</app-faixa-aviso>
+              @if (p.vencimentoJaPassou) {
+                <app-faixa-aviso variante="alerta">
+                  Esta competência já venceu. Os lançamentos nascem vencidos e podem tornar associados inadimplentes agora.
+                </app-faixa-aviso>
               }
             }
           </app-dialogo-confirmacao>
@@ -300,7 +320,7 @@ type Dialogo =
         @case ('estorno') {
           <app-dialogo-confirmacao
             titulo="Estornar a baixa?"
-            [texto]="resumo(dlg.lancamento) + ' O lançamento volta para em aberto.'"
+            [texto]="resumo(dlg.lancamento) + ' O lançamento volta para em aberto. Estornar pode marcar o associado como inadimplente e ocultar a banca.'"
             rotuloConfirmar="Estornar baixa"
             textoCarregando="Estornando..."
             variante="perigo"
@@ -429,6 +449,8 @@ export class Cobrancas implements OnInit {
   protected readonly dados = signal<Pagina<Lancamento> | null>(null);
   protected readonly pagina = signal(0);
   protected readonly estado = signal<FiltroLancamento | ''>('');
+  /** Só os em aberto que o feirante avisou que pagou (S7), do informe mais antigo para o mais novo. */
+  protected readonly informados = signal(false);
   protected readonly competencia = signal('');
   protected readonly erro = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
@@ -456,7 +478,6 @@ export class Cobrancas implements OnInit {
   protected readonly erroBaixa = signal<{ data?: string }>({});
   protected readonly motivoTexto = signal('');
 
-  protected readonly mesPassado = computed(() => this.mesGeracao() < competenciaAtual());
   protected readonly textoGerar = computed(() => 'Escolha o mês. Quem já tem a mensalidade desse mês não recebe outra.');
 
   ngOnInit(): void {
@@ -484,6 +505,7 @@ export class Cobrancas implements OnInit {
           estado: this.estado() || undefined,
           competencia: this.competencia() || undefined,
           associadoId: this.associadoId() ?? undefined,
+          pagamentoInformado: this.informados() || undefined,
         },
         pagina,
         TAMANHO,
@@ -498,6 +520,15 @@ export class Cobrancas implements OnInit {
   protected filtrar(valor: FiltroLancamento | ''): void {
     this.estado.set(valor);
     this.carregar(0);
+  }
+
+  protected alternarInformados(): void {
+    this.informados.update((v) => !v);
+    this.carregar(0);
+  }
+
+  protected dataInformado(instante: string): string {
+    return formatarDataHora(instante);
   }
 
   protected filtrarMes(valor: string): void {

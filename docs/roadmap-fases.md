@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 1.0 (registro para revisão) |
+| Versão | 1.1 (S6 concluída e S7 em plano, 2026-12-11) |
 | Data | 2026-12-09 |
 | Autoria | Registro a pedido do usuário, antes da pausa da sessão |
 | Base | `AGENTS.md` (seção 5), `docs/project-brief.md` (seção 3), `docs/prd.md` v1.2 (seções 3 e 5), `docs/po-execution-plan.md` (seções 3.2 e 3.8) |
@@ -23,10 +23,10 @@ Nove fatias verticais (S1 a S9) do `docs/po-execution-plan.md`, 38 histórias at
 | **S1** | Acesso ponta a ponta: Diretoria cadastra associado, feirante entra, troca o PIN e vê a carteirinha (sem box) | **Fechada e com ticket** em `_bmad-output/` |
 | S2 | Associados, setores, boxes, dias de feira; carteirinha com box | **Implementada e na main** (PRs #3 e #4, `docs/s2-estrutura-da-feira.md`) |
 | S3 | Catálogo do feirante, vitrine pública, fila de escrita | **Implementada e na main** (PR #6, `docs/s3-banca-e-vitrine.md`) |
-| S4 | Reserva sem cadastro, confirmação ou recusa pelo feirante | **Concluída e commitada** na branch `claude/project-phase-b7c72b` (commit `bd9a34e`); PR ainda não aberto (`docs/s4-reserva.md`). Vai a público **junto da S5** |
+| S4 | Reserva sem cadastro, confirmação ou recusa pelo feirante | **Concluída e commitada** (commit `bd9a34e`, branches `claude/project-phase-b7c72b` e `claude/new-session-18ea57`); PR ainda não aberto (`docs/s4-reserva.md`). Vai a público **junto da S5** |
 | S5 | Expiração de reservas e anonimização em 30 dias | **Concluída e commitada** na mesma branch (commit `3d4ca68`); PR ainda não aberto (`docs/s5-expiracao-anonimizacao.md`). Com a S4, libera o piloto |
-| S6 | Diretoria configura cobrança, gera mensalidades e dá baixa | **Implementada, aguardando validação final e commit** (`docs/s6-cobranca-diretoria.md`, decisões Q-1 a Q-11 fechadas). Migration `V4__cobranca.sql` |
-| S7 | Feirante vê situação, copia Pix, informa pagamento; inadimplência | Planejada |
+| S6 | Diretoria configura cobrança, gera mensalidades e dá baixa | **Concluída e commitada** (commit `d59f3ac`, branch `claude/new-session-18ea57`, que contém também os commits da S4 e da S5); PR ainda não aberto (`docs/s6-cobranca-diretoria.md`, decisões Q-1 a Q-11 fechadas). Migration `V4__cobranca.sql`. **Pendência de produto:** prazo legal de guarda dos lançamentos (Q-10) |
+| S7 | Feirante vê situação, copia Pix, informa pagamento; inadimplência e tolerância na vitrine | **Plano aprovado e construído, aguardando validação final e commit** (`docs/s7-cobranca-feirante-e-inadimplencia.md`, seção 14). Sem migration nova |
 | S8 | Comunicados internos e públicos | Planejada |
 | S9 | 4G intermitente, PWA instalável, deploy e backup | Planejada |
 

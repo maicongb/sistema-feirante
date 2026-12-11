@@ -15,6 +15,7 @@ import { Botao } from '../../../shared/ui/botao';
 import { Campo } from '../../../shared/ui/campo';
 import { CampoTelefone } from '../../../shared/ui/campo-telefone';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
+import { SeloInformado } from '../../../shared/ui/selo-informado';
 import { formatarData, formatarDataHora } from '../../../shared/util/data';
 import { formatarDinheiro } from '../../../shared/util/dinheiro';
 import { focarPrimeiroErro } from '../../../shared/util/foco';
@@ -31,7 +32,7 @@ const ROTULO_STATUS: Record<StatusAssociado, string> = {
 @Component({
   selector: 'app-detalhe-associado',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BadgeStatus, Botao, Campo, CampoTelefone, DialogoConfirmacao, FaixaAviso, RouterLink],
+  imports: [BadgeStatus, Botao, Campo, CampoTelefone, DialogoConfirmacao, FaixaAviso, RouterLink, SeloInformado],
   template: `
     <main class="tela tela--larga">
       <a routerLink="/diretoria/associados" class="voltar">Voltar para associados</a>
@@ -82,6 +83,13 @@ const ROTULO_STATUS: Record<StatusAssociado, string> = {
               <span class="atraso"> (em atraso)</span>
             }
           </p>
+          @if (a.status === 'inadimplente' && a.inadimplenteDesde) {
+            <p>Inadimplente desde {{ data(a.inadimplenteDesde) }}.</p>
+          }
+          <p>Banca na vitrine: <strong>{{ a.visivelNaVitrine ? 'sim' : 'não' }}</strong></p>
+          @if (a.pagamentoInformado) {
+            <p><app-selo-informado /> O feirante avisou que pagou. Confira e dê a baixa.</p>
+          }
           <a appBotao variante="secundario" [routerLink]="['/diretoria/cobranca']" [queryParams]="{ associadoId: a.id }">
             Ver lançamentos
           </a>
@@ -394,7 +402,14 @@ export class DetalheAssociado implements OnInit {
       this.associado.set(atualizado);
       this.historico.set(await firstValueFrom(this.api.historicoDeStatus(this.numero())));
       this.statusPedido.set(null);
-      this.aviso.set(pedido === 'suspenso' ? 'Associado suspenso.' : 'Associado reativado.');
+      // Reativar reavalia na hora: com mensalidade vencida o associado continua inadimplente (S7).
+      this.aviso.set(
+        pedido === 'suspenso'
+          ? 'Associado suspenso.'
+          : atualizado.status === 'inadimplente'
+            ? 'Associado reativado. Como há mensalidade vencida, está INADIMPLENTE.'
+            : 'Associado reativado.',
+      );
     } catch (e) {
       this.erroStatus.set(paraErroApi(e).mensagem);
     } finally {

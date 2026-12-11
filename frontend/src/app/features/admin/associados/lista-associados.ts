@@ -9,6 +9,7 @@ import { Botao } from '../../../shared/ui/botao';
 import { EstadoVazio } from '../../../shared/ui/estado-vazio';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
 import { Icone } from '../../../shared/ui/icone';
+import { SeloInformado } from '../../../shared/ui/selo-informado';
 import { formatarDinheiro } from '../../../shared/util/dinheiro';
 import { formatarTelefoneGuardado } from '../../../shared/util/telefone';
 import { DialogoRedefinirPin } from './dialogo-redefinir-pin';
@@ -20,7 +21,7 @@ const TAMANHO = 20;
 @Component({
   selector: 'app-lista-associados',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BadgeStatus, Botao, DialogoRedefinirPin, EstadoVazio, FaixaAviso, Icone, RouterLink],
+  imports: [BadgeStatus, Botao, DialogoRedefinirPin, EstadoVazio, FaixaAviso, Icone, RouterLink, SeloInformado],
   template: `
     <main class="tela tela--larga">
       <header class="topo">
@@ -39,6 +40,15 @@ const TAMANHO = 20;
           (click)="alternarAtraso()"
         >
           Em atraso
+        </button>
+        <button
+          appBotao
+          type="button"
+          [variante]="soInformados() ? 'principal' : 'secundario'"
+          [attr.aria-pressed]="soInformados()"
+          (click)="alternarInformados()"
+        >
+          Pagamento informado
         </button>
       </div>
 
@@ -73,7 +83,15 @@ const TAMANHO = 20;
                 <tr>
                   <td data-rotulo="Nome" class="nome"><a [routerLink]="['/diretoria/associados', a.id]">{{ a.nome }}</a></td>
                   <td data-rotulo="Telefone">{{ telefone(a.telefone) }}</td>
-                  <td data-rotulo="Status"><app-badge-status [status]="a.status" /></td>
+                  <td data-rotulo="Status">
+                    <app-badge-status [status]="a.status" />
+                    @if (a.status === 'inadimplente') {
+                      <span class="apoio">{{ a.visivelNaVitrine ? 'Banca na vitrine' : 'Banca oculta' }}</span>
+                    }
+                    @if (a.pagamentoInformado) {
+                      <app-selo-informado />
+                    }
+                  </td>
                   <td data-rotulo="Em aberto">{{ dinheiro(a.valorEmAberto) }}</td>
                   <td data-rotulo="Vencido">
                     @if (a.emAtraso) {
@@ -134,6 +152,11 @@ const TAMANHO = 20;
     }
     .novo {
       width: auto;
+    }
+    .filtro {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--feira-espaco-2);
     }
     .filtro button {
       width: auto;
@@ -234,6 +257,7 @@ export class ListaAssociados {
   protected readonly telefone = formatarTelefoneGuardado;
   protected readonly dinheiro = formatarDinheiro;
   protected readonly soEmAtraso = signal(false);
+  protected readonly soInformados = signal(false);
   protected readonly totalPaginas = computed(() => {
     const d = this.dados();
     return d ? Math.max(1, Math.ceil(d.totalElements / d.size)) : 1;
@@ -247,7 +271,7 @@ export class ListaAssociados {
     this.erro.set(null);
     this.pagina.set(pagina);
     this.api
-      .associados(pagina, TAMANHO, this.soEmAtraso())
+      .associados(pagina, TAMANHO, this.soEmAtraso(), this.soInformados())
       .pipe(takeUntilDestroyed(this.destruido))
       .subscribe({
         next: (d) => this.dados.set(d),
@@ -257,6 +281,11 @@ export class ListaAssociados {
 
   protected alternarAtraso(): void {
     this.soEmAtraso.update((v) => !v);
+    this.carregar(0);
+  }
+
+  protected alternarInformados(): void {
+    this.soInformados.update((v) => !v);
     this.carregar(0);
   }
 

@@ -35,6 +35,11 @@ export interface AssociadoResumo {
   valorEmAberto: number;
   valorVencido: number;
   emAtraso: boolean;
+  /** Algum lançamento em aberto com "pagamento informado" (S7). */
+  pagamentoInformado: boolean;
+  /** Vencimento mais antigo em aberto, só para inadimplente (S7). */
+  inadimplenteDesde?: string;
+  visivelNaVitrine: boolean;
 }
 
 export interface Pagina<T> {
@@ -119,6 +124,46 @@ export interface Lancamento {
   forma?: FormaPagamento;
   observacao?: string;
   criadoEm: string;
+  /** O feirante avisou que pagou; o lançamento segue em aberto até a baixa (S7). */
+  pagamentoInformadoEm?: string;
+}
+
+/** O que o feirante vê da própria cobrança (S7). */
+export interface SituacaoCobranca {
+  status: StatusAssociado;
+  inadimplenteDesde?: string;
+  /** Só para inadimplente; 0 = hoje é o último dia visível. */
+  diasToleranciaRestantes?: number;
+  visivelNaVitrine: boolean;
+  totalEmAberto: number;
+  totalVencido: number;
+}
+
+export interface LancamentoDoFeirante {
+  id: number;
+  tipo: 'MENSALIDADE' | 'TAXA';
+  competencia?: string;
+  descricao: string;
+  valor: number;
+  vencimento: string;
+  estado: EstadoLancamento;
+  vencido: boolean;
+  pagoEm?: string;
+  forma?: FormaPagamento;
+  pagamentoInformadoEm?: string;
+  /** Só nos lançamentos em aberto. */
+  mensagemSugerida?: string;
+}
+
+export interface DadosDePagamento {
+  chavePix?: string;
+  whatsappAssociacao?: string;
+}
+
+export interface PagamentoInformado {
+  informadoEm: string;
+  whatsappAssociacao?: string;
+  mensagemSugerida: string;
 }
 
 export type MotivoIgnorada = 'SUSPENSO' | 'JA_GERADA' | 'SEM_BOX' | 'ISENTO';
@@ -135,6 +180,8 @@ export interface PreviaMensalidades {
   valorTotal: number;
   jaGeradas: number;
   ignoradasPorMotivo: PorMotivo[];
+  /** A competência já venceu: os lançamentos nascem vencidos (S7). */
+  vencimentoJaPassou: boolean;
 }
 
 export interface ResultadoGeracao {
@@ -335,10 +382,13 @@ export class ApiService {
     return this.http.get<Carteirinha>(`${BASE}/feirante/carteirinha`);
   }
 
-  associados(page: number, size: number, emAtraso = false): Observable<Pagina<AssociadoResumo>> {
+  associados(page: number, size: number, emAtraso = false, pagamentoInformado = false): Observable<Pagina<AssociadoResumo>> {
     const params: Record<string, number | boolean> = { page, size };
     if (emAtraso) {
       params['emAtraso'] = true;
+    }
+    if (pagamentoInformado) {
+      params['pagamentoInformado'] = true;
     }
     return this.http.get<Pagina<AssociadoResumo>>(`${BASE}/admin/associados`, { params });
   }
@@ -435,7 +485,7 @@ export class ApiService {
   }
 
   lancamentos(
-    filtro: { estado?: FiltroLancamento; competencia?: string; associadoId?: number },
+    filtro: { estado?: FiltroLancamento; competencia?: string; associadoId?: number; pagamentoInformado?: boolean },
     page: number,
     size: number,
   ): Observable<Pagina<Lancamento>> {
@@ -448,6 +498,9 @@ export class ApiService {
     }
     if (filtro.associadoId) {
       params['associadoId'] = filtro.associadoId;
+    }
+    if (filtro.pagamentoInformado) {
+      params['pagamentoInformado'] = 'true';
     }
     return this.http.get<Pagina<Lancamento>>(`${BASE}/admin/lancamentos`, { params });
   }
@@ -474,6 +527,24 @@ export class ApiService {
 
   cancelarLancamento(id: number, motivo?: string): Observable<Lancamento> {
     return this.http.post<Lancamento>(`${BASE}/admin/lancamentos/${id}/cancelamento`, motivo ? { motivo } : {});
+  }
+
+  // ----- Cobrança do feirante (S7) -----
+
+  situacaoCobranca(): Observable<SituacaoCobranca> {
+    return this.http.get<SituacaoCobranca>(`${BASE}/feirante/situacao`);
+  }
+
+  lancamentosDoFeirante(): Observable<LancamentoDoFeirante[]> {
+    return this.http.get<LancamentoDoFeirante[]>(`${BASE}/feirante/lancamentos`);
+  }
+
+  dadosDePagamento(): Observable<DadosDePagamento> {
+    return this.http.get<DadosDePagamento>(`${BASE}/feirante/pagamento`);
+  }
+
+  informarPagamento(lancamentoId: number): Observable<PagamentoInformado> {
+    return this.http.post<PagamentoInformado>(`${BASE}/feirante/lancamentos/${lancamentoId}/pagamento-informado`, {});
   }
 
   diasDeFeira(): Observable<DiaDeFeira[]> {

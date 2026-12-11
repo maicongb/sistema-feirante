@@ -2,11 +2,19 @@ import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angul
 import { firstValueFrom, timeout } from 'rxjs';
 import { SessaoService } from '../auth/sessao.service';
 import { ConexaoService } from '../conexao.service';
-import { AcaoDeReserva, ApiService, EstadoReserva, MeuProduto, ReservaDoFeirante } from '../http/api.service';
+import {
+  AcaoDeReserva,
+  ApiService,
+  EstadoReserva,
+  MeuProduto,
+  PagamentoInformado,
+  ReservaDoFeirante,
+} from '../http/api.service';
 import { paraErroApi } from '../http/erro-api';
 import {
   AcaoDisponibilidade,
   AcaoNaFila,
+  AcaoPagamento,
   AcaoReserva,
   ArmazenamentoLocal,
   CHAVE_PRODUTOS,
@@ -28,8 +36,8 @@ const ESTADO_DA_ACAO: Record<AcaoDeReserva, EstadoReserva> = {
 };
 
 /**
- * Fila de escrita do feirante (Arquitetura 5.3). Passam por aqui "alternar disponibilidade" (S3) e
- * "confirmar, recusar ou concluir reserva" (S4).
+ * Fila de escrita do feirante (Arquitetura 5.3). Passam por aqui "alternar disponibilidade" (S3),
+ * "confirmar, recusar ou concluir reserva" (S4) e "informar pagamento" (S7).
  * FIFO, para no primeiro erro de rede, tenta de novo com espera crescente, falha na hora em 4xx,
  * pausa em 401 sem perder nada. Nunca diz "Enviado" antes de o servidor confirmar.
  */
@@ -49,6 +57,10 @@ export class FilaDeEnvio {
   private readonly reservasEnviadas = signal<ReadonlySet<number>>(new Set());
   /** Última versão da reserva confirmada pelo servidor nesta sessão do app (traz a mensagem sugerida). */
   private readonly reservasConfirmadas = signal<ReadonlyMap<number, ReservaDoFeirante>>(new Map());
+  /** Lançamentos cujo envio o servidor acabou de confirmar (selo "Enviado" por 5 s). */
+  private readonly pagamentosEnviados = signal<ReadonlySet<number>>(new Set());
+  /** O que o servidor confirmou de cada "informar pagamento" nesta sessão do app (data do primeiro aviso). */
+  private readonly pagamentosConfirmados = signal<ReadonlyMap<number, PagamentoInformado>>(new Map());
   /** Sessão acabou (401): a fila espera um novo login e mantém as ações. */
   readonly pausada = signal(false);
   readonly enviando = signal(false);
@@ -241,6 +253,65 @@ export class FilaDeEnvio {
     this.reservasConfirmadas.set(new Map());
   }
 
+  // ----- Informar pagamento (S7) -----
+
+  /** Um toque em "Informar pagamento": grava a ação no aparelho e tenta enviar. Nada de baixa: só avisa. */
+  async informarPagamento(lancamentoId: number): Promise<void> {
+    const associadoId = this.dono ?? this.sessoes.associadoId();
+    if (associadoId === null) {
+      return;
+    }
+    const nova = await this.armazenamento.adicionarNaFila({
+      tipo: 'pagamento',
+      metodo: 'POST',
+      rota: `/api/v1/feirante/lancamentos/${lancamentoId}/pagamento-informado`,
+      lancamentoId,
+      estado: 'pendente',
+      tentativas: 0,
+      proximaTentativa: Date.now(),
+      associadoId,
+    });
+    this.tirarPagamentoEnviado(lancamentoId);
+    this.acoes.update((lista) => [...lista, nova]);
+    await this.processar(true);
+  }
+
+  /** Selo do lançamento: falhou vence pendente, que vence enviado. */
+  seloPagamento(lancamentoId: number): SeloDaFila | null {
+    const dele = this.doPagamento(lancamentoId);
+    if (dele.some((a) => a.estado === 'falhou')) {
+      return 'falhou';
+    }
+    if (dele.length) {
+      return 'pendente';
+    }
+    return this.pagamentosEnviados().has(lancamentoId) ? 'enviado' : null;
+  }
+
+  /** Quando o servidor confirmou o aviso nesta sessão do app, se confirmou. */
+  pagamentoConfirmado(lancamentoId: number): PagamentoInformado | null {
+    return this.pagamentosConfirmados().get(lancamentoId) ?? null;
+  }
+
+  motivoDaFalhaPagamento(lancamentoId: number): string | null {
+    return this.doPagamento(lancamentoId).find((a) => a.estado === 'falhou')?.ultimoErro ?? null;
+  }
+
+  async tentarDeNovoPagamento(lancamentoId: number): Promise<void> {
+    for (const acao of this.doPagamento(lancamentoId).filter((a) => a.estado === 'falhou')) {
+      await this.salvar({ ...acao, estado: 'pendente', tentativas: 0, proximaTentativa: Date.now(), ultimoErro: undefined });
+    }
+    await this.processar(true);
+  }
+
+  async descartarPagamento(lancamentoId: number): Promise<void> {
+    await this.descartarFalhas(this.doPagamento(lancamentoId));
+  }
+
+  private doPagamento(lancamentoId: number): AcaoPagamento[] {
+    return this.acoes().filter((a): a is AcaoPagamento => a.tipo === 'pagamento' && a.lancamentoId === lancamentoId);
+  }
+
   private doProduto(produtoId: number): AcaoDisponibilidade[] {
     return this.acoes().filter((a): a is AcaoDisponibilidade => a.tipo === 'disponibilidade' && a.produtoId === produtoId);
   }
@@ -267,6 +338,8 @@ export class FilaDeEnvio {
     this.confirmados.set(new Map());
     this.reservasEnviadas.set(new Set());
     this.reservasConfirmadas.set(new Map());
+    this.pagamentosEnviados.set(new Set());
+    this.pagamentosConfirmados.set(new Map());
     this.pausada.set(false);
     await this.armazenamento.limparTudo();
   }
@@ -317,6 +390,16 @@ export class FilaDeEnvio {
           if (this.doProduto(proxima.produtoId).length === 0) {
             this.marcarEnviado(proxima.produtoId);
           }
+        } else if (proxima.tipo === 'pagamento') {
+          const confirmado = await firstValueFrom(
+            this.api.informarPagamento(proxima.lancamentoId).pipe(timeout(TEMPO_LIMITE_MS)),
+          );
+          await this.armazenamento.removerDaFila(proxima.id);
+          this.pagamentosConfirmados.update((m) => new Map(m).set(proxima.lancamentoId, confirmado));
+          this.acoes.update((lista) => lista.filter((a) => a.id !== proxima.id));
+          if (this.doPagamento(proxima.lancamentoId).length === 0) {
+            this.marcarPagamentoEnviado(proxima.lancamentoId);
+          }
         } else {
           const confirmada = await firstValueFrom(
             this.api.responderReserva(proxima.reservaId, proxima.acaoReserva).pipe(timeout(TEMPO_LIMITE_MS)),
@@ -352,7 +435,9 @@ export class FilaDeEnvio {
           erro.status === 404
             ? proxima.tipo === 'reserva'
               ? 'Esta reserva não foi encontrada.'
-              : 'Este produto foi removido.'
+              : proxima.tipo === 'pagamento'
+                ? 'Esta cobrança não foi encontrada.'
+                : 'Este produto foi removido.'
             : erro.mensagem;
         await this.salvar({ ...proxima, tentativas: proxima.tentativas + 1, estado: 'falhou', ultimoErro: motivo });
       }
@@ -379,6 +464,21 @@ export class FilaDeEnvio {
       await this.armazenamento.gravarDado(CHAVE_RESERVAS, {
         ...guardado,
         valor: guardado.valor.map((r) => (r.id === reserva.id ? reserva : r)),
+      });
+    }
+  }
+
+  private marcarPagamentoEnviado(lancamentoId: number): void {
+    this.pagamentosEnviados.update((s) => new Set(s).add(lancamentoId));
+    setTimeout(() => this.tirarPagamentoEnviado(lancamentoId), ENVIADO_VISIVEL_MS);
+  }
+
+  private tirarPagamentoEnviado(lancamentoId: number): void {
+    if (this.pagamentosEnviados().has(lancamentoId)) {
+      this.pagamentosEnviados.update((s) => {
+        const novo = new Set(s);
+        novo.delete(lancamentoId);
+        return novo;
       });
     }
   }

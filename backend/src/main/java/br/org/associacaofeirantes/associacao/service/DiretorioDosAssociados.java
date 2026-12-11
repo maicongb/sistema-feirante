@@ -36,7 +36,14 @@ class DiretorioDosAssociados implements DadosDoAssociado, DiretorioPublico, Boxe
     }
 
     private static Resumo resumoDe(Associado a) {
-        return new Resumo(a.id(), a.nome(), a.status() == StatusAssociado.SUSPENSO, a.visivelVitrine());
+        return new Resumo(a.id(), a.nome(), a.status() == StatusAssociado.SUSPENSO, a.visivelVitrine(),
+                a.status().valor(), a.inadimplenteDesde());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<String> boxes(long associadoId) {
+        return vinculos.vigentesDoAssociado(associadoId).stream().map(v -> v.box().numero()).toList();
     }
 
     @Override

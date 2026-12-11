@@ -34,7 +34,8 @@ class ResumoFinanceiroJdbc implements ResumoFinanceiroDoAssociado {
         }
         jdbc.sql("""
                 SELECT associado_id, SUM(valor) AS em_aberto,
-                       COALESCE(SUM(valor) FILTER (WHERE vencimento < :hoje), 0) AS vencido
+                       COALESCE(SUM(valor) FILTER (WHERE vencimento < :hoje), 0) AS vencido,
+                       bool_or(pagamento_informado_em IS NOT NULL) AS informado
                 FROM lancamento
                 WHERE estado = 'EM_ABERTO' AND associado_id IN (:ids)
                 GROUP BY associado_id
@@ -44,7 +45,7 @@ class ResumoFinanceiroJdbc implements ResumoFinanceiroDoAssociado {
                 .query((rs, n) -> {
                     BigDecimal emAberto = rs.getBigDecimal("em_aberto");
                     BigDecimal vencido = rs.getBigDecimal("vencido").setScale(2);
-                    resultado.put(rs.getLong("associado_id"), new Resumo(emAberto, vencido));
+                    resultado.put(rs.getLong("associado_id"), new Resumo(emAberto, vencido, rs.getBoolean("informado")));
                     return null;
                 }).list();
         return resultado;
@@ -56,5 +57,14 @@ class ResumoFinanceiroJdbc implements ResumoFinanceiroDoAssociado {
         return jdbc.sql("""
                 SELECT DISTINCT associado_id FROM lancamento WHERE estado = 'EM_ABERTO' AND vencimento < :hoje
                 """).param("hoje", Date.valueOf(LocalDate.now(relogio))).query(Long.class).set();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<Long> idsComPagamentoInformado() {
+        return jdbc.sql("""
+                SELECT DISTINCT associado_id FROM lancamento
+                WHERE estado = 'EM_ABERTO' AND pagamento_informado_em IS NOT NULL
+                """).query(Long.class).set();
     }
 }

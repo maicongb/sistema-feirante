@@ -5,6 +5,7 @@ import br.org.associacaofeirantes.associacao.api.BoxesParaCobranca.AssociadoPara
 import br.org.associacaofeirantes.associacao.api.BoxesParaCobranca.BoxCobravel;
 import br.org.associacaofeirantes.associacao.api.ConfiguracaoDaAssociacao;
 import br.org.associacaofeirantes.associacao.api.ConfiguracaoDaAssociacao.Configuracao;
+import br.org.associacaofeirantes.associacao.api.ReavaliadorDeInadimplencia;
 import br.org.associacaofeirantes.cobranca.domain.CalculoMensalidade;
 import br.org.associacaofeirantes.cobranca.domain.Competencia;
 import br.org.associacaofeirantes.cobranca.domain.MotivoIgnorada;
@@ -38,14 +39,16 @@ public class GeracaoMensalidades {
 
     private final ConfiguracaoDaAssociacao configuracao;
     private final BoxesParaCobranca boxes;
+    private final ReavaliadorDeInadimplencia reavaliador;
     private final JdbcClient jdbc;
     private final AuditoriaService auditoria;
     private final Clock relogio;
 
-    GeracaoMensalidades(ConfiguracaoDaAssociacao configuracao, BoxesParaCobranca boxes, JdbcClient jdbc,
-            AuditoriaService auditoria, Clock relogio) {
+    GeracaoMensalidades(ConfiguracaoDaAssociacao configuracao, BoxesParaCobranca boxes,
+            ReavaliadorDeInadimplencia reavaliador, JdbcClient jdbc, AuditoriaService auditoria, Clock relogio) {
         this.configuracao = configuracao;
         this.boxes = boxes;
+        this.reavaliador = reavaliador;
         this.jdbc = jdbc;
         this.auditoria = auditoria;
         this.relogio = relogio;
@@ -55,7 +58,7 @@ public class GeracaoMensalidades {
     }
 
     public record Previa(String competencia, LocalDate vencimento, int associadosAbrangidos, BigDecimal valorTotal,
-            int jaGeradas, List<PorMotivo> ignoradasPorMotivo) {
+            int jaGeradas, List<PorMotivo> ignoradasPorMotivo, boolean vencimentoJaPassou) {
     }
 
     public record Resultado(int criadas, int ignoradas, List<PorMotivo> ignoradasPorMotivo) {
@@ -75,7 +78,8 @@ public class GeracaoMensalidades {
         BigDecimal total = plano.gerar().stream().map(AGerar::valor).reduce(BigDecimal.ZERO.setScale(2),
                 BigDecimal::add);
         return new Previa(plano.mes().toString(), plano.vencimento(), plano.gerar().size(), total,
-                plano.ignoradas().getOrDefault(MotivoIgnorada.JA_GERADA, 0), lista(plano.ignoradas()));
+                plano.ignoradas().getOrDefault(MotivoIgnorada.JA_GERADA, 0), lista(plano.ignoradas()),
+                plano.vencimento().isBefore(LocalDate.now(relogio)));
     }
 
     @Transactional
@@ -86,6 +90,7 @@ public class GeracaoMensalidades {
         Timestamp agora = Timestamp.from(relogio.instant());
         Map<MotivoIgnorada, Integer> ignoradas = new EnumMap<>(plano.ignoradas());
         int criadas = 0;
+        List<Long> novos = new ArrayList<>();
         for (AGerar g : plano.gerar()) {
             int linhas = jdbc.sql("""
                     INSERT INTO lancamento (associado_id, tipo, competencia, descricao, valor, vencimento, estado,
@@ -104,6 +109,7 @@ public class GeracaoMensalidades {
                     .update();
             if (linhas == 1) {
                 criadas++;
+                novos.add(g.associadoId());
             } else {
                 // Outra geração ao mesmo tempo chegou primeiro: este associado já tem a mensalidade.
                 ignoradas.merge(MotivoIgnorada.JA_GERADA, 1, Integer::sum);
@@ -116,6 +122,10 @@ public class GeracaoMensalidades {
         ignoradas.forEach((m, q) -> detalhe.put(m.name(), q));
         auditoria.registrar("competencia", plano.mes().getYear() * 100L + plano.mes().getMonthValue(),
                 "MENSALIDADES_GERADAS", autorUsuarioId, detalhe);
+        if (plano.vencimento().isBefore(LocalDate.now(relogio))) {
+            // Competência já vencida: os lançamentos nascem vencidos e valem na hora (S7, Q-7).
+            novos.forEach(reavaliador::reavaliar);
+        }
         return new Resultado(criadas, total, lista(ignoradas));
     }
 

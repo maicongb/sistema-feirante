@@ -64,13 +64,26 @@ public class Associado {
     }
 
     /**
-     * Troca o status e recalcula a visibilidade na vitrine. Na S2 só {@code ativo} aparece: a tolerância
-     * do {@code inadimplente} chega com a rotina de cobrança (S7).
+     * Troca de status pela Diretoria (suspender ou reativar). Suspenso some da vitrine e perde a data de
+     * inadimplência; reativado volta visível, e a cobrança reavalia na mesma transação (S7).
      */
     public void mudarStatus(StatusAssociado novo, Instant agora) {
         this.status = novo;
-        this.visivelVitrine = novo == StatusAssociado.ATIVO;
+        this.visivelVitrine = novo != StatusAssociado.SUSPENSO;
+        this.inadimplenteDesde = null;
         this.atualizadoEm = agora;
+    }
+
+    /** Resultado da cobrança: status, desde e visibilidade juntos (RN-STA-01). */
+    public void aplicarInadimplencia(StatusAssociado novo, LocalDate desde, boolean visivel, Instant agora) {
+        this.status = novo;
+        this.inadimplenteDesde = desde;
+        this.visivelVitrine = visivel;
+        this.atualizadoEm = agora;
+    }
+
+    public LocalDate inadimplenteDesde() {
+        return inadimplenteDesde;
     }
 
     public Long id() {

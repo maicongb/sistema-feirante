@@ -47,6 +47,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/feirante/carteirinha/carteirinha').then((m) => m.Carteirinha),
       },
       {
+        path: 'mensalidades',
+        title: 'Mensalidades',
+        loadComponent: () => import('./features/feirante/mensalidades/mensalidades').then((m) => m.Mensalidades),
+      },
+      {
         path: 'minha-banca',
         title: 'Minha banca',
         loadComponent: () => import('./features/feirante/banca/minha-banca').then((m) => m.MinhaBanca),

@@ -1,6 +1,7 @@
 package br.org.associacaofeirantes.cobranca.service;
 
 import br.org.associacaofeirantes.associacao.api.DadosDoAssociado;
+import br.org.associacaofeirantes.associacao.api.ReavaliadorDeInadimplencia;
 import br.org.associacaofeirantes.cobranca.domain.EstadoLancamento;
 import br.org.associacaofeirantes.cobranca.domain.FormaPagamento;
 import br.org.associacaofeirantes.cobranca.domain.Vencimento;
@@ -26,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Lançamentos: taxa avulsa, listagem, baixa, estorno e cancelamento (US-14 e US-15). Cada operação sobre um
  * lançamento bloqueia a linha e confere o estado na mesma transação; repetir uma operação já feita dá 409.
- * Nenhuma delas toca o status do associado (isso é da S7).
+ * Baixa, estorno, cancelamento e taxa avulsa reavaliam a inadimplência do associado na mesma transação (S7).
  */
 @Service
 public class LancamentoService {
@@ -35,12 +36,15 @@ public class LancamentoService {
 
     private final JdbcClient jdbc;
     private final DadosDoAssociado associados;
+    private final ReavaliadorDeInadimplencia reavaliador;
     private final AuditoriaService auditoria;
     private final Clock relogio;
 
-    LancamentoService(JdbcClient jdbc, DadosDoAssociado associados, AuditoriaService auditoria, Clock relogio) {
+    LancamentoService(JdbcClient jdbc, DadosDoAssociado associados, ReavaliadorDeInadimplencia reavaliador,
+            AuditoriaService auditoria, Clock relogio) {
         this.jdbc = jdbc;
         this.associados = associados;
+        this.reavaliador = reavaliador;
         this.auditoria = auditoria;
         this.relogio = relogio;
     }
@@ -52,17 +56,18 @@ public class LancamentoService {
 
     public record Lancamento(long id, long associadoId, String associadoNome, String tipo, String competencia,
             String descricao, BigDecimal valor, LocalDate vencimento, String estado, boolean vencido,
-            LocalDate pagoEm, String forma, String observacao, Long baixaUsuarioId, Instant criadoEm) {
+            LocalDate pagoEm, String forma, String observacao, Long baixaUsuarioId, Instant criadoEm,
+            Instant pagamentoInformadoEm) {
     }
 
     private record Linha(long id, long associadoId, String tipo, LocalDate competencia, String descricao,
             BigDecimal valor, LocalDate vencimento, String estado, LocalDate pagoEm, String forma,
-            String observacao, Long baixaUsuarioId, Instant criadoEm) {
+            String observacao, Long baixaUsuarioId, Instant criadoEm, Instant pagamentoInformadoEm) {
     }
 
     private static final String COLUNAS = """
             id, associado_id, tipo, competencia, descricao, valor, vencimento, estado, pago_em, forma_pagamento,
-            observacao, baixa_usuario_id, criado_em
+            observacao, baixa_usuario_id, criado_em, pagamento_informado_em
             """;
 
     // ----- Taxa avulsa (US-14) -----
@@ -88,14 +93,15 @@ public class LancamentoService {
         detalhe.put("valor", valor.setScale(2).toPlainString());
         detalhe.put("vencimento", vencimento.toString());
         auditoria.registrar("lancamento", id, "LANCAMENTO_CRIADO", autorUsuarioId, detalhe);
+        reavaliador.reavaliar(associadoId);
         return visao(carregar(id));
     }
 
     // ----- Listagem -----
 
     @Transactional(readOnly = true)
-    public Pagina<Lancamento> listar(Long associadoId, FiltroEstado estado, String competencia, int pagina,
-            int tamanho) {
+    public Pagina<Lancamento> listar(Long associadoId, FiltroEstado estado, String competencia,
+            boolean pagamentoInformado, int pagina, int tamanho) {
         int tam = Math.min(Math.max(tamanho, 1), TAMANHO_MAXIMO_PAGINA);
         int pg = Math.max(pagina, 0);
         LocalDate hoje = LocalDate.now(relogio);
@@ -122,12 +128,16 @@ public class LancamentoService {
             onde.append(" AND estado = :estado");
             params.put("estado", estado.name());
         }
+        if (pagamentoInformado) {
+            onde.append(" AND estado = 'EM_ABERTO' AND pagamento_informado_em IS NOT NULL");
+        }
         var contagem = jdbc.sql("SELECT count(*) FROM lancamento" + onde);
         params.forEach(contagem::param);
         long total = contagem.query(Long.class).single();
 
         var consulta = jdbc.sql("SELECT " + COLUNAS + " FROM lancamento" + onde
-                + " ORDER BY vencimento, id LIMIT :limite OFFSET :deslocamento");
+                + (pagamentoInformado ? " ORDER BY pagamento_informado_em, id" : " ORDER BY vencimento, id")
+                + " LIMIT :limite OFFSET :deslocamento");
         params.forEach(consulta::param);
         List<Linha> linhas = consulta.param("limite", tam).param("deslocamento", (long) pg * tam)
                 .query((rs, n) -> linha(rs)).list();
@@ -170,6 +180,7 @@ public class LancamentoService {
         detalhe.put("pagoEm", dataPagamento.toString());
         detalhe.put("forma", forma.name());
         auditoria.registrar("lancamento", id, "BAIXA_REGISTRADA", autorUsuarioId, detalhe);
+        reavaliador.reavaliar(l.associadoId());
         return visao(carregar(id));
     }
 
@@ -183,7 +194,7 @@ public class LancamentoService {
         jdbc.sql("""
                 UPDATE lancamento
                 SET estado = 'EM_ABERTO', pago_em = NULL, forma_pagamento = NULL, observacao = NULL,
-                    baixa_usuario_id = NULL, atualizado_em = :agora
+                    baixa_usuario_id = NULL, pagamento_informado_em = NULL, atualizado_em = :agora
                 WHERE id = :id
                 """).param("agora", Timestamp.from(relogio.instant())).param("id", id).update();
         Map<String, Object> detalhe = new LinkedHashMap<>();
@@ -193,6 +204,7 @@ public class LancamentoService {
         detalhe.put("baixaUsuarioId", l.baixaUsuarioId());
         detalhe.put("motivo", limpar(motivo));
         auditoria.registrar("lancamento", id, "BAIXA_ESTORNADA", autorUsuarioId, detalhe);
+        reavaliador.reavaliar(l.associadoId());
         return visao(carregar(id));
     }
 
@@ -211,6 +223,7 @@ public class LancamentoService {
         detalhe.put("valor", l.valor().toPlainString());
         detalhe.put("motivo", limpar(motivo));
         auditoria.registrar("lancamento", id, "LANCAMENTO_CANCELADO", autorUsuarioId, detalhe);
+        reavaliador.reavaliar(l.associadoId());
         return visao(carregar(id));
     }
 
@@ -237,7 +250,7 @@ public class LancamentoService {
         return new Lancamento(l.id(), l.associadoId(), nome, l.tipo(),
                 l.competencia() == null ? null : YearMonth.from(l.competencia()).toString(), l.descricao(),
                 l.valor(), l.vencimento(), l.estado(), vencido, l.pagoEm(), l.forma(), l.observacao(),
-                l.baixaUsuarioId(), l.criadoEm());
+                l.baixaUsuarioId(), l.criadoEm(), l.pagamentoInformadoEm());
     }
 
     private static Linha linha(java.sql.ResultSet rs) throws java.sql.SQLException {
@@ -248,7 +261,9 @@ public class LancamentoService {
                 rs.getBigDecimal("valor"), rs.getDate("vencimento").toLocalDate(), rs.getString("estado"),
                 pago == null ? null : pago.toLocalDate(), rs.getString("forma_pagamento"),
                 rs.getString("observacao"), rs.getObject("baixa_usuario_id", Long.class),
-                rs.getTimestamp("criado_em").toInstant());
+                rs.getTimestamp("criado_em").toInstant(),
+                rs.getTimestamp("pagamento_informado_em") == null ? null
+                        : rs.getTimestamp("pagamento_informado_em").toInstant());
     }
 
     private static String limpar(String texto) {

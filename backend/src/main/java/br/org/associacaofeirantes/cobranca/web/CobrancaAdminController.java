@@ -85,8 +85,9 @@ class CobrancaAdminController {
     @GetMapping("/lancamentos")
     Pagina<Lancamento> listar(@RequestParam(required = false) Long associadoId,
             @RequestParam(required = false) String estado, @RequestParam(required = false) String competencia,
+            @RequestParam(defaultValue = "false") boolean pagamentoInformado,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return lancamentos.listar(associadoId, filtro(estado), competencia, page, size);
+        return lancamentos.listar(associadoId, filtro(estado), competencia, pagamentoInformado, page, size);
     }
 
     @PostMapping("/lancamentos/{id}/baixa")

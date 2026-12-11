@@ -1,0 +1,147 @@
+import { APIRequestContext, Page, expect, test } from '@playwright/test';
+import {
+  FeiranteComBanca,
+  criarFeiranteComBanca,
+  entrarComoDiretoria,
+  entrarComoFeirante,
+  semRolagemLateral,
+  tokenDaDiretoria,
+} from './ajudas';
+
+/**
+ * S7: o feirante vê e informa o pagamento (US-12) e a inadimplência muda a vitrine (US-26). Não dá para avançar o
+ * relógio no E2E; a rotina das 00:10 é coberta nos testes de integração. Aqui a inadimplência nasce de uma taxa
+ * avulsa já vencida, que a Diretoria lança e que reavalia o associado na hora.
+ *
+ * A configuração de cobrança é única da feira; o teste só completa a chave Pix e o WhatsApp e confere o que é do
+ * próprio associado do teste.
+ */
+
+const PIX = 'pix-e2e-s7@associacao.test';
+const WHATSAPP = '+5511911112222';
+
+function dataIso(dias: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + dias);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+const comoDiretoria = async (api: APIRequestContext) => ({ Authorization: `Bearer ${await tokenDaDiretoria(api)}` });
+
+async function configurarPagamento(api: APIRequestContext): Promise<void> {
+  const headers = await comoDiretoria(api);
+  const atual = (await (await api.get('/api/v1/admin/configuracao', { headers })).json()) as Record<string, unknown>;
+  const r = await api.put('/api/v1/admin/configuracao', { headers, data: { ...atual, chavePix: PIX, whatsappAssociacao: WHATSAPP } });
+  expect(r.status(), 'configuração de pagamento pela API').toBe(200);
+}
+
+async function lancarTaxaVencida(api: APIRequestContext, associadoId: number, dias = 60): Promise<number> {
+  const r = await api.post('/api/v1/admin/lancamentos', {
+    headers: await comoDiretoria(api),
+    data: { associadoId, descricao: 'Taxa E2E vencida', valor: 40, vencimento: dataIso(-dias) },
+  });
+  expect(r.status(), 'taxa avulsa pela API').toBe(201);
+  return ((await r.json()) as { id: number }).id;
+}
+
+async function naVitrine(api: APIRequestContext, banca: string): Promise<boolean> {
+  const r = await api.get(`/api/v1/public/bancas?page=0&size=20&q=${encodeURIComponent(banca)}`);
+  expect(r.status()).toBe(200);
+  return ((await r.json()) as { totalElements: number }).totalElements > 0;
+}
+
+async function entrar(page: Page, f: FeiranteComBanca): Promise<void> {
+  await entrarComoFeirante(page, f.telefone.e164, f.pin);
+  await expect(page).toHaveURL(/\/carteirinha$/);
+}
+
+test.describe('Cobrança do feirante e inadimplência (US-12, US-26)', () => {
+  test.describe.configure({ mode: 'serial' });
+
+  test('dentro da tolerância avisa e a banca segue na vitrine; informar pagamento não muda a situação', async ({ page, request }, testInfo) => {
+    test.skip(testInfo.project.name !== 'celular', 'jornada do feirante: celular');
+    await configurarPagamento(request);
+    const feirante = await criarFeiranteComBanca(request);
+    // 5 dias de atraso: dentro da tolerância padrão (15 dias).
+    const lancamentoId = await lancarTaxaVencida(request, feirante.id, 5);
+    expect(await naVitrine(request, feirante.banca)).toBe(true);
+
+    await entrar(page, feirante);
+    await expect(page.getByText(/Você tem mensalidade vencida\. Sua banca continua na vitrine por mais \d+ dias?\./)).toBeVisible();
+    await page.getByRole('link', { name: 'Ver mensalidades' }).click();
+    await expect(page).toHaveURL(/\/mensalidades$/);
+    await expect(page.getByRole('heading', { name: 'Mensalidades', level: 1 })).toBeVisible();
+    await semRolagemLateral(page);
+
+    const item = page.getByRole('listitem').filter({ hasText: 'Taxa E2E vencida' });
+    await expect(item).toContainText('R$ 40,00');
+    await expect(item).toContainText('Vencido');
+    await expect(page.getByText(PIX)).toBeVisible();
+
+    // Informar: abre o WhatsApp numa aba nova e registra o aviso. O lançamento segue em aberto.
+    const [aba] = await Promise.all([page.context().waitForEvent('page'), item.getByRole('link', { name: /Informar pagamento/ }).click()]);
+    await aba.close();
+    await expect(item).toContainText('Pagamento informado');
+    await expect(item).toContainText('Vencido');
+    await expect(page.getByText('Seu prazo continua contando até ela dar a baixa.')).toBeVisible();
+
+    // A Diretoria vê o aviso e dá a baixa; o feirante volta a ficar em dia e o aviso some.
+    const diretoria = await comoDiretoria(request);
+    const lista = await request.get('/api/v1/admin/lancamentos?pagamentoInformado=true&page=0&size=50', { headers: diretoria });
+    const ids = ((await lista.json()) as { content: { id: number }[] }).content.map((l) => l.id);
+    expect(ids).toContain(lancamentoId);
+    const baixa = await request.post(`/api/v1/admin/lancamentos/${lancamentoId}/baixa`, {
+      headers: diretoria,
+      data: { dataPagamento: dataIso(0), forma: 'PIX' },
+    });
+    expect(baixa.status()).toBe(200);
+    await page.reload();
+    await expect(item).toContainText('Pago');
+    await expect(page.getByText(/Você tem mensalidade vencida/)).toHaveCount(0);
+  });
+
+  test('tolerância esgotada oculta a banca, a Diretoria vê, e a baixa devolve a banca à vitrine', async ({ page, request }, testInfo) => {
+    test.skip(testInfo.project.name !== 'computador', 'mexe na ficha da Diretoria: computador');
+    await configurarPagamento(request);
+    const feirante = await criarFeiranteComBanca(request);
+    // 60 dias de atraso: além da tolerância padrão.
+    const lancamentoId = await lancarTaxaVencida(request, feirante.id, 60);
+    expect(await naVitrine(request, feirante.banca)).toBe(false);
+
+    await entrarComoDiretoria(page);
+    await page.goto(`/diretoria/associados/${feirante.id}`);
+    await expect(page.getByText(/Inadimplente desde \d{2}\/\d{2}/)).toBeVisible();
+    await expect(page.getByText('Banca na vitrine:')).toContainText('não');
+
+    // O feirante vê que a banca está oculta.
+    const outra = await page.context().newPage();
+    await entrar(outra, feirante);
+    await expect(outra.getByText('Sua banca está oculta e não recebe reservas até você regularizar.')).toBeVisible();
+    await outra.close();
+
+    const baixa = await request.post(`/api/v1/admin/lancamentos/${lancamentoId}/baixa`, {
+      headers: await comoDiretoria(request),
+      data: { dataPagamento: dataIso(0), forma: 'DINHEIRO' },
+    });
+    expect(baixa.status()).toBe(200);
+    expect(await naVitrine(request, feirante.banca)).toBe(true);
+    await entrarComoDiretoria(page);
+    await page.goto(`/diretoria/associados/${feirante.id}`);
+    await expect(page.getByText('Banca na vitrine:')).toContainText('sim');
+  });
+
+  test('o feirante só vê e informa as próprias cobranças', async ({ request }) => {
+    await configurarPagamento(request);
+    const dono = await criarFeiranteComBanca(request);
+    const outro = await criarFeiranteComBanca(request);
+    const lancamentoId = await lancarTaxaVencida(request, dono.id, 5);
+    const comOutro = { Authorization: `Bearer ${outro.token}` };
+    const r = await request.post(`/api/v1/feirante/lancamentos/${lancamentoId}/pagamento-informado`, { headers: comOutro });
+    expect(r.status()).toBe(404);
+    const proprio = await request.get('/api/v1/feirante/lancamentos', { headers: comOutro });
+    expect(((await proprio.json()) as unknown[]).length).toBe(0);
+    expect((await request.get('/api/v1/feirante/situacao')).status()).toBe(401);
+    const r2 = await request.get('/api/v1/feirante/pagamento', { headers: comOutro });
+    expect(r2.headers()['cache-control']).toContain('no-store');
+  });
+});

@@ -152,12 +152,12 @@ class ReservaCriacaoIT extends IntegracaoBase {
     }
 
     @Test
-    void bancaSuspensaOuInexistenteResponde404() throws Exception {
+    void bancaSuspensaResponde422EInexistenteResponde404() throws Exception {
         long associado = cadastrar("Maria", "11987654321", "483915");
         long[] ids = bancaComDoisProdutosDoAssociadoExistente("11987654321");
         mudarStatus(associado, "suspenso").andExpect(status().isOk());
-        reservar(ids[0], chave(), corpoDeReserva(TEL, ids[1])).andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.codigo").value("BANCA_NAO_ENCONTRADA"));
+        reservar(ids[0], chave(), corpoDeReserva(TEL, ids[1])).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.codigo").value("RESERVA_BLOQUEADA"));
         reservar(99999, chave(), corpoDeReserva(TEL, ids[1])).andExpect(status().isNotFound());
         assertThat(contar("reserva")).isZero();
     }

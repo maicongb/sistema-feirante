@@ -28,6 +28,9 @@ import { Vitrine } from './features/vitrine/vitrine';
 import { Reservar } from './features/vitrine/reservar';
 import { Reserva } from './features/feirante/reservas/reserva';
 import { Reservas } from './features/feirante/reservas/reservas';
+import { Mensalidades } from './features/feirante/mensalidades/mensalidades';
+import { FaixaCobranca } from './features/feirante/mensalidades/faixa-cobranca';
+import { CobrancaFeirante } from './features/feirante/mensalidades/cobranca-feirante';
 
 /**
  * INV-6 e INV-9 (docs/ux-tokens.md, seção 9): auditoria automática de acessibilidade (axe) nas
@@ -167,6 +170,39 @@ describe('acessibilidade (axe)', () => {
         }),
       ),
     ).toEqual([]));
+  it('T-F9 mensalidades (S7)', async () =>
+    expect(
+      await auditar(Mensalidades, (b) => {
+        b.expectOne('/api/v1/feirante/situacao').flush({
+          status: 'inadimplente',
+          inadimplenteDesde: '2026-12-01',
+          diasToleranciaRestantes: 5,
+          visivelNaVitrine: true,
+          totalEmAberto: 120,
+          totalVencido: 120,
+        });
+        b.expectOne('/api/v1/feirante/lancamentos').flush([
+          { id: 1, tipo: 'MENSALIDADE', competencia: '2026-11', descricao: 'Mensalidade 11/2026', valor: 120, vencimento: '2026-12-01', estado: 'EM_ABERTO', vencido: true, pagamentoInformadoEm: '2026-12-10T12:00:00Z', mensagemSugerida: 'Olá!' },
+          { id: 2, tipo: 'MENSALIDADE', competencia: '2026-10', descricao: 'Mensalidade 10/2026', valor: 120, vencimento: '2026-11-01', estado: 'PAGO', vencido: false, pagoEm: '2026-11-02' },
+        ]);
+        b.expectOne('/api/v1/feirante/pagamento').flush({ chavePix: 'associacao@pix.org', whatsappAssociacao: '+5511911112222' });
+      }),
+    ).toEqual([]));
+  it('faixa de cobrança (S7)', async () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.inject(CobrancaFeirante).situacao.set({ status: 'inadimplente', diasToleranciaRestantes: 3, visivelNaVitrine: true, totalEmAberto: 120, totalVencido: 120 });
+    const fixture = TestBed.createComponent(FaixaCobranca);
+    document.documentElement.lang = 'pt-BR';
+    document.body.appendChild(fixture.nativeElement);
+    await estabilizar(fixture);
+    const r = await axe.run(fixture.nativeElement as HTMLElement, {
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+      rules: { 'color-contrast': { enabled: false }, region: { enabled: false } },
+    });
+    fixture.nativeElement.remove();
+    expect(r.violations.map((v) => v.id)).toEqual([]);
+  });
   it('T-C1 vitrine (S3)', async () =>
     expect(
       await auditar(Vitrine, (b) => {

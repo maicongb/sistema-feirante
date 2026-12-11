@@ -8,7 +8,10 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface AssociadoRepository extends JpaRepository<Associado, Long> {
 
@@ -26,4 +29,12 @@ public interface AssociadoRepository extends JpaRepository<Associado, Long> {
 
     @Query("select a.id from Associado a where a.visivelVitrine = true")
     List<Long> idsVisiveisNaVitrine();
+
+    /** Bloqueia a linha (FOR UPDATE) para a reavaliação da inadimplência. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Associado a where a.id = :id")
+    Optional<Associado> bloquearPorId(@Param("id") Long id);
+
+    @Query("select a.id from Associado a where a.status <> :status order by a.id")
+    List<Long> idsDiferentesDe(@Param("status") StatusAssociado status);
 }

@@ -43,7 +43,7 @@ A seção 9 detalha cada critério em passos verificáveis e diz onde é provado
 
 ### 1.4 Fora da S6 (não construir agora)
 - **Tudo o que é do feirante** (S7): `GET /feirante/situacao`, `/feirante/lancamentos`, `/feirante/pagamento`, `POST .../pagamento-informado`, telas de mensalidades, "Copiar chave Pix", "Informar pagamento / Enviar no WhatsApp", alerta de tolerância, a fila offline dessas ações.
-- **Rotina diária de inadimplência (00:10)** e **qualquer mudança automática de `status` ou de `visivel_vitrine`** (S7). Na S6 o `Associado.mudarStatus` **não muda**.
+- **Rotina diária de inadimplência (00:10)** *(superado na S7: a rotina, o recálculo a cada baixa, estorno e cancelamento, e o efeito da tolerância na vitrine foram construídos; ver `s7-cobranca-feirante-e-inadimplencia.md`, seção 14)* e **qualquer mudança automática de `status` ou de `visivel_vitrine`** (S7). Na S6 o `Associado.mudarStatus` **não muda**.
 - **Recalcular visibilidade quando a tolerância é alterada.** A Arquitetura 6.5 diz que `PUT /admin/configuracao` "recalcula visibilidade". Isso só faz sentido com a regra de tolerância, que é da S7. Na S6 a tolerância é **guardada e validada, sem efeito** (nota para a Arquitetura 6.5).
 - **Filtro "pagamento informado"** em `/admin/lancamentos` e na lista de associados (S7). A coluna `pagamento_informado_em` nasce na migration (a Arquitetura a lista na tabela `lancamento` e migration não se altera depois de aplicada), mas **nada a escreve nem a lê** na S6.
 - Pix dinâmico, QR Code, Copia e Cola gerado pelo sistema, PSP, gateway, conciliação, cobrança automática, comprovante e qualquer upload (RN-MEN-08, D2, Fase 2). Ver Q-2.

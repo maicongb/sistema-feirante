@@ -17,8 +17,12 @@ public interface ResumoFinanceiroDoAssociado {
     /** Associados com algum lançamento em aberto já vencido. */
     Set<Long> idsEmAtraso();
 
-    record Resumo(BigDecimal emAberto, BigDecimal vencido) {
-        public static final Resumo ZERO = new Resumo(BigDecimal.ZERO.setScale(2), BigDecimal.ZERO.setScale(2));
+    /** Associados com algum lançamento em aberto marcado como "pagamento informado" (US-19). */
+    Set<Long> idsComPagamentoInformado();
+
+    record Resumo(BigDecimal emAberto, BigDecimal vencido, boolean pagamentoInformado) {
+        public static final Resumo ZERO = new Resumo(BigDecimal.ZERO.setScale(2), BigDecimal.ZERO.setScale(2),
+                false);
 
         public boolean emAtraso() {
             return vencido.signum() > 0;

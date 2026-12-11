@@ -29,8 +29,15 @@ export interface AcaoReserva extends AcaoBase {
   acaoReserva: AcaoDeReserva;
 }
 
+/** "Informar pagamento" (S7). Repetir não muda nada: o servidor guarda a data do primeiro aviso. */
+export interface AcaoPagamento extends AcaoBase {
+  tipo: 'pagamento';
+  metodo: 'POST';
+  lancamentoId: number;
+}
+
 /** Ação de escrita guardada no aparelho até o servidor confirmar (Arquitetura 5.3). */
-export type AcaoNaFila = AcaoDisponibilidade | AcaoReserva;
+export type AcaoNaFila = AcaoDisponibilidade | AcaoReserva | AcaoPagamento;
 
 type SemId<T> = T extends unknown ? Omit<T, 'id'> : never;
 
@@ -46,6 +53,8 @@ export interface DadoGuardado<T> {
 export const CHAVE_BANCA = 'banca';
 export const CHAVE_PRODUTOS = 'produtos';
 export const CHAVE_RESERVAS = 'reservas';
+/** Situação, lançamentos e chave Pix do feirante (S7). */
+export const CHAVE_COBRANCA = 'cobranca';
 
 const BANCO = 'feira';
 const VERSAO = 1;

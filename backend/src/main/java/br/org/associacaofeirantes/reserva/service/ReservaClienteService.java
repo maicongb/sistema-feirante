@@ -59,6 +59,20 @@ public class ReservaClienteService {
         this.relogio = relogio;
     }
 
+    /**
+     * Banca de associado oculto (suspenso ou inadimplente além da tolerância) não recebe reserva nova: 422
+     * {@code RESERVA_BLOQUEADA} (Arquitetura 6.9). Banca que não existe, ou sem produto, segue 404.
+     */
+    private NegocioException bancaIndisponivel(long bancaId, Set<Long> visiveis) {
+        Long dono = jdbc.sql("SELECT associado_id FROM banca WHERE id = :id").param("id", bancaId)
+                .query(Long.class).optional().orElse(null);
+        if (dono != null && !visiveis.contains(dono)) {
+            return new NegocioException(HttpStatus.UNPROCESSABLE_CONTENT, "RESERVA_BLOQUEADA",
+                    "Esta banca não está recebendo reservas agora.");
+        }
+        return new NegocioException(HttpStatus.NOT_FOUND, "BANCA_NAO_ENCONTRADA", "Banca não encontrada.");
+    }
+
     /** O pedido já normalizado: telefone em E.164, horário lido, textos aparados. */
     public record Pedido(String clienteNome, String clienteTelefone, LocalTime retirada, String observacao,
             List<ItemPedido> itens, boolean isca) {
@@ -76,8 +90,8 @@ public class ReservaClienteService {
 
     @Transactional
     public Criada criar(long bancaId, UUID chave, Pedido pedido) {
-        BancaDetalhada banca = catalogo.banca(bancaId, diretorio.visiveis().keySet()).orElseThrow(
-                () -> new NegocioException(HttpStatus.NOT_FOUND, "BANCA_NAO_ENCONTRADA", "Banca não encontrada."));
+        Set<Long> visiveis = diretorio.visiveis().keySet();
+        BancaDetalhada banca = catalogo.banca(bancaId, visiveis).orElseThrow(() -> bancaIndisponivel(bancaId, visiveis));
         validarItens(pedido);
         if (pedido.isca()) {
             return falsaParaRobo(banca, pedido);

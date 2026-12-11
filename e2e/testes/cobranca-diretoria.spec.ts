@@ -61,7 +61,7 @@ test.describe('Cobrança da Diretoria (US-11, US-13, US-14, US-15)', () => {
     await semRolagemLateral(page);
   });
 
-  test('configura, gera sem duplicar, dá baixa, estorna, cancela e lança taxa; o status do associado não muda', async ({
+  test('configura, gera sem duplicar, dá baixa, estorna, cancela e lança taxa; o status acompanha o vencido (S7)', async ({
     page,
     request,
   }, testInfo) => {
@@ -112,12 +112,13 @@ test.describe('Cobrança da Diretoria (US-11, US-13, US-14, US-15)', () => {
     await abrirCobrancasDe(page, associado);
     await expect(page.getByRole('listitem').filter({ hasText: `Mensalidade ${mes.rotulo}` })).toHaveCount(1);
 
-    // Ficha: valor em aberto e em atraso; o status do associado segue ATIVO (S6 só registra, a vitrine é da S7).
+    // Ficha: valor em aberto e em atraso. Desde a S7 o vencido em aberto torna o associado INADIMPLENTE na hora.
     await page.goto(`/diretoria/associados/${associado.id}`);
     const cobranca = page.getByRole('region', { name: 'Cobrança', exact: true });
     await expect(cobranca).toContainText('Em aberto: R$ 150,00');
     await expect(cobranca).toContainText('Vencido: R$ 150,00');
     await expect(cobranca).toContainText('em atraso');
+    await expect(cobranca).toContainText('Inadimplente desde');
     await expect(page.getByRole('region', { name: 'Status', exact: true })).toContainText('Suspender associado');
 
     // Baixa (US-14): data e forma de pagamento.

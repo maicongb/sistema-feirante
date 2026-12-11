@@ -1,6 +1,8 @@
 package br.org.associacaofeirantes.associacao.service;
 
 import br.org.associacaofeirantes.associacao.api.ConfiguracaoDaAssociacao;
+import br.org.associacaofeirantes.associacao.api.ConfiguracaoDaAssociacao.Configuracao;
+import br.org.associacaofeirantes.associacao.api.ReavaliadorDeInadimplencia;
 import br.org.associacaofeirantes.shared.auditoria.AuditoriaService;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
 import br.org.associacaofeirantes.shared.util.Telefone;
@@ -15,20 +17,25 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Configuração única da associação (US-11, RN-MEN-01). Linha única, gravada por inteiro. A tolerância é só
- * guardada na S6: quem a aplica na vitrine é a S7.
+ * Configuração única da associação (US-11, RN-MEN-01). Linha única, gravada por inteiro. Mudar a tolerância
+ * recalcula na mesma transação quem aparece na vitrine (S7, Arquitetura 6.5).
  */
 @Service
-public class ConfiguracaoService implements ConfiguracaoDaAssociacao {
+public class ConfiguracaoService {
 
     public static final int TOLERANCIA_PADRAO = 15;
 
     private final JdbcClient jdbc;
+    private final ConfiguracaoDaAssociacao leitura;
+    private final ReavaliadorDeInadimplencia reavaliador;
     private final AuditoriaService auditoria;
     private final Clock relogio;
 
-    ConfiguracaoService(JdbcClient jdbc, AuditoriaService auditoria, Clock relogio) {
+    ConfiguracaoService(JdbcClient jdbc, ConfiguracaoDaAssociacao leitura, ReavaliadorDeInadimplencia reavaliador,
+            AuditoriaService auditoria, Clock relogio) {
         this.jdbc = jdbc;
+        this.leitura = leitura;
+        this.reavaliador = reavaliador;
         this.auditoria = auditoria;
         this.relogio = relogio;
     }
@@ -38,18 +45,9 @@ public class ConfiguracaoService implements ConfiguracaoDaAssociacao {
             String chavePix, String whatsappAssociacao, Integer limiteReservasPendentes) {
     }
 
-    @Override
     @Transactional(readOnly = true)
     public Configuracao atual() {
-        return jdbc.sql("""
-                SELECT valor_padrao_box, dia_vencimento, tolerancia_dias, chave_pix, whatsapp_associacao,
-                       limite_reservas_pendentes
-                FROM configuracao_associacao WHERE id = 1
-                """).query((rs, n) -> new Configuracao(rs.getBigDecimal("valor_padrao_box"),
-                        rs.getObject("dia_vencimento", Integer.class), rs.getInt("tolerancia_dias"),
-                        rs.getString("chave_pix"), rs.getString("whatsapp_associacao"),
-                        rs.getInt("limite_reservas_pendentes")))
-                .single();
+        return leitura.atual();
     }
 
     /** Substitui a configuração inteira. Só o que mudou vai para a auditoria, e Pix e WhatsApp sem o valor. */
@@ -98,6 +96,9 @@ public class ConfiguracaoService implements ConfiguracaoDaAssociacao {
                 .param("agora", Timestamp.from(relogio.instant()))
                 .update();
         auditoria.registrar("configuracao", 1, "CONFIGURACAO_ALTERADA", autorUsuarioId, mudancas);
+        if (antes.toleranciaDias() != depois.toleranciaDias()) {
+            reavaliador.reavaliarTodos();
+        }
         return depois;
     }
 

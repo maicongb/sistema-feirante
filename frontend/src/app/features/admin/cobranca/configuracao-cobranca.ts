@@ -12,7 +12,7 @@ import { focarPrimeiroErro } from '../../../shared/util/foco';
 type Erros = Partial<Record<keyof ConfiguracaoCobranca, string>>;
 
 /**
- * T-A8 (S6): configuração de cobrança (US-11). A tolerância só é guardada: ela passa a valer na vitrine na S7.
+ * T-A8 (S6): configuração de cobrança (US-11). A tolerância vale na vitrine desde a S7: ao salvar, a visibilidade é recalculada.
  * A Diretoria usa a tela com rede; sem rede o salvar falha na hora, sem deixar nada pendente (Q-9).
  */
 @Component({
@@ -63,7 +63,7 @@ type Erros = Partial<Record<keyof ConfiguracaoCobranca, string>>;
               [(valor)]="tolerancia"
               [erro]="erros().toleranciaDias ?? null"
               modoDeEntrada="numeric"
-              dica="Dias depois do vencimento em que a banca continua aparecendo (0 a 90). Passa a valer quando a cobrança automática entrar. Vazio usa 15."
+              dica="Dias depois do vencimento em que a banca continua aparecendo (0 a 90). Isso muda agora quem aparece na vitrine. Vazio usa 15."
               [maximo]="2"
               autocompletar="off"
             />

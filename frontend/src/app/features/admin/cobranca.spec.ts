@@ -226,6 +226,45 @@ describe('T-A9 cobranças (S6)', () => {
     expect(texto(el)).toContain('2 mensalidades criadas');
   });
 
+  it('S7: filtro "Pagamento informado" pede só os informados e mostra o selo com a data', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    botaoPorTexto(el, 'Pagamento informado').click();
+    const req = backend.expectOne((r) => r.url === `${ADMIN}/lancamentos`);
+    expect(req.request.params.get('pagamentoInformado')).toBe('true');
+    req.flush(pagina([lancamento({ id: 9, pagamentoInformadoEm: '2026-12-10T15:00:00Z' })]));
+    await rodar(fixture);
+    expect(el.querySelectorAll('app-selo-informado').length).toBe(1);
+    expect(texto(el)).toContain('Informado em');
+    expect(botaoPorTexto(el, 'Pagamento informado').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('S7: estorno avisa que pode tornar o associado inadimplente e ocultar a banca', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend, [lancamento({ id: 3, estado: 'PAGO', pagoEm: '2026-12-09' })]);
+    botaoPorTexto(el, 'Estornar').click();
+    await estabilizar(fixture);
+    expect(texto(el.querySelector('.dialogo')!)).toContain('Estornar pode marcar o associado como inadimplente e ocultar a banca.');
+  });
+
+  it('S7: prévia de competência já vencida avisa que pode tornar associados inadimplentes', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    botaoPorTexto(el, 'Gerar mensalidades').click();
+    await estabilizar(fixture);
+    backend.expectOne((r) => r.url === `${ADMIN}/mensalidades/previa`).flush({
+      competencia: '2026-11',
+      vencimento: '2026-11-10',
+      associadosAbrangidos: 1,
+      valorTotal: 120,
+      jaGeradas: 0,
+      ignoradasPorMotivo: [],
+      vencimentoJaPassou: true,
+    });
+    await rodar(fixture);
+    expect(texto(el)).toContain('Esta competência já venceu. Os lançamentos nascem vencidos e podem tornar associados inadimplentes agora.');
+  });
+
   it('configuração incompleta aparece como mensagem no diálogo, sem gerar', async () => {
     const backend = preparar();
     const { fixture, el } = await abrir(backend);

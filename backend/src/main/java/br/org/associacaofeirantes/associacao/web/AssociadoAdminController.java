@@ -57,7 +57,8 @@ class AssociadoAdminController {
     }
 
     record AssociadoResumo(Long id, String nome, String telefone, String status, Instant criadoEm,
-            BigDecimal valorEmAberto, BigDecimal valorVencido, boolean emAtraso) {
+            BigDecimal valorEmAberto, BigDecimal valorVencido, boolean emAtraso, boolean pagamentoInformado,
+            LocalDate inadimplenteDesde, boolean visivelNaVitrine) {
     }
 
     record EdicaoRequisicao(
@@ -76,7 +77,8 @@ class AssociadoAdminController {
 
     record AssociadoDetalhe(Long id, String nome, String telefone, String status, Instant criadoEm,
             Instant atualizadoEm, List<BoxDoAssociado> boxes, BigDecimal valorEmAberto, BigDecimal valorVencido,
-            boolean emAtraso) {
+            boolean emAtraso, boolean pagamentoInformado, LocalDate inadimplenteDesde,
+            boolean visivelNaVitrine) {
     }
 
     record MudancaDeStatusResposta(Long id, String statusAnterior, String statusNovo, String origem,
@@ -99,12 +101,14 @@ class AssociadoAdminController {
     @GetMapping
     PaginaResposta<AssociadoResumo> listar(@RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size, @RequestParam(required = false) String status,
-            @RequestParam(defaultValue = "false") boolean emAtraso) {
-        var pagina = servico.listar(page, size, status, emAtraso);
+            @RequestParam(defaultValue = "false") boolean emAtraso,
+            @RequestParam(defaultValue = "false") boolean pagamentoInformado) {
+        var pagina = servico.listar(page, size, status, emAtraso, pagamentoInformado);
         List<AssociadoResumo> itens = pagina.getContent().stream()
                 .map(c -> new AssociadoResumo(c.associado().id(), c.associado().nome(), c.associado().telefone(),
                         c.associado().status().valor(), c.associado().criadoEm(), c.resumo().emAberto(),
-                        c.resumo().vencido(), c.resumo().emAtraso()))
+                        c.resumo().vencido(), c.resumo().emAtraso(), c.resumo().pagamentoInformado(),
+                        c.associado().inadimplenteDesde(), c.associado().visivelVitrine()))
                 .toList();
         return new PaginaResposta<>(itens, pagina.getNumber(), pagina.getSize(), pagina.getTotalElements());
     }
@@ -148,7 +152,8 @@ class AssociadoAdminController {
                 .toList();
         var resumo = servico.resumoFinanceiro(a.id());
         return new AssociadoDetalhe(a.id(), a.nome(), a.telefone(), a.status().valor(), a.criadoEm(),
-                a.atualizadoEm(), boxes, resumo.emAberto(), resumo.vencido(), resumo.emAtraso());
+                a.atualizadoEm(), boxes, resumo.emAberto(), resumo.vencido(), resumo.emAtraso(),
+                resumo.pagamentoInformado(), a.inadimplenteDesde(), a.visivelVitrine());
     }
 
     private static MudancaDeStatusResposta mudanca(MudancaDeStatus m) {

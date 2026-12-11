@@ -79,6 +79,11 @@ class ArquiteturaTest {
                     concatenar(concatenar(INTERNOS_DA_ASSOCIACAO, INTERNOS_DO_FEIRANTE), INTERNOS_DO_AUTH));
 
     @ArchTest
+    static final ArchRule associacaoNaoDependeDaCobranca = noClasses().that().resideInAnyPackage("..associacao..",
+            "..feirante..", "..vitrine..", "..reserva..", "..auth..").should().dependOnClassesThat()
+            .resideInAPackage("..cobranca..");
+
+    @ArchTest
     static final ArchRule ninguemDependeDaCobranca = noClasses().that().resideOutsideOfPackage("..cobranca..")
             .should().dependOnClassesThat().resideInAPackage("..cobranca..");
 

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { SessaoService } from '../../../core/auth/sessao.service';
 import { ApiService, Carteirinha as DadosCarteirinha } from '../../../core/http/api.service';
 import { paraErroApi } from '../../../core/http/erro-api';
@@ -10,6 +10,7 @@ import { Botao } from '../../../shared/ui/botao';
 import { Cartao } from '../../../shared/ui/cartao';
 import { DialogoConfirmacao } from '../../../shared/ui/dialogo-confirmacao';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
+import { CobrancaFeirante } from '../mensalidades/cobranca-feirante';
 import { Icone } from '../../../shared/ui/icone';
 import { formatarTelefoneGuardado } from '../../../shared/util/telefone';
 
@@ -21,7 +22,7 @@ import { formatarTelefoneGuardado } from '../../../shared/util/telefone';
 @Component({
   selector: 'app-carteirinha',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BadgeStatus, Botao, Cartao, DialogoConfirmacao, FaixaAviso, Icone],
+  imports: [BadgeStatus, Botao, Cartao, DialogoConfirmacao, FaixaAviso, Icone, RouterLink],
   template: `
     <main class="tela">
       <h1>Carteirinha</h1>
@@ -48,7 +49,8 @@ import { formatarTelefoneGuardado } from '../../../shared/util/telefone';
       } @else {
         <p class="apoio" role="status">Carregando...</p>
       }
-      <div class="tela__acoes">
+      <div class="tela__acoes acoes-duplas">
+        <a appBotao variante="secundario" routerLink="/mensalidades">Mensalidades</a>
         <button appBotao variante="secundario" type="button" (click)="pedirSaida()">
           <app-icone nome="sair" /> Sair
         </button>
@@ -83,6 +85,11 @@ import { formatarTelefoneGuardado } from '../../../shared/util/telefone';
       font-size: var(--feira-fonte-secao);
       font-variant-numeric: tabular-nums;
     }
+    .acoes-duplas {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--feira-espaco-3);
+    }
     .boxes {
       display: grid;
       gap: var(--feira-espaco-1);
@@ -100,6 +107,7 @@ export class Carteirinha {
   private readonly router = inject(Router);
   private readonly destruido = inject(DestroyRef);
   private readonly fila = inject(FilaDeEnvio);
+  private readonly cobranca = inject(CobrancaFeirante);
 
   protected readonly dados = signal<DadosCarteirinha | null>(null);
   protected readonly erro = signal<string | null>(null);
@@ -143,6 +151,7 @@ export class Carteirinha {
   protected async sair(): Promise<void> {
     this.confirmandoSaida.set(false);
     this.sessoes.sair();
+    this.cobranca.limpar();
     await this.fila.limpar();
     void this.router.navigateByUrl('/entrar');
   }
