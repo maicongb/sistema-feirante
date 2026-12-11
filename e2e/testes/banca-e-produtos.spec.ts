@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { comProduto, criarAssociadoComPinTrocado, entrarComoFeirante, novoNome, semRolagemLateral } from './ajudas';
 
-test.describe('Banca e produtos do feirante (US-07, US-08, critérios 1 e 2 da S3)', () => {
+test.describe('Banca e produtos do feirante (US-26, US-27, critério 1 da S3)', () => {
   test('feirante nomeia a banca, cadastra um produto e a banca aparece na vitrine', async ({ page, browser }) => {
     const associado = await criarAssociadoComPinTrocado(page.request);
     const banca = novoNome('Banca');

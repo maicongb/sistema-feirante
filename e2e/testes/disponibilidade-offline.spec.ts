@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { comProduto, criarFeiranteComBanca, entrarComoFeirante, novoNome } from './ajudas';
 
-test.describe('Disponibilidade com e sem conexão (US-09, critérios 3 e 4 da S3)', () => {
+test.describe('Disponibilidade com e sem conexão (US-28, US-38, critério 2 da S3)', () => {
   test('com conexão a troca vai na hora e mostra "Enviado"', async ({ page, request }) => {
     const nome = novoNome('Couve');
     const feirante = await criarFeiranteComBanca(request, [nome]);

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { criarFeiranteComBanca, entrarComoDiretoria, novoNome, semRolagemLateral, tokenDaDiretoria } from './ajudas';
 
-test.describe('Categorias da Diretoria (US-37, US-38, critério 7 da S3)', () => {
+test.describe('Categorias da Diretoria (US-29, critério 7 da S3)', () => {
   test('cria, renomeia e remove; a categoria removida some do cadastro de produto e da vitrine', async ({ page, request }) => {
     const nome = novoNome('Categoria').slice(0, 40);
     const novoNomeDaCategoria = novoNome('Renomeada').slice(0, 40);

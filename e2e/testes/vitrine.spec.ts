@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { criarFeiranteComBanca, mudarStatus, novoNome, semRolagemLateral } from './ajudas';
 
-test.describe('Vitrine pública (US-23 a US-27, critérios 1 e 4 da S3)', () => {
+test.describe('Vitrine pública (US-23 a US-25, critérios 1 e 4 da S3)', () => {
   test('busca acha produto sem diferença de maiúsculas e acentos, e acha a banca pelo nome', async ({ page, request }) => {
     const sufixo = novoNome('').replace(/^ E2E /, '');
     const tomate = `Tomate italiano E2E ${sufixo}`;
