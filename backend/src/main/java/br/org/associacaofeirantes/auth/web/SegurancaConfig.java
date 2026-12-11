@@ -108,7 +108,7 @@ class SegurancaConfig {
                         .requestMatchers(HttpMethod.POST, BASE + "/public/bancas/*/reservas").permitAll()
                         .requestMatchers(HttpMethod.GET, BASE + "/public/feira", BASE + "/public/saude",
                                 BASE + "/public/categorias", BASE + "/public/bancas", BASE + "/public/bancas/*",
-                                BASE + "/public/produtos").permitAll()
+                                BASE + "/public/produtos", BASE + "/public/comunicados").permitAll()
                         .requestMatchers(BASE + "/admin/**").hasRole("DIRETORIA")
                         .requestMatchers(BASE + "/feirante/**").hasRole("FEIRANTE")
                         .anyRequest().denyAll())

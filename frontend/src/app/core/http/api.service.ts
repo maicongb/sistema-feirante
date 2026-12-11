@@ -42,6 +42,48 @@ export interface AssociadoResumo {
   visivelNaVitrine: boolean;
 }
 
+/** Comunicados (S8). */
+export type VisibilidadeComunicado = 'INTERNO' | 'PUBLICO';
+export type SituacaoComunicado = 'VIGENTE' | 'VENCIDO' | 'RETIRADO';
+
+export interface ComunicadoDoFeirante {
+  id: number;
+  titulo: string;
+  texto: string;
+  visibilidade: VisibilidadeComunicado;
+  publicadoEm: string;
+  /** Último dia de validade (aaaa-mm-dd), ou ausente quando não vence. */
+  validoAte?: string | null;
+  lido: boolean;
+}
+
+export interface ComunicadoPublico {
+  id: number;
+  titulo: string;
+  texto: string;
+  publicadoEm: string;
+  validoAte?: string | null;
+}
+
+export interface ComunicadoAdmin {
+  id: number;
+  titulo: string;
+  texto: string;
+  visibilidade: VisibilidadeComunicado;
+  publicadoEm: string;
+  validoAte?: string | null;
+  situacao: SituacaoComunicado;
+  leituras: number;
+  totalAssociados: number;
+}
+
+export interface PedidoDeComunicado {
+  titulo: string;
+  texto: string;
+  visibilidade: VisibilidadeComunicado;
+  validoAte: string | null;
+}
+
 export interface Pagina<T> {
   content: T[];
   page: number;
@@ -547,6 +589,37 @@ export class ApiService {
     return this.http.post<PagamentoInformado>(`${BASE}/feirante/lancamentos/${lancamentoId}/pagamento-informado`, {});
   }
 
+  // ----- Comunicados (S8) -----
+
+  comunicadosDoFeirante(): Observable<ComunicadoDoFeirante[]> {
+    return this.http.get<ComunicadoDoFeirante[]>(`${BASE}/feirante/comunicados`);
+  }
+
+  /** 204. Repetir não muda nada: o servidor guarda a data da primeira leitura. */
+  marcarComunicadoLido(id: number): Observable<void> {
+    return this.http.post<void>(`${BASE}/feirante/comunicados/${id}/leitura`, {});
+  }
+
+  comunicadosAdmin(situacao: SituacaoComunicado | null, page: number, size: number): Observable<Pagina<ComunicadoAdmin>> {
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (situacao) {
+      params = params.set('situacao', situacao);
+    }
+    return this.http.get<Pagina<ComunicadoAdmin>>(`${BASE}/admin/comunicados`, { params });
+  }
+
+  publicarComunicado(pedido: PedidoDeComunicado): Observable<ComunicadoAdmin> {
+    return this.http.post<ComunicadoAdmin>(`${BASE}/admin/comunicados`, pedido);
+  }
+
+  editarComunicado(id: number, pedido: PedidoDeComunicado): Observable<ComunicadoAdmin> {
+    return this.http.put<ComunicadoAdmin>(`${BASE}/admin/comunicados/${id}`, pedido);
+  }
+
+  retirarComunicado(id: number): Observable<void> {
+    return this.http.delete<void>(`${BASE}/admin/comunicados/${id}`);
+  }
+
   diasDeFeira(): Observable<DiaDeFeira[]> {
     return this.http.get<DiaDeFeira[]>(`${BASE}/admin/feira/dias`);
   }
@@ -623,6 +696,12 @@ export class ApiService {
 
   feira(): Observable<Leitura<FeiraPublica>> {
     return this.http.get<FeiraPublica>(`${BASE}/public/feira`, { observe: 'response' }).pipe(map(leitura));
+  }
+
+  comunicadosPublicos(): Observable<Leitura<ComunicadoPublico[]>> {
+    return this.http
+      .get<ComunicadoPublico[]>(`${BASE}/public/comunicados`, { observe: 'response' })
+      .pipe(map(leitura));
   }
 
   categorias(): Observable<Leitura<Categoria[]>> {

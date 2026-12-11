@@ -41,7 +41,8 @@
         "/api/v1/public/categorias*",
         "/api/v1/public/bancas*",
         "/api/v1/public/bancas/*",
-        "/api/v1/public/produtos*"
+        "/api/v1/public/produtos*",
+        "/api/v1/public/comunicados*"
       ],
       "cacheConfig": {
         "strategy": "freshness",

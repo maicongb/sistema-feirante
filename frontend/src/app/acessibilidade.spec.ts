@@ -31,6 +31,12 @@ import { Reservas } from './features/feirante/reservas/reservas';
 import { Mensalidades } from './features/feirante/mensalidades/mensalidades';
 import { FaixaCobranca } from './features/feirante/mensalidades/faixa-cobranca';
 import { CobrancaFeirante } from './features/feirante/mensalidades/cobranca-feirante';
+import { ComunicadosDiretoria } from './features/admin/comunicados/comunicados-diretoria';
+import { Comunicados } from './features/feirante/comunicados/comunicados';
+import { ComunicadosFeirante } from './features/feirante/comunicados/comunicados-feirante';
+import { FaixaComunicados } from './features/feirante/comunicados/faixa-comunicados';
+import { botaoPorTexto } from '../testing/ajudas';
+import { ComunicadoDoFeirante } from './core/http/api.service';
 
 /**
  * INV-6 e INV-9 (docs/ux-tokens.md, seção 9): auditoria automática de acessibilidade (axe) nas
@@ -41,6 +47,7 @@ async function auditar(
   componente: Type<unknown>,
   antes?: (b: HttpTestingController) => void,
   entradas: Record<string, unknown> = {},
+  depois?: (el: HTMLElement, f: { detectChanges(): void; whenStable(): Promise<unknown> }) => Promise<void> | void,
 ) {
   localStorage.clear();
   TestBed.configureTestingModule({
@@ -59,6 +66,10 @@ async function auditar(
   await estabilizar(fixture);
   await new Promise((r) => setTimeout(r));
   await estabilizar(fixture);
+  if (depois) {
+    await depois(fixture.nativeElement as HTMLElement, fixture);
+    await estabilizar(fixture);
+  }
   const resultado = await axe.run(fixture.nativeElement as HTMLElement, {
     runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
     rules: { 'color-contrast': { enabled: false }, region: { enabled: false } },
@@ -341,3 +352,129 @@ describe('acessibilidade (axe)', () => {
     ).toEqual([]));
   it('navegação do feirante (S3)', async () => expect(await auditar(FeiranteLayout)).toEqual([]));
 });
+
+const comunicado = (id: number, extra: Partial<ComunicadoDoFeirante> = {}): ComunicadoDoFeirante => ({
+  id,
+  titulo: `Comunicado ${id}`,
+  texto: 'Texto do comunicado.\nSegunda linha.',
+  visibilidade: 'INTERNO',
+  publicadoEm: '2026-12-10T15:00:00Z',
+  validoAte: null,
+  lido: false,
+  ...extra,
+});
+
+const itemAdmin = (id: number, extra: Record<string, unknown> = {}) => ({
+  id,
+  titulo: `Comunicado ${id}`,
+  texto: 'Texto do comunicado.',
+  visibilidade: 'INTERNO',
+  publicadoEm: '2026-12-10T15:00:00Z',
+  validoAte: null,
+  situacao: 'VIGENTE',
+  leituras: 3,
+  totalAssociados: 10,
+  ...extra,
+});
+
+const paginaAdmin = (content: unknown[]) => ({ content, page: 0, size: 20, totalElements: content.length });
+
+async function auditarFaixaDeComunicados(n: number): Promise<string[]> {
+  localStorage.clear();
+  TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+  TestBed.inject(ComunicadosFeirante).lista.set(Array.from({ length: n }, (_, i) => comunicado(i + 1)));
+  const fixture = TestBed.createComponent(FaixaComunicados);
+  document.documentElement.lang = 'pt-BR';
+  document.body.appendChild(fixture.nativeElement);
+  await estabilizar(fixture);
+  const r = await axe.run(fixture.nativeElement as HTMLElement, {
+    runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+    rules: { 'color-contrast': { enabled: false }, region: { enabled: false } },
+  });
+  fixture.nativeElement.remove();
+  return r.violations.map((v) => v.id);
+}
+
+describe('acessibilidade (axe): comunicados (S8)', () => {
+  it('T-F10 com não lidos', async () =>
+    expect(await auditar(Comunicados, (b) => b.expectOne('/api/v1/feirante/comunicados').flush([comunicado(1), comunicado(2, { lido: true, visibilidade: 'PUBLICO', validoAte: '2026-12-20' })]))).toEqual([]));
+  it('T-F10 tudo lido', async () =>
+    expect(await auditar(Comunicados, (b) => b.expectOne('/api/v1/feirante/comunicados').flush([comunicado(1, { lido: true })]))).toEqual([]));
+  it('T-F10 vazia', async () =>
+    expect(await auditar(Comunicados, (b) => b.expectOne('/api/v1/feirante/comunicados').flush([]))).toEqual([]));
+  it('T-F10 com um cartão expandido', async () =>
+    expect(
+      await auditar(
+        Comunicados,
+        (b) => b.expectOne('/api/v1/feirante/comunicados').flush([comunicado(1), comunicado(2, { lido: true })]),
+        {},
+        async (el) => {
+          botaoPorTexto(el, 'Ler').click();
+        },
+      ),
+    ).toEqual([]));
+  it('faixa de novos no singular', async () => expect(await auditarFaixaDeComunicados(1)).toEqual([]));
+  it('faixa de novos no plural', async () => expect(await auditarFaixaDeComunicados(3)).toEqual([]));
+
+  const abrirVitrineComAvisos = (n: number) =>
+    auditar(
+      Vitrine,
+      (b) => {
+        b.expectOne('/api/v1/public/feira').flush({ dias: [], proximaFeira: null });
+        b.expectOne('/api/v1/public/categorias').flush([]);
+        b.expectOne('/api/v1/public/comunicados').flush(
+          Array.from({ length: n }, (_, i) => ({ id: i + 1, titulo: `Aviso ${i + 1}`, texto: 'Texto do aviso.', publicadoEm: '2026-12-10T15:00:00Z' })),
+        );
+        b.expectOne('/api/v1/public/bancas?page=0&size=20').flush({ content: [], page: 0, size: 20, totalElements: 0 });
+      },
+      {},
+      async (el) => {
+        el.querySelector<HTMLElement>('.aviso button')?.click();
+        Array.from(el.querySelectorAll<HTMLElement>('button')).find((x) => x.textContent?.includes('Mostrar mais'))?.click();
+      },
+    );
+  it('T-C1 vitrine com avisos recolhidos e expandidos, com "mostrar mais"', async () =>
+    expect(await abrirVitrineComAvisos(7)).toEqual([]));
+
+  it('T-A10 lista', async () =>
+    expect(
+      await auditar(ComunicadosDiretoria, (b) =>
+        b.expectOne('/api/v1/admin/comunicados?page=0&size=20').flush(paginaAdmin([itemAdmin(1), itemAdmin(2, { situacao: 'VENCIDO', visibilidade: 'PUBLICO', validoAte: '2026-12-01' }), itemAdmin(3, { situacao: 'RETIRADO' })])),
+      ),
+    ).toEqual([]));
+  it('T-A10 formulário em branco', async () =>
+    expect(
+      await auditar(ComunicadosDiretoria, (b) => b.expectOne('/api/v1/admin/comunicados?page=0&size=20').flush(paginaAdmin([])), {}, (el) => {
+        botaoPorTexto(el, 'Novo comunicado').click();
+      }),
+    ).toEqual([]));
+  it('T-A10 formulário com erro e com o aviso de público', async () =>
+    expect(
+      await auditar(ComunicadosDiretoria, (b) => b.expectOne('/api/v1/admin/comunicados?page=0&size=20').flush(paginaAdmin([])), {}, async (el, f) => {
+        botaoPorTexto(el, 'Novo comunicado').click();
+        f.detectChanges();
+        await f.whenStable();
+        el.querySelector<HTMLInputElement>('input[value="PUBLICO"]')!.click();
+        f.detectChanges();
+        el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      }),
+    ).toEqual([]));
+  it('T-A10 diálogo de retirar', async () =>
+    expect(
+      await auditar(ComunicadosDiretoria, (b) => b.expectOne('/api/v1/admin/comunicados?page=0&size=20').flush(paginaAdmin([itemAdmin(1)])), {}, (el) => {
+        botaoPorTexto(el, 'Retirar').click();
+      }),
+    ).toEqual([]));
+  it('T-A10 diálogo de mudar para público', async () =>
+    expect(
+      await auditar(ComunicadosDiretoria, (b) => b.expectOne('/api/v1/admin/comunicados?page=0&size=20').flush(paginaAdmin([itemAdmin(1)])), {}, async (el, f) => {
+        botaoPorTexto(el, 'Editar').click();
+        f.detectChanges();
+        await f.whenStable();
+        el.querySelector<HTMLInputElement>('input[value="PUBLICO"]')!.click();
+        f.detectChanges();
+        el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      }),
+    ).toEqual([]));
+});
+

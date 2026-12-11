@@ -280,3 +280,41 @@ export async function reservarPelaApi(
   expect(achada, 'reserva aparece para o feirante').toBeTruthy();
   return { id: achada!.id, codigo: corpo.codigo, telefone };
 }
+
+// ---------------------------------------------------------------------------------------------
+// S8: comunicados. São globais (a lista pública mostra todos os vigentes), então os testes usam títulos únicos,
+// conferem por presença e retiram o que criaram.
+
+export function novoTitulo(prefixo = 'Aviso'): string {
+  return `${prefixo} E2E ${randomInt(0, 1_000_000)}`;
+}
+
+/** Publica pela API da Diretoria e devolve o id. */
+export async function publicarComunicado(
+  api: APIRequestContext,
+  titulo: string,
+  visibilidade: 'INTERNO' | 'PUBLICO',
+  texto = `Texto de ${titulo}`,
+): Promise<number> {
+  const r = await api.post('/api/v1/admin/comunicados', {
+    headers: comToken(await tokenDaDiretoria(api)),
+    data: { titulo, texto, visibilidade, validoAte: null },
+  });
+  expect(r.status(), 'comunicado publicado pela API').toBe(201);
+  return ((await r.json()) as { id: number }).id;
+}
+
+/** Retira (idempotente): usado no fim de cada teste para não sujar a vitrine dos outros. */
+export async function retirarComunicado(api: APIRequestContext, id: number): Promise<void> {
+  const r = await api.delete(`/api/v1/admin/comunicados/${id}`, { headers: comToken(await tokenDaDiretoria(api)) });
+  expect([204, 404], 'comunicado retirado pela API').toContain(r.status());
+}
+
+/** Id de um comunicado pelo título, na lista da Diretoria. */
+export async function idDoComunicado(api: APIRequestContext, titulo: string): Promise<number | null> {
+  const r = await api.get('/api/v1/admin/comunicados?page=0&size=50', {
+    headers: comToken(await tokenDaDiretoria(api)),
+  });
+  const lista = ((await r.json()) as { content: { id: number; titulo: string }[] }).content;
+  return lista.find((c) => c.titulo === titulo)?.id ?? null;
+}

@@ -47,6 +47,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/feirante/carteirinha/carteirinha').then((m) => m.Carteirinha),
       },
       {
+        path: 'comunicados',
+        title: 'Comunicados',
+        loadComponent: () => import('./features/feirante/comunicados/comunicados').then((m) => m.Comunicados),
+      },
+      {
         path: 'mensalidades',
         title: 'Mensalidades',
         loadComponent: () => import('./features/feirante/mensalidades/mensalidades').then((m) => m.Mensalidades),
@@ -139,6 +144,12 @@ export const routes: Routes = [
         title: 'Configuração de cobrança',
         loadComponent: () =>
           import('./features/admin/cobranca/configuracao-cobranca').then((m) => m.ConfiguracaoCobrancaTela),
+      },
+      {
+        path: 'comunicados',
+        title: 'Comunicados da Diretoria',
+        loadComponent: () =>
+          import('./features/admin/comunicados/comunicados-diretoria').then((m) => m.ComunicadosDiretoria),
       },
       {
         path: 'categorias',

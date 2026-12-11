@@ -45,3 +45,8 @@ export function formatarCompetencia(competencia: string): string {
   const [ano, mes] = competencia.split('-');
   return `${mes}/${ano}`;
 }
+
+/** Instante → "11/12", o dia e o mês na data da feira. */
+export function formatarDiaMes(instante: string): string {
+  return formatarDataHora(instante).slice(0, 5);
+}
