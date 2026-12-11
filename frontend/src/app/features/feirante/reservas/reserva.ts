@@ -5,6 +5,7 @@ import { SessaoService } from '../../../core/auth/sessao.service';
 import { AcaoDeReserva, ApiService, ReservaDoFeirante } from '../../../core/http/api.service';
 import { paraErroApi } from '../../../core/http/erro-api';
 import { ArmazenamentoLocal, CHAVE_RESERVAS } from '../../../core/offline/armazenamento-local';
+import { podarReservasVencidas } from '../../../core/offline/retencao';
 import { FilaDeEnvio } from '../../../core/offline/fila-de-envio';
 import { AtualizadoEm } from '../../../shared/ui/atualizado-em';
 import { Botao } from '../../../shared/ui/botao';
@@ -75,6 +76,11 @@ import { apenasDigitos, formatarTelefoneGuardado } from '../../../shared/util/te
             </button>
             <button appBotao variante="secundario" type="button" (click)="fila.descartarReserva(r.id)">Descartar</button>
           </div>
+        }
+        @if (estado() === 'EXPIRADA') {
+          <app-faixa-aviso variante="info">Esta reserva expirou: a feira fechou sem resposta.</app-faixa-aviso>
+        } @else if (estado() === 'ENCERRADA') {
+          <app-faixa-aviso variante="info">Esta reserva foi encerrada ao fim da feira.</app-faixa-aviso>
         }
         @if (erro(); as mensagem) {
           <app-faixa-aviso variante="erro">{{ mensagem }}</app-faixa-aviso>
@@ -253,7 +259,8 @@ export class Reserva {
       }
       if (erro.semConexao) {
         const guardado = await this.armazenamento.lerDado<ReservaDoFeirante[]>(CHAVE_RESERVAS);
-        const achada = guardado && guardado.associadoId === dono ? guardado.valor.find((x) => x.id === id) : undefined;
+        const achada =
+          guardado && guardado.associadoId === dono ? podarReservasVencidas(guardado.valor).find((x) => x.id === id) : undefined;
         if (achada && guardado) {
           this.reserva.set(achada);
           this.guardadoEm.set(new Date(guardado.gravadoEm));

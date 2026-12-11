@@ -93,8 +93,9 @@ public class ReservaFeiranteService {
         if (estado != acao.origem()) {
             throw incompativel(estado, acao);
         }
-        if (acao.origem() == EstadoReserva.PENDENTE && !fechamento.isAfter(agora)) {
-            throw expirada();
+        if (!fechamento.isAfter(agora)) {
+            // Defesa na consulta: vencida é tratada como expirada ou encerrada mesmo antes da rotina rodar (S5, Q-3).
+            throw acao.origem() == EstadoReserva.PENDENTE ? expirada() : encerrada();
         }
         jdbc.sql("""
                 UPDATE reserva SET estado = :novo, atualizado_em = :agora,
@@ -168,7 +169,14 @@ public class ReservaFeiranteService {
         return new NegocioException(HttpStatus.CONFLICT, "RESERVA_EXPIRADA", "Esta reserva expirou.");
     }
 
+    private static NegocioException encerrada() {
+        return new NegocioException(HttpStatus.CONFLICT, "RESERVA_ENCERRADA", "Esta reserva foi encerrada ao fim da feira.");
+    }
+
     private static NegocioException incompativel(EstadoReserva estado, AcaoDoFeirante acao) {
+        if (estado == EstadoReserva.ENCERRADA) {
+            return encerrada();
+        }
         if (estado == EstadoReserva.EXPIRADA && acao != AcaoDoFeirante.CONCLUIR) {
             return expirada();
         }

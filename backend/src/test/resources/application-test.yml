@@ -12,6 +12,10 @@ feira:
   limite-publico-por-minuto: 100000
   limite-reserva-por-minuto: 100000
   limite-reserva-por-hora: 100000
+  # As rotinas da S5 ficam desligadas: os testes chamam o serviço depois de adiantar o relógio.
+  rotinas:
+    habilitadas: false
+    lote-anonimizacao: 2
   diretoria-inicial:
     email: diretoria@teste.local
     senha: senha-de-teste-1234

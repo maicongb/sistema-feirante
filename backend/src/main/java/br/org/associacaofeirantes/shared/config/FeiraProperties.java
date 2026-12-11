@@ -13,11 +13,22 @@ public record FeiraProperties(
         int limitePublicoPorMinuto,
         int limiteReservaPorMinuto,
         int limiteReservaPorHora,
-        DiretoriaInicial diretoriaInicial) {
+        DiretoriaInicial diretoriaInicial,
+        Rotinas rotinas) {
 
     public FeiraProperties {
         if (seguranca == null) {
             throw new IllegalStateException("Faltam as propriedades feira.seguranca.*");
+        }
+        rotinas = rotinas == null ? new Rotinas(true, 500) : rotinas;
+    }
+
+    /** Rotinas agendadas (S5): ligadas por padrão; os testes as desligam e chamam o serviço direto. */
+    public record Rotinas(boolean habilitadas, int loteAnonimizacao) {
+        public Rotinas {
+            if (loteAnonimizacao < 1) {
+                throw new IllegalStateException("feira.rotinas.lote-anonimizacao precisa ser ao menos 1.");
+            }
         }
     }
 

@@ -248,7 +248,7 @@ Nenhuma trava a S4. **Q-2** e **Q-4 (parte da S4)** foram respondidas. A parte d
 
 - As ações do feirante (`/confirmacao`, `/recusa`, `/conclusao`) devolvem a **reserva plana**, com `mensagemSugerida` dentro dela, em vez de `{reserva, mensagemSugerida}`.
 - `GET /public/bancas/{id}` ganhou o campo `aceitaReserva` (há produto disponível e próxima feira), que a página da banca usa para mostrar "Reservar produtos" ou o aviso.
-- Fora de escopo, como combinado: expiração e anonimização (S5), painel e relatórios (S6). **A S4 não deve ir a público sem a S5**, porque os dados do cliente só passam a ser apagados em 30 dias com o job da S5.
+- Fora de escopo, como combinado: expiração e anonimização (S5), painel e relatórios (S6). **A S4 não deve ir a público sem a S5**, porque os dados do cliente só passam a ser apagados em 30 dias com o job da S5 (`docs/s5-expiracao-anonimizacao.md`).
 - Os testes do backend precisam de `-Duser.timezone=UTC` (como no CI): o Hibernate converte as colunas `time` de `feira_dia` pelo fuso da JVM. Isso já existia antes da S4.
 - Nos E2E, a reserva abre a feira todo dia, o dia todo. Como os dias de feira são globais, o teste que grava os dias em `dias-de-feira.spec.ts` pode, em tese, correr junto e fechar a feira por instantes.
 

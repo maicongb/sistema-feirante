@@ -311,7 +311,7 @@ erDiagram
 | `V1__identidade_e_associacao` | `usuario`, `associado`, `associado_status_hist`, `setor`, `box`, `box_vinculo`, `feira_dia`, `configuracao_associacao` |
 | `V2__catalogo` | `banca`, `categoria`, `produto` e extensão `pg_trgm` com os índices de busca |
 | `V3__cobranca_e_comunicados` | `lancamento`, `comunicado`, `comunicado_leitura` |
-| `V4__reservas` | `reserva`, `reserva_item` e índices dos jobs |
+| `V4__reservas` | `reserva`, `reserva_item` e índices dos jobs. **Na prática foi a `V3__reservas`** (migrations por ordem de chegada, D-1), e a S5 não criou migration: usa os índices e o `CHECK` da `V3` |
 | `V5__auditoria` | `auditoria` |
 | `V6__dados_iniciais` | linha única de `configuracao_associacao` e as categorias iniciais (alimentos, hortifrúti, cosméticos, roupas, utilidades, outros) |
 
@@ -524,7 +524,7 @@ Base: **`/api/v1`**. JSON em UTF-8. Autenticação por `Authorization: Bearer <t
 | 423 | Conta temporariamente bloqueada (com `Retry-After`) |
 | 429 | Limite de requisições (com `Retry-After`) |
 
-**Códigos de negócio principais:** `TELEFONE_JA_CADASTRADO`, `BOX_JA_VINCULADO`, `PIN_FRACO`, `RESERVA_BLOQUEADA`, `SEM_DIA_DE_FEIRA`, `HORARIO_FORA_DO_FUNCIONAMENTO`, `LIMITE_RESERVAS_PENDENTES`, `PRODUTO_INDISPONIVEL`, `RESERVA_EXPIRADA`, `LANCAMENTO_JA_PAGO`, `CATEGORIA_EM_USO`, `SETOR_COM_BOXES`, `IDEMPOTENCY_KEY_REUSADA`.
+**Códigos de negócio principais:** `TELEFONE_JA_CADASTRADO`, `BOX_JA_VINCULADO`, `PIN_FRACO`, `RESERVA_BLOQUEADA`, `SEM_DIA_DE_FEIRA`, `HORARIO_FORA_DO_FUNCIONAMENTO`, `LIMITE_RESERVAS_PENDENTES`, `PRODUTO_INDISPONIVEL`, `RESERVA_EXPIRADA`, `RESERVA_ENCERRADA`, `LANCAMENTO_JA_PAGO`, `CATEGORIA_EM_USO`, `SETOR_COM_BOXES`, `IDEMPOTENCY_KEY_REUSADA`.
 
 ### 6.2 Autenticação e conta (E01)
 | Método | Endpoint | Perfil | Resumo | Respostas |

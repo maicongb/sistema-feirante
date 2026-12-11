@@ -250,3 +250,78 @@ describe('T-F8 reserva', () => {
     expect(el.querySelector('a[href^="https://wa.me/"]')).toBeNull();
   });
 });
+
+describe('S5 reservas vencidas e dados apagados', () => {
+  it('lista mostra "Expirada" e "Encerrada" em "Todas" e "Dados apagados" no lugar do cliente', async () => {
+    const { backend, el, assentar } = await abrir(Reservas);
+    (await pedido(backend, '/api/v1/feirante/reservas')).flush([
+      reserva(1, { estado: 'EXPIRADA' }),
+      reserva(2, { estado: 'ENCERRADA' }),
+      reserva(3, { estado: 'CONCLUIDA', clienteNome: undefined, clienteTelefone: undefined, observacao: undefined }),
+    ]);
+    await assentar();
+    expect(texto(el)).toContain('Nenhuma reserva pendente');
+    botaoPorTexto(el, 'Todas').click();
+    await assentar();
+    expect(texto(el)).toContain('Expirada');
+    expect(texto(el)).toContain('Encerrada');
+    expect(texto(el)).toContain('Dados apagados · CODIGO3A');
+    expect(texto(el)).not.toContain('Joana Souza · CODIGO3A');
+  });
+
+  it('sem conexão, a lista guardada perde nome e telefone de reservas com mais de 30 dias (Q-5)', async () => {
+    const { backend, el, assentar, armazenamento } = await abrir(Reservas);
+    const velha = reserva(1, { criadoEm: new Date(Date.now() - 31 * 24 * 3600 * 1000).toISOString(), estado: 'CONCLUIDA' });
+    const nova = reserva(2, { estado: 'CONFIRMADA' });
+    await armazenamento.gravarDado('reservas', { associadoId: 7, valor: [velha, nova], gravadoEm: Date.now() });
+    (await pedido(backend, '/api/v1/feirante/reservas')).error(new ProgressEvent('error'));
+    await assentar();
+    botaoPorTexto(el, 'Todas').click();
+    await assentar();
+    expect(texto(el)).toContain('Dados apagados · CODIGO1A');
+    expect(texto(el)).toContain('Joana Souza · CODIGO2A');
+    const guardado = await armazenamento.lerDado<ReservaDoFeirante[]>('reservas');
+    expect(guardado!.valor[0].clienteNome).toBeUndefined();
+    expect(guardado!.valor[0].clienteTelefone).toBeUndefined();
+    expect(guardado!.valor[1].clienteTelefone).toBe('+5511977778888');
+  });
+
+  it('detalhe de reserva expirada ou encerrada: sem botões de ação e com o motivo', async () => {
+    for (const [estado, frase] of [
+      ['EXPIRADA', 'Esta reserva expirou: a feira fechou sem resposta.'],
+      ['ENCERRADA', 'Esta reserva foi encerrada ao fim da feira.'],
+    ] as const) {
+      TestBed.resetTestingModule();
+      const { backend, el, assentar } = await abrir(Reserva, { id: '1' });
+      (await pedido(backend, '/api/v1/feirante/reservas/1')).flush(reserva(1, { estado }));
+      await assentar();
+      expect(texto(el)).toContain(frase);
+      for (const nome of ['Confirmar', 'Recusar', 'Marcar como retirada']) {
+        expect(Array.from(el.querySelectorAll('button')).some((b) => b.textContent?.trim() === nome)).toBe(false);
+      }
+    }
+  });
+
+  it('fila: confirmar com a rede desligada e religar depois do fechamento falha com o motivo e o estado volta ao real', async () => {
+    const { backend, el, assentar, fila, conexao } = await abrir(Reserva, { id: '1' });
+    await fila.iniciar(7);
+    (await pedido(backend, '/api/v1/feirante/reservas/1')).flush(reserva(1));
+    await assentar();
+    conexao.online.set(false);
+    botaoPorTexto(el, 'Confirmar').click();
+    await assentar();
+    expect(texto(el)).toContain('Pendente de envio');
+    expect(texto(el)).toContain('Confirmada');
+
+    conexao.online.set(true);
+    (await pedido(backend, '/api/v1/feirante/reservas/1/confirmacao', 'POST')).flush(
+      { detail: 'Esta reserva expirou.', codigo: 'RESERVA_EXPIRADA' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await assentar();
+    expect(texto(el)).toContain('Esta reserva expirou.');
+    expect(texto(el)).toContain('Falhou. Toque para tentar de novo');
+    // O estado que a tela mostrava por antecipação sai de cena: volta o que o servidor tem.
+    expect(el.querySelector('app-selo-reserva')?.textContent).not.toContain('Confirmada');
+  });
+});

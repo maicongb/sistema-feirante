@@ -5,6 +5,7 @@ import { SessaoService } from '../../../core/auth/sessao.service';
 import { ApiService, ReservaDoFeirante } from '../../../core/http/api.service';
 import { paraErroApi } from '../../../core/http/erro-api';
 import { ArmazenamentoLocal, CHAVE_RESERVAS } from '../../../core/offline/armazenamento-local';
+import { podarReservasVencidas } from '../../../core/offline/retencao';
 import { FilaDeEnvio } from '../../../core/offline/fila-de-envio';
 import { AtualizadoEm } from '../../../shared/ui/atualizado-em';
 import { Botao } from '../../../shared/ui/botao';
@@ -52,7 +53,7 @@ type Filtro = 'pendentes' | 'confirmadas' | 'todas';
               <li class="reserva">
                 <a class="principal" [routerLink]="['/reservas', r.id]">
                   <span class="horario">{{ formatarData(r.diaFeira) }} às {{ r.retiradaHorario }}</span>
-                  <span class="cliente">{{ r.clienteNome ?? 'Cliente' }} · {{ r.codigo }}</span>
+                  <span class="cliente">{{ r.clienteNome ?? 'Dados apagados' }} · {{ r.codigo }}</span>
                   <span class="apoio">{{ resumo(r) }}</span>
                 </a>
                 <div class="selos">
@@ -194,7 +195,12 @@ export class Reservas {
       if (erro.semConexao) {
         const guardado = await this.armazenamento.lerDado<ReservaDoFeirante[]>(CHAVE_RESERVAS);
         if (guardado && guardado.associadoId === dono) {
-          this.reservas.set(guardado.valor);
+          // O servidor já apagou nome e telefone de reservas com mais de 30 dias: o aparelho também apaga (Q-5).
+          const valor = podarReservasVencidas(guardado.valor);
+          if (valor !== guardado.valor) {
+            await this.armazenamento.gravarDado(CHAVE_RESERVAS, { ...guardado, valor });
+          }
+          this.reservas.set(valor);
           this.guardadoEm.set(new Date(guardado.gravadoEm));
           return;
         }
