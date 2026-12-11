@@ -21,8 +21,8 @@ Nove fatias verticais (S1 a S9) do `docs/po-execution-plan.md`, 38 histórias at
 | Fatia | Entrega | Situação |
 |---|---|---|
 | **S1** | Acesso ponta a ponta: Diretoria cadastra associado, feirante entra, troca o PIN e vê a carteirinha (sem box) | **Fechada e com ticket** em `_bmad-output/` |
-| S2 | Associados, setores, boxes, dias de feira; carteirinha com box | **Implementada, em revisão** (`docs/s2-estrutura-da-feira.md`) |
-| S3 | Catálogo do feirante, vitrine pública, fila de escrita | Planejada |
+| S2 | Associados, setores, boxes, dias de feira; carteirinha com box | **Implementada e na main** (PRs #3 e #4, `docs/s2-estrutura-da-feira.md`) |
+| S3 | Catálogo do feirante, vitrine pública, fila de escrita | **Documento detalhado em revisão** (`docs/s3-banca-e-vitrine.md`) |
 | S4 | Reserva sem cadastro, confirmação ou recusa pelo feirante | Planejada |
 | S5 | Expiração de reservas e anonimização em 30 dias | Planejada |
 | S6 | Diretoria configura cobrança, gera mensalidades e dá baixa | Planejada |
