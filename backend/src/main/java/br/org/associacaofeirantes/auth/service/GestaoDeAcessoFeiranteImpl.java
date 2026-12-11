@@ -53,4 +53,18 @@ class GestaoDeAcessoFeiranteImpl implements GestaoDeAcessoFeirante {
         u.trocarSegredo(hasher.hash(pin), true, relogio.instant());
         return pinNovo == null ? pin : null;
     }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void alterarTelefone(long usuarioId, String telefoneE164) {
+        Usuario u = usuarios.buscarParaAtualizarPorId(usuarioId)
+                .orElseThrow(() -> NegocioException.naoEncontrado("Associado não encontrado."));
+        if (u.login().equals(telefoneE164)) {
+            return;
+        }
+        if (usuarios.existsByLogin(telefoneE164)) {
+            throw new NegocioException(HttpStatus.CONFLICT, "TELEFONE_JA_CADASTRADO", "Telefone já cadastrado.");
+        }
+        u.trocarLogin(telefoneE164, relogio.instant());
+    }
 }

@@ -1,12 +1,20 @@
 package br.org.associacaofeirantes.associacao.service;
 
 import br.org.associacaofeirantes.associacao.domain.Associado;
+import br.org.associacaofeirantes.associacao.domain.BoxVinculo;
+import br.org.associacaofeirantes.associacao.domain.MudancaDeStatus;
+import br.org.associacaofeirantes.associacao.domain.OrigemMudancaStatus;
+import br.org.associacaofeirantes.associacao.domain.StatusAssociado;
 import br.org.associacaofeirantes.associacao.repository.AssociadoRepository;
+import br.org.associacaofeirantes.associacao.repository.BoxVinculoRepository;
+import br.org.associacaofeirantes.associacao.repository.MudancaDeStatusRepository;
 import br.org.associacaofeirantes.auth.api.GestaoDeAcessoFeirante;
 import br.org.associacaofeirantes.shared.auditoria.AuditoriaService;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
 import br.org.associacaofeirantes.shared.util.Telefone;
 import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -21,16 +29,25 @@ public class AssociadoService {
     public static final int TAMANHO_MAXIMO_PAGINA = 50;
 
     private final AssociadoRepository associados;
+    private final BoxVinculoRepository vinculos;
+    private final MudancaDeStatusRepository historico;
     private final GestaoDeAcessoFeirante acesso;
     private final AuditoriaService auditoria;
     private final Clock relogio;
 
-    AssociadoService(AssociadoRepository associados, GestaoDeAcessoFeirante acesso, AuditoriaService auditoria,
+    AssociadoService(AssociadoRepository associados, BoxVinculoRepository vinculos,
+            MudancaDeStatusRepository historico, GestaoDeAcessoFeirante acesso, AuditoriaService auditoria,
             Clock relogio) {
         this.associados = associados;
+        this.vinculos = vinculos;
+        this.historico = historico;
         this.acesso = acesso;
         this.auditoria = auditoria;
         this.relogio = relogio;
+    }
+
+    /** Associado com os boxes que estão vinculados a ele hoje, na ordem da feira (setor e número). */
+    public record ComBoxes(Associado associado, List<BoxVinculo> boxes) {
     }
 
     public record Cadastrado(Associado associado, String pinGerado) {
@@ -39,9 +56,7 @@ public class AssociadoService {
     /** Cria associado e acesso do feirante na mesma transação. Não cria banca (D-2). */
     @Transactional
     public Cadastrado cadastrar(String nome, String telefone, String pinInicial, long autorUsuarioId) {
-        String e164 = Telefone.normalizar(telefone).orElseThrow(() -> new NegocioException(
-                HttpStatus.BAD_REQUEST, "VALIDACAO", "Confira os campos e tente de novo.",
-                Map.of("campos", Map.of("telefone", "Telefone inválido. Use DDD e número."))));
+        String e164 = telefoneValido(telefone);
         if (associados.existsByTelefone(e164)) {
             throw new NegocioException(HttpStatus.CONFLICT, "TELEFONE_JA_CADASTRADO", "Telefone já cadastrado.");
         }
@@ -71,9 +86,97 @@ public class AssociadoService {
     }
 
     @Transactional(readOnly = true)
-    public Associado carteirinha(long associadoId) {
-        return associados.findById(associadoId)
+    public ComBoxes detalhe(long associadoId) {
+        Associado associado = buscar(associadoId);
+        return new ComBoxes(associado, vinculos.vigentesDoAssociado(associado.id()));
+    }
+
+    /** Corrige nome e telefone. Se o telefone muda, o login do feirante muda junto (o PIN continua). */
+    @Transactional
+    public ComBoxes editar(long associadoId, String nome, String telefone, long autorUsuarioId) {
+        Associado associado = buscar(associadoId);
+        String e164 = telefoneValido(telefone);
+        String nomeLimpo = nome.trim();
+        List<String> campos = new ArrayList<>();
+        if (!associado.nome().equals(nomeLimpo)) {
+            campos.add("nome");
+        }
+        if (!associado.telefone().equals(e164)) {
+            if (associados.existsByTelefoneAndIdNot(e164, associado.id())) {
+                throw new NegocioException(HttpStatus.CONFLICT, "TELEFONE_JA_CADASTRADO", "Telefone já cadastrado.");
+            }
+            acesso.alterarTelefone(associado.usuarioId(), e164);
+            campos.add("telefone");
+        }
+        if (!campos.isEmpty()) {
+            associado.editar(nomeLimpo, e164, relogio.instant());
+            associados.saveAndFlush(associado);
+            // Só o nome dos campos: o telefone é dado pessoal e não vai para a auditoria.
+            auditoria.registrar("associado", associado.id(), "ASSOCIADO_EDITADO", autorUsuarioId,
+                    Map.of("campos", campos));
+        }
+        return new ComBoxes(associado, vinculos.vigentesDoAssociado(associado.id()));
+    }
+
+    /**
+     * A Diretoria só suspende e reativa (RN-STA-03). {@code inadimplente} é marcado e retirado pelo sistema
+     * (cobrança, S6 e S7). Pedir o status que o associado já tem não muda nada nem gera histórico.
+     */
+    @Transactional
+    public Associado mudarStatus(long associadoId, String statusPedido, String motivo, long autorUsuarioId) {
+        StatusAssociado novo = statusDaDiretoria(statusPedido);
+        Associado associado = buscar(associadoId);
+        StatusAssociado anterior = associado.status();
+        if (anterior == novo) {
+            return associado;
+        }
+        if (novo == StatusAssociado.ATIVO && anterior != StatusAssociado.SUSPENSO) {
+            throw new NegocioException(HttpStatus.UNPROCESSABLE_CONTENT, "STATUS_INVALIDO",
+                    "Só um associado suspenso pode ser reativado. A inadimplência sai quando o pagamento recebe baixa.");
+        }
+        String motivoLimpo = motivo == null || motivo.isBlank() ? null : motivo.trim();
+        associado.mudarStatus(novo, relogio.instant());
+        associados.saveAndFlush(associado);
+        historico.save(MudancaDeStatus.registrar(associado.id(), anterior, novo, OrigemMudancaStatus.DIRETORIA,
+                autorUsuarioId, motivoLimpo, relogio.instant()));
+        auditoria.registrar("associado", associado.id(), "STATUS_ALTERADO", autorUsuarioId,
+                Map.of("de", anterior.valor(), "para", novo.valor()));
+        return associado;
+    }
+
+    @Transactional(readOnly = true)
+    public List<MudancaDeStatus> historicoDeStatus(long associadoId) {
+        Associado associado = buscar(associadoId);
+        return historico.findByAssociadoIdOrderByCriadoEmDescIdDesc(associado.id());
+    }
+
+    @Transactional(readOnly = true)
+    public ComBoxes carteirinha(long associadoId) {
+        Associado associado = associados.findById(associadoId)
                 .orElseThrow(() -> NegocioException.naoEncontrado("Carteirinha não encontrada."));
+        return new ComBoxes(associado, vinculos.vigentesDoAssociado(associado.id()));
+    }
+
+    private Associado buscar(long associadoId) {
+        return associados.findById(associadoId)
+                .orElseThrow(() -> NegocioException.naoEncontrado("Associado não encontrado."));
+    }
+
+    private static String telefoneValido(String telefone) {
+        return Telefone.normalizar(telefone).orElseThrow(() -> new NegocioException(
+                HttpStatus.BAD_REQUEST, "VALIDACAO", "Confira os campos e tente de novo.",
+                Map.of("campos", Map.of("telefone", "Telefone inválido. Use DDD e número."))));
+    }
+
+    private static StatusAssociado statusDaDiretoria(String pedido) {
+        if (StatusAssociado.ATIVO.valor().equals(pedido)) {
+            return StatusAssociado.ATIVO;
+        }
+        if (StatusAssociado.SUSPENSO.valor().equals(pedido)) {
+            return StatusAssociado.SUSPENSO;
+        }
+        throw new NegocioException(HttpStatus.UNPROCESSABLE_CONTENT, "STATUS_INVALIDO",
+                "A Diretoria pode deixar o associado como ativo ou suspenso. A inadimplência é marcada pelo sistema.");
     }
 
     public Clock relogio() {

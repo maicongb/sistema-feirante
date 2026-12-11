@@ -88,6 +88,12 @@ public class Usuario {
         atualizadoEm = agora;
     }
 
+    /** Só para o feirante, cujo login é o telefone. Não mexe em PIN, bloqueio nem tokens. */
+    public void trocarLogin(String novoLogin, Instant agora) {
+        login = novoLogin;
+        atualizadoEm = agora;
+    }
+
     public Long id() {
         return id;
     }

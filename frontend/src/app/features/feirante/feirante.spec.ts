@@ -277,7 +277,7 @@ describe('T-F2 trocar PIN', () => {
 });
 
 describe('T-F3 carteirinha', () => {
-  async function abrir(status: 'ativo' | 'inadimplente' | 'suspenso') {
+  async function abrir(status: 'ativo' | 'inadimplente' | 'suspenso', boxes: { numero: string; setor: string }[] = []) {
     const ctx = preparar();
     const fixture = TestBed.createComponent(Carteirinha);
     await estabilizar(fixture);
@@ -285,7 +285,7 @@ describe('T-F3 carteirinha', () => {
       nome: 'Maria Feirante',
       telefone: '+5511987654321',
       status,
-      boxes: [],
+      boxes,
       atualizadoEm: new Date().toISOString(),
     });
     await estabilizar(fixture);
@@ -300,6 +300,17 @@ describe('T-F3 carteirinha', () => {
     expect(badge.textContent?.trim()).toBe('ATIVO');
     expect(badge.querySelector('svg')).not.toBeNull();
     expect(texto(el)).toContain('Boxes: nenhum box vinculado');
+  });
+
+  it('S2 (US-09): mostra cada box vinculado com o setor, em letra grande', async () => {
+    const { el } = await abrir('ativo', [
+      { numero: '12', setor: 'Hortifrúti' },
+      { numero: '13', setor: 'Hortifrúti' },
+    ]);
+    const itens = Array.from(el.querySelectorAll('.boxes li')).map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
+    expect(itens).toEqual(['Box 12 · Hortifrúti', 'Box 13 · Hortifrúti']);
+    expect(texto(el)).not.toContain('nenhum box vinculado');
+    expect(el.querySelectorAll('main > *').length).toBeLessThanOrEqual(3);
   });
 
   it.each([

@@ -1,6 +1,7 @@
 package br.org.associacaofeirantes.associacao.web;
 
 import br.org.associacaofeirantes.associacao.domain.Associado;
+import br.org.associacaofeirantes.associacao.domain.MudancaDeStatus;
 import br.org.associacaofeirantes.associacao.service.AssociadoService;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.Valid;
@@ -8,12 +9,14 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -55,6 +58,28 @@ class AssociadoAdminController {
     record AssociadoResumo(Long id, String nome, String telefone, String status, Instant criadoEm) {
     }
 
+    record EdicaoRequisicao(
+            @NotBlank(message = "Informe o nome.") @Size(max = 120, message = "Use até 120 letras.") String nome,
+            @NotBlank(message = "Informe o telefone.") @Size(max = 30, message = "Telefone inválido.")
+            String telefone) {
+    }
+
+    record StatusRequisicao(
+            @NotBlank(message = "Escolha o status.") String status,
+            @Size(max = 300, message = "Use até 300 letras.") String motivo) {
+    }
+
+    record BoxDoAssociado(Long id, String numero, String setor, LocalDate desde) {
+    }
+
+    record AssociadoDetalhe(Long id, String nome, String telefone, String status, Instant criadoEm,
+            Instant atualizadoEm, List<BoxDoAssociado> boxes) {
+    }
+
+    record MudancaDeStatusResposta(Long id, String statusAnterior, String statusNovo, String origem,
+            Long autorId, String motivo, Instant criadoEm) {
+    }
+
     record PaginaResposta<T>(List<T> content, int page, int size, long totalElements) {
     }
 
@@ -85,5 +110,42 @@ class AssociadoAdminController {
         String gerado = servico.redefinirPin(id, pinNovo, Long.parseLong(jwt.getSubject()));
         return gerado == null ? ResponseEntity.noContent().build()
                 : ResponseEntity.ok(new PinGeradoResposta(gerado));
+    }
+
+    @GetMapping("/{id}")
+    AssociadoDetalhe detalhe(@PathVariable long id) {
+        return detalhe(servico.detalhe(id));
+    }
+
+    @PutMapping("/{id}")
+    AssociadoDetalhe editar(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+            @Valid @RequestBody EdicaoRequisicao r) {
+        return detalhe(servico.editar(id, r.nome(), r.telefone(), Long.parseLong(jwt.getSubject())));
+    }
+
+    @PatchMapping("/{id}/status")
+    AssociadoDetalhe mudarStatus(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+            @Valid @RequestBody StatusRequisicao r) {
+        servico.mudarStatus(id, r.status(), r.motivo(), Long.parseLong(jwt.getSubject()));
+        return detalhe(servico.detalhe(id));
+    }
+
+    @GetMapping("/{id}/historico-status")
+    List<MudancaDeStatusResposta> historico(@PathVariable long id) {
+        return servico.historicoDeStatus(id).stream().map(AssociadoAdminController::mudanca).toList();
+    }
+
+    private static AssociadoDetalhe detalhe(AssociadoService.ComBoxes c) {
+        Associado a = c.associado();
+        List<BoxDoAssociado> boxes = c.boxes().stream()
+                .map(v -> new BoxDoAssociado(v.box().id(), v.box().numero(), v.box().setor().nome(), v.inicio()))
+                .toList();
+        return new AssociadoDetalhe(a.id(), a.nome(), a.telefone(), a.status().valor(), a.criadoEm(),
+                a.atualizadoEm(), boxes);
+    }
+
+    private static MudancaDeStatusResposta mudanca(MudancaDeStatus m) {
+        return new MudancaDeStatusResposta(m.id(), m.statusAnterior() == null ? null : m.statusAnterior().valor(),
+                m.statusNovo().valor(), m.origem().name(), m.usuarioId(), m.motivo(), m.criadoEm());
     }
 }

@@ -95,3 +95,29 @@ a[appBotao] {
   max-width: 1100px;
   width: 100%;
 }
+
+/* Lista suspensa e campo de horário nativos (S2), com a mesma medida dos campos de texto. */
+.controle {
+  height: var(--feira-campo);
+  padding: 0 var(--feira-espaco-3);
+  border: var(--feira-borda-controle) solid var(--feira-borda);
+  border-radius: var(--feira-raio);
+  background: var(--feira-fundo);
+  color: var(--feira-texto);
+  font-size: var(--feira-fonte-corpo);
+}
+
+.controle[aria-invalid='true'] {
+  border-color: var(--feira-erro);
+  background: var(--feira-erro-fundo);
+}
+
+/* Some da tela e continua para o leitor de tela. */
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
