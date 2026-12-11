@@ -125,3 +125,22 @@ a[appBotao] {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Moldura do feirante (S3): a tela ocupa o espaço entre a faixa de conexão e a barra inferior. */
+.moldura__miolo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.moldura__miolo > :not(router-outlet) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.moldura__miolo .tela {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}

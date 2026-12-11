@@ -8,13 +8,13 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { Botao, VarianteBotao } from '../../shared/ui/botao';
-import { FaixaAviso } from '../../shared/ui/faixa-aviso';
+import { Botao, VarianteBotao } from './botao';
+import { FaixaAviso } from './faixa-aviso';
 
 let proximoId = 0;
 
 /**
- * Diálogo de confirmação das ações da Diretoria que mudam algo importante (suspender, desvincular).
+ * Diálogo de confirmação das ações que mudam algo importante (suspender, desvincular, remover, sair com pendências).
  * Conteúdo extra (ex.: campo de motivo) entra pelo slot. Esc e o fundo cancelam; o foco fica preso dentro.
  */
 @Component({
@@ -42,7 +42,7 @@ let proximoId = 0;
         >
           {{ rotuloConfirmar() }}
         </button>
-        <button appBotao variante="secundario" type="button" (click)="cancelar.emit()">Cancelar</button>
+        <button appBotao variante="secundario" type="button" (click)="cancelar.emit()">{{ rotuloCancelar() }}</button>
       </div>
     </div>
   `,
@@ -82,6 +82,7 @@ export class DialogoConfirmacao implements AfterViewInit {
   readonly titulo = input.required<string>();
   readonly texto = input.required<string>();
   readonly rotuloConfirmar = input.required<string>();
+  readonly rotuloCancelar = input('Cancelar');
   readonly textoCarregando = input('Salvando...');
   readonly variante = input<VarianteBotao>('principal');
   readonly erro = input<string | null>(null);

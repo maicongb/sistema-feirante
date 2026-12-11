@@ -4,7 +4,7 @@ import br.org.associacaofeirantes.auth.repository.UsuarioRepository;
 import br.org.associacaofeirantes.auth.service.TokenRevogavelValidator;
 import br.org.associacaofeirantes.shared.config.FeiraProperties;
 import br.org.associacaofeirantes.shared.erro.ErroHttp;
-import br.org.associacaofeirantes.shared.ratelimit.LimiteDeLoginFilter;
+import br.org.associacaofeirantes.shared.ratelimit.LimitePorIpFilter;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -105,7 +105,9 @@ class SegurancaConfig {
                                 BASE + "/auth/diretoria/login").permitAll()
                         .requestMatchers(HttpMethod.PUT, BASE + "/auth/pin").hasRole("FEIRANTE")
                         .requestMatchers(HttpMethod.GET, BASE + "/auth/me").hasAnyRole("FEIRANTE", "DIRETORIA")
-                        .requestMatchers(HttpMethod.GET, BASE + "/public/feira").permitAll()
+                        .requestMatchers(HttpMethod.GET, BASE + "/public/feira", BASE + "/public/saude",
+                                BASE + "/public/categorias", BASE + "/public/bancas", BASE + "/public/bancas/*",
+                                BASE + "/public/produtos").permitAll()
                         .requestMatchers(BASE + "/admin/**").hasRole("DIRETORIA")
                         .requestMatchers(BASE + "/feirante/**").hasRole("FEIRANTE")
                         .anyRequest().denyAll())
@@ -115,7 +117,9 @@ class SegurancaConfig {
                         .accessDeniedHandler(semPermissao))
                 .exceptionHandling(e -> e.authenticationEntryPoint(naoAutenticado)
                         .accessDeniedHandler(semPermissao))
-                .addFilterBefore(new LimiteDeLoginFilter(relogio, propriedades.limiteLoginPorMinuto(),
+                .addFilterBefore(LimitePorIpFilter.paraLogin(relogio, propriedades.limiteLoginPorMinuto(),
+                        propriedades.seguranca().proxiesConfiaveis()), UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(LimitePorIpFilter.paraLeiturasPublicas(relogio, propriedades.limitePublicoPorMinuto(),
                         propriedades.seguranca().proxiesConfiaveis()), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }

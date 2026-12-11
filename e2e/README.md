@@ -1,6 +1,6 @@
 # Testes E2E (Playwright)
 
-Cobrem as jornadas das fatias S1 e S2 de ponta a ponta, no navegador, contra a stack completa do Docker Compose (nginx + backend + PostgreSQL):
+Cobrem as jornadas das fatias S1 a S3 de ponta a ponta, no navegador, contra a stack completa do Docker Compose (nginx + backend + PostgreSQL):
 
 | Arquivo | O que verifica |
 |---|---|
@@ -11,6 +11,13 @@ Cobrem as jornadas das fatias S1 e S2 de ponta a ponta, no navegador, contra a s
 | `testes/ficha-associado.spec.ts` | S2: ficha aberta pela lista, edição de nome e telefone (o telefone novo vira o login), telefone duplicado, suspender e reativar com histórico, vincular dois boxes, box já vinculado a outro, desvincular |
 | `testes/dias-de-feira.spec.ts` | S2: fechamento igual ou anterior à abertura recusado (tela e API), dias salvos e dia desativado fora de `GET /public/feira` |
 | `testes/carteirinha.spec.ts` | S2: "Box N · Setor" de cada box, sem rolagem em 360 × 640, box desvinculado some, feirante suspenso vê SUSPENSO |
+| `testes/banca-e-produtos.spec.ts` | S3: "Minha banca" com a dica do nome, banca salva, produto novo, editado e removido; o visitante acha a banca na vitrine |
+| `testes/vitrine.spec.ts` | S3: busca sem diferença de maiúsculas e acentos, banca pelo nome, "Nada encontrado", filtro de categoria; associado suspenso some e volta ao reativar |
+| `testes/disponibilidade-offline.spec.ts` | S3: troca com rede vira "Enviado"; sem rede fica "Pendente de envio" e é enviada quando a rede volta; a página pública mostra "Indisponível" |
+| `testes/vitrine-offline.spec.ts` | S3 (com o service worker ligado): vitrine e banca visitadas abrem sem rede com "Atualizado em"; banca nunca visitada pede conexão |
+| `testes/sair-limpa.spec.ts` | S3: "Sair" com ação pendente avisa e, confirmando, apaga banca, produtos e fila do aparelho |
+| `testes/categorias.spec.ts` | S3: Diretoria cria, renomeia e remove categoria; categoria em uso não sai |
+| `desempenho/lcp-vitrine.spec.ts` | S3: LCP da vitrine com 20 bancas em Slow 4G e CPU 4x (`npm run desempenho`, fora da suíte normal) |
 
 Cada cenário roda em dois projetos: **celular** (360 × 640, toque) e **computador** (1280 × 800). Cada teste cria o próprio associado com telefone aleatório (e, na S2, setores com nome aleatório e boxes com número aleatório de 6 dígitos), então os testes não dependem uns dos outros nem da ordem.
 

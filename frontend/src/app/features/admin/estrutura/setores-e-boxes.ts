@@ -8,7 +8,7 @@ import { Campo } from '../../../shared/ui/campo';
 import { EstadoVazio } from '../../../shared/ui/estado-vazio';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
 import { focarPrimeiroErro } from '../../../shared/util/foco';
-import { DialogoConfirmacao } from '../dialogo-confirmacao';
+import { DialogoConfirmacao } from '../../../shared/ui/dialogo-confirmacao';
 
 interface GrupoDeBoxes {
   setor: Setor;

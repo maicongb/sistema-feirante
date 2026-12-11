@@ -38,6 +38,12 @@ public class NegocioException extends RuntimeException {
                 "PIN muito fácil. Use 6 números e evite sequências como 123456 ou números repetidos.");
     }
 
+    /** Mesmo formato do erro de validação do corpo: 400 {@code VALIDACAO} com a mensagem do campo. */
+    public static NegocioException campoInvalido(String campo, String mensagem) {
+        return new NegocioException(HttpStatus.BAD_REQUEST, "VALIDACAO", "Confira os campos e tente de novo.",
+                Map.of("campos", Map.of(campo, mensagem)));
+    }
+
     public static NegocioException naoEncontrado(String mensagem) {
         return new NegocioException(HttpStatus.NOT_FOUND, "NAO_ENCONTRADO", mensagem);
     }

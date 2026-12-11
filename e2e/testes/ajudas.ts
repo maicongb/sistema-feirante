@@ -187,3 +187,63 @@ export async function criarAssociadoComPinTrocado(
   expect(troca.status(), 'troca do PIN pela API').toBe(204);
   return { ...associado, pin: pinNovo };
 }
+
+// ---------------------------------------------------------------------------------------------
+// S3: banca, produtos e vitrine. A vitrine é compartilhada por todos os testes (rodam em paralelo no
+// mesmo banco), então cada teste procura a própria banca pelo nome único, com a busca.
+
+export interface FeiranteComBanca extends AssociadoDeTeste {
+  token: string;
+  bancaId: number;
+  banca: string;
+  produtos: { id: number; nome: string }[];
+}
+
+export async function idDaCategoria(api: APIRequestContext, nome: string): Promise<number> {
+  const r = await api.get('/api/v1/public/categorias');
+  expect(r.status(), 'categorias públicas').toBe(200);
+  const categoria = ((await r.json()) as { id: number; nome: string }[]).find((c) => c.nome === nome);
+  expect(categoria, `categoria ${nome} cadastrada`).toBeTruthy();
+  return categoria!.id;
+}
+
+/** Feirante com PIN trocado, banca com nome único e os produtos pedidos, tudo pela API. */
+export async function criarFeiranteComBanca(
+  api: APIRequestContext,
+  nomesDosProdutos: string[] = [novoNome('Produto')],
+): Promise<FeiranteComBanca> {
+  const associado = await criarAssociadoComPinTrocado(api);
+  const token = await tokenDoFeirante(api, associado.telefone, associado.pin);
+  const banca = novoNome('Banca');
+  const rb = await api.put('/api/v1/feirante/banca', { headers: comToken(token), data: { nome: banca } });
+  expect(rb.status(), 'banca salva pela API').toBe(200);
+  const { id: bancaId } = (await rb.json()) as { id: number };
+  const categoriaId = await idDaCategoria(api, 'Hortifrúti');
+  const produtos: { id: number; nome: string }[] = [];
+  for (const nome of nomesDosProdutos) {
+    const rp = await api.post('/api/v1/feirante/produtos', {
+      headers: comToken(token),
+      data: { nome, categoriaId, precoInfo: 'R$ 5,00/kg' },
+    });
+    expect(rp.status(), 'produto cadastrado pela API').toBe(201);
+    produtos.push({ id: ((await rp.json()) as { id: number }).id, nome });
+  }
+  return { ...associado, token, bancaId, banca, produtos };
+}
+
+export async function mudarStatus(api: APIRequestContext, associadoId: number, status: string, motivo?: string): Promise<void> {
+  const r = await api.patch(`/api/v1/admin/associados/${associadoId}/status`, {
+    headers: comToken(await tokenDaDiretoria(api)),
+    data: motivo ? { status, motivo } : { status },
+  });
+  expect(r.status(), `status ${status} pela API`).toBe(200);
+}
+
+/**
+ * Nome acessível do botão de disponibilidade: o estado visível e o produto (só para o leitor de tela).
+ * O navegador pode pôr espaço antes dos dois-pontos, porque o nome do produto fica num elemento à parte.
+ */
+export function comProduto(estado: 'Disponível' | 'Indisponível', produto: string): RegExp {
+  const escapar = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`^${estado}\\s*:\\s*${escapar(produto)}$`);
+}

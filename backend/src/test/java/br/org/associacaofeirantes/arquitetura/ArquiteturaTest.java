@@ -21,6 +21,8 @@ class ArquiteturaTest {
             "..auth.repository.."};
     private static final String[] INTERNOS_DA_ASSOCIACAO = {"..associacao.web..", "..associacao.service..",
             "..associacao.domain..", "..associacao.repository.."};
+    private static final String[] INTERNOS_DO_FEIRANTE = {"..feirante.web..", "..feirante.service..",
+            "..feirante.domain..", "..feirante.repository.."};
 
     @ArchTest
     static final ArchRule semCiclosEntreModulos = slices().matching("br.org.associacaofeirantes.(*)..")
@@ -32,11 +34,35 @@ class ArquiteturaTest {
 
     @ArchTest
     static final ArchRule authNaoDependeDeNinguem = noClasses().that().resideInAPackage("..auth..")
-            .should().dependOnClassesThat().resideInAnyPackage("..associacao..");
+            .should().dependOnClassesThat().resideInAnyPackage("..associacao..", "..feirante..", "..vitrine..");
 
     @ArchTest
     static final ArchRule sharedNaoDependeDeModulos = noClasses().that().resideInAPackage("..shared..")
-            .should().dependOnClassesThat().resideInAnyPackage("..auth..", "..associacao..");
+            .should().dependOnClassesThat()
+            .resideInAnyPackage("..auth..", "..associacao..", "..feirante..", "..vitrine..");
+
+    @ArchTest
+    static final ArchRule feiranteSoUsaAApiDaAssociacao = noClasses().that().resideInAPackage("..feirante..")
+            .should().dependOnClassesThat().resideInAnyPackage(concatenar(INTERNOS_DA_ASSOCIACAO, INTERNOS_DO_AUTH));
+
+    @ArchTest
+    static final ArchRule vitrineSoUsaApis = noClasses().that().resideInAPackage("..vitrine..")
+            .should().dependOnClassesThat().resideInAnyPackage(
+                    concatenar(concatenar(INTERNOS_DA_ASSOCIACAO, INTERNOS_DO_FEIRANTE), INTERNOS_DO_AUTH));
+
+    @ArchTest
+    static final ArchRule ninguemDependeDaVitrine = noClasses().that().resideOutsideOfPackage("..vitrine..")
+            .should().dependOnClassesThat().resideInAPackage("..vitrine..");
+
+    @ArchTest
+    static final ArchRule associacaoNaoDependeDoCatalogo = noClasses().that().resideInAPackage("..associacao..")
+            .should().dependOnClassesThat().resideInAnyPackage("..feirante..", "..vitrine..");
+
+    private static String[] concatenar(String[] a, String[] b) {
+        String[] r = java.util.Arrays.copyOf(a, a.length + b.length);
+        System.arraycopy(b, 0, r, a.length, b.length);
+        return r;
+    }
 
     @ArchTest
     static final ArchRule camadasNaoSobem = noClasses()

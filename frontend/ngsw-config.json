@@ -1,20 +1,54 @@
 {
   "$schema": "./node_modules/@angular/service-worker/config/schema.json",
   "index": "/index.html",
-  "navigationUrls": ["/**", "!/**/*.*", "!/**/*__*", "!/**/*__*/**", "!/api/**"],
+  "navigationUrls": [
+    "/**",
+    "!/**/*.*",
+    "!/**/*__*",
+    "!/**/*__*/**",
+    "!/api/**"
+  ],
   "assetGroups": [
     {
       "name": "app",
       "installMode": "prefetch",
       "resources": {
-        "files": ["/favicon.ico", "/index.html", "/manifest.webmanifest", "/*.css", "/*.js"]
+        "files": [
+          "/favicon.ico",
+          "/index.html",
+          "/manifest.webmanifest",
+          "/*.css",
+          "/*.js"
+        ]
       }
     },
     {
       "name": "icones",
       "installMode": "lazy",
       "updateMode": "prefetch",
-      "resources": { "files": ["/icons/*.png"] }
+      "resources": {
+        "files": [
+          "/icons/*.png"
+        ]
+      }
+    }
+  ],
+  "dataGroups": [
+    {
+      "name": "vitrine-publica",
+      "urls": [
+        "/api/v1/public/feira*",
+        "/api/v1/public/categorias*",
+        "/api/v1/public/bancas*",
+        "/api/v1/public/bancas/*",
+        "/api/v1/public/produtos*"
+      ],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "timeout": "3s",
+        "maxAge": "1d",
+        "maxSize": 100
+      }
     }
   ]
 }

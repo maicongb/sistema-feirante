@@ -1,0 +1,161 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { ConexaoService } from '../../core/conexao.service';
+import { ApiService, BancaPublica as DadosDaBanca } from '../../core/http/api.service';
+import { paraErroApi } from '../../core/http/erro-api';
+import { AtualizadoEm } from '../../shared/ui/atualizado-em';
+import { Botao } from '../../shared/ui/botao';
+import { EstadoVazio } from '../../shared/ui/estado-vazio';
+import { FaixaAviso } from '../../shared/ui/faixa-aviso';
+import { FaixaConexao } from '../../shared/ui/faixa-conexao';
+import { Icone } from '../../shared/ui/icone';
+import { SeloDisponibilidade } from '../../shared/ui/selo-disponibilidade';
+import { momentoDoCarimbo } from './recente';
+
+/**
+ * T-C2: página pública da banca (US-25). "Falar no WhatsApp" só aparece quando a banca tem número.
+ * Banca oculta ou inexistente: "Banca não encontrada", sem dizer por quê.
+ */
+@Component({
+  selector: 'app-banca-publica',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [AtualizadoEm, Botao, EstadoVazio, FaixaAviso, FaixaConexao, Icone, RouterLink, SeloDisponibilidade],
+  template: `
+    <app-faixa-conexao />
+    <main class="tela">
+      <a class="voltar" routerLink="/">Voltar para a vitrine</a>
+      @if (banca(); as b) {
+        <h1>{{ b.nome }}</h1>
+        @if (carimbo(); as momento) {
+          <app-atualizado-em [momento]="momento" />
+        }
+        @if (b.descricao) {
+          <p>{{ b.descricao }}</p>
+        }
+        @for (box of b.boxes; track box.numero) {
+          <p class="box"><strong>Box {{ box.numero }}</strong> · {{ box.setor }}</p>
+        }
+        @if (linkWhatsapp(); as link) {
+          <a appBotao [href]="link" target="_blank" rel="noopener noreferrer"><app-icone nome="conversa" /> Falar no WhatsApp</a>
+        }
+        <section class="secao" aria-labelledby="titulo-produtos">
+          <h2 id="titulo-produtos">Produtos</h2>
+          <ul class="itens">
+            @for (p of b.produtos; track p.id) {
+              <li class="item" [class.indisponivel]="!p.disponivel">
+                <span class="nome">{{ p.nome }}</span>
+                <span class="apoio">{{ p.categoria }}@if (p.precoInfo) { · {{ p.precoInfo }} }</span>
+                @if (p.descricaoCurta) {
+                  <span class="apoio">{{ p.descricaoCurta }}</span>
+                }
+                <app-selo-disponibilidade [disponivel]="p.disponivel" />
+              </li>
+            }
+          </ul>
+        </section>
+      } @else if (naoEncontrada()) {
+        <app-estado-vazio texto="Banca não encontrada">
+          <a appBotao variante="secundario" routerLink="/">Ver a vitrine</a>
+        </app-estado-vazio>
+      } @else if (erro(); as mensagem) {
+        <app-faixa-aviso [variante]="semConexao() ? 'offline' : 'erro'">{{ mensagem }}</app-faixa-aviso>
+        <button appBotao variante="secundario" type="button" (click)="carregar()">Tentar de novo</button>
+      } @else {
+        <p class="apoio" role="status">Carregando...</p>
+      }
+    </main>
+  `,
+  styles: `
+    .voltar {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      min-height: var(--feira-alvo);
+      color: var(--feira-primaria);
+      font-weight: 700;
+    }
+    h1 {
+      overflow-wrap: anywhere;
+    }
+    .box {
+      font-size: var(--feira-fonte-corpo);
+    }
+    .secao {
+      display: grid;
+      gap: var(--feira-espaco-3);
+    }
+    .itens {
+      display: grid;
+      gap: var(--feira-espaco-3);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .item {
+      display: grid;
+      gap: var(--feira-espaco-1);
+      justify-items: start;
+      padding: var(--feira-espaco-3);
+      border-radius: var(--feira-raio);
+      background: var(--feira-superficie);
+    }
+    .item .nome {
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+    .indisponivel .nome {
+      text-decoration: line-through;
+    }
+  `,
+})
+export class BancaPublica {
+  private readonly api = inject(ApiService);
+  private readonly conexao = inject(ConexaoService);
+
+  /** Parâmetro da rota (`withComponentInputBinding`). */
+  readonly id = input.required<string>();
+
+  protected readonly banca = signal<DadosDaBanca | null>(null);
+  protected readonly naoEncontrada = signal(false);
+  protected readonly erro = signal<string | null>(null);
+  protected readonly semConexao = signal(false);
+  private readonly geradoEm = signal<Date | null>(null);
+  protected readonly carimbo = computed(() => momentoDoCarimbo(this.conexao, this.geradoEm()));
+  protected readonly linkWhatsapp = computed(() => {
+    const numero = this.banca()?.whatsappComercial?.replace(/\D/g, '');
+    return numero ? `https://wa.me/${numero}` : null;
+  });
+
+  constructor() {
+    effect(() => {
+      this.id();
+      untracked(() => void this.carregar());
+    });
+  }
+
+  protected async carregar(): Promise<void> {
+    this.erro.set(null);
+    this.semConexao.set(false);
+    this.naoEncontrada.set(false);
+    this.banca.set(null);
+    const id = Number(this.id());
+    if (!Number.isInteger(id) || id <= 0) {
+      this.naoEncontrada.set(true);
+      return;
+    }
+    try {
+      const r = await firstValueFrom(this.api.banca(id));
+      this.banca.set(r.dados);
+      this.geradoEm.set(r.geradoEm);
+    } catch (e) {
+      const erro = paraErroApi(e);
+      if (erro.status === 404) {
+        this.naoEncontrada.set(true);
+        return;
+      }
+      this.semConexao.set(erro.semConexao);
+      this.erro.set(erro.semConexao ? 'Sem conexão. Tente novamente.' : erro.mensagem);
+    }
+  }
+}
