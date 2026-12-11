@@ -10,6 +10,7 @@ public record FeiraProperties(
         String fuso,
         Seguranca seguranca,
         int limiteLoginPorMinuto,
+        int limitePublicoPorMinuto,
         DiretoriaInicial diretoriaInicial) {
 
     public FeiraProperties {

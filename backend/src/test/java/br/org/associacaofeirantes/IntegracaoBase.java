@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import br.org.associacaofeirantes.TesteConfig.RelogioDeTeste;
 import br.org.associacaofeirantes.auth.service.DiretoriaInicializador;
 import com.jayway.jsonpath.JsonPath;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -56,12 +58,28 @@ public abstract class IntegracaoBase {
     @Autowired
     private DiretoriaInicializador inicializador;
 
+    /** Categorias como a migration 2 as criou, lidas antes do primeiro teste mexer nelas. */
+    private static List<Map<String, Object>> categoriasDaMigration;
+
     @BeforeEach
     void limparBanco() {
         relogio.zerar();
-        jdbc.execute("TRUNCATE auditoria, box_vinculo, box, setor, feira_dia, associado_status_hist, associado,"
-                + " usuario RESTART IDENTITY CASCADE");
+        if (categoriasDaMigration == null) {
+            categoriasDaMigration = jdbc.queryForList("SELECT nome, ordem, ativa FROM categoria ORDER BY id");
+        }
+        jdbc.execute("TRUNCATE auditoria, produto, banca, categoria, box_vinculo, box, setor, feira_dia,"
+                + " associado_status_hist, associado, usuario RESTART IDENTITY CASCADE");
+        for (Map<String, Object> c : categoriasDaMigration) {
+            jdbc.update("INSERT INTO categoria (nome, ordem, ativa) VALUES (?, ?, ?)", c.get("nome"), c.get("ordem"),
+                    c.get("ativa"));
+        }
         inicializador.garantirContaInicial();
+    }
+
+    /** Id da categoria inicial pelo nome (ids 1 a 6 na ordem da migration). */
+    protected long categoria(String nome) {
+        Long id = jdbc.queryForObject("SELECT id FROM categoria WHERE nome = ?", Long.class, nome);
+        return id == null ? 0 : id;
     }
 
     protected static String json(String... paresChaveValor) {
@@ -151,6 +169,22 @@ public abstract class IntegracaoBase {
         ResultActions r = postar("/api/v1/admin/boxes", token,
                 "{\"numero\":\"" + numero + "\",\"setorId\":" + setorId + "}");
         return Long.parseLong(lerCampo(r, "$.id"));
+    }
+
+    protected ResultActions mudarStatus(long associadoId, String status) throws Exception {
+        String corpo = "suspenso".equals(status) ? "{\"status\":\"suspenso\",\"motivo\":\"Pedido da assembleia\"}"
+                : "{\"status\":\"" + status + "\"}";
+        return corrigir("/api/v1/admin/associados/" + associadoId + "/status", tokenDiretoria(), corpo);
+    }
+
+    protected ResultActions postarProduto(String tokenFeirante, String nome, long categoriaId) throws Exception {
+        return postar("/api/v1/feirante/produtos", tokenFeirante,
+                "{\"nome\":\"" + nome + "\",\"categoriaId\":" + categoriaId + "}");
+    }
+
+    /** Cadastra o produto na banca do feirante e devolve o id. */
+    protected long cadastrarProduto(String tokenFeirante, String nome, long categoriaId) throws Exception {
+        return Long.parseLong(lerCampo(postarProduto(tokenFeirante, nome, categoriaId), "$.id"));
     }
 
     protected ResultActions vincular(String token, long boxId, long associadoId) throws Exception {

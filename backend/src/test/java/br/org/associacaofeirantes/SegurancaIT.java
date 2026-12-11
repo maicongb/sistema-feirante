@@ -14,11 +14,11 @@ import org.springframework.test.web.servlet.MvcResult;
 @ExtendWith(OutputCaptureExtension.class)
 class SegurancaIT extends IntegracaoBase {
 
-    /** INV-1: rota fora dos prefixos /auth, /admin e /feirante é negada, até para a Diretoria. */
+    /** INV-1: rota fora das liberadas uma a uma é negada, até para a Diretoria. Vale também em /public. */
     @Test
     void rotaForaDosPrefixosENegadaPorPadrao() throws Exception {
         String diretoria = tokenDiretoria();
-        for (String rota : new String[] {"/api/v1/public/bancas", "/api/v1/qualquer", "/actuator/health",
+        for (String rota : new String[] {"/api/v1/public/outra", "/api/v1/qualquer", "/actuator/health",
                 "/api/v1/auth/outra", "/h2-console", "/"}) {
             buscar(rota, null).andExpect(status().isUnauthorized());
             int s = buscar(rota, diretoria).andReturn().getResponse().getStatus();

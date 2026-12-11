@@ -4,6 +4,8 @@
 services:
   backend:
     environment:
-      # Todos os testes saem do mesmo IP. Com o limite real (10 por minuto) a suíte esbarraria nele.
-      # O limite por IP tem teste próprio no backend (LimiteDeLoginIT); o bloqueio por conta continua valendo aqui.
+      # Todos os testes saem do mesmo IP. Com os limites reais (10 logins e 120 leituras públicas por minuto)
+      # a suíte esbarraria neles. Cada limite tem teste próprio no backend (LimiteDeLoginIT e LimitePublicoIT);
+      # o bloqueio por conta continua valendo aqui.
       FEIRA_LIMITE_LOGIN_POR_MINUTO: "1000"
+      FEIRA_LIMITE_PUBLICO_POR_MINUTO: "100000"

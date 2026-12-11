@@ -13,14 +13,14 @@ import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
-/** Memória do limite de login: IPs vencidos saem do mapa e o mapa tem teto. */
-class LimiteDeLoginFilterTest {
+/** Memória do limite por IP: IPs vencidos saem do mapa e o mapa tem teto. Cada regra conta o seu. */
+class LimitePorIpFilterTest {
 
     private final RelogioManual relogio = new RelogioManual();
 
     @Test
     void bloqueiaAcimaDoLimiteComRetryAfter() throws Exception {
-        LimiteDeLoginFilter filtro = new LimiteDeLoginFilter(relogio, 3, List.of());
+        LimitePorIpFilter filtro = LimitePorIpFilter.paraLogin(relogio, 3, List.of());
         for (int i = 0; i < 3; i++) {
             assertThat(tentar(filtro, "10.0.0.1").getStatus()).isEqualTo(200);
         }
@@ -33,7 +33,7 @@ class LimiteDeLoginFilterTest {
 
     @Test
     void ipQueParouDeTentarSaiDoMapaNaLimpeza() throws Exception {
-        LimiteDeLoginFilter filtro = new LimiteDeLoginFilter(relogio, 10, List.of());
+        LimitePorIpFilter filtro = LimitePorIpFilter.paraLogin(relogio, 10, List.of());
         for (int i = 0; i < 1_000; i++) {
             tentar(filtro, "10.0." + (i / 256) + "." + (i % 256));
         }
@@ -47,7 +47,7 @@ class LimiteDeLoginFilterTest {
 
     @Test
     void limpezaMantemIpComTentativaDentroDaJanela() throws Exception {
-        LimiteDeLoginFilter filtro = new LimiteDeLoginFilter(relogio, 10, List.of());
+        LimitePorIpFilter filtro = LimitePorIpFilter.paraLogin(relogio, 10, List.of());
         tentar(filtro, "10.0.0.1");
         relogio.avancar(Duration.ofSeconds(30));
         tentar(filtro, "10.0.0.2");
@@ -60,7 +60,7 @@ class LimiteDeLoginFilterTest {
 
     @Test
     void bloqueioDeUmIpContinuaDepoisDaLimpeza() throws Exception {
-        LimiteDeLoginFilter filtro = new LimiteDeLoginFilter(relogio, 2, List.of());
+        LimitePorIpFilter filtro = LimitePorIpFilter.paraLogin(relogio, 2, List.of());
         relogio.avancar(Duration.ofSeconds(50));
         tentar(filtro, "10.0.0.1");
         tentar(filtro, "10.0.0.1");
@@ -73,7 +73,7 @@ class LimiteDeLoginFilterTest {
 
     @Test
     void tetoCheioRecusaIpNovoMasNaoOsJaContados() throws Exception {
-        LimiteDeLoginFilter filtro = new LimiteDeLoginFilter(relogio, 10, List.of(), 3);
+        LimitePorIpFilter filtro = new LimitePorIpFilter(LimitePorIpFilter.Regra.LOGIN, relogio, 10, List.of(), 3);
         tentar(filtro, "10.0.0.1");
         tentar(filtro, "10.0.0.2");
         tentar(filtro, "10.0.0.3");
@@ -91,7 +91,7 @@ class LimiteDeLoginFilterTest {
 
     @Test
     void naoFiltraOutrasRotas() throws Exception {
-        LimiteDeLoginFilter filtro = new LimiteDeLoginFilter(relogio, 1, List.of(), 1);
+        LimitePorIpFilter filtro = new LimitePorIpFilter(LimitePorIpFilter.Regra.LOGIN, relogio, 1, List.of(), 1);
         tentar(filtro, "10.0.0.1");
         MockHttpServletRequest outra = new MockHttpServletRequest("GET", "/api/v1/auth/me");
         outra.setRemoteAddr("10.0.0.2");
@@ -102,8 +102,24 @@ class LimiteDeLoginFilterTest {
         assertThat(filtro.ipsContados()).isEqualTo(1);
     }
 
-    private static MockHttpServletResponse tentar(LimiteDeLoginFilter filtro, String ip) throws Exception {
-        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/v1/auth/feirante/login");
+    @Test
+    void leiturasPublicasTemContadorProprioESaudeFicaDeFora() throws Exception {
+        LimitePorIpFilter filtro = LimitePorIpFilter.paraLeiturasPublicas(relogio, 2, List.of());
+        assertThat(pedir(filtro, "GET", "/api/v1/public/bancas", "10.0.0.1").getStatus()).isEqualTo(200);
+        assertThat(pedir(filtro, "GET", "/api/v1/public/produtos", "10.0.0.1").getStatus()).isEqualTo(200);
+        assertThat(pedir(filtro, "GET", "/api/v1/public/categorias", "10.0.0.1").getStatus()).isEqualTo(429);
+        assertThat(pedir(filtro, "GET", "/api/v1/public/saude", "10.0.0.1").getStatus()).isEqualTo(200);
+        assertThat(pedir(filtro, "POST", "/api/v1/auth/feirante/login", "10.0.0.1").getStatus()).isEqualTo(200);
+        assertThat(filtro.ipsContados()).isEqualTo(1);
+    }
+
+    private static MockHttpServletResponse tentar(LimitePorIpFilter filtro, String ip) throws Exception {
+        return pedir(filtro, "POST", "/api/v1/auth/feirante/login", ip);
+    }
+
+    private static MockHttpServletResponse pedir(LimitePorIpFilter filtro, String metodo, String caminho, String ip)
+            throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest(metodo, caminho);
         request.setRemoteAddr(ip);
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();

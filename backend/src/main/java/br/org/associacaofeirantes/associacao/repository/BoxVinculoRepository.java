@@ -20,6 +20,14 @@ public interface BoxVinculoRepository extends JpaRepository<BoxVinculo, Long> {
             """)
     List<BoxVinculo> vigentesDoAssociado(@Param("associadoId") Long associadoId);
 
+    /** Boxes vigentes de quem aparece na vitrine, na ordem da feira. */
+    @Query("""
+            select v from BoxVinculo v join fetch v.associado a join fetch v.box b join fetch b.setor s
+            where v.fim is null and a.visivelVitrine = true
+            order by s.ordem, s.nome, b.numero
+            """)
+    List<BoxVinculo> vigentesDeVisiveisNaVitrine();
+
     @Query("select v from BoxVinculo v join fetch v.associado where v.fim is null")
     List<BoxVinculo> todosVigentes();
 }
