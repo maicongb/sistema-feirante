@@ -6,6 +6,12 @@ import { SessaoService } from '../auth/sessao.service';
 
 const TEMPO_LIMITE_MS = 20_000;
 
+/**
+ * Rotas de login são públicas e nunca levam token. Com um token velho (ex.: logo depois de trocar
+ * o PIN, que invalida os tokens antigos), o backend recusaria o pedido com 401 antes de olhar o login.
+ */
+const ROTA_DE_LOGIN = /^\/api\/v1\/auth\/[^/]+\/login$/;
+
 /** Põe o token nas chamadas à API, aplica tempo limite e trata "sessão acabou" (401 com NAO_AUTENTICADO). */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   if (!req.url.startsWith('/api/')) {
@@ -14,9 +20,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const sessoes = inject(SessaoService);
   const router = inject(Router);
   const atual = sessoes.sessao();
-  const requisicao = atual
-    ? req.clone({ setHeaders: { Authorization: `Bearer ${atual.accessToken}` } })
-    : req;
+  const requisicao =
+    atual && !ROTA_DE_LOGIN.test(req.url)
+      ? req.clone({ setHeaders: { Authorization: `Bearer ${atual.accessToken}` } })
+      : req;
 
   return next(requisicao).pipe(
     timeout(TEMPO_LIMITE_MS),
