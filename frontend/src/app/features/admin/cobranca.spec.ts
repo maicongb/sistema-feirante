@@ -102,6 +102,53 @@ describe('T-A8 configuração de cobrança (S6)', () => {
     await rodar(fixture);
     expect(texto(el)).toContain('Sem conexão. Tente novamente.');
   });
+
+  it('F2-S8: mostra nome e cidade do Pix, manda no PUT e diz que o Pix com valor está ligado', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(
+      backend,
+      configuracao({
+        chavePix: 'feira@associacao.org',
+        pixComValor: { ativo: false, tipoChave: 'EMAIL', chaveNoCodigo: 'feira@associacao.org', pendencias: ['SEM_NOME', 'SEM_CIDADE'] },
+      }),
+    );
+    expect(texto(el)).toContain('Pix com valor: Desligado: falta o nome do recebedor e falta a cidade.');
+    digitar(el, 'Nome do recebedor (como no banco)', '  Associação   dos Feirantes ');
+    digitar(el, 'Cidade do recebedor', ' São Paulo ');
+    submeter(el);
+    const req = backend.expectOne(`${ADMIN}/configuracao`);
+    expect(req.request.body).toEqual({
+      toleranciaDias: 15,
+      limiteReservasPendentes: 3,
+      chavePix: 'feira@associacao.org',
+      pixNomeRecebedor: 'Associação dos Feirantes',
+      pixCidade: 'São Paulo',
+    });
+    req.flush(
+      configuracao({
+        chavePix: 'feira@associacao.org',
+        pixNomeRecebedor: 'Associação dos Feirantes',
+        pixCidade: 'São Paulo',
+        pixComValor: { ativo: true, tipoChave: 'EMAIL', chaveNoCodigo: 'feira@associacao.org', pendencias: [] },
+      }),
+    );
+    await rodar(fixture);
+    expect(campoPorRotulo(el, 'Nome do recebedor (como no banco)').value).toBe('Associação dos Feirantes');
+    expect(campoPorRotulo(el, 'Cidade do recebedor').value).toBe('São Paulo');
+    expect(texto(el)).toContain('Pix com valor: Ligado. A chave vai no código como e-mail: feira@associacao.org.');
+  });
+
+  it('F2-S8: recusa nome longo e cidade com símbolo sem chamar a API', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    digitar(el, 'Nome do recebedor (como no banco)', 'a'.repeat(26));
+    digitar(el, 'Cidade do recebedor', 'Brasília/DF');
+    submeter(el);
+    await rodar(fixture);
+    backend.expectNone(`${ADMIN}/configuracao`);
+    expect(texto(el)).toContain('O nome do recebedor pode ter até 25 caracteres.');
+    expect(texto(el)).toContain('Use só letras, números, espaço, ponto ou hífen.');
+  });
 });
 
 const lancamento = (extra: Record<string, unknown> = {}) => ({

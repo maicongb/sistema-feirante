@@ -23,19 +23,32 @@ class MigracaoIT extends IntegracaoBase {
     }
 
     @Test
-    void aplicaAsMigrations1a10() {
+    void aplicaAsMigrations1a11() {
         Integer sucesso = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9',"
-                        + " '10')"
+                        + " '10', '11')"
                         + " AND success",
                 Integer.class);
-        assertThat(sucesso).isEqualTo(10);
+        assertThat(sucesso).isEqualTo(11);
         assertThat(jdbc.queryForObject("SELECT max(version::int) FROM flyway_schema_history", Integer.class))
-                .isEqualTo(10);
+                .isEqualTo(11);
         assertThat(tabelas()).contains("usuario", "associado", "associado_status_hist", "setor", "box",
                 "box_vinculo", "feira_dia", "auditoria", "banca", "categoria", "produto",
                 "configuracao_associacao", "reserva", "reserva_item", "lancamento", "comunicado",
                 "comunicado_leitura", "arquivo");
+    }
+
+    /** F2-S8: nome do recebedor e cidade do Pix são opcionais, mas nunca em branco. */
+    @Test
+    void migration11AceitaNomeECidadeDoPixOuNulo() {
+        jdbc.update("UPDATE configuracao_associacao SET pix_nome_recebedor = 'Associacao', pix_cidade = 'Brasilia'");
+        jdbc.update("UPDATE configuracao_associacao SET pix_nome_recebedor = NULL, pix_cidade = NULL");
+        assertThatThrownBy(() -> jdbc.update("UPDATE configuracao_associacao SET pix_nome_recebedor = '  '"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("UPDATE configuracao_associacao SET pix_cidade = ''"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("UPDATE configuracao_associacao SET pix_cidade = ?", "x".repeat(16)))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     /** F2-S3: a tabela de arquivos só aceita os tipos e tamanhos previstos, e a miniatura só em imagem. */
@@ -171,7 +184,7 @@ class MigracaoIT extends IntegracaoBase {
                 Integer.class);
         assertThat(total).isEqualTo(1);
         // A migration em si não insere nenhum usuário.
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(10);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(11);
     }
 
     /** F2-S4: comprovante só com prazo de apagar depois da baixa ou do cancelamento, e um por lançamento. */

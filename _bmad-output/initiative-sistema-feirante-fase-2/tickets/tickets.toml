@@ -54,7 +54,7 @@ covers = ["E12"]
 id = 8
 slug = "epic-pix-copia-e-cola"
 title = "O feirante copia um Pix Copia e Cola que já vem com o valor do lançamento"
-description = "F2-S8. Código Pix estático com valor e identificador, gerado no app a partir da chave, do nome do recebedor e da cidade; baixa continua manual."
+description = "F2-S8. Código Pix estático com valor e identificador, montado pelo servidor a partir da chave, do nome do recebedor e da cidade; baixa continua manual."
 covers = ["E12"]
 
 [[epic]]

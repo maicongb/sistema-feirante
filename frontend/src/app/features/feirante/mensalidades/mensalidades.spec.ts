@@ -258,6 +258,53 @@ describe('T-F9 mensalidades', () => {
     expect(texto(el)).not.toContain('associacao@pix.org');
   });
 
+  describe('Pix com valor (F2-S8)', () => {
+    const CODIGO = '00020126420014br.gov.bcb.pix0120feira@associacao.org5204000053039865406120.005802BR5910Associacao6008Brasilia62090505LANC16304ABCD';
+
+    it('só nas cobranças em aberto com código; copia e só então confirma, sem informar pagamento', async () => {
+      const { el, carregar, assentar, backend } = await abrir();
+      const gravar = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: gravar }, configurable: true });
+      await carregar(SITUACAO, [
+        lanc(1, { pixCopiaECola: CODIGO }),
+        lanc(2, { estado: 'PAGO', vencido: false, pagoEm: '2026-11-05', mensagemSugerida: undefined }),
+        lanc(3),
+      ]);
+      const botoes = Array.from(el.querySelectorAll('button')).filter((b) => b.textContent?.includes('Copiar Pix com valor'));
+      expect(botoes.length).toBe(1);
+      expect(texto(el)).not.toContain('Pix com valor copiado');
+
+      botoes[0].click();
+      await assentar();
+      expect(gravar).toHaveBeenCalledWith(CODIGO);
+      expect(texto(el)).toContain('Pix com valor copiado. No app do banco, escolha Pix Copia e Cola e cole.');
+      expect(texto(el)).not.toContain('Chave copiada');
+      expect(backend.match((r) => r.method === 'POST').length).toBe(0);
+    });
+
+    it('sem permissão do aparelho, não diz copiado e mostra o código para selecionar', async () => {
+      const { el, carregar, assentar } = await abrir();
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: vi.fn().mockRejectedValue(new Error('negado')) },
+        configurable: true,
+      });
+      await carregar(SITUACAO, [lanc(1, { pixCopiaECola: CODIGO })]);
+      expect(el.querySelector('.codigo-pix')).toBeNull();
+      botaoPorTexto(el, 'Copiar Pix com valor').click();
+      await assentar();
+      expect(texto(el)).not.toContain('Pix com valor copiado');
+      expect(texto(el)).toContain('Não foi possível copiar. Toque e segure o código abaixo para copiar.');
+      expect(el.querySelector('.codigo-pix')?.textContent).toContain(CODIGO);
+    });
+
+    it('sem código (configuração incompleta), a chave continua e o botão novo não aparece', async () => {
+      const { el, carregar } = await abrir();
+      await carregar(SITUACAO, [lanc(1)]);
+      expect(texto(el)).toContain('Copiar chave Pix');
+      expect(texto(el)).not.toContain('Copiar Pix com valor');
+    });
+  });
+
   describe('comprovante (F2-S4)', () => {
     it('só nas cobranças em aberto, fechado até pedir, com o aviso de privacidade e o selo', async () => {
       const { el, assentar, backend, carregar } = await abrir();

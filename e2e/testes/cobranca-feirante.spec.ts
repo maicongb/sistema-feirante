@@ -1,6 +1,8 @@
 import { APIRequestContext, Page, expect, test } from '@playwright/test';
 import {
   FeiranteComBanca,
+  PIX_CIDADE,
+  PIX_NOME_RECEBEDOR,
   criarFeiranteComBanca,
   entrarComoDiretoria,
   entrarComoFeirante,
@@ -41,8 +43,36 @@ const comoDiretoria = async (api: APIRequestContext) => ({ Authorization: `Beare
 async function configurarPagamento(api: APIRequestContext): Promise<void> {
   const headers = await comoDiretoria(api);
   const atual = (await (await api.get('/api/v1/admin/configuracao', { headers })).json()) as Record<string, unknown>;
-  const r = await api.put('/api/v1/admin/configuracao', { headers, data: { ...atual, chavePix: PIX, whatsappAssociacao: WHATSAPP } });
+  delete atual['pixComValor'];
+  const r = await api.put('/api/v1/admin/configuracao', {
+    headers,
+    data: { ...atual, chavePix: PIX, whatsappAssociacao: WHATSAPP, pixNomeRecebedor: PIX_NOME_RECEBEDOR, pixCidade: PIX_CIDADE },
+  });
   expect(r.status(), 'configuração de pagamento pela API').toBe(200);
+}
+
+/** Campos do BR Code (id de 2 dígitos, tamanho de 2 dígitos, valor), sem descer nos campos internos. */
+function camposDoPix(codigo: string): Map<string, string> {
+  const campos = new Map<string, string>();
+  for (let i = 0; i < codigo.length; ) {
+    const id = codigo.slice(i, i + 2);
+    const tamanho = Number(codigo.slice(i + 2, i + 4));
+    campos.set(id, codigo.slice(i + 4, i + 4 + tamanho));
+    i += 4 + tamanho;
+  }
+  return campos;
+}
+
+/** CRC16-CCITT-FALSE, conferido aqui sem usar o código do sistema. */
+function crc16(texto: string): string {
+  let crc = 0xffff;
+  for (const byte of new TextEncoder().encode(texto)) {
+    crc ^= byte << 8;
+    for (let i = 0; i < 8; i++) {
+      crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+    }
+  }
+  return crc.toString(16).toUpperCase().padStart(4, '0');
 }
 
 async function lancarTaxaVencida(api: APIRequestContext, associadoId: number, dias = 60): Promise<number> {
@@ -138,6 +168,46 @@ test.describe('Cobrança do feirante e inadimplência (US-12, US-26)', () => {
     await entrarComoDiretoria(page);
     await page.goto(`/diretoria/associados/${feirante.id}`);
     await expect(page.getByText('Banca na vitrine:')).toContainText('sim');
+  });
+
+  test('F2-S8: o feirante copia o Pix com o valor da taxa, e a cobrança continua em aberto', async ({ page, request }, testInfo) => {
+    test.skip(testInfo.project.name !== 'celular', 'jornada do feirante: celular');
+    const feirante = await criarFeiranteComBanca(request);
+    const lancamentoId = await lancarTaxaVencida(request, feirante.id, 5);
+    await configurarPagamento(request);
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+
+    await entrar(page, feirante);
+    await page.goto('/mensalidades');
+    const item = page.getByRole('listitem').filter({ hasText: 'Taxa E2E vencida' });
+    await expect(item).toContainText('R$ 40,00');
+    await item.getByRole('button', { name: 'Copiar Pix com valor' }).click();
+    await expect(item.getByText('Pix com valor copiado. No app do banco, escolha Pix Copia e Cola e cole.')).toBeVisible();
+
+    const codigo = await page.evaluate(() => navigator.clipboard.readText());
+    const campos = camposDoPix(codigo);
+    expect(campos.get('00')).toBe('01');
+    expect(campos.get('26')).toContain('0014br.gov.bcb.pix');
+    // A chave é a do teste, ou a do teste da Diretoria se ele gravou a configuração logo antes.
+    expect(['pix-e2e-s7@associacao.test', 'pix-e2e@associacao.test'].some((c) => campos.get('26')!.includes(c))).toBe(true);
+    expect(campos.get('53')).toBe('986');
+    expect(campos.get('54')).toBe('40.00');
+    expect(codigo).toContain('540540.00');
+    expect(campos.get('58')).toBe('BR');
+    expect(campos.get('59')).toBe('Associacao dos Feirantes');
+    expect(campos.get('60')).toBe('Brasilia');
+    expect(campos.get('62')).toBe(`05${String(`LANC${lancamentoId}`.length).padStart(2, '0')}LANC${lancamentoId}`);
+    expect(codigo.slice(-8, -4)).toBe('6304');
+    expect(codigo.slice(-4)).toBe(crc16(codigo.slice(0, -4)));
+
+    // Copiar não informa pagamento nem dá baixa (pronto 3).
+    await expect(item).not.toContainText('Pagamento informado');
+    const minhas = await request.get('/api/v1/feirante/lancamentos', { headers: { Authorization: `Bearer ${feirante.token}` } });
+    const lancamento = ((await minhas.json()) as { id: number; estado: string; pagamentoInformadoEm?: string }[]).find(
+      (l) => l.id === lancamentoId,
+    );
+    expect(lancamento?.estado).toBe('EM_ABERTO');
+    expect(lancamento?.pagamentoInformadoEm).toBeUndefined();
   });
 
   test('o feirante só vê e informa as próprias cobranças', async ({ request }) => {

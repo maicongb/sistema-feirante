@@ -122,6 +122,18 @@ import { ComprovanteDoLancamento } from './comprovante-do-lancamento';
                     </div>
                   }
                   @if (l.estado === 'EM_ABERTO') {
+                    @if (l.pixCopiaECola; as codigo) {
+                      <button appBotao type="button" (click)="copiarPix(l.id, codigo)">
+                        <app-icone nome="copiar" /> Copiar Pix com valor
+                      </button>
+                      <p class="confirmacao" role="status">{{ pixCopiado() === l.id ? confirmacaoPix : '' }}</p>
+                      @if (pixFalhou() === l.id) {
+                        <app-faixa-aviso variante="alerta">
+                          Não foi possível copiar. Toque e segure o código abaixo para copiar.
+                        </app-faixa-aviso>
+                        <p class="codigo-pix" aria-label="Pix Copia e Cola">{{ codigo }}</p>
+                      }
+                    }
                     @if (linkWhatsapp(l); as link) {
                       <a
                         appBotao
@@ -186,6 +198,14 @@ import { ComprovanteDoLancamento } from './comprovante-do-lancamento';
     .confirmacao:empty {
       display: none;
     }
+    .codigo-pix {
+      padding: var(--feira-espaco-3);
+      border-radius: var(--feira-raio);
+      background: var(--feira-fundo);
+      font-family: monospace;
+      overflow-wrap: anywhere;
+      user-select: all;
+    }
     .lista {
       display: grid;
       gap: var(--feira-espaco-3);
@@ -231,6 +251,10 @@ export class Mensalidades {
   protected readonly copiada = signal(false);
   protected readonly copiaFalhou = signal(false);
   protected readonly confirmacao = computed(() => (this.copiada() ? 'Chave copiada' : ''));
+  /** F2-S8: lançamento cujo Pix com valor acabou de ser copiado, ou cuja cópia falhou. */
+  protected readonly pixCopiado = signal<number | null>(null);
+  protected readonly pixFalhou = signal<number | null>(null);
+  protected readonly confirmacaoPix = 'Pix com valor copiado. No app do banco, escolha Pix Copia e Cola e cole.';
 
   constructor() {
     void this.cobranca.carregar();
@@ -238,14 +262,34 @@ export class Mensalidades {
 
   /** Nunca diz "Chave copiada" sem ter copiado: sem permissão do aparelho, mostra a chave para selecionar. */
   protected async copiar(chave: string): Promise<void> {
-    this.copiada.set(false);
-    this.copiaFalhou.set(false);
+    this.limparCopias();
     try {
       await navigator.clipboard.writeText(chave);
       this.copiada.set(true);
     } catch {
       this.copiaFalhou.set(true);
     }
+  }
+
+  /**
+   * F2-S8 (US-48): copia o Pix Copia e Cola com o valor da cobrança. Copiar não informa pagamento (C-8); sem permissão
+   * do aparelho, mostra o código para selecionar, como na chave.
+   */
+  protected async copiarPix(id: number, codigo: string): Promise<void> {
+    this.limparCopias();
+    try {
+      await navigator.clipboard.writeText(codigo);
+      this.pixCopiado.set(id);
+    } catch {
+      this.pixFalhou.set(id);
+    }
+  }
+
+  private limparCopias(): void {
+    this.copiada.set(false);
+    this.copiaFalhou.set(false);
+    this.pixCopiado.set(null);
+    this.pixFalhou.set(null);
   }
 
   /** O toque já abriu o WhatsApp (é um link); aqui só registra o aviso, pela fila se estiver sem rede. */

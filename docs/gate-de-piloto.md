@@ -46,7 +46,7 @@
 
 **Carga (Diretoria, um a um; não existe importação):**
 1. Cadastrar setores e boxes (Diretoria, Setores), definir dias e horários da feira, categorias.
-2. Em Cobrança, Configuração: valor padrão do box, dia de vencimento, tolerância, **chave Pix e WhatsApp reais** da associação (insumos externos).
+2. Em Cobrança, Configuração: valor padrão do box, dia de vencimento, tolerância, **chave Pix e WhatsApp reais** da associação (insumos externos) e, para o Pix com valor (F2-S8), o **nome do recebedor como aparece no banco** e a **cidade**.
 3. Cadastrar os associados (nome, telefone, PIN inicial mostrado **uma vez**), vincular boxes, entregar o PIN pessoalmente. Começar por **5 a 10** associados do piloto, não os 100 a 200 de uma vez.
 
 **Roteiro em Android com Chrome (e iPhone com Safari, se houver):**
@@ -67,6 +67,7 @@
 | Foto na carteirinha (F2-S5) | No celular real da Diretoria: abrir a ficha de um associado, tirar a foto pela câmera e salvar. No celular do feirante: abrir a carteirinha com internet (foto ao lado do nome, sem rolar), ligar o modo avião e abrir de novo (foto e "Atualizado em"). Conferir que a foto não aparece na vitrine nem no cartaz. Tocar em **Sair** e entrar de novo sem internet: a carteirinha não abre (a foto saiu do aparelho) |
 | Documento no mural (F2-S6) | No computador da Diretoria: anexar a ata em PDF a um comunicado interno e o regulamento a um público. No celular real do feirante (Android e iPhone): tocar em **Baixar documento** e abrir o PDF no leitor do aparelho; conferir que o comunicado não ficou marcado como lido. No celular de um visitante: baixar o regulamento pela vitrine e conferir que a ata não aparece. Ligar o modo avião e tocar em **Baixar documento**: aparece o aviso de que é preciso internet. Retirar o comunicado e tentar baixar de novo: "O documento não está mais disponível." |
 | Resumo do mês e planilha (F2-S7) | No computador da Diretoria: em **Cobrança > Resumo do mês**, escolher o último mês fechado e conferir os totais com o caderno ou o extrato. Baixar a planilha e abrir no Excel e no Google Planilhas: acentos certos, uma coluna por campo, valores somáveis. Mandar ao contador e perguntar se o recorte por mês da cobrança serve ou se ele precisa pelo dia do pagamento (R-1 de `docs/f2-s7-relatorio-financeiro-simples.md`). No celular da Diretoria: a tela cabe sem rolar para o lado e, no modo avião, avisa que é preciso internet |
+| Pix com valor (F2-S8) | Com a chave, o nome do recebedor e a cidade reais: no celular real do feirante, numa cobrança pequena em aberto (por exemplo uma taxa de R$ 1,00), tocar em **Copiar Pix com valor** e colar em **Pix Copia e Cola** em **pelo menos dois apps de banco diferentes**. Conferir que o app abre com o valor certo e o nome da associação, pagar e ver o dinheiro na conta da associação. Conferir que a cobrança só fica paga depois da baixa da Diretoria. Se um banco recusar o código, anotar o banco e a mensagem (R-1 de `docs/f2-s8-pix-copia-e-cola.md`) |
 | Cartaz e QR (F2-S2) | Imprimir o cartaz de uma banca **pelo domínio oficial**; ler o QR impresso com a câmera de outro celular (Android e iPhone): abre a página da banca. Ler também com a folha a 1 m de distância e com pouca luz |
 | Usabilidade (RNF-USA-06) | **≥ 80%** dos feirantes convidados concluem "marcar um produto como indisponível" sem ajuda |
 

@@ -1,6 +1,8 @@
 import { Page, expect, test } from '@playwright/test';
 import {
   AssociadoDeTeste,
+  PIX_CIDADE,
+  PIX_NOME_RECEBEDOR,
   criarAssociado,
   criarBox,
   criarSetor,
@@ -90,12 +92,18 @@ test.describe('Cobrança da Diretoria (US-11, US-13, US-14, US-15)', () => {
     await page.getByLabel('Valor padrão por box (R$)').fill('100,00');
     await page.getByLabel('Dia do vencimento (1 a 28)').fill('10');
     await page.getByLabel('Chave Pix da associação').fill('pix-e2e@associacao.test');
+    // F2-S8: nome e cidade ligam o Pix com valor (os mesmos valores dos outros testes, que rodam em paralelo).
+    await page.getByLabel('Nome do recebedor (como no banco)').fill(PIX_NOME_RECEBEDOR);
+    await page.getByLabel('Cidade do recebedor').fill(PIX_CIDADE);
     await page.getByRole('button', { name: 'Salvar configuração' }).click();
     await expect(page.getByText('Configuração salva.')).toBeVisible();
+    await expect(page.getByText('Pix com valor: Ligado. A chave vai no código como e-mail: pix-e2e@associacao.test.')).toBeVisible();
     await page.reload();
     await expect(page.getByLabel('Valor padrão por box (R$)')).toHaveValue('100,00');
     await expect(page.getByLabel('Dia do vencimento (1 a 28)')).toHaveValue('10');
     await expect(page.getByLabel('Chave Pix da associação')).toHaveValue('pix-e2e@associacao.test');
+    await expect(page.getByLabel('Nome do recebedor (como no banco)')).toHaveValue(PIX_NOME_RECEBEDOR);
+    await expect(page.getByLabel('Cidade do recebedor')).toHaveValue(PIX_CIDADE);
 
     // Valor individual do box (T-A5): este box paga R$ 150,00 em vez do padrão.
     await page.goto('/diretoria/setores');

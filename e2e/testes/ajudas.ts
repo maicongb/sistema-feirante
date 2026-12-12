@@ -9,6 +9,13 @@ export const DIRETORIA = {
   senha: process.env['E2E_DIRETORIA_SENHA'] ?? 'senha-e2e-diretoria',
 };
 
+/**
+ * F2-S8: nome do recebedor e cidade do Pix com valor. A configuração é única da feira e vários testes a gravam em
+ * paralelo; todos gravam estes mesmos valores para o Pix com valor nunca desligar no meio de outro teste.
+ */
+export const PIX_NOME_RECEBEDOR = 'Associação dos Feirantes';
+export const PIX_CIDADE = 'Brasília';
+
 /** PINs que passam na política (sem sequência, sem repetição). */
 export const PIN_INICIAL = '583920';
 export const PIN_NOVO = '740318';

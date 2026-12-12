@@ -6,6 +6,7 @@ import br.org.associacaofeirantes.associacao.api.ReavaliadorDeInadimplencia;
 import br.org.associacaofeirantes.shared.auditoria.AuditoriaService;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
 import br.org.associacaofeirantes.shared.util.Telefone;
+import br.org.associacaofeirantes.shared.util.TextoDoPix;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Clock;
@@ -24,6 +25,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class ConfiguracaoService {
 
     public static final int TOLERANCIA_PADRAO = 15;
+    /** Tamanhos do padrão do Pix (BR Code, campos 59 e 60). */
+    public static final int TAMANHO_NOME_RECEBEDOR = 25;
+    public static final int TAMANHO_CIDADE = 15;
 
     private final JdbcClient jdbc;
     private final ConfiguracaoDaAssociacao leitura;
@@ -42,7 +46,8 @@ public class ConfiguracaoService {
 
     /** Valores novos pedidos pela Diretoria. {@code toleranciaDias} e {@code limite} omitidos têm regra própria. */
     public record Alteracao(BigDecimal valorPadraoBox, Integer diaVencimento, Integer toleranciaDias,
-            String chavePix, String whatsappAssociacao, Integer limiteReservasPendentes) {
+            String chavePix, String whatsappAssociacao, Integer limiteReservasPendentes, String pixNomeRecebedor,
+            String pixCidade) {
     }
 
     @Transactional(readOnly = true)
@@ -50,7 +55,10 @@ public class ConfiguracaoService {
         return leitura.atual();
     }
 
-    /** Substitui a configuração inteira. Só o que mudou vai para a auditoria, e Pix e WhatsApp sem o valor. */
+    /**
+     * Substitui a configuração inteira. Só o que mudou vai para a auditoria; Pix, WhatsApp, nome do recebedor e cidade
+     * sem o valor (C-12 da F2-S8).
+     */
     @Transactional
     public Configuracao atualizar(Alteracao a, long autorUsuarioId) {
         Configuracao antes = atual();
@@ -58,12 +66,17 @@ public class ConfiguracaoService {
                 : Telefone.normalizar(a.whatsappAssociacao()).orElseThrow(() -> NegocioException.campoInvalido(
                         "whatsappAssociacao", "WhatsApp inválido. Use DDD e número."));
         String pix = a.chavePix() == null || a.chavePix().isBlank() ? null : a.chavePix().trim();
+        String nomeRecebedor = textoDoPix(a.pixNomeRecebedor(), "pixNomeRecebedor", TAMANHO_NOME_RECEBEDOR,
+                "O nome do recebedor pode ter até 25 caracteres.");
+        String cidade = textoDoPix(a.pixCidade(), "pixCidade", TAMANHO_CIDADE,
+                "A cidade pode ter até 15 caracteres.");
         Configuracao depois = new Configuracao(
                 a.valorPadraoBox() == null ? null : a.valorPadraoBox().setScale(2),
                 a.diaVencimento(),
                 a.toleranciaDias() == null ? TOLERANCIA_PADRAO : a.toleranciaDias(),
                 pix, whatsapp,
-                a.limiteReservasPendentes() == null ? antes.limiteReservasPendentes() : a.limiteReservasPendentes());
+                a.limiteReservasPendentes() == null ? antes.limiteReservasPendentes() : a.limiteReservasPendentes(),
+                nomeRecebedor, cidade);
 
         Map<String, Object> mudancas = new LinkedHashMap<>();
         registrarSeMudou(mudancas, "valorPadraoBox", antes.valorPadraoBox(), depois.valorPadraoBox());
@@ -77,6 +90,12 @@ public class ConfiguracaoService {
         if (!Objects.equals(antes.whatsappAssociacao(), depois.whatsappAssociacao())) {
             mudancas.put("whatsappAssociacao", Map.of("alterado", true));
         }
+        if (!Objects.equals(antes.pixNomeRecebedor(), depois.pixNomeRecebedor())) {
+            mudancas.put("pixNomeRecebedor", Map.of("alterado", true));
+        }
+        if (!Objects.equals(antes.pixCidade(), depois.pixCidade())) {
+            mudancas.put("pixCidade", Map.of("alterado", true));
+        }
         if (mudancas.isEmpty()) {
             return antes;
         }
@@ -84,7 +103,7 @@ public class ConfiguracaoService {
                 UPDATE configuracao_associacao
                 SET valor_padrao_box = :valor, dia_vencimento = :dia, tolerancia_dias = :tolerancia,
                     chave_pix = :pix, whatsapp_associacao = :whatsapp, limite_reservas_pendentes = :limite,
-                    atualizado_em = :agora
+                    pix_nome_recebedor = :nomeRecebedor, pix_cidade = :cidade, atualizado_em = :agora
                 WHERE id = 1
                 """)
                 .param("valor", depois.valorPadraoBox())
@@ -93,6 +112,8 @@ public class ConfiguracaoService {
                 .param("pix", depois.chavePix())
                 .param("whatsapp", depois.whatsappAssociacao())
                 .param("limite", depois.limiteReservasPendentes())
+                .param("nomeRecebedor", depois.pixNomeRecebedor())
+                .param("cidade", depois.pixCidade())
                 .param("agora", Timestamp.from(relogio.instant()))
                 .update();
         auditoria.registrar("configuracao", 1, "CONFIGURACAO_ALTERADA", autorUsuarioId, mudancas);
@@ -100,6 +121,21 @@ public class ConfiguracaoService {
             reavaliador.reavaliarTodos();
         }
         return depois;
+    }
+
+    /** Nome do recebedor e cidade do Pix com valor (F2-S8, C-7): vazio vira nulo; símbolos e excesso são recusados. */
+    private static String textoDoPix(String entrada, String campo, int tamanho, String mensagemDeTamanho) {
+        String texto = TextoDoPix.limpar(entrada).orElse(null);
+        if (texto == null) {
+            return null;
+        }
+        if (texto.length() > tamanho) {
+            throw NegocioException.campoInvalido(campo, mensagemDeTamanho);
+        }
+        if (!TextoDoPix.aceito(texto)) {
+            throw NegocioException.campoInvalido(campo, "Use só letras, números, espaço, ponto ou hífen.");
+        }
+        return texto;
     }
 
     private static void registrarSeMudou(Map<String, Object> mudancas, String campo, Object antes, Object depois) {

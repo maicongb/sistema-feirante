@@ -241,6 +241,7 @@ Os critérios abaixo são o "pronto quando" de alto nível. O documento de cada 
   2. Sem os campos novos preenchidos, o botão não aparece e o "Copiar chave Pix" da S7 continua.
   3. A baixa continua manual: o sistema não sabe se o Pix foi pago (D2).
 - **Limite:** sem banco no meio, sem confirmação automática, sem QR na tela (o feirante paga no próprio celular).
+- **Detalhe (2026-12-12):** `docs/f2-s8-pix-copia-e-cola.md`, com as escolhas C-1 a C-12 feitas pela opção mais conservadora. O teste em dois apps de banco (pronto 1) fica no gate de piloto. Feita direto na `main`, a pedido do usuário.
 
 #### F2-S9 — Acompanhamento da reserva pelo cliente
 - **Jornada:** a tela de confirmação da reserva passa a mostrar o link `/reserva/CODIGO`. O cliente abre o link depois e vê: pendente, confirmada, recusada, expirada ou concluída, com banca, itens e horário.

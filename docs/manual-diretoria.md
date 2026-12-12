@@ -1,6 +1,6 @@
 # Manual da Diretoria (piloto)
 
-Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.6 (F2-S7: resumo do mês e planilha, seção 11). Versão 1.5: F2-S6, documentos no mural, seção 10. Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
+Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.7 (F2-S8: Pix com valor, seção 12). Versão 1.6: F2-S7, resumo do mês e planilha, seção 11. Versão 1.5: F2-S6, documentos no mural, seção 10. Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
 
 ## 1. Instalar o app no celular
 
@@ -25,7 +25,7 @@ Quando o feirante muda a disponibilidade de um produto, confirma ou recusa uma r
 ## 4. Pontos de atenção
 
 - **Retirar um comunicado:** quem já abriu o app e viu o comunicado pode continuar vendo-o sem internet até a próxima atualização da lista (a cópia no aparelho é renovada quando ele volta a ter conexão).
-- **Chave Pix da associação:** configurada em Cobrança, Configuração; o feirante a vê ao informar um pagamento.
+- **Chave Pix da associação:** configurada em Cobrança, Configuração; o feirante a vê e copia em Mensalidades. Com o nome do recebedor e a cidade, ele também copia o Pix já com o valor (seção 12).
 - **PIN inicial:** mostrado uma única vez, na tela depois do cadastro; entregue ao feirante pessoalmente. Se perder, a Diretoria redefine o PIN na ficha do associado.
 - **Dados de clientes de reservas:** o nome e o telefone do cliente somem sozinhos 30 dias depois da reserva (LGPD); o histórico de produtos e datas fica. Backups guardam esses dados por até 14 dias a mais.
 
@@ -97,3 +97,13 @@ Mostra quanto a feira esperava receber num mês, quanto entrou e quanto falta. S
 - **Baixar planilha** baixa o arquivo `cobranca-` com o ano e o mês (por exemplo `cobranca-2026-11.csv`). Ele abre no Excel ou no Google Planilhas, com uma linha por cobrança do mês: nome, box, tipo, descrição, mês, vencimento, valor, situação, data e forma da baixa.
 - A planilha não leva telefone nem a observação da baixa, mas tem nomes e valores. Guarde e envie só para quem precisa, como o contador. Cada download fica registrado.
 - Precisa de internet. Nada do resumo fica guardado no celular.
+
+## 12. Pix com valor (Pix Copia e Cola)
+
+O feirante copia, em cada cobrança em aberto, um Pix que já vem com o valor. No app do banco ele escolhe **Pix Copia e Cola**, cola e só confere. Não há banco no meio: o dinheiro cai na conta da chave, como hoje.
+- Em **Cobrança**, **Configuração**, na parte **Pagamento**, preencha **Nome do recebedor (como no banco)** (até 25 letras) e **Cidade do recebedor** (até 15 letras). Use o nome como aparece no banco da associação. Acentos podem ser digitados; no código eles vão sem acento.
+- A chave precisa estar num formato do Pix: chave aleatória, e-mail, CPF, CNPJ ou celular com **+55** na frente (por exemplo +55 61 98765-4321). Um celular sem o +55 não liga o Pix com valor, porque pode ser confundido com CPF.
+- Depois de salvar, a linha **Pix com valor** diz se está ligado e como a chave vai no código, ou o que falta.
+- Copiar o Pix **não** informa o pagamento nem dá baixa. O feirante continua tocando em **Informar pagamento**, e a Diretoria continua conferindo no extrato e dando a baixa. O código traz o identificador do lançamento (por exemplo `LANC123`), que alguns bancos mostram no extrato.
+- Cobrança vencida continua com o valor original no código. Juros e multa ficam de fora.
+- Antes de avisar os feirantes, teste com um pagamento pequeno em pelo menos dois apps de banco (está no gate de piloto).

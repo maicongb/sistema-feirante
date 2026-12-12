@@ -71,6 +71,7 @@ public abstract class IntegracaoBase {
                 + " associado_status_hist, associado, usuario RESTART IDENTITY CASCADE");
         jdbc.update("UPDATE configuracao_associacao SET valor_padrao_box = NULL, dia_vencimento = NULL,"
                 + " tolerancia_dias = 15, chave_pix = NULL, whatsapp_associacao = NULL,"
+                + " pix_nome_recebedor = NULL, pix_cidade = NULL,"
                 + " limite_reservas_pendentes = 3");
         for (Map<String, Object> c : categoriasDaMigration) {
             jdbc.update("INSERT INTO categoria (nome, ordem, ativa) VALUES (?, ?, ?)", c.get("nome"), c.get("ordem"),

@@ -5,9 +5,11 @@ import br.org.associacaofeirantes.associacao.api.DadosDoAssociado;
 import br.org.associacaofeirantes.associacao.api.ResumoFinanceiroDoAssociado;
 import br.org.associacaofeirantes.cobranca.domain.EstadoLancamento;
 import br.org.associacaofeirantes.cobranca.domain.MensagemDePagamento;
+import br.org.associacaofeirantes.cobranca.domain.PixCopiaECola;
 import br.org.associacaofeirantes.cobranca.domain.SituacaoDeInadimplencia;
 import br.org.associacaofeirantes.cobranca.domain.Vencimento;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
+import br.org.associacaofeirantes.shared.util.ChavePix;
 import java.math.BigDecimal;
 import java.sql.Date;
 import java.sql.Timestamp;
@@ -16,6 +18,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -25,6 +28,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * A cobrança vista pelo próprio feirante (US-17 a US-19): situação, lançamentos, chave Pix e "informar pagamento".
  * Informar só marca o lançamento: quem dá a baixa é a Diretoria (RN-MEN-07), e a marca não reavalia nada (Q-2).
+ * Desde a F2-S8, cada lançamento em aberto traz o Pix Copia e Cola com o valor dele, quando a configuração permite; o
+ * código é montado a cada leitura e copiar não muda nada aqui (US-48).
  */
 @Service
 public class CobrancaDoFeirante {
@@ -52,7 +57,7 @@ public class CobrancaDoFeirante {
 
     public record Lancamento(long id, String tipo, String competencia, String descricao, BigDecimal valor,
             LocalDate vencimento, String estado, boolean vencido, LocalDate pagoEm, String forma,
-            Instant pagamentoInformadoEm, String mensagemSugerida, UUID comprovanteId) {
+            Instant pagamentoInformadoEm, String mensagemSugerida, UUID comprovanteId, String pixCopiaECola) {
     }
 
     public record Pagamento(String chavePix, String whatsappAssociacao) {
@@ -103,7 +108,21 @@ public class CobrancaDoFeirante {
         var associado = associados.resumo(associadoId)
                 .orElseThrow(() -> NegocioException.naoEncontrado("Cadastro não encontrado."));
         List<String> boxes = associados.boxes(associadoId);
-        return linhas.stream().map(l -> visao(l, associado.nome(), boxes, hoje)).toList();
+        Optional<DadosDoPix> pix = dadosDoPix();
+        return linhas.stream().map(l -> visao(l, associado.nome(), boxes, hoje, pix)).toList();
+    }
+
+    /** Chave reconhecida, nome do recebedor e cidade; vazio se falta algum (pronto 2 da F2-S8). */
+    private record DadosDoPix(String chave, String nomeRecebedor, String cidade) {
+    }
+
+    private Optional<DadosDoPix> dadosDoPix() {
+        var cfg = configuracao.atual();
+        if (cfg.pixNomeRecebedor() == null || cfg.pixCidade() == null) {
+            return Optional.empty();
+        }
+        return ChavePix.reconhecer(cfg.chavePix())
+                .map(chave -> new DadosDoPix(chave.valor(), cfg.pixNomeRecebedor(), cfg.pixCidade()));
     }
 
     @Transactional(readOnly = true)
@@ -138,14 +157,17 @@ public class CobrancaDoFeirante {
         return new Informado(informadoEm, configuracao.atual().whatsappAssociacao(), mensagem);
     }
 
-    private static Lancamento visao(Linha l, String nome, List<String> boxes, LocalDate hoje) {
+    private static Lancamento visao(Linha l, String nome, List<String> boxes, LocalDate hoje,
+            Optional<DadosDoPix> pix) {
         boolean aberto = l.estado().equals(EstadoLancamento.EM_ABERTO.name());
         boolean vencido = Vencimento.vencido(EstadoLancamento.valueOf(l.estado()), l.vencimento(), hoje);
         String mensagem = aberto ? MensagemDePagamento.para(nome, boxes, l.descricao(), l.vencimento(), l.valor())
                 : null;
         return new Lancamento(l.id(), l.tipo(), l.competencia() == null ? null : YearMonth.from(l.competencia()).toString(),
                 l.descricao(), l.valor(), l.vencimento(), l.estado(), vencido, l.pagoEm(), l.forma(),
-                l.informadoEm(), mensagem, l.comprovanteId());
+                l.informadoEm(), mensagem, l.comprovanteId(),
+                aberto ? pix.map(p -> PixCopiaECola.gerar(p.chave(), p.nomeRecebedor(), p.cidade(), l.valor(), l.id()))
+                        .orElse(null) : null);
     }
 
     private static Linha linha(java.sql.ResultSet rs) throws java.sql.SQLException {

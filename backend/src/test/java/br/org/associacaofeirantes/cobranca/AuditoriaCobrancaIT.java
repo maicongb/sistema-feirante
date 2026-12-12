@@ -35,6 +35,20 @@ class AuditoriaCobrancaIT extends CobrancaBase {
         assertThat(linhas.get(1).get("criado_em")).isNotNull();
     }
 
+    /** F2-S8 (C-12): nome do recebedor e cidade do Pix entram na auditoria só como alterados, sem o texto. */
+    @Test
+    void nomeECidadeDoPixSoAparecemComoAlterados() throws Exception {
+        colocar(ADMIN + "/configuracao", tokenDiretoria(), """
+                {"valorPadraoBox":100,"diaVencimento":10,"pixNomeRecebedor":"Recebedor Secreto",
+                 "pixCidade":"Cidade Oculta"}""").andExpect(status().isOk());
+
+        List<Map<String, Object>> linhas = auditoria("CONFIGURACAO_ALTERADA");
+        assertThat(linhas).hasSize(1);
+        String detalhe = (String) linhas.get(0).get("detalhe");
+        assertThat(detalhe).contains("pixNomeRecebedor", "pixCidade", "alterado");
+        assertThat(detalhe).doesNotContain("Recebedor Secreto", "Cidade Oculta");
+    }
+
     @Test
     void cadaOperacaoFinanceiraGeraUmaLinhaComAutor() throws Exception {
         configurar("100.00", 10);

@@ -11,7 +11,7 @@ Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), d
 1. **Setores e boxes:** crie os setores ("Nome do novo setor") e depois os boxes, cada um dentro de um setor. Setor só sai se não tiver boxes. É aqui também que você pode definir um **valor próprio para um box** (zero isenta o box; vale para as próximas mensalidades).
 2. **Dias de feira:** marque os dias e os horários de **Abre** e **Fecha** e toque em **Salvar dias de feira**. O fechamento precisa ser depois da abertura.
 3. **Categorias:** as categorias dos produtos (hortifrúti etc.). Dá para criar, renomear e remover; categoria em uso não sai.
-4. **Cobrança, Configuração de cobrança:** valor padrão por box, dia do vencimento (1 a 28), tolerância em dias, **chave Pix** e **WhatsApp** da associação, e o limite de reservas pendentes por telefone e banca.
+4. **Cobrança, Configuração de cobrança:** valor padrão por box, dia do vencimento (1 a 28), tolerância em dias, **chave Pix** e **WhatsApp** da associação, **nome do recebedor** e **cidade** (ligam o Pix com valor para o feirante; veja a seção 12 do manual da Diretoria), e o limite de reservas pendentes por telefone e banca.
 
 ## 3. Associados
 

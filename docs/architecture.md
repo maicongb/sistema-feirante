@@ -243,7 +243,7 @@ erDiagram
 | `box` | `id` PK · `numero` · `setor_id` FK · `valor_individual` numeric null · `ativo` bool | `UNIQUE (numero)` · `CHECK valor_individual IS NULL OR valor_individual >= 0` |
 | `box_vinculo` | `id` PK · `box_id` FK · `associado_id` FK · `inicio` date · `fim` date null | **Índice único parcial `(box_id) WHERE fim IS NULL`** (RN-BOX-02: um associado por box) · índice parcial `(associado_id) WHERE fim IS NULL` · `CHECK fim IS NULL OR fim >= inicio` |
 | `feira_dia` | `id` PK · `dia_semana` smallint (1 a 7, ISO) · `abertura` time · `fechamento` time · `ativo` bool | `UNIQUE (dia_semana)` · `CHECK fechamento > abertura` (RN-DIA-02) |
-| `configuracao_associacao` | `id` (sempre 1) · `valor_padrao_box` numeric · `dia_vencimento` smallint · `tolerancia_dias` int default 15 · `chave_pix` · `whatsapp_associacao` · `limite_reservas_pendentes` int default 3 · `atualizado_em` | `CHECK id = 1` (linha única) · `CHECK dia_vencimento BETWEEN 1 AND 28` · `CHECK tolerancia_dias >= 0` |
+| `configuracao_associacao` | `id` (sempre 1) · `valor_padrao_box` numeric · `dia_vencimento` smallint · `tolerancia_dias` int default 15 · `chave_pix` · `whatsapp_associacao` · `limite_reservas_pendentes` int default 3 · `pix_nome_recebedor` varchar(25) · `pix_cidade` varchar(15) (F2-S8) · `atualizado_em` | `CHECK id = 1` (linha única) · `CHECK dia_vencimento BETWEEN 1 AND 28` · `CHECK tolerancia_dias >= 0` · nome e cidade do Pix nulos ou não vazios |
 
 **Catálogo (`feirante`)**
 
@@ -345,6 +345,7 @@ Referências nas tabelas donas, cada uma com a migration da fatia que a usa: `pr
 - **F2-S5 (feita):** `V9__foto_do_associado.sql` adiciona `associado.foto_arquivo_id` (FK para `arquivo`, índice único parcial). `Finalidade.FOTO_ASSOCIADO` passa a ser usada, com miniatura. Trocar ou remover bloqueia a linha do associado (`FOR UPDATE`) para nenhum arquivo ficar solto. Detalhe em `docs/f2-s5-foto-na-carteirinha.md`.
 - **F2-S6 (feita):** `V10__documento_do_comunicado.sql` adiciona `comunicado.documento_arquivo_id`. `Finalidade.DOCUMENTO_MURAL` passa a ser usada, sem miniatura. Anexar, trocar, remover e retirar bloqueiam a linha do comunicado (`FOR UPDATE`); retirar apaga o arquivo na mesma transação. Detalhe em `docs/f2-s6-documentos-no-mural.md`.
 - **F2-S7 (feita):** sem migration. `cobranca` lê os lançamentos do mês (mensalidades da competência e taxas com vencimento no mês) e pede à associação, por `associacao.api.DadosDoAssociado.inadimplentesESuspensos()`, quem está inadimplente ou suspenso hoje (sem telefone), o que mantém o sentido `cobranca → associacao` (AR-10). Baixar a planilha registra `PLANILHA_BAIXADA` na auditoria (entidade `planilha_cobranca`, id `AAAAMM`, detalhe com o mês e a quantidade de linhas). Detalhe em `docs/f2-s7-relatorio-financeiro-simples.md`.
+- **F2-S8 (feita):** `V11__pix_copia_e_cola.sql` adiciona `pix_nome_recebedor` e `pix_cidade` a `configuracao_associacao`. O servidor monta o Pix Copia e Cola estático (BR Code com valor, identificador `LANC` + id do lançamento e CRC16) em `cobranca.domain.PixCopiaECola`, sem biblioteca nova; a chave é reconhecida e escrita no formato do padrão por `shared.util.ChavePix`. Nada é gravado: o código sai a cada leitura dos lançamentos do feirante. Detalhe em `docs/f2-s8-pix-copia-e-cola.md`.
 - A extensão `pg_trgm` exige permissão no banco. Se não for possível, o fallback é a busca por `LIKE` sem índice trigram, aceitável no volume do MVP (ADR-11).
 
 ### 3.6 Dimensionamento esperado
@@ -601,7 +602,7 @@ Base: **`/api/v1`**. JSON em UTF-8. Autenticação por `Authorization: Bearer <t
 ### 6.5 Configuração, mensalidades e pagamento (E03)
 | Método | Endpoint | Perfil | Resumo | Respostas |
 |---|---|---|---|---|
-| GET / PUT | `/admin/configuracao` | Diretoria | `{valorPadraoBox, diaVencimento, toleranciaDias, chavePix, whatsappAssociacao, limiteReservasPendentes}` (a alteração é auditada; **a S6 só grava**: o recálculo de visibilidade pela tolerância é da S7. Pix e WhatsApp não vão para a auditoria) | 200 · 400 |
+| GET / PUT | `/admin/configuracao` | Diretoria | `{valorPadraoBox, diaVencimento, toleranciaDias, chavePix, whatsappAssociacao, limiteReservasPendentes, pixNomeRecebedor, pixCidade}` (a alteração é auditada; **a S6 só grava**: o recálculo de visibilidade pela tolerância é da S7. Pix, WhatsApp, nome do recebedor e cidade não vão para a auditoria, só a marca de alterado). **F2-S8:** a resposta traz também `pixComValor: {ativo, tipoChave?, chaveNoCodigo?, pendencias[]}` | 200 · 400 |
 | GET | `/admin/mensalidades/previa?competencia=AAAA-MM` | Diretoria | S6: `{competencia, vencimento, associadosAbrangidos, valorTotal, jaGeradas, ignoradasPorMotivo}`; não grava nada | 200 · 400 · 422 (`CONFIGURACAO_INCOMPLETA`, com `faltando`) |
 | POST | `/admin/mensalidades/geracao` | Diretoria | `{competencia: "AAAA-MM"}` → `{criadas, ignoradas, ignoradasPorMotivo}` (motivos `SUSPENSO`, `JA_GERADA`, `SEM_BOX`, `ISENTO`). **Idempotente** | 200 · 400 · 422 (`CONFIGURACAO_INCOMPLETA`) |
 | POST | `/admin/lancamentos` | Diretoria | Taxa avulsa `{associadoId, descricao, valor, vencimento}` | 201 · 400 · 404 |
@@ -610,7 +611,7 @@ Base: **`/api/v1`**. JSON em UTF-8. Autenticação por `Authorization: Bearer <t
 | POST | `/admin/lancamentos/{id}/estorno` | Diretoria | Volta a `EM_ABERTO`, auditado | 200 · 404 · 409 (`LANCAMENTO_ESTADO_INCOMPATIVEL`) |
 | POST | `/admin/lancamentos/{id}/cancelamento` | Diretoria | `CANCELADO`, auditado; cancelado não reabre | 200 · 404 · 409 (`LANCAMENTO_ESTADO_INCOMPATIVEL`) |
 | GET | `/feirante/situacao` | Feirante | `{status, inadimplenteDesde, diasToleranciaRestantes, visivelNaVitrine, totalEmAberto}` | 200 |
-| GET | `/feirante/lancamentos` | Feirante | Lançamentos do próprio associado com estado e `vencido` calculado | 200 |
+| GET | `/feirante/lancamentos` | Feirante | Lançamentos do próprio associado com estado e `vencido` calculado. **F2-S8:** os em aberto trazem `pixCopiaECola` (texto do Pix com o valor) quando a chave é reconhecida e há nome do recebedor e cidade | 200 |
 | GET | `/feirante/pagamento` | Feirante | `{chavePix, whatsappAssociacao}` | 200 |
 | POST | `/feirante/lancamentos/{id}/pagamento-informado` | Feirante | Marca "pagamento informado" e devolve `{informadoEm, whatsappAssociacao, mensagemSugerida}`. **Não dá baixa.** Idempotente | 200 · 404 |
 | PUT / DELETE / GET | `/feirante/lancamentos/{id}/comprovante` | Feirante | **F2-S4.** O corpo do PUT é o print (JPEG ou PNG, até 1 MB), regravado sem metadados; troca o anterior e marca "pagamento informado" se ainda não estava. Devolve `{comprovanteId, informadoEm}`. PUT e DELETE só em aberto. O GET devolve a imagem com `Cache-Control: no-store`. Só com conexão, fora da fila (DF-7) | 200 · 400 `FOTO_INVALIDA` · 404 · 409 · 413 `FOTO_GRANDE_DEMAIS` |
@@ -619,7 +620,7 @@ Base: **`/api/v1`**. JSON em UTF-8. Autenticação por `Authorization: Bearer <t
 | GET | `/admin/resumo-do-mes?competencia=AAAA-MM` | Diretoria | **F2-S7 (US-50).** `{competencia, previsto, recebido, emAberto, vencido, cancelado, recebidoPorForma[], inadimplentesESuspensos[]}`; cada total é `{quantidade, total}`. Previsto = recebido + em aberto; vencido é parte do em aberto, na data de hoje; cancelado fica à parte; as quatro formas vêm sempre, na ordem Pix, dinheiro, boleto, outro. A lista traz `{id, nome, status, inadimplenteDesde, emAberto}` de hoje, por nome, sem telefone. Competência de 12 meses atrás a 1 à frente | 200 · 400 |
 | GET | `/admin/resumo-do-mes/planilha?competencia=AAAA-MM` | Diretoria | **F2-S7 (US-51).** CSV `text/csv;charset=UTF-8` com BOM, separador `;`, CRLF, campos entre aspas, valor `1234,50` e datas `dd/mm/aaaa`; `attachment; filename="cobranca-AAAA-MM.csv"`, `no-store`. Uma linha por lançamento do mês, por nome: nome, boxes vigentes, tipo, descrição, competência, vencimento, valor, situação, data e forma da baixa. Sem telefone, observação, autor da baixa ou comprovante; texto que começa com `=`, `+`, `-` ou `@` ganha um apóstrofo. Auditado (`PLANILHA_BAIXADA`) | 200 · 400 |
 
-O botão "Copiar chave Pix" é uma ação local do app sobre `chavePix`. Não há endpoint para copiar.
+O botão "Copiar chave Pix" é uma ação local do app sobre `chavePix`. Não há endpoint para copiar. **F2-S8:** "Copiar Pix com valor" também é local, sobre `pixCopiaECola` do lançamento; copiar não informa pagamento nem dá baixa.
 
 ### 6.6 Comunicados (E04)
 | Método | Endpoint | Perfil | Resumo | Respostas |
@@ -715,7 +716,7 @@ A expiração (US-33) e a anonimização aos 30 dias (US-36) são **jobs interno
 - Object storage e qualquer upload de arquivo ou imagem. **Fase 2:** upload só nas finalidades do ADR-16, ainda sem object storage.
 - Refresh token, login social, CPF e autenticação multifator.
 - Notificações push, SMS e integração oficial com WhatsApp (só links `wa.me`). **Continua na Fase 2** (DF-14).
-- Pagamento online, Pix dinâmico e conciliação. **Continua na Fase 2:** o Pix Copia e Cola com valor é estático, gerado no app, sem banco no meio (DF-11).
+- Pagamento online, Pix dinâmico e conciliação. **Continua na Fase 2:** o Pix Copia e Cola com valor é estático, montado pelo servidor junto com os lançamentos do feirante, sem banco no meio (DF-11, feito na F2-S8).
 - Modo offline completo (escrita local com sincronização bidirecional). Há cache de leitura e fila simples.
 - CAPTCHA e serviços externos de terceiros no front (impacto em UX, peso e LGPD).
 - Bibliotecas de mapeamento, CRUD genérico e padrões "enterprise" sem necessidade direta.

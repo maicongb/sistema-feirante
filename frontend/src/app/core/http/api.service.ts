@@ -181,6 +181,21 @@ export interface ConfiguracaoCobranca {
   chavePix?: string;
   whatsappAssociacao?: string;
   limiteReservasPendentes: number;
+  /** F2-S8: nome do recebedor (até 25) e cidade (até 15) do Pix Copia e Cola com valor. */
+  pixNomeRecebedor?: string;
+  pixCidade?: string;
+  /** Só na resposta do servidor: se o Pix com valor está ligado e como a chave vai no código. */
+  pixComValor?: PixComValor;
+}
+
+export type PendenciaPixComValor = 'SEM_CHAVE' | 'CHAVE_NAO_RECONHECIDA' | 'SEM_NOME' | 'SEM_CIDADE';
+
+/** F2-S8 (C-11): o que falta para o botão "Copiar Pix com valor" aparecer ao feirante. */
+export interface PixComValor {
+  ativo: boolean;
+  tipoChave?: 'ALEATORIA' | 'EMAIL' | 'TELEFONE' | 'CPF' | 'CNPJ';
+  chaveNoCodigo?: string;
+  pendencias: PendenciaPixComValor[];
 }
 
 export type EstadoLancamento = 'EM_ABERTO' | 'PAGO' | 'CANCELADO';
@@ -267,6 +282,8 @@ export interface LancamentoDoFeirante {
   mensagemSugerida?: string;
   /** Print do pagamento (F2-S4); nulo sem comprovante. */
   comprovanteId?: string | null;
+  /** F2-S8: Pix Copia e Cola com o valor deste lançamento; só em aberto e com a configuração completa. */
+  pixCopiaECola?: string;
 }
 
 /** Resposta do envio e da remoção do comprovante (F2-S4). */

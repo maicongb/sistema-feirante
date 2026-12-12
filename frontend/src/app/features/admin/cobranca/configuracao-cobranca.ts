@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { ApiService, ConfiguracaoCobranca } from '../../../core/http/api.service';
+import { ApiService, ConfiguracaoCobranca, PixComValor } from '../../../core/http/api.service';
 import { paraErroApi } from '../../../core/http/erro-api';
 import { Botao } from '../../../shared/ui/botao';
 import { Campo } from '../../../shared/ui/campo';
@@ -10,6 +10,36 @@ import { lerDinheiro, valorParaCampo } from '../../../shared/util/dinheiro';
 import { focarPrimeiroErro } from '../../../shared/util/foco';
 
 type Erros = Partial<Record<keyof ConfiguracaoCobranca, string>>;
+
+const NOME_DO_TIPO: Record<NonNullable<PixComValor['tipoChave']>, string> = {
+  ALEATORIA: 'chave aleatória',
+  EMAIL: 'e-mail',
+  TELEFONE: 'celular',
+  CPF: 'CPF',
+  CNPJ: 'CNPJ',
+};
+
+const FALTA: Record<PixComValor['pendencias'][number], string> = {
+  SEM_CHAVE: 'falta a chave Pix',
+  CHAVE_NAO_RECONHECIDA: 'a chave não está num formato do Pix',
+  SEM_NOME: 'falta o nome do recebedor',
+  SEM_CIDADE: 'falta a cidade',
+};
+
+/** Mesma regra do servidor (C-7 da F2-S8): espaços juntados, só letras, números, espaço, ponto ou hífen. */
+function textoDoPix(entrada: string, tamanho: number, mensagemDeTamanho: string): { texto?: string; erro?: string } {
+  const texto = entrada.trim().replace(/\s+/g, ' ');
+  if (!texto) {
+    return {};
+  }
+  if (texto.length > tamanho) {
+    return { erro: mensagemDeTamanho };
+  }
+  if (!/^[A-Za-z0-9 .-]+$/.test(texto.normalize('NFD').replace(/\p{M}/gu, ''))) {
+    return { erro: 'Use só letras, números, espaço, ponto ou hífen.' };
+  }
+  return { texto };
+}
 
 /**
  * T-A8 (S6): configuração de cobrança (US-11). A tolerância vale na vitrine desde a S7: ao salvar, a visibilidade é recalculada.
@@ -74,10 +104,31 @@ type Erros = Partial<Record<keyof ConfiguracaoCobranca, string>>;
               rotulo="Chave Pix da associação"
               [(valor)]="chavePix"
               [erro]="erros().chavePix ?? null"
-              dica="Só a Diretoria vê a chave por enquanto. O feirante poderá copiá-la na próxima etapa."
+              dica="O feirante copia esta chave em Mensalidades. Para o Pix com valor, use chave aleatória, e-mail, CPF, CNPJ ou celular com +55."
               [maximo]="77"
               autocompletar="off"
             />
+            <app-campo
+              rotulo="Nome do recebedor (como no banco)"
+              [(valor)]="pixNomeRecebedor"
+              [erro]="erros().pixNomeRecebedor ?? null"
+              dica="Até 25 letras. É o nome que o banco mostra a quem paga."
+              [maximo]="25"
+              autocompletar="off"
+            />
+            <app-campo
+              rotulo="Cidade do recebedor"
+              [(valor)]="pixCidade"
+              [erro]="erros().pixCidade ?? null"
+              dica="Até 15 letras."
+              [maximo]="15"
+              autocompletar="off"
+            />
+            @if (pixComValor(); as pix) {
+              <p class="pix-com-valor">
+                <strong>Pix com valor:</strong> {{ textoPixComValor(pix) }}
+              </p>
+            }
             <app-campo
               rotulo="WhatsApp da associação"
               [(valor)]="whatsapp"
@@ -120,6 +171,9 @@ type Erros = Partial<Record<keyof ConfiguracaoCobranca, string>>;
     form {
       max-width: 560px;
     }
+    .pix-com-valor {
+      margin: 0;
+    }
     .voltar {
       color: var(--feira-primaria);
       font-weight: 600;
@@ -143,6 +197,10 @@ export class ConfiguracaoCobrancaTela implements OnInit {
   protected readonly chavePix = signal('');
   protected readonly whatsapp = signal('');
   protected readonly limite = signal('');
+  protected readonly pixNomeRecebedor = signal('');
+  protected readonly pixCidade = signal('');
+  /** Como o servidor vê o Pix com valor depois de carregar ou salvar (C-11 da F2-S8). */
+  protected readonly pixComValor = signal<PixComValor | null>(null);
 
   ngOnInit(): void {
     void this.carregar();
@@ -165,6 +223,18 @@ export class ConfiguracaoCobrancaTela implements OnInit {
     this.chavePix.set(c.chavePix ?? '');
     this.whatsapp.set(c.whatsappAssociacao ?? '');
     this.limite.set(String(c.limiteReservasPendentes));
+    this.pixNomeRecebedor.set(c.pixNomeRecebedor ?? '');
+    this.pixCidade.set(c.pixCidade ?? '');
+    this.pixComValor.set(c.pixComValor ?? null);
+  }
+
+  protected textoPixComValor(pix: PixComValor): string {
+    if (pix.ativo) {
+      return `Ligado. A chave vai no código como ${NOME_DO_TIPO[pix.tipoChave ?? 'ALEATORIA']}: ${pix.chaveNoCodigo ?? ''}.`;
+    }
+    const faltas = pix.pendencias.map((p) => FALTA[p]);
+    const lista = faltas.length > 1 ? `${faltas.slice(0, -1).join(', ')} e ${faltas[faltas.length - 1]}` : faltas[0];
+    return `Desligado: ${lista}.`;
   }
 
   /** Confere o que dá para conferir no aparelho; o servidor repete as mesmas regras. */
@@ -213,6 +283,18 @@ export class ConfiguracaoCobrancaTela implements OnInit {
       erros.chavePix = 'A chave Pix pode ter até 77 caracteres.';
     } else if (pix) {
       corpo.chavePix = pix;
+    }
+    const nome = textoDoPix(this.pixNomeRecebedor(), 25, 'O nome do recebedor pode ter até 25 caracteres.');
+    if (nome.erro) {
+      erros.pixNomeRecebedor = nome.erro;
+    } else if (nome.texto) {
+      corpo.pixNomeRecebedor = nome.texto;
+    }
+    const cidade = textoDoPix(this.pixCidade(), 15, 'A cidade pode ter até 15 caracteres.');
+    if (cidade.erro) {
+      erros.pixCidade = cidade.erro;
+    } else if (cidade.texto) {
+      corpo.pixCidade = cidade.texto;
     }
     const whatsapp = this.whatsapp().trim();
     if (whatsapp) {

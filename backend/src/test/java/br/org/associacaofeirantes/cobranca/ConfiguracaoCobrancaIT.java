@@ -19,7 +19,78 @@ class ConfiguracaoCobrancaIT extends CobrancaBase {
                 .andExpect(jsonPath("$.chavePix").doesNotExist())
                 .andExpect(jsonPath("$.whatsappAssociacao").doesNotExist())
                 .andExpect(jsonPath("$.toleranciaDias").value(15))
-                .andExpect(jsonPath("$.limiteReservasPendentes").value(3));
+                .andExpect(jsonPath("$.limiteReservasPendentes").value(3))
+                .andExpect(jsonPath("$.pixNomeRecebedor").doesNotExist())
+                .andExpect(jsonPath("$.pixCidade").doesNotExist())
+                .andExpect(jsonPath("$.pixComValor.ativo").value(false))
+                .andExpect(jsonPath("$.pixComValor.pendencias[0]").value("SEM_CHAVE"))
+                .andExpect(jsonPath("$.pixComValor.pendencias[1]").value("SEM_NOME"))
+                .andExpect(jsonPath("$.pixComValor.pendencias[2]").value("SEM_CIDADE"));
+    }
+
+    /** F2-S8, critérios 6 e 7: nome do recebedor e cidade salvos como digitados, e o Pix com valor ligado. */
+    @Test
+    void salvaNomeECidadeDoPixELigaOPixComValor() throws Exception {
+        colocar(URL, tokenDiretoria(), """
+                {"valorPadraoBox":100,"diaVencimento":10,"chavePix":"Feira@Associacao.org",
+                 "pixNomeRecebedor":"  Associação   dos Feirantes ","pixCidade":" São Paulo "}""")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pixNomeRecebedor").value("Associação dos Feirantes"))
+                .andExpect(jsonPath("$.pixCidade").value("São Paulo"))
+                .andExpect(jsonPath("$.pixComValor.ativo").value(true))
+                .andExpect(jsonPath("$.pixComValor.tipoChave").value("EMAIL"))
+                .andExpect(jsonPath("$.pixComValor.chaveNoCodigo").value("feira@associacao.org"))
+                .andExpect(jsonPath("$.pixComValor.pendencias").isEmpty());
+        buscar(URL, tokenDiretoria()).andExpect(jsonPath("$.pixNomeRecebedor").value("Associação dos Feirantes"))
+                .andExpect(jsonPath("$.pixComValor.ativo").value(true));
+        // A chave continua guardada como a Diretoria digitou; só o código usa a forma do padrão.
+        assertThat(jdbc.queryForObject("SELECT chave_pix FROM configuracao_associacao", String.class))
+                .isEqualTo("Feira@Associacao.org");
+    }
+
+    @Test
+    void cadaPendenciaDoPixComValorApareceSozinha() throws Exception {
+        colocar(URL, tokenDiretoria(), """
+                {"chavePix":"chave qualquer","pixNomeRecebedor":"Associacao","pixCidade":"Brasilia"}""")
+                .andExpect(jsonPath("$.pixComValor.ativo").value(false))
+                .andExpect(jsonPath("$.pixComValor.tipoChave").doesNotExist())
+                .andExpect(jsonPath("$.pixComValor.pendencias.length()").value(1))
+                .andExpect(jsonPath("$.pixComValor.pendencias[0]").value("CHAVE_NAO_RECONHECIDA"));
+        colocar(URL, tokenDiretoria(), """
+                {"chavePix":"123.456.789-09","pixCidade":"Brasilia"}""")
+                .andExpect(jsonPath("$.pixComValor.tipoChave").value("CPF"))
+                .andExpect(jsonPath("$.pixComValor.chaveNoCodigo").value("12345678909"))
+                .andExpect(jsonPath("$.pixComValor.pendencias.length()").value(1))
+                .andExpect(jsonPath("$.pixComValor.pendencias[0]").value("SEM_NOME"));
+        colocar(URL, tokenDiretoria(), """
+                {"chavePix":"+55 (61) 98765-4321","pixNomeRecebedor":"Associacao"}""")
+                .andExpect(jsonPath("$.pixComValor.tipoChave").value("TELEFONE"))
+                .andExpect(jsonPath("$.pixComValor.chaveNoCodigo").value("+5561987654321"))
+                .andExpect(jsonPath("$.pixComValor.pendencias.length()").value(1))
+                .andExpect(jsonPath("$.pixComValor.pendencias[0]").value("SEM_CIDADE"));
+    }
+
+    /** F2-S8, critério 6: limites do padrão do Pix e só letras, números, espaço, ponto ou hífen. */
+    @Test
+    void recusaNomeECidadeForaDoPadraoDoPix() throws Exception {
+        colocar(URL, tokenDiretoria(), "{\"pixNomeRecebedor\":\"" + "a".repeat(26) + "\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.pixNomeRecebedor")
+                        .value("O nome do recebedor pode ter até 25 caracteres."));
+        colocar(URL, tokenDiretoria(), "{\"pixCidade\":\"" + "b".repeat(16) + "\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.pixCidade").value("A cidade pode ter até 15 caracteres."));
+        colocar(URL, tokenDiretoria(), "{\"pixNomeRecebedor\":\"Feira & Cia\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.pixNomeRecebedor")
+                        .value("Use só letras, números, espaço, ponto ou hífen."));
+        colocar(URL, tokenDiretoria(), "{\"pixCidade\":\"Brasília/DF\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.pixCidade").exists());
+        colocar(URL, tokenDiretoria(), "{\"pixNomeRecebedor\":\"   \",\"pixCidade\":\"\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pixNomeRecebedor").doesNotExist())
+                .andExpect(jsonPath("$.pixCidade").doesNotExist());
     }
 
     @Test

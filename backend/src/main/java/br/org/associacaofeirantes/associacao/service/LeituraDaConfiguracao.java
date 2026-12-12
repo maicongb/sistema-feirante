@@ -23,12 +23,13 @@ class LeituraDaConfiguracao implements ConfiguracaoDaAssociacao {
     public Configuracao atual() {
         return jdbc.sql("""
                 SELECT valor_padrao_box, dia_vencimento, tolerancia_dias, chave_pix, whatsapp_associacao,
-                       limite_reservas_pendentes
+                       limite_reservas_pendentes, pix_nome_recebedor, pix_cidade
                 FROM configuracao_associacao WHERE id = 1
                 """).query((rs, n) -> new Configuracao(rs.getBigDecimal("valor_padrao_box"),
                         rs.getObject("dia_vencimento", Integer.class), rs.getInt("tolerancia_dias"),
                         rs.getString("chave_pix"), rs.getString("whatsapp_associacao"),
-                        rs.getInt("limite_reservas_pendentes")))
+                        rs.getInt("limite_reservas_pendentes"), rs.getString("pix_nome_recebedor"),
+                        rs.getString("pix_cidade")))
                 .single();
     }
 }

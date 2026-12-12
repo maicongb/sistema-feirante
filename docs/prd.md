@@ -536,7 +536,7 @@ A tabela abaixo é a lista original do MVP. Os itens riscados entraram na Fase 2
 |---|---|
 | ~~**Upload de comprovante** (imagem/PDF)~~ | **Fase 2:** só imagem (US-45). PDF de comprovante continua fora |
 | ~~Fotos (produtos, banca, foto do associado na carteirinha)~~ e qualquer upload de arquivo | **Fase 2:** só as finalidades da RN-ARQ-01, guardadas no banco. Qualquer outro upload continua fora, e não há object storage |
-| Pagamento online, gateway, Pix dinâmico, conciliação automática | Só baixa manual. O Pix Copia e Cola com valor (US-48) não é Pix dinâmico: é gerado no app e não confirma pagamento |
+| Pagamento online, gateway, Pix dinâmico, conciliação automática | Só baixa manual. O Pix Copia e Cola com valor (US-48) não é Pix dinâmico: é um código estático montado pelo sistema e não confirma pagamento |
 | Cobrança automática (boleto, débito, régua por WhatsApp/SMS) | |
 | Controle de estoque, quantidades, preços dinâmicos | A disponibilidade é binária |
 | Carrinho multi-banca e checkout | A reserva é por banca |
