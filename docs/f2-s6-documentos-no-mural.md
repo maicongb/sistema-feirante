@@ -256,4 +256,4 @@ CI da `main` em `2cf1824` todo verde: servidor, tela, E2E (157 testes nos dois a
 restauração, `verificar.sh` com o 8d) e imagens. Os comunicados, a leitura e as fatias anteriores seguem passando.
 O E2E da busca da vitrine ("maca"/"Maçã") não falhou nessa rodada.
 
-As escolhas C-1 a C-12 (seção 6) seguem as opções mais conservadoras e ainda não foram revistas pelo dono.
+As escolhas C-1 a C-12 (seção 10.2) seguem as opções mais conservadoras e ainda não foram revistas pelo dono.
