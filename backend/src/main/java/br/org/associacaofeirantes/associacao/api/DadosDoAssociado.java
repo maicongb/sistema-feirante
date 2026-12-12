@@ -17,6 +17,12 @@ public interface DadosDoAssociado {
     /** Números dos boxes vigentes do associado, na ordem da feira. */
     List<String> boxes(long associadoId);
 
+    /**
+     * Boxes vigentes de cada associado pedido, com o setor, na ordem da feira (F2-S2, cartaz da banca). Não olha a
+     * visibilidade na vitrine; quem não tem box fica com lista vazia e quem não existe fica de fora.
+     */
+    Map<Long, List<DiretorioPublico.BoxPublico>> boxesComSetor(Collection<Long> associadoIds);
+
     record Resumo(long id, String nome, boolean suspenso, boolean visivelNaVitrine, String status,
             LocalDate inadimplenteDesde) {
     }

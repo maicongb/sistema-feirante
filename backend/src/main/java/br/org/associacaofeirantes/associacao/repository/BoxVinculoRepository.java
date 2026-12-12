@@ -1,6 +1,7 @@
 package br.org.associacaofeirantes.associacao.repository;
 
 import br.org.associacaofeirantes.associacao.domain.BoxVinculo;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -19,6 +20,14 @@ public interface BoxVinculoRepository extends JpaRepository<BoxVinculo, Long> {
             order by s.ordem, s.nome, b.numero
             """)
     List<BoxVinculo> vigentesDoAssociado(@Param("associadoId") Long associadoId);
+
+    /** Boxes vigentes dos associados pedidos, na ordem da feira (cartaz da banca, F2-S2). */
+    @Query("""
+            select v from BoxVinculo v join fetch v.associado a join fetch v.box b join fetch b.setor s
+            where v.fim is null and a.id in :ids
+            order by s.ordem, s.nome, b.numero
+            """)
+    List<BoxVinculo> vigentesDosAssociados(@Param("ids") Collection<Long> ids);
 
     /** Boxes vigentes de quem aparece na vitrine, na ordem da feira. */
     @Query("""

@@ -41,6 +41,13 @@ export const routes: Routes = [
     canActivate: [trocaDePinGuard],
     loadComponent: () => import('./features/feirante/trocar-pin/trocar-pin').then((m) => m.TrocarPin),
   },
+  // F2-S2: os cartazes ficam fora das molduras, para menu e barra inferior não saírem na impressão.
+  {
+    path: 'minha-banca/cartaz',
+    title: 'Cartaz da banca',
+    canActivate: [feiranteGuard],
+    loadComponent: () => import('./features/feirante/banca/cartaz-feirante').then((m) => m.CartazFeirante),
+  },
   {
     path: '',
     canActivate: [feiranteGuard],
@@ -102,6 +109,12 @@ export const routes: Routes = [
     path: 'diretoria/entrar',
     title: 'Entrada da Diretoria',
     loadComponent: () => import('./features/admin/entrar/entrar-diretoria').then((m) => m.EntrarDiretoria),
+  },
+  {
+    path: 'diretoria/cartazes',
+    title: 'Cartazes das bancas',
+    canActivate: [diretoriaGuard, trocaDeSenhaGuard],
+    loadComponent: () => import('./features/admin/cartazes/cartazes-diretoria').then((m) => m.CartazesDiretoria),
   },
   {
     path: 'diretoria',

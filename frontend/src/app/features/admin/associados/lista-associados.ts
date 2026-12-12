@@ -29,6 +29,7 @@ const TAMANHO = 20;
         <a appBotao variante="principal" routerLink="/diretoria/associados/novo" class="novo">
           <app-icone nome="mais" /> Novo associado
         </a>
+        <a appBotao variante="secundario" routerLink="/diretoria/cartazes" class="novo">Cartazes das bancas</a>
       </header>
 
       <div class="filtro">

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { SessaoService } from '../../../core/auth/sessao.service';
 import { ApiService, MinhaBanca as DadosDaBanca, MotivoOculta } from '../../../core/http/api.service';
@@ -24,7 +25,7 @@ const MOTIVOS: Record<MotivoOculta, string> = {
 @Component({
   selector: 'app-minha-banca',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AtualizadoEm, Botao, Campo, CampoTelefone, FaixaAviso],
+  imports: [AtualizadoEm, Botao, Campo, CampoTelefone, FaixaAviso, RouterLink],
   template: `
     <main class="tela">
       <h1>Minha banca</h1>
@@ -65,6 +66,7 @@ const MOTIVOS: Record<MotivoOculta, string> = {
             <button appBotao type="submit" [carregando]="salvando()" textoCarregando="Salvando...">Salvar</button>
           </div>
         </form>
+        <a appBotao variante="secundario" routerLink="/minha-banca/cartaz">Cartaz da banca</a>
       } @else if (erro(); as mensagem) {
         <app-faixa-aviso [variante]="semConexao() ? 'offline' : 'erro'">{{ mensagem }}</app-faixa-aviso>
         <button appBotao variante="secundario" type="button" (click)="carregar()">Tentar de novo</button>

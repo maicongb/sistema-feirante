@@ -316,6 +316,15 @@ export interface BancaResumo {
   boxes: BoxPublico[];
 }
 
+/** Cartaz da banca com QR Code (F2-S2, US-42): só o que a página pública da banca já mostra. */
+export interface CartazDaBanca {
+  bancaId: number;
+  nome: string;
+  boxes: BoxPublico[];
+  /** Fora da vitrine, quem lê o QR vê "Banca não encontrada" (RN-STA-05). */
+  visivelNaVitrine: boolean;
+}
+
 export interface ProdutoDaBanca {
   id: number;
   nome: string;
@@ -679,6 +688,18 @@ export class ApiService {
 
   salvarBanca(nome: string, descricao: string, whatsappComercial: string): Observable<MinhaBanca> {
     return this.http.put<MinhaBanca>(`${BASE}/feirante/banca`, { nome, descricao, whatsappComercial });
+  }
+
+  cartazDaMinhaBanca(): Observable<CartazDaBanca> {
+    return this.http.get<CartazDaBanca>(`${BASE}/feirante/banca/cartaz`);
+  }
+
+  /** Cartazes das bancas que já existem; com o associado, só a banca dele (F2-S2). */
+  cartazes(associadoId?: number): Observable<CartazDaBanca[]> {
+    return this.http.get<CartazDaBanca[]>(
+      `${BASE}/admin/cartazes`,
+      associadoId === undefined ? {} : { params: { associadoId } },
+    );
   }
 
   meusProdutos(): Observable<MeuProduto[]> {

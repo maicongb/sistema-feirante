@@ -48,6 +48,23 @@ class DiretorioDosAssociados implements DadosDoAssociado, DiretorioPublico, Boxe
 
     @Override
     @Transactional(readOnly = true)
+    public Map<Long, List<BoxPublico>> boxesComSetor(Collection<Long> associadoIds) {
+        Map<Long, List<BoxPublico>> resultado = new LinkedHashMap<>();
+        if (associadoIds.isEmpty()) {
+            return resultado;
+        }
+        associados.findAllById(associadoIds).forEach(a -> resultado.put(a.id(), new ArrayList<>()));
+        for (BoxVinculo v : vinculos.vigentesDosAssociados(associadoIds)) {
+            List<BoxPublico> boxes = resultado.get(v.associado().id());
+            if (boxes != null) {
+                boxes.add(new BoxPublico(v.box().numero(), v.box().setor().nome()));
+            }
+        }
+        return resultado;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Map<Long, String> nomes(Collection<Long> associadoIds) {
         Map<Long, String> nomes = new LinkedHashMap<>();
         associados.findAllById(associadoIds).forEach(a -> nomes.put(a.id(), a.nome()));

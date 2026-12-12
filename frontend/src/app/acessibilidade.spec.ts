@@ -27,6 +27,8 @@ import { Cobrancas } from './features/admin/cobranca/cobrancas';
 import { ConfiguracaoCobrancaTela } from './features/admin/cobranca/configuracao-cobranca';
 import { FeiranteLayout } from './features/feirante/feirante-layout';
 import { MinhaBanca } from './features/feirante/banca/minha-banca';
+import { CartazFeirante } from './features/feirante/banca/cartaz-feirante';
+import { CartazesDiretoria } from './features/admin/cartazes/cartazes-diretoria';
 import { MeusProdutos } from './features/feirante/produtos/meus-produtos';
 import { Produto } from './features/feirante/produtos/produto';
 import { BancaPublica } from './features/vitrine/banca-publica';
@@ -368,6 +370,26 @@ describe('acessibilidade (axe)', () => {
           motivoOculta: 'SUSPENSO',
           primeiraAbertura: true,
         }),
+      ),
+    ).toEqual([]));
+  it('T-F13 cartaz da banca (F2-S2)', async () =>
+    expect(
+      await auditar(CartazFeirante, (b) =>
+        b.expectOne('/api/v1/feirante/banca/cartaz').flush({
+          bancaId: 3,
+          nome: 'Banca de Maria',
+          boxes: [{ numero: 'A-3', setor: 'Verduras' }],
+          visivelNaVitrine: false,
+        }),
+      ),
+    ).toEqual([]));
+  it('T-A14 cartazes das bancas (F2-S2)', async () =>
+    expect(
+      await auditar(CartazesDiretoria, (b) =>
+        b.expectOne('/api/v1/admin/cartazes').flush([
+          { bancaId: 3, nome: 'Banca de Maria', boxes: [{ numero: 'A-3', setor: 'Verduras' }], visivelNaVitrine: true },
+          { bancaId: 4, nome: 'Banca do Beto', boxes: [], visivelNaVitrine: false },
+        ]),
       ),
     ).toEqual([]));
   it('T-F5 meus produtos (S3)', async () =>

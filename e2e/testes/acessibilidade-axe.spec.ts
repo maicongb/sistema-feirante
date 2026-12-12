@@ -88,6 +88,7 @@ test.describe('Auditoria axe no navegador real', () => {
       '/mensalidades',
       '/pendencias',
       '/minha-banca',
+      '/minha-banca/cartaz',
       '/reservas',
       `/reservas/${reserva.id}`,
       '/produtos',
@@ -101,6 +102,7 @@ test.describe('Auditoria axe no navegador real', () => {
 
   test('telas da Diretoria', async ({ page, request }, testInfo) => {
     const associado = await criarAssociado(request);
+    const feirante = await criarFeiranteComBanca(request);
     await entrarComoDiretoria(page);
     const rotas = [
       '/diretoria/associados',
@@ -116,6 +118,8 @@ test.describe('Auditoria axe no navegador real', () => {
       '/diretoria/minha-conta',
       '/diretoria/contas',
       '/diretoria/contas/nova',
+      // F2-S2: o cartaz de uma banca (a lista de todas cresce com os outros testes, que rodam no mesmo banco).
+      `/diretoria/cartazes?associado=${feirante.id}`,
     ];
     for (const rota of rotas) {
       await auditar(page, rota, testInfo);

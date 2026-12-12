@@ -41,6 +41,9 @@ const ROTULO_STATUS: Record<StatusAssociado, string> = {
           <h1>{{ a.nome }}</h1>
           <app-badge-status [status]="a.status" />
         </header>
+        <a appBotao variante="secundario" routerLink="/diretoria/cartazes" [queryParams]="{ associado: a.id }" class="cartaz">
+          Cartaz da banca
+        </a>
 
         @if (aviso(); as texto) {
           <app-faixa-aviso variante="sucesso">{{ texto }}</app-faixa-aviso>
@@ -224,6 +227,10 @@ const ROTULO_STATUS: Record<StatusAssociado, string> = {
     }
     h1 {
       overflow-wrap: anywhere;
+    }
+    .cartaz {
+      width: auto;
+      align-self: flex-start;
     }
     section {
       display: grid;

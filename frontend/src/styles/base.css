@@ -144,3 +144,17 @@ a[appBotao] {
   width: 100%;
   min-height: 0;
 }
+
+/* F2-S2: impressão do cartaz da banca. Uma folha A4 em pé por cartaz; avisos do app não saem no papel. */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+  body {
+    background: #fff;
+  }
+  app-faixa-pwa {
+    display: none;
+  }
+}

@@ -1,6 +1,7 @@
 package br.org.associacaofeirantes.feirante.repository;
 
 import br.org.associacaofeirantes.feirante.domain.Produto;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -25,6 +26,10 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long> {
     boolean existsByBancaIdAndNomeBuscaAndAtivoTrueAndIdNot(Long bancaId, String nomeBusca, Long id);
 
     boolean existsByBancaIdAndAtivoTrue(Long bancaId);
+
+    /** Ids, entre os pedidos, das bancas com pelo menos um produto ativo (cartazes da Diretoria, F2-S2). */
+    @Query("select distinct p.bancaId from Produto p where p.bancaId in :bancaIds and p.ativo = true")
+    List<Long> bancasComProdutoAtivo(@Param("bancaIds") Collection<Long> bancaIds);
 
     long countByCategoriaIdAndAtivoTrue(Long categoriaId);
 
