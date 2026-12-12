@@ -12,26 +12,33 @@ test.describe('Vitrine pública (US-23 a US-25, critérios 1 e 4 da S3)', () => 
     await expect(page.getByRole('link', { name: 'Sou feirante' })).toBeVisible();
     await semRolagemLateral(page);
     const busca = page.getByLabel('Buscar produto ou banca');
-
-    for (const termo of [`tomate italiano e2e ${sufixo}`, `TOMATE ITALIANO E2E ${sufixo}`]) {
+    // Cada busca espera a resposta do seu próprio termo. Sem isso, "TOMATE" (mesma lista de "tomate") passava
+    // na hora com a tela da busca anterior, o teste digitava o termo seguinte antes de a vitrine ler o endereço
+    // novo, e a vitrine devolvia "TOMATE" ao campo: a busca por "maca" nunca chegava ao servidor.
+    const buscar = async (termo: string) => {
+      const resposta = page.waitForResponse(
+        (r) => r.url().includes('/api/v1/public/produtos') && new URL(r.url()).searchParams.get('q') === termo,
+      );
       await busca.fill(termo);
       await page.getByRole('button', { name: 'Buscar' }).click();
+      await resposta;
+    };
+
+    for (const termo of [`tomate italiano e2e ${sufixo}`, `TOMATE ITALIANO E2E ${sufixo}`]) {
+      await buscar(termo);
       const produtos = page.getByRole('region', { name: 'Produtos' });
       await expect(produtos.getByRole('listitem').filter({ hasText: tomate })).toContainText(feirante.banca);
     }
 
-    await busca.fill(`maca e2e ${sufixo}`);
-    await page.getByRole('button', { name: 'Buscar' }).click();
+    await buscar(`maca e2e ${sufixo}`);
     await expect(page.getByRole('region', { name: 'Produtos' }).getByText(maca, { exact: true })).toBeVisible();
     await expect(page).toHaveURL(/q=maca/);
 
-    await busca.fill(feirante.banca.toUpperCase());
-    await page.getByRole('button', { name: 'Buscar' }).click();
+    await buscar(feirante.banca.toUpperCase());
     await expect(page.getByRole('region', { name: 'Bancas' }).getByRole('link', { name: feirante.banca })).toBeVisible();
     await semRolagemLateral(page);
 
-    await busca.fill(`nada assim ${sufixo}`);
-    await page.getByRole('button', { name: 'Buscar' }).click();
+    await buscar(`nada assim ${sufixo}`);
     await expect(page.getByText('Nada encontrado')).toBeVisible();
     await page.getByRole('button', { name: 'Limpar busca' }).click();
     await expect(page).not.toHaveURL(/q=/);
