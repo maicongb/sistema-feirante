@@ -289,7 +289,7 @@ describe('T-F9 mensalidades', () => {
       expect(texto(el)).toContain('Remover comprovante');
     });
 
-    it('enviar o print marca o informe e mostra o selo; "Informar pagamento" continua lá', async () => {
+    it('enviar o print marca o informe e mostra o selo; o WhatsApp continua ao alcance', async () => {
       const reduzida = new Blob(['reduzida'], { type: 'image/jpeg' });
       const reduzir = vi.fn().mockResolvedValue(reduzida);
       const { el, assentar, backend, carregar, conexao, cobranca } = await abrir([
@@ -320,7 +320,7 @@ describe('T-F9 mensalidades', () => {
       expect(el.querySelector('app-selo-comprovante')).not.toBeNull();
       expect(t).toContain('Pagamento informado');
       expect(t).toContain('Ver ou trocar comprovante');
-      expect(t).toContain('Informar pagamento');
+      expect(t).toContain('Enviar no WhatsApp de novo');
       expect(cobranca.lancamentos()![0].comprovanteId).toBe('c1');
       backend.expectNone('/api/v1/feirante/lancamentos/1/comprovante');
     });
