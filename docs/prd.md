@@ -144,12 +144,12 @@ Dar à associação um sistema simples, usável no celular e tolerante a 4G inst
 |---|---|
 | RN-ARQ-01 | Só estas finalidades aceitam arquivo: **foto de produto**, **foto da banca**, **foto do associado** (carteirinha), **comprovante de pagamento**, **documento do mural** e, se a associação tiver, **planta da feira**. Nenhum outro envio existe. |
 | RN-ARQ-02 | **Imagens:** o celular reduz a foto antes de enviar (lado maior 1280 px, JPEG). O servidor aceita só imagem de verdade, **regrava** como JPEG novo, sem dados escondidos (como a localização da foto), e recusa o resto com mensagem simples. **Limites (F2-S3):** o celular manda até ~300 KB; o servidor aceita até **1 MB** por envio, só JPEG ou PNG, e guarda a foto grande (até 1280 px) e uma miniatura (até 320 px) para as listas. |
-| RN-ARQ-03 | **Documento do mural:** só PDF (conferido pelo conteúdo, não pela extensão), até **5 MB**, enviado só pela Diretoria e sempre entregue para **baixar**, nunca aberto dentro do app. Sem antivírus no servidor. |
+| RN-ARQ-03 | **Documento do mural:** só PDF (conferido pelo conteúdo, não pela extensão), até **5 MB**, enviado só pela Diretoria e sempre entregue para **baixar**, nunca aberto dentro do app. Sem antivírus no servidor. **F2-S6:** um PDF por comunicado; o servidor confere o começo (`%PDF-`) e o fim (`%%EOF`); o arquivo baixado se chama `comunicado-{id}.pdf` (o nome original não é guardado); nunca fica guardado no aparelho nem no cache. |
 | RN-ARQ-04 | **Quem vê:** foto de produto e de banca são públicas enquanto a banca estiver visível (RN-STA). Foto do associado: só o próprio associado e a Diretoria, nunca por endereço público. Comprovante: só o dono do lançamento e a Diretoria. Documento do mural: quem pode ler o comunicado. |
 | RN-ARQ-05 | Uma foto por produto e uma por banca; enviar outra substitui, e remover volta a "sem foto". O feirante só mexe nas fotos da própria banca. A foto do associado é posta, trocada e removida **só pela Diretoria**. **F2-S5:** uma por associado, posta na ficha (não no cadastro); a carteirinha e o aparelho recebem só a miniatura (até 320 px); fica enquanto o associado existir, também suspenso ou inadimplente; a auditoria registra quem pôs, trocou ou tirou, sem a imagem. |
 | RN-ARQ-06 | **Comprovante:** opcional, só imagem, apagado automaticamente **90 dias** depois da baixa ou do cancelamento do lançamento. A baixa continua registrada depois de o comprovante ser apagado. **F2-S4:** um por lançamento; o feirante troca ou remove enquanto está em aberto; enviar também marca "pagamento informado"; o estorno mantém o comprovante e para a contagem, que recomeça na próxima baixa ou no cancelamento. |
 | RN-ARQ-07 | **Rede ruim:** a foto só sobe com conexão e **não entra na fila de escrita**. Sem a confirmação do servidor, o app mostra "Foto não enviada. Tentar de novo" e nunca "salvo". Os dados de texto continuam usando a fila (E08). |
-| RN-ARQ-08 | Retirar ou vencer um comunicado tira o documento dele na hora, para todos. |
+| RN-ARQ-08 | Retirar ou vencer um comunicado tira o documento dele na hora, para todos. **F2-S6:** retirar apaga o arquivo do banco; o vencido guarda o arquivo, mas ninguém baixa, nem a Diretoria (volta se a validade for estendida). |
 
 ---
 
@@ -406,6 +406,7 @@ Aprovados em 2026-12-11 (decisão D8). Cada história indica a fatia de `docs/fa
 - **Dado** um arquivo que não é PDF ou que passa de 5 MB, **quando** a Diretoria tenta anexar, **então** o sistema recusa com mensagem simples.
 - **Dado** um comunicado interno, **quando** um visitante tenta baixar o documento, **então** o acesso é negado.
 - **Dado** um comunicado retirado ou vencido, **quando** alguém tenta baixar o documento, **então** não o encontra.
+- **F2-S6:** detalhe e escolhas C-1 a C-12 em `docs/f2-s6-documentos-no-mural.md`. Baixar não marca o comunicado como lido; sem internet, o app avisa que é preciso internet para baixar.
 
 **US-53 (C, opcional) — Planta da feira. (F2-S11)** Como cliente, quero ver a planta da feira com os setores, para achar as bancas.
 - **Dado** que a Diretoria enviou a imagem da planta, **quando** o cliente abre a aba "Mapa" da vitrine, **então** vê a planta e a lista de setores ao lado.

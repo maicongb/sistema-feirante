@@ -1,6 +1,6 @@
 # Guia do Feirante
 
-Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.4 (F2-S5: foto na carteirinha, seções 3 e 11). Versão 1.3: F2-S4, comprovante do pagamento, seções 7 e 9. Versão 1.2: F2-S3, fotos da banca e dos produtos, seções 4, 5 e 9. Versão 1.1: cartaz da banca.
+Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.5 (F2-S6: documento no comunicado, seções 8 e 9). Versão 1.4: F2-S5, foto na carteirinha, seções 3 e 11. Versão 1.3: F2-S4, comprovante do pagamento, seções 7 e 9. Versão 1.2: F2-S3, fotos da banca e dos produtos, seções 4, 5 e 9. Versão 1.1: cartaz da banca.
 
 ## 1. Primeiro acesso
 
@@ -59,6 +59,8 @@ Em **Carteirinha, Mensalidades** você vê o que está em aberto, vencido e pago
 
 Avisos da associação aparecem numa faixa no alto ("Ler comunicados"). Toque, leia, e eles ficam marcados como lidos.
 
+Alguns comunicados trazem um documento em PDF, como a ata ou o regulamento. Toque em **Baixar documento (PDF, 850 KB)**: o arquivo vai para os downloads do celular e abre no leitor de PDF dele. Baixar não marca o comunicado como lido. Se o comunicado foi retirado ou venceu, aparece **"O documento não está mais disponível."**
+
 ## 9. Sem sinal? Tudo bem
 
 Se a internet cair:
@@ -68,6 +70,7 @@ Se a internet cair:
 - **Atenção: o envio só acontece com o app aberto.** Se você fechar o app, as ações esperam no celular até você abrir de novo.
 - A tela **Pendências** (pela faixa: "N aguardando" ou "N ações falharam") mostra cada ação e o estado. Se alguma **Falhou**, toque em **Tentar de novo** ou **Descartar** (o app diz o que acontece se descartar).
 - Ao tocar em **Sair** com ação pendente, o app avisa que ela será perdida. Prefira esperar o envio.
+- **Para baixar o documento de um comunicado é preciso internet.** Sem sinal, o app avisa e não baixa nada; o PDF não fica guardado no celular.
 - **Fotos e comprovantes só sobem com internet.** O **Informar pagamento** funciona sem sinal; o print você manda depois, com conexão.
 - **Fotos só sobem com internet.** Se o sinal cair no envio, aparece **"Foto não enviada."** com **Tentar de novo**; a foto anterior continua na vitrine. A foto não fica guardada para enviar depois: se você sair da tela, escolha de novo.
 

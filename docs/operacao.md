@@ -65,7 +65,7 @@ Restaurar numa máquina de teste ou desenvolvimento também passa por aqui. Abri
 | O quê | Como | Quando alerta |
 |---|---|---|
 | Sistema no ar | Monitor externo em `GET https://<domínio>/api/v1/public/saude` a cada 5 min | Resposta diferente de 204 |
-| Rotinas em dia | `scripts/verificar-lgpd.sh` (diário, 04:45) | Reserva com dado pessoal além de 31 dias, reserva aberta com prazo vencido há mais de 1 h, comprovante além do prazo há mais de 1 dia, comprovante sem lançamento, ou foto de associado sem associado (F2-S5) |
+| Rotinas em dia | `scripts/verificar-lgpd.sh` (diário, 04:45) | Reserva com dado pessoal além de 31 dias, reserva aberta com prazo vencido há mais de 1 h, comprovante além do prazo há mais de 1 dia, comprovante sem lançamento, foto de associado sem associado (F2-S5), ou documento do mural sem comunicado (F2-S6) |
 | Backup feito | Saída do `backup.sh` | Qualquer falha, ou cópia externa que não completou |
 | Log sem dado pessoal | `scripts/verificar.sh` confere uma amostra | Telefone ou PIN no log do backend |
 
@@ -84,6 +84,7 @@ Escolher servidor e domínio e rodar a primeira implantação ali; definir quem 
 - As fotos ficam **no próprio PostgreSQL** (tabela `arquivo`), então o backup, a restauração e o `verificar-lgpd.sql` não mudam. O job `operacao` da CI envia uma foto antes do backup e confere, depois da restauração num banco vazio, que a mesma foto é servida igual (mesmo SHA-256).
 - **Tamanho:** `scripts/verificar.sh` mostra quantas fotos há e quanto a tabela ocupa (item 8c). A conta do plano (DF-5) é ~500 MB para 200 bancas; se passar de **2 GB**, revemos o lugar das fotos.
 - **Limite de envio:** o `nginx` recusa com 413 qualquer envio de foto acima de **1 MB** (o celular manda cerca de 300 KB), e o Caddy tem uma trava mais larga, de 2 MB, nessas rotas. `verificar.sh` confere o 413 (item 8b).
+- **Documento do mural (F2-S6):** o `nginx` recusa com 413 envio de documento acima de **5 MB**, e o Caddy tem uma trava de 10 MB nessa rota. `verificar.sh` confere o 413 (item 8d). O documento fica na mesma tabela `arquivo` e entra no mesmo backup; retirar o comunicado apaga o documento na hora.
 - **Limite por IP das imagens públicas:** 600 por minuto, contador próprio, separado do limite da vitrine. Para mudar, ponha `FEIRA_LIMITE_IMAGEM_POR_MINUTO` no `environment` do `backend` em `docker-compose.yml`, como os outros limites.
 - Foto apagada (trocada, removida ou de produto removido) sai do banco na hora; não há lixeira.
 

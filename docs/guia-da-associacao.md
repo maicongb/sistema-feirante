@@ -1,6 +1,6 @@
 # Guia da Associação (Diretoria)
 
-Como administrar o sistema da feira. Funciona no computador (recomendado) e no celular. Versão 1.0.
+Como administrar o sistema da feira. Funciona no computador (recomendado) e no celular. Versão 1.1 (F2-S6: documento em PDF no comunicado, seção 5).
 
 ## 1. Entrar
 
@@ -39,6 +39,8 @@ Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), d
 ## 5. Comunicados
 
 **Novo comunicado:** título, texto e **validade** (opcional). Há a opção de **mostrar na vitrine**; ao marcá-la, o sistema pede confirmação, porque qualquer pessoa verá. Dá para **Editar** e **Retirar**. Quem já abriu o app pode continuar vendo o comunicado retirado sem internet até a próxima atualização da lista.
+
+**Documento em PDF (opcional):** um PDF de até 5 MB por comunicado (ata, regulamento). Quem pode ler o comunicado vê **Baixar documento**; num comunicado para todo mundo, qualquer pessoa baixa pela vitrine, então não anexe documento com dado pessoal. Retirar apaga o PDF; no comunicado vencido ninguém baixa. Passo a passo no `manual-diretoria.md`, seção 10.
 
 ## 6. Rotinas automáticas (você não precisa fazer nada)
 

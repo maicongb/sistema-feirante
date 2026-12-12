@@ -220,6 +220,7 @@ Os critérios abaixo são o "pronto quando" de alto nível. O documento de cada 
   1. O documento de um comunicado interno não é baixado por visitante.
   2. Retirar o comunicado tira o documento na hora.
   3. Arquivo que não é PDF é recusado.
+- **Detalhe (2026-12-12):** `docs/f2-s6-documentos-no-mural.md`, com as escolhas C-1 a C-12 feitas pela opção mais conservadora. Feita direto na `main`, a pedido do usuário.
 
 #### F2-S7 — Relatório financeiro simples
 - **Jornada:** em Cobrança, a Diretoria abre "Resumo do mês": previsto, recebido, em aberto, recebido por forma de pagamento, inadimplentes e suspensos. Toca em "Baixar planilha" e recebe um CSV que abre no Excel ou no Google Planilhas.

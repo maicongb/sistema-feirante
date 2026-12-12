@@ -1,6 +1,6 @@
 # Manual da Diretoria (piloto)
 
-Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.4 (F2-S5: foto na carteirinha, seção 9). Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
+Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.5 (F2-S6: documentos no mural, seção 10). Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
 
 ## 1. Instalar o app no celular
 
@@ -74,3 +74,14 @@ A foto ajuda a reconhecer o associado na feira. É opcional, e só a Diretoria c
 - A foto aparece só na carteirinha do próprio associado e na ficha dele. Nunca aparece na vitrine nem nos cartazes.
 - O feirante vê a foto nova na próxima vez que abrir a carteirinha com internet. Sem internet, ele vê a última que o celular guardou. Ao sair do app, a foto é apagada do celular dele.
 - Peça licença antes de fotografar e use uma foto do rosto, de frente, sem mais ninguém.
+
+## 10. Documento no comunicado (PDF)
+
+Dá para anexar um PDF a um comunicado, como a ata da assembleia ou o regulamento da feira. É opcional, e só a Diretoria anexa.
+- Em **Comunicados**, abra **Novo comunicado** (ou **Editar**) e vá até **Documento em PDF (opcional)**. Toque em **Escolher PDF**, confira o nome e o tamanho e toque em **Publicar** (ou **Salvar**). Precisa de internet.
+- Só PDF, até 5 MB. Um arquivo que não é PDF, ou maior, é recusado na hora, com o motivo.
+- Um documento por comunicado. Para trocar, escolha outro PDF e salve: o antigo é apagado. Para tirar, toque em **Remover documento** e salve (**Manter documento** desfaz antes de salvar).
+- Se o texto foi salvo e o PDF não subiu (sinal fraco), aparece **"O comunicado foi salvo, mas o documento não foi enviado."** Toque em **Salvar** de novo: o comunicado não é publicado duas vezes.
+- Quem pode ler o comunicado baixa o PDF pelo botão **Baixar documento**: num comunicado **Só associados**, os associados; num **Todo mundo**, qualquer pessoa na vitrine. Não anexe documento com dado pessoal (CPF, endereço, telefone) em comunicado para todo mundo.
+- Ao **Retirar** o comunicado, o PDF é apagado na hora. Num comunicado **Vencido**, o PDF fica guardado, mas ninguém baixa, nem a Diretoria; se você estender a validade, ele volta.
+- O arquivo baixado se chama `comunicado-` e o número do comunicado. O PDF não fica guardado no celular de ninguém: para baixar de novo, é preciso internet.
