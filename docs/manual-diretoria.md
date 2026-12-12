@@ -1,6 +1,6 @@
 # Manual da Diretoria (piloto)
 
-Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.1 (F2-S1: contas da Diretoria, seção 6).
+Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.2 (F2-S1: contas da Diretoria, seção 6; F2-S2: cartazes das bancas, seção 7).
 
 ## 1. Instalar o app no celular
 
@@ -47,3 +47,11 @@ Quando o feirante muda a disponibilidade de um produto, confirma ou recusa uma r
 - **Alguém saiu da Diretoria:** em **Contas**, toque em **Desativar**. A pessoa perde o acesso na hora, mesmo se estiver com o sistema aberto. O histórico do que ela fez continua. Se ela voltar, toque em **Reativar**: a senha continua a mesma.
 - **O que o sistema não deixa fazer:** ninguém desativa a própria conta, e a última conta ativa não pode ser desativada. Trocar o e-mail de uma conta também não é possível: crie uma conta nova e desative a antiga.
 
+## 7. Cartazes das bancas
+
+- **Todas as bancas de uma vez:** em **Associados**, toque em **Cartazes das bancas** e depois em **Imprimir**. Sai um cartaz por folha A4, com o nome da banca, o box, o setor e o QR Code da página da banca na vitrine.
+- **Uma banca só:** abra a ficha do associado e toque em **Cartaz da banca**.
+- **Só aparecem bancas que já existem.** A banca nasce quando o feirante abre **Minha banca** no app pela primeira vez. Antes disso, a ficha mostra que o cartaz ainda não existe.
+- **Banca fora da vitrine** (sem produto, suspensa ou com pendência além da tolerância): o cartaz pode ser impresso, mas a tela avisa que quem ler o QR vai ver "Banca não encontrada" até a banca voltar. O aviso não sai no papel.
+- **Imprima sempre pelo endereço oficial do sistema** (o domínio da associação). O QR leva para o endereço por onde o sistema foi aberto: impresso a partir de outro endereço, o QR leva para lá.
+- Para guardar os cartazes num arquivo, escolha **Salvar como PDF** na tela de impressão. Precisa de internet.

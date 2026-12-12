@@ -633,6 +633,8 @@ O contato rápido por WhatsApp (US-35) usa o campo `whatsappComercial` do detalh
 | Método | Endpoint | Perfil | Resumo | Respostas |
 |---|---|---|---|---|
 | GET / PUT | `/feirante/banca` | Feirante | Lê e edita `{nome, descricao, whatsappComercial}`. **Na primeira abertura, cria a banca** do associado, de forma idempotente (nome inicial = nome do associado). **Uma banca por associado**, reunindo todos os boxes vinculados a ele (D-2) | 200 · 400 |
+| GET | `/feirante/banca/cartaz` | Feirante | **F2-S2.** Dados do cartaz da própria banca: `{bancaId, nome, boxes[{numero, setor}], visivelNaVitrine}`. Cria a banca na primeira abertura, como `/feirante/banca` | 200 |
+| GET | `/admin/cartazes` | Diretoria | **F2-S2.** Os mesmos dados, para todas as bancas que já existem (ordem do nome) ou, com `?associadoId=`, só a do associado (lista vazia se ele ainda não tem banca). Sem telefone nem nome do associado | 200 |
 | GET | `/feirante/produtos` | Feirante | Produtos da própria banca | 200 |
 | POST | `/feirante/produtos` | Feirante | `{nome, categoriaId, descricaoCurta, precoInfo}` cria `disponível` | 201 · 400 |
 | PUT | `/feirante/produtos/{id}` | Feirante | Edita | 200 · 404 |
@@ -688,6 +690,8 @@ A expiração (US-33) e a anonimização aos 30 dias (US-36) são **jobs interno
 | ADR-14 | **Anonimização por job diário em lotes**, contagem a partir de `criado_em` | Cumpre os 30 dias do PRD sem apagar histórico da banca | Apagar a reserva inteira: perderia métricas e histórico |
 | ADR-15 | **UI própria leve** com tokens de design, orçamento de bundle e rotas sob demanda | Toque, contraste e peso são requisitos de campo. Bibliotecas de UI completas pesam | Biblioteca de componentes completa |
 | ADR-16 | **Fase 2: arquivos pequenos no PostgreSQL**, regravados no servidor. Foto reduzida no celular (lado maior 1280 px, JPEG), regravada como JPEG novo sem metadados; PDF só da Diretoria, conferido pelo começo do arquivo, até 5 MB, entregue como download com `Content-Disposition: attachment` e `X-Content-Type-Options: nosniff`. Limite de corpo explícito por rota no proxy e no `nginx`. Fotos públicas com cache longo; foto fora da fila de escrita (DF-7) | Backup, restauração e verificação da S9 valem sem mudança. Estimativa: ~500 MB de fotos para 200 bancas; revemos se passar de 2 GB (DF-5) | Pasta no servidor (backup e restauração em dois lugares) e armazenamento externo tipo S3 (conta, custo e segredo a mais) |
+
+> **F2-S2 (DF-6):** o QR Code do cartaz é gerado no navegador com `qrcode-generator` (licença MIT, sem dependências), importada só pelas rotas do cartaz, fora do JS inicial. O endereço do QR é `location.origin` + `/bancas/{id}`; por isso o cartaz deve ser impresso pelo domínio oficial (`docs/manual-diretoria.md`, seção 7).
 
 ### 7.1 O que foi intencionalmente evitado no MVP
 - Microserviços, mensageria, Redis, Elasticsearch, Kubernetes e API Gateway.

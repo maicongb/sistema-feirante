@@ -1,6 +1,6 @@
 # Guia do Feirante
 
-Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.0.
+Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.1 (F2-S2: cartaz da banca, seção 4).
 
 ## 1. Primeiro acesso
 
@@ -24,6 +24,8 @@ Mostra seu nome, seu status na associação e o box (ou os boxes) em que você e
 É a sua página na vitrine, que os clientes veem.
 - Escreva o **nome da banca** (aparece na vitrine), uma **descrição** e o **WhatsApp da banca**, se quiser (os dois últimos são opcionais).
 - Toque em **Salvar**.
+- **Cartaz da banca:** toque em **Cartaz da banca** e depois em **Imprimir**. Sai uma folha com o nome da banca, o box, o setor e um QR Code. Quem aponta a câmera do celular para o QR abre a sua página na vitrine e pode reservar. Para guardar o arquivo em vez de imprimir, escolha **Salvar como PDF** na tela de impressão. Precisa de internet.
+- Se a tela avisar que a banca não aparece na vitrine, quem ler o QR vai ver "Banca não encontrada" até a banca voltar. O motivo está em **Minha banca**.
 
 ## 5. Produtos
 

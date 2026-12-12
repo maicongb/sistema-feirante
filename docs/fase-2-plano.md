@@ -169,6 +169,7 @@ Os critérios abaixo são o "pronto quando" de alto nível. O documento de cada 
   1. O QR impresso, lido por um celular, abre a página da banca.
   2. Banca oculta (suspensa ou fora da tolerância) responde "Banca não encontrada", como hoje (RN-STA-05); o cartaz diz isso em letra pequena.
   3. O JS inicial não cresce (orçamento da S9).
+- **Detalhe (2026-12-12):** `docs/f2-s2-cartaz-da-banca.md`, com as escolhas C-1 a C-7 feitas pela opção mais conservadora.
 
 #### F2-S3 — Plataforma de arquivos e fotos de produto e banca (fatia de maior risco)
 - **Jornada:** o feirante abre um produto, toca em "Foto", tira a foto ou escolhe da galeria, vê a prévia e salva. Faz o mesmo com a foto da banca. O cliente vê a foto pequena na lista e a maior na página da banca, e a vitrine continua rápida em 4G lento.
