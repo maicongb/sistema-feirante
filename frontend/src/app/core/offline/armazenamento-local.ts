@@ -66,6 +66,8 @@ export const CHAVE_COBRANCA = 'cobranca';
 export const CHAVE_COMUNICADOS = 'comunicados';
 /** Dados da carteirinha do feirante (S9, US-37). */
 export const CHAVE_CARTEIRINHA = 'carteirinha';
+/** Foto da carteirinha (F2-S5): a miniatura em data URL, com o id dela. Sai com o resto ao sair do app. */
+export const CHAVE_FOTO_CARTEIRINHA = 'carteirinha-foto';
 
 const BANCO = 'feira';
 const VERSAO = 1;
@@ -98,6 +100,15 @@ export class ArmazenamentoLocal {
       return;
     }
     await pedir(db.transaction(DADOS, 'readwrite').objectStore(DADOS).put(dado, chave));
+  }
+
+  async apagarDado(chave: string): Promise<void> {
+    const db = await this.abrir();
+    if (!db) {
+      this.memoriaDados.delete(chave);
+      return;
+    }
+    await pedir(db.transaction(DADOS, 'readwrite').objectStore(DADOS).delete(chave));
   }
 
   /** Ações em ordem de chegada (FIFO). */

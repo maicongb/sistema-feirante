@@ -4,7 +4,11 @@ import { Router, RouterLink } from '@angular/router';
 import { SessaoService } from '../../../core/auth/sessao.service';
 import { ApiService, Carteirinha as DadosCarteirinha } from '../../../core/http/api.service';
 import { paraErroApi } from '../../../core/http/erro-api';
-import { ArmazenamentoLocal, CHAVE_CARTEIRINHA } from '../../../core/offline/armazenamento-local';
+import {
+  ArmazenamentoLocal,
+  CHAVE_CARTEIRINHA,
+  CHAVE_FOTO_CARTEIRINHA,
+} from '../../../core/offline/armazenamento-local';
 import { FilaDeEnvio } from '../../../core/offline/fila-de-envio';
 import { AtualizadoEm } from '../../../shared/ui/atualizado-em';
 import { BadgeStatus } from '../../../shared/ui/badge-status';
@@ -15,12 +19,20 @@ import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
 import { ComunicadosFeirante } from '../comunicados/comunicados-feirante';
 import { CobrancaFeirante } from '../mensalidades/cobranca-feirante';
 import { Icone } from '../../../shared/ui/icone';
+import { lerComoDataUrl } from '../../../shared/util/reduzir-foto';
 import { formatarTelefoneGuardado } from '../../../shared/util/telefone';
+
+/** A miniatura da foto (F2-S5) guardada no aparelho, com o id dela para saber se ainda é a atual. */
+interface FotoGuardada {
+  fotoId: string;
+  dataUrl: string;
+}
 
 /**
  * T-F3: carteirinha, para mostrar na feira. Legível ao sol e sem rolagem em 360 × 640 px.
  * Sem rede, abre a última carteirinha guardada no aparelho, com "Atualizado em" (S9, US-37). "Sair" apaga do aparelho a banca, os produtos e a fila
- * do feirante; com ações pendentes, pergunta antes (S3).
+ * do feirante; com ações pendentes, pergunta antes (S3). Com foto (F2-S5, US-07), ela fica ao lado do nome; a miniatura
+ * é guardada no aparelho para aparecer sem rede e sai com o resto ao sair do app.
  */
 @Component({
   selector: 'app-carteirinha',
@@ -37,8 +49,15 @@ import { formatarTelefoneGuardado } from '../../../shared/util/telefone';
       @if (dados(); as c) {
         <app-cartao>
           <div class="corpo">
-            <p class="nome">{{ c.nome }}</p>
-            <p class="telefone">{{ telefone(c.telefone) }}</p>
+            <div class="identidade">
+              @if (foto(); as src) {
+                <img class="foto" [src]="src" [alt]="'Foto de ' + c.nome" width="88" height="110" />
+              }
+              <div class="identidade__texto">
+                <p class="nome">{{ c.nome }}</p>
+                <p class="telefone">{{ telefone(c.telefone) }}</p>
+              </div>
+            </div>
             <app-badge-status [status]="c.status" />
             @if (atualizadoEm(); as momento) {
               <app-atualizado-em [momento]="momento" />
@@ -90,6 +109,25 @@ import { formatarTelefoneGuardado } from '../../../shared/util/telefone';
       display: grid;
       gap: var(--feira-espaco-3);
       justify-items: start;
+    }
+    .identidade {
+      display: flex;
+      align-items: center;
+      gap: var(--feira-espaco-3);
+      width: 100%;
+    }
+    .identidade__texto {
+      display: grid;
+      gap: var(--feira-espaco-1);
+      min-width: 0;
+    }
+    .foto {
+      flex: none;
+      width: 88px;
+      height: 110px;
+      object-fit: cover;
+      border-radius: var(--feira-raio);
+      border: 1px solid var(--feira-borda);
     }
     .nome {
       font-size: var(--feira-fonte-titulo);
@@ -145,6 +183,8 @@ export class Carteirinha {
   protected readonly erro = signal<string | null>(null);
   /** Preenchido só quando a carteirinha veio do aparelho (sem rede). */
   protected readonly atualizadoEm = signal<Date | null>(null);
+  /** Miniatura da foto em data URL; nula sem foto ou quando não deu para buscá-la (C-8). */
+  protected readonly foto = signal<string | null>(null);
   protected readonly telefone = formatarTelefoneGuardado;
   protected readonly confirmandoSaida = signal(false);
 
@@ -175,6 +215,7 @@ export class Carteirinha {
           if (dono !== null) {
             void this.armazenamento.gravarDado(CHAVE_CARTEIRINHA, { associadoId: dono, valor: c, gravadoEm: Date.now() });
           }
+          void this.atualizarFoto(c.fotoId ?? null, dono);
         },
         error: (e: unknown) => {
           const erro = paraErroApi(e);
@@ -194,9 +235,52 @@ export class Carteirinha {
     if (guardado && guardado.associadoId === this.sessoes.associadoId()) {
       this.dados.set(guardado.valor);
       this.atualizadoEm.set(new Date(guardado.gravadoEm));
+      this.foto.set((await this.fotoGuardada(guardado.valor.fotoId ?? null, guardado.associadoId)) ?? null);
       return;
     }
     this.erro.set('Sem conexão. Tente novamente.');
+  }
+
+  /**
+   * Com rede: sem foto, apaga a guardada; com a mesma foto já guardada, usa ela; com foto nova, busca a miniatura e
+   * guarda. Se a busca falhar, a carteirinha segue sem foto (C-8).
+   */
+  private async atualizarFoto(fotoId: string | null, dono: number | null): Promise<void> {
+    if (!fotoId) {
+      this.foto.set(null);
+      await this.armazenamento.apagarDado(CHAVE_FOTO_CARTEIRINHA);
+      return;
+    }
+    const guardada = await this.fotoGuardada(fotoId, dono);
+    if (guardada) {
+      this.foto.set(guardada);
+      return;
+    }
+    this.api
+      .fotoDaCarteirinha()
+      .pipe(takeUntilDestroyed(this.destruido))
+      .subscribe({
+        next: (imagem) => void this.mostrarEGuardar(imagem, fotoId, dono),
+        error: () => this.foto.set(null),
+      });
+  }
+
+  private async mostrarEGuardar(imagem: Blob, fotoId: string, dono: number | null): Promise<void> {
+    const dataUrl = await lerComoDataUrl(imagem);
+    this.foto.set(dataUrl);
+    if (dono !== null) {
+      const valor: FotoGuardada = { fotoId, dataUrl };
+      await this.armazenamento.gravarDado(CHAVE_FOTO_CARTEIRINHA, { associadoId: dono, valor, gravadoEm: Date.now() });
+    }
+  }
+
+  /** A miniatura guardada, só se for do mesmo feirante e da mesma foto. */
+  private async fotoGuardada(fotoId: string | null, dono: number | null): Promise<string | null> {
+    if (!fotoId || dono === null) {
+      return null;
+    }
+    const guardada = await this.armazenamento.lerDado<FotoGuardada>(CHAVE_FOTO_CARTEIRINHA);
+    return guardada && guardada.associadoId === dono && guardada.valor.fotoId === fotoId ? guardada.valor.dataUrl : null;
   }
 
   /** Com ações na fila, pergunta antes: sair apaga tudo do aparelho (seção 6.5). */

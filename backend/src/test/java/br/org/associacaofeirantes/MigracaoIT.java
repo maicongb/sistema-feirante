@@ -23,14 +23,14 @@ class MigracaoIT extends IntegracaoBase {
     }
 
     @Test
-    void aplicaAsMigrations1a8() {
+    void aplicaAsMigrations1a9() {
         Integer sucesso = jdbc.queryForObject(
-                "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8')"
+                "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9')"
                         + " AND success",
                 Integer.class);
-        assertThat(sucesso).isEqualTo(8);
+        assertThat(sucesso).isEqualTo(9);
         assertThat(jdbc.queryForObject("SELECT max(version::int) FROM flyway_schema_history", Integer.class))
-                .isEqualTo(8);
+                .isEqualTo(9);
         assertThat(tabelas()).contains("usuario", "associado", "associado_status_hist", "setor", "box",
                 "box_vinculo", "feira_dia", "auditoria", "banca", "categoria", "produto",
                 "configuracao_associacao", "reserva", "reserva_item", "lancamento", "comunicado",
@@ -170,7 +170,7 @@ class MigracaoIT extends IntegracaoBase {
                 Integer.class);
         assertThat(total).isEqualTo(1);
         // A migration em si não insere nenhum usuário.
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(8);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(9);
     }
 
     /** F2-S4: comprovante só com prazo de apagar depois da baixa ou do cancelamento, e um por lançamento. */
@@ -195,6 +195,26 @@ class MigracaoIT extends IntegracaoBase {
                 .isInstanceOf(DataIntegrityViolationException.class);
         jdbc.update(aberto.formatted("", ""));
         assertThatThrownBy(() -> jdbc.update(aberto.formatted("", "")))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    /** F2-S5: um arquivo serve à foto de um associado só, e o arquivo em uso não pode ser apagado. */
+    @Test
+    void migration9LigaAFotoAoAssociado() throws Exception {
+        long usuario = jdbc.queryForObject("SELECT id FROM usuario WHERE perfil = 'DIRETORIA'", Long.class);
+        long maria = cadastrar("Maria", "11987654321", "483915");
+        long joao = cadastrar("João", "11987654322", "483916");
+        java.util.UUID arquivo = java.util.UUID.randomUUID();
+        jdbc.update("INSERT INTO arquivo (id, finalidade, tipo_conteudo, tamanho_bytes, sha256, conteudo,"
+                + " enviado_por_usuario_id, criado_em) VALUES (?, 'FOTO_ASSOCIADO', 'image/jpeg', 3, ?, ?, ?, now())",
+                arquivo, "a".repeat(64), new byte[] {1, 2, 3}, usuario);
+        jdbc.update("UPDATE associado SET foto_arquivo_id = ? WHERE id = ?", arquivo, maria);
+        assertThatThrownBy(() -> jdbc.update("UPDATE associado SET foto_arquivo_id = ? WHERE id = ?", arquivo, joao))
+                .as("a mesma foto em dois associados").isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("DELETE FROM arquivo WHERE id = ?", arquivo))
+                .as("arquivo ainda usado").isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("UPDATE associado SET foto_arquivo_id = ? WHERE id = ?",
+                java.util.UUID.randomUUID(), joao)).as("arquivo que não existe")
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 }

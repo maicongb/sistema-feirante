@@ -49,6 +49,8 @@ export interface Carteirinha {
   status: StatusAssociado;
   boxes: { numero: string; setor: string }[];
   atualizadoEm: string;
+  /** Foto da carteirinha (F2-S5, US-07); ausente sem foto. Nunca tem endereço público. */
+  fotoId?: string | null;
 }
 
 export interface AssociadoResumo {
@@ -132,6 +134,8 @@ export interface BoxDoAssociado {
 export interface AssociadoDetalhe extends AssociadoResumo {
   atualizadoEm: string;
   boxes: BoxDoAssociado[];
+  /** Foto da carteirinha (F2-S5); só a Diretoria põe, troca e remove. */
+  fotoId?: string | null;
 }
 
 export interface MudancaDeStatus {
@@ -791,6 +795,25 @@ export class ApiService {
 
   comprovanteDaDiretoria(lancamentoId: number): Observable<Blob> {
     return this.http.get(`${BASE}/admin/lancamentos/${lancamentoId}/comprovante`, { responseType: 'blob' });
+  }
+
+  // ----- Foto da carteirinha (F2-S5): só a Diretoria põe; só com conexão, fora da fila de escrita (DF-7) -----
+
+  enviarFotoDoAssociado(id: number, foto: Blob): Observable<AssociadoDetalhe> {
+    return this.http.put<AssociadoDetalhe>(`${BASE}/admin/associados/${id}/foto`, foto, { headers: CABECALHO_JPEG });
+  }
+
+  removerFotoDoAssociado(id: number): Observable<AssociadoDetalhe> {
+    return this.http.delete<AssociadoDetalhe>(`${BASE}/admin/associados/${id}/foto`);
+  }
+
+  fotoDoAssociado(id: number): Observable<Blob> {
+    return this.http.get(`${BASE}/admin/associados/${id}/foto`, { responseType: 'blob' });
+  }
+
+  /** A foto da própria carteirinha; o associado vem do token. */
+  fotoDaCarteirinha(): Observable<Blob> {
+    return this.http.get(`${BASE}/feirante/carteirinha/foto`, { responseType: 'blob' });
   }
 
   // ----- Reservas do feirante (S4) -----

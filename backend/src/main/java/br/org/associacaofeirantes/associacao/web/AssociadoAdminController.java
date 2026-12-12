@@ -1,21 +1,30 @@
 package br.org.associacaofeirantes.associacao.web;
 
+import br.org.associacaofeirantes.arquivo.api.Arquivos;
+import br.org.associacaofeirantes.arquivo.api.CorpoDoEnvio;
 import br.org.associacaofeirantes.associacao.domain.Associado;
 import br.org.associacaofeirantes.associacao.domain.MudancaDeStatus;
 import br.org.associacaofeirantes.associacao.service.AssociadoService;
+import br.org.associacaofeirantes.associacao.service.FotoDoAssociado;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,9 +40,11 @@ import org.springframework.web.bind.annotation.RestController;
 class AssociadoAdminController {
 
     private final AssociadoService servico;
+    private final FotoDoAssociado fotos;
 
-    AssociadoAdminController(AssociadoService servico) {
+    AssociadoAdminController(AssociadoService servico, FotoDoAssociado fotos) {
         this.servico = servico;
+        this.fotos = fotos;
     }
 
     record NovoAssociadoRequisicao(
@@ -78,7 +89,7 @@ class AssociadoAdminController {
     record AssociadoDetalhe(Long id, String nome, String telefone, String status, Instant criadoEm,
             Instant atualizadoEm, List<BoxDoAssociado> boxes, BigDecimal valorEmAberto, BigDecimal valorVencido,
             boolean emAtraso, boolean pagamentoInformado, LocalDate inadimplenteDesde,
-            boolean visivelNaVitrine) {
+            boolean visivelNaVitrine, UUID fotoId) {
     }
 
     record MudancaDeStatusResposta(Long id, String statusAnterior, String statusNovo, String origem,
@@ -145,6 +156,33 @@ class AssociadoAdminController {
         return servico.historicoDeStatus(id).stream().map(AssociadoAdminController::mudanca).toList();
     }
 
+    /**
+     * Foto da carteirinha (F2-S5, US-07). Só a Diretoria põe, troca e remove (DF-8). O corpo é a própria imagem, lido
+     * com o limite de {@link Arquivos#LIMITE_DO_ENVIO_DE_FOTO}; o tipo é conferido pelo conteúdo. Só sobe com
+     * conexão, fora da fila de escrita (DF-7).
+     */
+    @PutMapping("/{id}/foto")
+    AssociadoDetalhe colocarFoto(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+            HttpServletRequest requisicao) throws IOException {
+        byte[] corpo = CorpoDoEnvio.ler(requisicao.getInputStream(), requisicao.getContentLengthLong(),
+                Arquivos.LIMITE_DO_ENVIO_DE_FOTO);
+        fotos.colocar(id, Long.parseLong(jwt.getSubject()), corpo);
+        return detalhe(servico.detalhe(id));
+    }
+
+    @DeleteMapping("/{id}/foto")
+    AssociadoDetalhe removerFoto(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+        fotos.remover(id, Long.parseLong(jwt.getSubject()));
+        return detalhe(servico.detalhe(id));
+    }
+
+    /** A miniatura, que é o que a carteirinha mostra. Nunca fica em cache: é dado pessoal. */
+    @GetMapping("/{id}/foto")
+    ResponseEntity<byte[]> foto(@PathVariable long id) {
+        return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG).cacheControl(CacheControl.noStore())
+                .body(fotos.daDiretoria(id));
+    }
+
     private AssociadoDetalhe detalhe(AssociadoService.ComBoxes c) {
         Associado a = c.associado();
         List<BoxDoAssociado> boxes = c.boxes().stream()
@@ -153,7 +191,7 @@ class AssociadoAdminController {
         var resumo = servico.resumoFinanceiro(a.id());
         return new AssociadoDetalhe(a.id(), a.nome(), a.telefone(), a.status().valor(), a.criadoEm(),
                 a.atualizadoEm(), boxes, resumo.emAberto(), resumo.vencido(), resumo.emAtraso(),
-                resumo.pagamentoInformado(), a.inadimplenteDesde(), a.visivelVitrine());
+                resumo.pagamentoInformado(), a.inadimplenteDesde(), a.visivelVitrine(), a.fotoArquivoId());
     }
 
     private static MudancaDeStatusResposta mudanca(MudancaDeStatus m) {

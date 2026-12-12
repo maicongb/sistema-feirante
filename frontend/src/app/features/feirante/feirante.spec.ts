@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { SessaoService } from '../../core/auth/sessao.service';
 import { ConexaoService } from '../../core/conexao.service';
@@ -397,6 +397,99 @@ describe('T-F3 carteirinha', () => {
       expect(texto(fixture.nativeElement)).not.toContain('Maria Feirante');
     });
 
+    describe('F2-S5 (US-07): foto na carteirinha', () => {
+      const FOTO = '/api/v1/feirante/carteirinha/foto';
+      const comFoto = (fotoId: string) => ({ ...dados, fotoId });
+      const foto = (el: HTMLElement) => el.querySelector<HTMLImageElement>('img[alt="Foto de Maria Feirante"]');
+
+      async function folga(fixture: ComponentFixture<unknown>): Promise<void> {
+        for (let i = 0; i < 10; i++) {
+          await new Promise((r) => setTimeout(r));
+        }
+        await estabilizar(fixture);
+      }
+
+      async function abrirCom(ctx: ReturnType<typeof preparar>, resposta: object | 'sem-rede') {
+        const fixture = TestBed.createComponent(Carteirinha);
+        await estabilizar(fixture);
+        const pedido = ctx.backend.expectOne('/api/v1/feirante/carteirinha');
+        if (resposta === 'sem-rede') {
+          pedido.error(new ProgressEvent('error'));
+        } else {
+          pedido.flush(resposta);
+        }
+        await folga(fixture);
+        return { fixture, el: fixture.nativeElement as HTMLElement };
+      }
+
+      it('mostra a foto ao lado do nome, guarda no aparelho e, sem rede, mostra a guardada', async () => {
+        const ctx = preparar();
+        entrarComo(ctx, 7);
+        let { fixture, el } = await abrirCom(ctx, comFoto('f-1'));
+        ctx.backend.expectOne(FOTO).flush(new Blob(['foto'], { type: 'image/jpeg' }));
+        await folga(fixture);
+        expect(foto(el)?.src).toMatch(/^data:image\/jpeg;base64,/);
+        expect(foto(el)?.closest('.identidade')?.textContent).toContain('Maria Feirante');
+        expect(el.querySelectorAll('main > *').length).toBeLessThanOrEqual(3);
+
+        // Com rede e a mesma foto: usa a guardada, sem baixar de novo.
+        ({ fixture, el } = await abrirCom(ctx, comFoto('f-1')));
+        ctx.backend.expectNone(FOTO);
+        expect(foto(el)).not.toBeNull();
+
+        ({ fixture, el } = await abrirCom(ctx, 'sem-rede'));
+        expect(texto(el)).toContain('Atualizado em');
+        expect(foto(el)?.src).toMatch(/^data:image\/jpeg;base64,/);
+      });
+
+      it('foto trocada é baixada de novo; sem foto, a guardada sai do aparelho', async () => {
+        const ctx = preparar();
+        entrarComo(ctx, 7);
+        const armazenamento = TestBed.inject(ArmazenamentoLocal);
+        let { fixture, el } = await abrirCom(ctx, comFoto('f-1'));
+        ctx.backend.expectOne(FOTO).flush(new Blob(['primeira'], { type: 'image/jpeg' }));
+        await folga(fixture);
+
+        ({ fixture, el } = await abrirCom(ctx, comFoto('f-2')));
+        ctx.backend.expectOne(FOTO).flush(new Blob(['segunda'], { type: 'image/jpeg' }));
+        await folga(fixture);
+        expect(foto(el)).not.toBeNull();
+        expect((await armazenamento.lerDado<{ fotoId: string }>('carteirinha-foto'))?.valor.fotoId).toBe('f-2');
+
+        ({ fixture, el } = await abrirCom(ctx, dados));
+        ctx.backend.expectNone(FOTO);
+        expect(foto(el)).toBeNull();
+        expect(await armazenamento.lerDado('carteirinha-foto')).toBeNull();
+        expect(texto(el)).toContain('Maria Feirante');
+      });
+
+      it('se a foto não vem, a carteirinha aparece sem ela (C-8)', async () => {
+        const ctx = preparar();
+        entrarComo(ctx, 7);
+        const { fixture, el } = await abrirCom(ctx, comFoto('f-1'));
+        ctx.backend.expectOne(FOTO).error(new ProgressEvent('error'));
+        await folga(fixture);
+        expect(foto(el)).toBeNull();
+        expect(texto(el)).toContain('Maria Feirante');
+        expect(texto(el)).toContain('Box 12 · Hortifrúti');
+      });
+
+      it('não mostra, sem rede, a foto guardada de outro feirante', async () => {
+        const ctx = preparar();
+        entrarComo(ctx, 7);
+        const { fixture } = await abrirCom(ctx, comFoto('f-1'));
+        ctx.backend.expectOne(FOTO).flush(new Blob(['foto'], { type: 'image/jpeg' }));
+        await folga(fixture);
+        const armazenamento = TestBed.inject(ArmazenamentoLocal);
+        const guardada = await armazenamento.lerDado('carteirinha');
+        await armazenamento.gravarDado('carteirinha', { ...guardada!, associadoId: 8 });
+        entrarComo(ctx, 8);
+        const { el } = await abrirCom(ctx, 'sem-rede');
+        expect(texto(el)).toContain('Maria Feirante');
+        expect(foto(el)).toBeNull();
+      });
+    });
+
     it('o logout apaga a carteirinha guardada', async () => {
       const ctx = preparar();
       entrarComo(ctx, 7);
@@ -405,9 +498,11 @@ describe('T-F3 carteirinha', () => {
       ctx.backend.expectOne('/api/v1/feirante/carteirinha').flush(dados);
       await new Promise((r) => setTimeout(r));
       const armazenamento = TestBed.inject(ArmazenamentoLocal);
+      await armazenamento.gravarDado('carteirinha-foto', { associadoId: 7, valor: { fotoId: 'f-1', dataUrl: 'data:,' }, gravadoEm: 1 });
       expect(await armazenamento.lerDado('carteirinha')).not.toBeNull();
       await TestBed.inject(FilaDeEnvio).limpar();
       expect(await armazenamento.lerDado('carteirinha')).toBeNull();
+      expect(await armazenamento.lerDado('carteirinha-foto')).toBeNull();
     });
   });
 

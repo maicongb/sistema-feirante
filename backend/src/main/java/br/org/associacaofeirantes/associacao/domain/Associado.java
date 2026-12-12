@@ -10,6 +10,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Entity
 @Table(name = "associado")
@@ -40,6 +41,9 @@ public class Associado {
 
     private Instant criadoEm;
     private Instant atualizadoEm;
+
+    /** Foto da carteirinha no módulo {@code arquivo} (F2-S5). Só a Diretoria põe; trocar apaga a antiga. */
+    private UUID fotoArquivoId;
 
     protected Associado() {
     }
@@ -80,6 +84,18 @@ public class Associado {
         this.inadimplenteDesde = desde;
         this.visivelVitrine = visivel;
         this.atualizadoEm = agora;
+    }
+
+    /** Devolve a foto anterior, para quem chamou apagar o arquivo depois de gravar a troca. */
+    public UUID trocarFoto(UUID novaFoto, Instant agora) {
+        UUID anterior = this.fotoArquivoId;
+        this.fotoArquivoId = novaFoto;
+        this.atualizadoEm = agora;
+        return anterior;
+    }
+
+    public UUID fotoArquivoId() {
+        return fotoArquivoId;
     }
 
     public LocalDate inadimplenteDesde() {

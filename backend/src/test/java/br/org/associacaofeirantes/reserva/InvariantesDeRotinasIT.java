@@ -31,7 +31,7 @@ class InvariantesDeRotinasIT extends IntegracaoBase {
         List<Map<String, Object>> linhas = jdbc.queryForList(consulta);
         assertThat(linhas).extracting(l -> l.get("invariante")).containsExactly(
                 "reservas_com_dado_pessoal_alem_de_30_dias", "reservas_abertas_com_prazo_vencido",
-                "comprovantes_alem_de_90_dias", "comprovantes_sem_lancamento");
+                "comprovantes_alem_de_90_dias", "comprovantes_sem_lancamento", "fotos_de_associado_sem_associado");
         return linhas.stream().mapToLong(l -> ((Number) l.get("violacoes")).longValue()).sum();
     }
 
@@ -79,5 +79,22 @@ class InvariantesDeRotinasIT extends IntegracaoBase {
                 + " now() - interval '2 days', now(), now())", associado, usuario, esquecido);
 
         assertThat(violacoes()).isEqualTo(2);
+    }
+
+    /** F2-S5: foto de associado solta, sem associado que a use, também acusa. A que está em uso não. */
+    @Test
+    void fotoDeAssociadoSoltaViolaAInvariante() throws Exception {
+        long associado = cadastrar("Maria", "11987654321", "483915");
+        long usuario = jdbc.queryForObject("SELECT id FROM usuario WHERE perfil = 'DIRETORIA'", Long.class);
+        UUID emUso = UUID.randomUUID();
+        UUID solta = UUID.randomUUID();
+        for (UUID id : List.of(emUso, solta)) {
+            jdbc.update("INSERT INTO arquivo (id, finalidade, tipo_conteudo, tamanho_bytes, sha256, conteudo,"
+                    + " enviado_por_usuario_id, criado_em) VALUES (?, 'FOTO_ASSOCIADO', 'image/jpeg', 3, ?, ?, ?,"
+                    + " now())", id, "c".repeat(64), new byte[] {1, 2, 3}, usuario);
+        }
+        jdbc.update("UPDATE associado SET foto_arquivo_id = ? WHERE id = ?", emUso, associado);
+
+        assertThat(violacoes()).isEqualTo(1);
     }
 }

@@ -13,6 +13,7 @@ import { paraErroApi } from '../../../core/http/erro-api';
 import { BadgeStatus } from '../../../shared/ui/badge-status';
 import { Botao } from '../../../shared/ui/botao';
 import { Campo } from '../../../shared/ui/campo';
+import { CampoFoto, TEXTOS_DA_FOTO, TextosDoCampoFoto } from '../../../shared/ui/campo-foto';
 import { CampoTelefone } from '../../../shared/ui/campo-telefone';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
 import { SeloInformado } from '../../../shared/ui/selo-informado';
@@ -28,11 +29,25 @@ const ROTULO_STATUS: Record<StatusAssociado, string> = {
   suspenso: 'SUSPENSO',
 };
 
-/** T-A4 (S2): ficha do associado. Edita dados, suspende e reativa (com histórico) e cuida dos boxes. */
+/** Aviso de privacidade da foto da carteirinha (F2-S5, seção 6.4). */
+export const AVISO_DA_FOTO_DO_ASSOCIADO =
+  'A foto serve só para identificar o associado na feira. Ela aparece na carteirinha dele e nesta ficha, nunca na ' +
+  'vitrine. Só a Diretoria coloca, troca ou remove. No celular do feirante, a foto é apagada quando ele sai do app.';
+
+const TEXTOS_DA_FOTO_DO_ASSOCIADO: TextosDoCampoFoto = {
+  ...TEXTOS_DA_FOTO,
+  alt: 'Prévia da foto do associado',
+  escolher: 'Tirar ou escolher foto',
+};
+
+/**
+ * T-A4 (S2): ficha do associado. Edita dados, põe a foto da carteirinha (F2-S5), suspende e reativa (com histórico)
+ * e cuida dos boxes.
+ */
 @Component({
   selector: 'app-detalhe-associado',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BadgeStatus, Botao, Campo, CampoTelefone, DialogoConfirmacao, FaixaAviso, RouterLink, SeloInformado],
+  imports: [BadgeStatus, Botao, Campo, CampoFoto, CampoTelefone, DialogoConfirmacao, FaixaAviso, RouterLink, SeloInformado],
   template: `
     <main class="tela tela--larga">
       <a routerLink="/diretoria/associados" class="voltar">Voltar para associados</a>
@@ -63,6 +78,20 @@ const ROTULO_STATUS: Record<StatusAssociado, string> = {
             </button>
           </form>
         </section>
+
+        <div class="foto-do-associado">
+          <app-campo-foto
+            rotulo="Foto do associado"
+            [textos]="textosDaFoto"
+            [retrato]="true"
+            [fotoId]="a.fotoId ?? null"
+            [carregar]="carregarFoto"
+            [enviar]="enviarFoto"
+            [apagar]="apagarFoto"
+            (trocou)="fotoTrocada($event)"
+          />
+          <p class="apoio">{{ avisoDaFoto }}</p>
+        </div>
 
         <section aria-labelledby="sec-status">
           <h2 id="sec-status">Status</h2>
@@ -232,7 +261,8 @@ const ROTULO_STATUS: Record<StatusAssociado, string> = {
       width: auto;
       align-self: flex-start;
     }
-    section {
+    section,
+    .foto-do-associado {
       display: grid;
       gap: var(--feira-espaco-3);
       padding: var(--feira-espaco-4);
@@ -327,6 +357,17 @@ export class DetalheAssociado implements OnInit {
   protected readonly data = formatarData;
   protected readonly dataHora = formatarDataHora;
   private readonly numero = computed(() => Number(this.id()));
+
+  protected readonly textosDaFoto = TEXTOS_DA_FOTO_DO_ASSOCIADO;
+  protected readonly avisoDaFoto = AVISO_DA_FOTO_DO_ASSOCIADO;
+  protected readonly carregarFoto = () => this.api.fotoDoAssociado(this.numero());
+  protected readonly enviarFoto = (foto: Blob) => this.api.enviarFotoDoAssociado(this.numero(), foto);
+  protected readonly apagarFoto = () => this.api.removerFotoDoAssociado(this.numero());
+
+  /** Só troca a foto na ficha; o que está sendo editado em "Dados" continua como está. */
+  protected fotoTrocada(fotoId: string | null): void {
+    this.associado.update((a) => (a ? { ...a, fotoId } : a));
+  }
 
   ngOnInit(): void {
     void this.carregar();

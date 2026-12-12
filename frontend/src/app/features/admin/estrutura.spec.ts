@@ -1,18 +1,21 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Provider } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { botaoPorTexto, campoPorRotulo, digitar, estabilizar, texto } from '../../../testing/ajudas';
-import { DetalheAssociado } from './associados/detalhe-associado';
+import { ConexaoService } from '../../core/conexao.service';
+import { ReduzirFoto } from '../../shared/util/reduzir-foto';
+import { AVISO_DA_FOTO_DO_ASSOCIADO, DetalheAssociado } from './associados/detalhe-associado';
 import { SetoresEBoxes } from './estrutura/setores-e-boxes';
 import { DiasDeFeira } from './feira/dias-de-feira';
 
 const ADMIN = '/api/v1/admin';
 
-function preparar() {
+function preparar(extras: Provider[] = []) {
   localStorage.clear();
   TestBed.configureTestingModule({
-    providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), ...extras],
   });
   return TestBed.inject(HttpTestingController);
 }
@@ -197,6 +200,84 @@ describe('T-A4 ficha do associado (S2)', () => {
     backend.match(() => true).forEach((r) => r.flush([]));
     await rodar(fixture);
     expect(texto(fixture.nativeElement)).toContain('Associado não encontrado.');
+  });
+});
+
+describe('T-A4 foto do associado (F2-S5, US-07)', () => {
+  const FOTO = `${ADMIN}/associados/7/foto`;
+  const previa = (el: HTMLElement) => el.querySelector<HTMLImageElement>('img[alt="Prévia da foto do associado"]');
+
+  /** O campo lê a foto com FileReader: algumas voltas do relógio antes de olhar a tela. */
+  async function assentar(fixture: ComponentFixture<unknown>): Promise<void> {
+    for (let i = 0; i < 10; i++) {
+      await new Promise((r) => setTimeout(r));
+    }
+    await estabilizar(fixture);
+  }
+
+  it('sem foto: seção "Foto do associado" com "Tirar ou escolher foto" e o aviso de privacidade', async () => {
+    const backend = preparar();
+    const { el } = await abrirDetalhe(backend);
+    expect(texto(el)).toContain('Foto do associado');
+    expect(texto(el)).toContain('Sem foto.');
+    expect(botaoPorTexto(el, 'Tirar ou escolher foto')).toBeTruthy();
+    expect(el.querySelector('input[type="file"]')!.getAttribute('accept')).toBe('image/*');
+    expect(texto(el)).toContain(AVISO_DA_FOTO_DO_ASSOCIADO);
+    expect(texto(el)).not.toContain('Remover foto');
+    backend.expectNone(FOTO);
+    // Entre "Dados" e "Status".
+    const ordem = texto(el);
+    expect(ordem.indexOf('Salvar dados')).toBeLessThan(ordem.indexOf('Foto do associado'));
+    expect(ordem.indexOf('Foto do associado')).toBeLessThan(ordem.indexOf('Suspender associado'));
+  });
+
+  it('com foto: busca a miniatura pela rota da Diretoria e mostra a prévia', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrirDetalhe(backend, detalhe({ fotoId: 'f-1' }));
+    const pedido = backend.expectOne(FOTO);
+    expect(pedido.request.method).toBe('GET');
+    pedido.flush(new Blob(['foto'], { type: 'image/jpeg' }));
+    await assentar(fixture);
+    expect(previa(el)?.src).toMatch(/^data:image\/jpeg;base64,/);
+    expect(texto(el)).toContain('Remover foto');
+  });
+
+  it('escolher e salvar põe a foto; remover tira; o resto da ficha não muda', async () => {
+    const reduzida = new Blob(['reduzida'], { type: 'image/jpeg' });
+    const backend = preparar([{ provide: ReduzirFoto, useValue: { reduzir: vi.fn().mockResolvedValue(reduzida) } }]);
+    TestBed.inject(ConexaoService).online.set(true);
+    const { fixture, el } = await abrirDetalhe(backend);
+    digitar(el, 'Nome', 'Maria em edição');
+
+    const campo = el.querySelector<HTMLInputElement>('input[type="file"]')!;
+    Object.defineProperty(campo, 'files', {
+      value: [new File(['x'], 'foto.jpg', { type: 'image/jpeg' })],
+      configurable: true,
+    });
+    campo.dispatchEvent(new Event('change'));
+    await assentar(fixture);
+    botaoPorTexto(el, 'Salvar foto').click();
+    await assentar(fixture);
+    const envio = backend.expectOne(FOTO);
+    expect(envio.request.method).toBe('PUT');
+    expect(envio.request.body).toBe(reduzida);
+    expect(envio.request.headers.get('Content-Type')).toBe('image/jpeg');
+    envio.flush(detalhe({ fotoId: 'f-2' }));
+    await assentar(fixture);
+    expect(texto(el)).toContain('Foto salva.');
+    expect(previa(el)).not.toBeNull();
+    backend.expectNone(FOTO);
+    expect(campoPorRotulo(el, 'Nome').value).toBe('Maria em edição');
+
+    botaoPorTexto(el, 'Remover foto').click();
+    await assentar(fixture);
+    const remocao = backend.expectOne(FOTO);
+    expect(remocao.request.method).toBe('DELETE');
+    remocao.flush(detalhe());
+    await assentar(fixture);
+    expect(texto(el)).toContain('Foto removida.');
+    expect(texto(el)).toContain('Sem foto.');
+    expect(previa(el)).toBeNull();
   });
 });
 
