@@ -195,6 +195,23 @@ describe('T-F10 comunicados do feirante (S8)', () => {
     expect(servico.novos()).toBe(1);
   });
 
+  it('dois pedidos de lista ao mesmo tempo (layout e tela) viram uma leitura só', async () => {
+    const { servico, backend } = await preparar();
+    const primeiro = servico.carregar();
+    const segundo = servico.carregar();
+    await folga();
+    expect(backend.match((r) => r.url === LISTA && r.method === 'GET').length).toBe(1);
+    (await pedido(backend, LISTA)).flush([com(1), com(2, { lido: true })]);
+    await Promise.all([primeiro, segundo]);
+    expect(servico.novos()).toBe(1);
+
+    // Terminada a leitura, um novo pedido vai ao servidor de novo.
+    const depois = servico.carregar();
+    (await pedido(backend, LISTA)).flush([com(1, { lido: true }), com(2, { lido: true })]);
+    await depois;
+    expect(servico.novos()).toBe(0);
+  });
+
   it('a cópia some quando o feirante sai (limpar) e não passa para outro feirante', async () => {
     const { servico, armazenamento, backend, fila } = await preparar();
     const carregando = servico.carregar();

@@ -11,7 +11,8 @@ import {
 /**
  * S8, US-21: o feirante lê os comunicados, com o "novo" destacado, no celular (360 × 640) e com e sem rede.
  * Os comunicados são globais: a contagem de "novos" inclui os de outros testes que estejam no ar, então a
- * contagem é conferida pela diferença, e o título é único. Roda em série e só no projeto celular.
+ * contagem é conferida contra a lista que o servidor devolveu naquela mesma leitura, e o título é único. Roda em
+ * série e só no projeto celular.
  */
 async function novosNaFaixa(page: Page): Promise<number> {
   const texto = await page.getByText(/Você tem \d+ comunicados? novos?\./).first().innerText();
@@ -67,14 +68,25 @@ test.describe('Comunicados do feirante (US-21)', () => {
       await expect(itemInterno).not.toContainText('NOVO');
       await expect(itemPublico).toContainText('NOVO');
 
-      // O servidor registrou: recarregar continua lido, e a contagem caiu em 1.
+      // O servidor registrou: recarregar continua lido. A contagem é conferida contra a lista que esta mesma
+      // recarga trouxe, e não contra "antes - 1": outros testes publicam e retiram comunicados ao mesmo tempo, e a
+      // diferença entre duas leituras do servidor nem sempre é só a nossa leitura.
+      let naTela: { id: number; lido: boolean }[] = [];
       await expect.poll(async () => {
+        const resposta = page.waitForResponse(
+          (r) => new URL(r.url()).pathname === '/api/v1/feirante/comunicados' && r.request().method() === 'GET',
+        );
         await page.reload();
-        await expect(page.getByRole('heading', { name: 'Comunicados', level: 1 })).toBeVisible();
-        return page.getByRole('listitem').filter({ hasText: interno }).innerText();
-      }, { timeout: 20_000 }).not.toContain('NOVO');
+        naTela = (await (await resposta).json()) as { id: number; lido: boolean }[];
+        return naTela.find((c) => c.id === idInterno)?.lido;
+      }, { timeout: 20_000 }).toBe(true);
+      await expect(page.getByRole('heading', { name: 'Comunicados', level: 1 })).toBeVisible();
+      await expect(page.getByRole('listitem').filter({ hasText: interno })).not.toContainText('NOVO');
+      await expect(page.getByRole('listitem').filter({ hasText: publico })).toContainText('NOVO');
+      const novos = naTela.filter((c) => !c.lido).length;
+      expect(novos, 'o nosso público segue novo').toBeGreaterThanOrEqual(1);
       await page.getByRole('link', { name: 'Carteirinha' }).click();
-      await expect(page.getByRole('link', { name: new RegExp(`^Comunicados\\s*${antes - 1}\\s*novos?$`) })).toBeVisible();
+      await expect(page.getByRole('link', { name: new RegExp(`^Comunicados\\s*${novos}\\s*novos?$`) })).toBeVisible();
     } finally {
       await retirarComunicado(request, idInterno);
       await retirarComunicado(request, idPublico);

@@ -29,13 +29,31 @@ export class ComunicadosFeirante {
   readonly novos = computed(() => (this.lista() ?? []).filter((c) => !c.lido).length);
 
   private dono: number | null = null;
+  /**
+   * A leitura que está a caminho. O layout e a tela de comunicados pedem a lista ao mesmo tempo ao abrir: o
+   * segundo pedido espera o primeiro, em vez de sair outro e a resposta que chegasse por último (talvez a mais
+   * velha) valer.
+   */
+  private emCurso: Promise<void> | null = null;
 
-  async carregar(): Promise<void> {
+  carregar(): Promise<void> {
     const dono = this.sessoes.associadoId();
     if (dono !== this.dono) {
       this.limpar();
       this.dono = dono;
     }
+    if (!this.emCurso) {
+      const leitura = this.lerDoServidor(dono).finally(() => {
+        if (this.emCurso === leitura) {
+          this.emCurso = null;
+        }
+      });
+      this.emCurso = leitura;
+    }
+    return this.emCurso;
+  }
+
+  private async lerDoServidor(dono: number | null): Promise<void> {
     this.erro.set(null);
     this.semConexao.set(false);
     try {
@@ -79,6 +97,7 @@ export class ComunicadosFeirante {
   /** Sair do app ou trocar de feirante: nada dos comunicados do anterior fica na memória. */
   limpar(): void {
     this.dono = null;
+    this.emCurso = null;
     this.lista.set(null);
     this.guardadoEm.set(null);
     this.erro.set(null);
