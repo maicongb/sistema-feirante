@@ -239,4 +239,5 @@ Copiar o código não chama o servidor e não muda nada: o lançamento continua 
 ---
 
 ## 12. Resultado do código
-(preenchido depois da integração)
+
+Integrada direto na `main` em 2026-12-12, a pedido do usuário: `a9cc3e7` (código, testes e documentos) e `1763e2c` (o teste da migração passou a listar as duas colunas novas). CI da `main` em `1763e2c` todo verde: servidor (515 testes, com `ChavePixTest`, `TextoDoPixTest`, `PixCopiaEColaTest`, `PixCopiaEColaIT` e os da configuração), tela, E2E (161, sem instáveis, incluindo a cópia do Pix no celular conferida pelo CRC), operação e imagens. Os critérios 1 a 14 estão provados; o 15 (dois apps de banco) fica no gate de piloto. As escolhas C-1 a C-12 ainda não foram revisadas pelo usuário.
