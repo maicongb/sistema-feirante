@@ -2,26 +2,28 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 1.0 (2026-12-11) |
+| Versão | 1.1 (2026-12-12: seção 0 conferida de novo e seção 5 ajustada à Fase 2 completa) |
 | Base | `docs/operacao.md`, `docs/manual-diretoria.md`, `docs/s9-pendencias-e-operacao.md` (1.4, 6.5, 8, 9, 13), `docs/roadmap-fases.md` |
 | Natureza | Checklist de operação. Nenhum código novo. Marque cada item com data e responsável. |
 
-## 0. Antes de começar: pendências de integração (verificadas no repositório)
+## 0. Antes de começar: pendências de integração (conferidas de novo em 2026-12-12)
 
-| # | Achado | Ação |
+As pendências da versão 1.0 estão resolvidas na `main`:
+
+| # | Achado da versão 1.0 | Situação em 2026-12-12 |
 |---|---|---|
-| 0.1 | A S9 está commitada na branch `claude/s9-planejamento-detalhado-c2c5d9` (`7fcbfc0`), **mas a `main` ainda está em `c9073c6` (S8)**. O servidor clona a `main`. | Abrir o PR, ver o job `operacao` verde na CI, mergear |
-| 0.2 | O `docs/roadmap-fases.md` ainda diz "S9 construída, sem commit". | Ajustar para "na `main`" depois do merge |
-| 0.3 | Os scripts de `deploy/` estão no Git com modo **644** (sem bit de execução). Num clone no servidor, `./scripts/implantar.sh` dá "Permission denied". A CI contorna com `chmod +x`. | No servidor: `chmod +x deploy/scripts/*.sh`. Para corrigir na origem: `git update-index --chmod=+x deploy/scripts/*.sh deploy/testes/*.sh` e commitar |
-| 0.4 | Na cópia de trabalho Windows, `lib.sh`, `verificar.sh` e `backup-restore.sh` estão com CRLF; no índice estão LF e o `.gitattributes` força LF, então um clone no Linux sai correto. | Nunca copie scripts da máquina Windows para o servidor; sempre `git clone`/`git pull` |
-| 0.5 | O job `operacao` **nunca rodou no GitHub**; foi provado só no Docker local. | Conferir o primeiro run no PR. Exige Docker Compose 2.24+ (`ports: !reset`), presente no `ubuntu-latest` |
-| 0.6 | `ci.yml` está correto: `mvn -B verify -Duser.timezone=UTC`, jobs `backend`, `frontend`, `imagens`, `e2e` e `operacao` (backup/restauração, depois a fumaça, nesta ordem por causa do limite de login). | Sem ajuste pendente |
+| 0.1 | A S9 não estava na `main` | Resolvido: S1 a S9 e as 10 fatias da Fase 2 (F2-S1 a F2-S10) estão na `main` |
+| 0.2 | O `docs/roadmap-fases.md` dizia "S9 construída, sem commit" | Resolvido: o roadmap já diz que S1 a S9 e a Fase 2 estão na `main` |
+| 0.3 | Scripts de `deploy/` sem bit de execução | Resolvido: os scripts estão no Git com modo 755. O `chmod +x` do passo 1.3 fica só como garantia |
+| 0.4 | Scripts com CRLF na cópia de trabalho Windows | Continua valendo: nunca copie scripts da máquina Windows para o servidor; sempre `git clone`/`git pull` |
+| 0.5 | O job `operacao` nunca tinha rodado no GitHub | Resolvido: o job roda em toda integração na `main` (alarme falso do `verificar.sh` corrigido em `1ab2199`) |
+| 0.6 | `ci.yml` com os jobs `backend`, `frontend`, `imagens`, `e2e` e `operacao` | Sem ajuste pendente |
 
 ## 1. Servidor, domínio e TLS
 
 1. Servidor Linux com Docker e Compose v2.24+, `curl`, relógio sincronizado (NTP). Dimensionar com a medição de capacidade (`node e2e/desempenho/capacidade.mjs`: p95 de 68 a 244 ms com 100 simultâneas, num computador de desenvolvimento).
 2. Domínio com registro A/AAAA para o IP do servidor. Portas **80 e 443 abertas** (a 80 é necessária ao certificado automático). Nenhuma outra porta pública (o PostgreSQL não publica porta).
-3. `git clone` do repositório (já com a S9 na `main`) e `chmod +x deploy/scripts/*.sh`.
+3. `git clone` do repositório e, por garantia, `chmod +x deploy/scripts/*.sh`.
 4. `cd deploy && cp .env.example .env && chmod 600 .env`. Preencher, **sem copiar valores para chat, e-mail ou repositório**:
    - `FEIRA_DB_SENHA`, `FEIRA_JWT_SEGREDO` (≥ 32 caracteres), `FEIRA_PEPPER_PIN` (diferente do JWT), gerados aleatoriamente no servidor (`head -c 48 /dev/urandom | od -An -tx1 | tr -d ' \n'`).
    - `FEIRA_DIRETORIA_EMAIL` e `FEIRA_DIRETORIA_SENHA` (conta inicial). No primeiro acesso, troque a senha da conta inicial em **Minha conta** (F2-S1) e crie uma segunda conta ativa da Diretoria, uma por pessoa (`docs/manual-diretoria.md`, seção 6). Depois da troca, a senha do `.env` não vale mais para entrar; ela só servia para criar a primeira conta.
@@ -79,17 +81,22 @@ Anotar tudo o que falhar com aparelho, versão do navegador e passo.
 
 Todos os itens das seções 0 a 3 marcados, `verificar.sh` verde no servidor real, ensaio de restauração feito, operador de alertas definido e cópia externa de backup funcionando.
 
-## 5. O que NÃO ativar nem prometer durante o piloto (Fase 2+)
+## 5. O que NÃO ativar nem prometer durante o piloto (Fase 3 ou depois)
 
-Segundo `docs/roadmap-fases.md` (1.3 e seções 2 a 4) e `docs/s9-pendencias-e-operacao.md` (1.4):
+A Fase 2 inteira (F2-S1 a F2-S10) está na `main` e entra no piloto: contas da Diretoria, cartaz com QR Code, fotos de produto e banca, comprovante no "Informar pagamento", foto na carteirinha, documentos no mural, resumo do mês e planilha, Pix Copia e Cola com valor, acompanhamento da reserva e painel de leitura dos comunicados. Cada uma tem a sua linha no roteiro da seção 3, menos as contas da Diretoria (F2-S1), que estão no passo 4 da seção 1.
 
-- **Envio com o app fechado** (Background Sync), notificações de qualquer tipo (push, SMS, e-mail, "a fila terminou"), **modo offline completo** e aplicativo nativo. No piloto, ações offline só saem com o app aberto.
-- **Upload de qualquer arquivo**: comprovante de pagamento, fotos de produto, banca ou carteirinha, documentos no mural.
-- **Pagamento online, Pix dinâmico e cobrança automática**, relatórios financeiros, estoque, carrinho multi-banca, conta de cliente, página de acompanhamento da reserva.
-- **Recuperação de PIN por SMS** (quem perde o PIN pede à Diretoria) e **multiassociação**.
-- **Importação de associados** (a carga é manual), painel de leitura de comunicados e segmentação de comunicados.
-- **QR Code da banca**, mapa da feira e ocorrências e manutenção.
+Continua fora, segundo a seção 5 de `docs/fase-2-plano.md`:
+
+- **Pagamento online:** Pix dinâmico, PSP, conciliação automática, cobrança automática e régua de cobrança. A baixa continua manual.
+- **Avisos automáticos:** notificações push, SMS, e-mail e WhatsApp oficial (API paga), e recuperação de PIN por SMS. Quem perde o PIN pede à Diretoria; o WhatsApp é só o link que abre a conversa.
+- **Envio com o app fechado** (Background Sync), modo offline completo e aplicativo nativo. No piloto, ações offline só saem com o app aberto.
+- **Conta de cliente**, favoritos, avaliações, fiado e fidelidade. O cliente continua anônimo.
+- **Estoque**, quantidade e preço calculado, carrinho, PDV e reposição. A disponibilidade continua sim ou não e o preço é informativo.
+- **Entrega:** a reserva é sempre retirada na banca.
+- **Presença e ocorrências**, mapa da feira (F2-S11 só se houver planta).
+- **Comunicados avançados:** segmentação, agendamento, fixar, ciência, enquete e texto formatado. Ajustes pequenos de tela dos comunicados entram só quando o piloto mostrar a necessidade.
+- **Recibo, juros, multa, desconto e parcelamento.**
+- **Importação de associados** (a carga é manual), rodízio de boxes, autocadastro, compras coletivas, CPF ou login social e multiassociação.
 - **Observabilidade completa** (Prometheus, Grafana, tracing), alta disponibilidade, mais de uma instância, Kubernetes e autoescala. O piloto tem um servidor, monitor externo de saúde e as verificações diárias.
-- Qualquer evolução de reserva, cobrança, comunicados ou vitrine além do que as fatias S4 a S8 entregam.
 
-Se um feirante ou a Diretoria pedir algo dessa lista, registre como pedido para a Fase 2 e diga que ainda não existe.
+Se um feirante ou a Diretoria pedir algo dessa lista, registre como pedido para a Fase 3 e diga que ainda não existe.
