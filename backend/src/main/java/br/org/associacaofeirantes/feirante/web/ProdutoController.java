@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -42,10 +43,10 @@ class ProdutoController {
     }
 
     record ProdutoResposta(Long id, String nome, Long categoriaId, String categoria, String descricaoCurta,
-            String precoInfo, boolean disponivel) {
+            String precoInfo, boolean disponivel, UUID fotoId) {
         static ProdutoResposta de(Produto p) {
             return new ProdutoResposta(p.id(), p.nome(), p.categoria().id(), p.categoria().nome(), p.descricaoCurta(),
-                    p.precoInfo(), p.disponivel());
+                    p.precoInfo(), p.disponivel(), p.fotoArquivoId());
         }
     }
 

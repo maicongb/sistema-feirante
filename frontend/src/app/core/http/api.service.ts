@@ -3,6 +3,12 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
 const BASE = '/api/v1';
+const CABECALHO_JPEG = { 'Content-Type': 'image/jpeg' };
+
+/** Endereço público da foto (F2-S3): a miniatura (até 320 px) nas listas, a grande no topo da página da banca. */
+export function enderecoDaFoto(id: string, tamanho: 'miniatura' | 'grande' = 'miniatura'): string {
+  return `${BASE}/public/imagens/${id}${tamanho === 'miniatura' ? '/miniatura' : ''}`;
+}
 
 export interface LoginFeiranteResposta {
   accessToken: string;
@@ -272,6 +278,8 @@ export interface MinhaBanca {
   motivoOculta?: MotivoOculta;
   /** O feirante ainda não salvou a banca: a tela mostra a dica do nome. */
   primeiraAbertura: boolean;
+  /** Foto da banca (F2-S3, US-44); nula sem foto. */
+  fotoId?: string | null;
 }
 
 export interface MeuProduto {
@@ -282,6 +290,8 @@ export interface MeuProduto {
   descricaoCurta?: string;
   precoInfo?: string;
   disponivel: boolean;
+  /** Foto do produto (F2-S3, US-43); nula sem foto. */
+  fotoId?: string | null;
 }
 
 export interface DadosDoProduto {
@@ -314,6 +324,7 @@ export interface BancaResumo {
   nome: string;
   descricao?: string;
   boxes: BoxPublico[];
+  fotoId?: string | null;
 }
 
 /** Cartaz da banca com QR Code (F2-S2, US-42): só o que a página pública da banca já mostra. */
@@ -332,6 +343,7 @@ export interface ProdutoDaBanca {
   descricaoCurta?: string;
   precoInfo?: string;
   disponivel: boolean;
+  fotoId?: string | null;
 }
 
 export interface BancaPublica extends BancaResumo {
@@ -396,6 +408,7 @@ export interface ProdutoPublico {
   precoInfo?: string;
   disponivel: boolean;
   banca: { id: number; nome: string };
+  fotoId?: string | null;
 }
 
 export interface FeiraPublica {
@@ -721,6 +734,33 @@ export class ApiService {
 
   removerProduto(id: number): Observable<void> {
     return this.http.delete<void>(`${BASE}/feirante/produtos/${id}`);
+  }
+
+  // ----- Fotos (F2-S3): só com conexão, fora da fila de escrita (DF-7) -----
+
+  enviarFotoDoProduto(id: number, foto: Blob): Observable<MeuProduto> {
+    return this.http.put<MeuProduto>(`${BASE}/feirante/produtos/${id}/foto`, foto, { headers: CABECALHO_JPEG });
+  }
+
+  removerFotoDoProduto(id: number): Observable<MeuProduto> {
+    return this.http.delete<MeuProduto>(`${BASE}/feirante/produtos/${id}/foto`);
+  }
+
+  /** A foto do próprio produto, mesmo com a banca fora da vitrine (prévia do feirante). */
+  fotoDoProduto(id: number): Observable<Blob> {
+    return this.http.get(`${BASE}/feirante/produtos/${id}/foto`, { responseType: 'blob' });
+  }
+
+  enviarFotoDaBanca(foto: Blob): Observable<MinhaBanca> {
+    return this.http.put<MinhaBanca>(`${BASE}/feirante/banca/foto`, foto, { headers: CABECALHO_JPEG });
+  }
+
+  removerFotoDaBanca(): Observable<MinhaBanca> {
+    return this.http.delete<MinhaBanca>(`${BASE}/feirante/banca/foto`);
+  }
+
+  fotoDaBanca(): Observable<Blob> {
+    return this.http.get(`${BASE}/feirante/banca/foto`, { responseType: 'blob' });
   }
 
   // ----- Reservas do feirante (S4) -----

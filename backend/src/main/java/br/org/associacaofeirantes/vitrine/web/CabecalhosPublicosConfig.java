@@ -14,7 +14,8 @@ import org.springframework.web.filter.ShallowEtagHeaderFilter;
 
 /**
  * Leituras {@code GET /api/v1/public/**}: {@code ETag} (304 quando nada mudou) e
- * {@code Cache-Control: public, max-age=60} nas respostas de sucesso (Arquitetura 5.2). Erros e a checagem de
+ * {@code Cache-Control: public, max-age=60} nas respostas de sucesso (Arquitetura 5.2). As fotos (F2-S3) ficam 1 dia
+ * (C-4): o id muda a cada troca, e a foto de banca que sai da vitrine some no dia seguinte. Erros e a checagem de
  * conexão não ficam em cache.
  */
 @Configuration
@@ -22,6 +23,9 @@ class CabecalhosPublicosConfig {
 
     private static final String PUBLICO = "/api/v1/public/*";
     private static final String SAUDE = "/api/v1/public/saude";
+    static final String IMAGENS = "/api/v1/public/imagens/";
+    static final String CACHE_DAS_LISTAS = "public, max-age=60";
+    static final String CACHE_DAS_IMAGENS = "public, max-age=86400";
 
     @Bean
     FilterRegistrationBean<ShallowEtagHeaderFilter> etagDasLeiturasPublicas() {
@@ -51,7 +55,8 @@ class CabecalhosPublicosConfig {
         @Override
         protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
                 throws ServletException, IOException {
-            response.setHeader(HttpHeaders.CACHE_CONTROL, "public, max-age=60");
+            response.setHeader(HttpHeaders.CACHE_CONTROL,
+                    request.getRequestURI().startsWith(IMAGENS) ? CACHE_DAS_IMAGENS : CACHE_DAS_LISTAS);
             chain.doFilter(request, response);
             if (response.getStatus() < 200 || response.getStatus() >= 300) {
                 response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");

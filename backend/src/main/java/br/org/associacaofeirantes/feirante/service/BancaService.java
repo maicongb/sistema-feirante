@@ -1,5 +1,7 @@
 package br.org.associacaofeirantes.feirante.service;
 
+import br.org.associacaofeirantes.arquivo.api.Arquivos;
+import br.org.associacaofeirantes.arquivo.api.Finalidade;
 import br.org.associacaofeirantes.associacao.api.DadosDoAssociado;
 import br.org.associacaofeirantes.feirante.domain.Banca;
 import br.org.associacaofeirantes.feirante.domain.Categoria;
@@ -14,6 +16,8 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -32,15 +36,17 @@ public class BancaService {
     private final ProdutoRepository produtos;
     private final CategoriaRepository categorias;
     private final DadosDoAssociado associados;
+    private final Arquivos arquivos;
     private final JdbcClient jdbc;
     private final Clock relogio;
 
     BancaService(BancaRepository bancas, ProdutoRepository produtos, CategoriaRepository categorias,
-            DadosDoAssociado associados, JdbcClient jdbc, Clock relogio) {
+            DadosDoAssociado associados, Arquivos arquivos, JdbcClient jdbc, Clock relogio) {
         this.bancas = bancas;
         this.produtos = produtos;
         this.categorias = categorias;
         this.associados = associados;
+        this.arquivos = arquivos;
         this.jdbc = jdbc;
         this.relogio = relogio;
     }
@@ -105,7 +111,72 @@ public class BancaService {
     public void removerProduto(long associadoId, long produtoId) {
         Produto produto = produtoDaBanca(produtoId, garantirBanca(associadoId));
         produto.desativar(agora());
+        // C-6: o produto removido leva a foto junto, para não guardar arquivo que ninguém vê.
+        UUID foto = produto.trocarFoto(null, agora());
         produtos.saveAndFlush(produto);
+        apagarSeHouver(foto);
+    }
+
+    /** Coloca ou troca a foto do produto (US-43). A foto antiga é apagada na mesma transação. */
+    @Transactional
+    public Produto colocarFotoDoProduto(long associadoId, long usuarioId, long produtoId, byte[] conteudo) {
+        Produto produto = produtoDaBanca(produtoId, garantirBanca(associadoId));
+        UUID nova = arquivos.guardarFoto(Finalidade.FOTO_PRODUTO, conteudo, usuarioId);
+        UUID antiga = produto.trocarFoto(nova, agora());
+        produtos.saveAndFlush(produto);
+        apagarSeHouver(antiga);
+        return produto;
+    }
+
+    @Transactional
+    public Produto removerFotoDoProduto(long associadoId, long produtoId) {
+        Produto produto = produtoDaBanca(produtoId, garantirBanca(associadoId));
+        UUID antiga = produto.trocarFoto(null, agora());
+        produtos.saveAndFlush(produto);
+        apagarSeHouver(antiga);
+        return produto;
+    }
+
+    /** A foto do próprio produto, para a prévia do feirante (a banca pode estar fora da vitrine). */
+    @Transactional(readOnly = true)
+    public Optional<byte[]> fotoDoProduto(long associadoId, long produtoId) {
+        Banca banca = bancas.findByAssociadoId(associadoId)
+                .orElseThrow(() -> NegocioException.naoEncontrado("Produto não encontrado."));
+        return Optional.ofNullable(produtoDaBanca(produtoId, banca).fotoArquivoId())
+                .flatMap(id -> arquivos.imagem(id, Arquivos.Tamanho.MINIATURA));
+    }
+
+    /** Coloca ou troca a foto da banca (US-44). */
+    @Transactional
+    public BancaDoFeirante colocarFotoDaBanca(long associadoId, long usuarioId, byte[] conteudo) {
+        Banca banca = garantirBanca(associadoId);
+        UUID nova = arquivos.guardarFoto(Finalidade.FOTO_BANCA, conteudo, usuarioId);
+        UUID antiga = banca.trocarFoto(nova, agora());
+        bancas.saveAndFlush(banca);
+        apagarSeHouver(antiga);
+        return comSituacao(banca);
+    }
+
+    @Transactional
+    public BancaDoFeirante removerFotoDaBanca(long associadoId) {
+        Banca banca = garantirBanca(associadoId);
+        UUID antiga = banca.trocarFoto(null, agora());
+        bancas.saveAndFlush(banca);
+        apagarSeHouver(antiga);
+        return comSituacao(banca);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<byte[]> fotoDaBanca(long associadoId) {
+        return bancas.findByAssociadoId(associadoId).map(Banca::fotoArquivoId)
+                .flatMap(id -> arquivos.imagem(id, Arquivos.Tamanho.GRANDE));
+    }
+
+    /** Depois do {@code saveAndFlush}: a referência já saiu, então a chave estrangeira deixa apagar. */
+    private void apagarSeHouver(UUID arquivo) {
+        if (arquivo != null) {
+            arquivos.apagar(arquivo);
+        }
     }
 
     @Transactional

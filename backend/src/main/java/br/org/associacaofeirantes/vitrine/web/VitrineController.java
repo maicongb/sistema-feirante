@@ -9,6 +9,7 @@ import br.org.associacaofeirantes.vitrine.service.VitrineService;
 import br.org.associacaofeirantes.vitrine.service.VitrineService.BancaCompleta;
 import br.org.associacaofeirantes.vitrine.service.VitrineService.BancaResumo;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -32,25 +33,25 @@ class VitrineController {
         }
     }
 
-    record BancaResumoResposta(long id, String nome, String descricao, List<BoxResposta> boxes) {
+    record BancaResumoResposta(long id, String nome, String descricao, List<BoxResposta> boxes, UUID fotoId) {
         static BancaResumoResposta de(BancaResumo b) {
-            return new BancaResumoResposta(b.id(), b.nome(), b.descricao(), BoxResposta.de(b.boxes()));
+            return new BancaResumoResposta(b.id(), b.nome(), b.descricao(), BoxResposta.de(b.boxes()), b.fotoId());
         }
     }
 
     record ProdutoDaBancaResposta(long id, String nome, String categoria, String descricaoCurta, String precoInfo,
-            boolean disponivel) {
+            boolean disponivel, UUID fotoId) {
         static ProdutoDaBancaResposta de(ProdutoDaBanca p) {
             return new ProdutoDaBancaResposta(p.id(), p.nome(), p.categoria(), p.descricaoCurta(), p.precoInfo(),
-                    p.disponivel());
+                    p.disponivel(), p.fotoId());
         }
     }
 
     record BancaResposta(long id, String nome, String descricao, List<BoxResposta> boxes, String whatsappComercial,
-            List<ProdutoDaBancaResposta> produtos, boolean aceitaReserva) {
+            List<ProdutoDaBancaResposta> produtos, boolean aceitaReserva, UUID fotoId) {
         static BancaResposta de(BancaCompleta b) {
             return new BancaResposta(b.id(), b.nome(), b.descricao(), BoxResposta.de(b.boxes()), b.whatsappComercial(),
-                    b.produtos().stream().map(ProdutoDaBancaResposta::de).toList(), b.aceitaReserva());
+                    b.produtos().stream().map(ProdutoDaBancaResposta::de).toList(), b.aceitaReserva(), b.fotoId());
         }
     }
 
@@ -58,10 +59,10 @@ class VitrineController {
     }
 
     record ProdutoResposta(long id, String nome, String categoria, String precoInfo, boolean disponivel,
-            BancaDoProduto banca) {
+            BancaDoProduto banca, UUID fotoId) {
         static ProdutoResposta de(ProdutoPublico p) {
             return new ProdutoResposta(p.id(), p.nome(), p.categoria(), p.precoInfo(), p.disponivel(),
-                    new BancaDoProduto(p.bancaId(), p.bancaNome()));
+                    new BancaDoProduto(p.bancaId(), p.bancaNome()), p.fotoId());
         }
     }
 

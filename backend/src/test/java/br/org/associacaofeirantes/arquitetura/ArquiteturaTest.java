@@ -98,6 +98,17 @@ class ArquiteturaTest {
     static final ArchRule ninguemDependeDoComunicado = noClasses().that().resideOutsideOfPackage("..comunicado..")
             .should().dependOnClassesThat().resideInAPackage("..comunicado..");
 
+    /** F2-S3: a plataforma de arquivos não sabe de banca, vitrine nem de nenhum outro domínio (Arquitetura AR-10). */
+    @ArchTest
+    static final ArchRule arquivoNaoDependeDeDominio = noClasses().that().resideInAPackage("..arquivo..")
+            .should().dependOnClassesThat().resideInAnyPackage("..auth..", "..associacao..", "..feirante..",
+                    "..vitrine..", "..reserva..", "..cobranca..", "..comunicado..");
+
+    /** F2-S3: quem guarda arquivo usa só {@code arquivo.api}. */
+    @ArchTest
+    static final ArchRule ninguemUsaOMioloDoArquivo = noClasses().that().resideOutsideOfPackage("..arquivo..")
+            .should().dependOnClassesThat().resideInAnyPackage("..arquivo.service..");
+
     private static String[] concatenar(String[] a, String[] b) {
         String[] r = java.util.Arrays.copyOf(a, a.length + b.length);
         System.arraycopy(b, 0, r, a.length, b.length);

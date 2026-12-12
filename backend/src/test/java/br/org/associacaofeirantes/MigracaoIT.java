@@ -23,17 +23,41 @@ class MigracaoIT extends IntegracaoBase {
     }
 
     @Test
-    void aplicaAsMigrations1a6() {
+    void aplicaAsMigrations1a7() {
         Integer sucesso = jdbc.queryForObject(
-                "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6') AND success",
+                "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6', '7') AND success",
                 Integer.class);
-        assertThat(sucesso).isEqualTo(6);
+        assertThat(sucesso).isEqualTo(7);
         assertThat(jdbc.queryForObject("SELECT max(version::int) FROM flyway_schema_history", Integer.class))
-                .isEqualTo(6);
+                .isEqualTo(7);
         assertThat(tabelas()).contains("usuario", "associado", "associado_status_hist", "setor", "box",
                 "box_vinculo", "feira_dia", "auditoria", "banca", "categoria", "produto",
                 "configuracao_associacao", "reserva", "reserva_item", "lancamento", "comunicado",
-                "comunicado_leitura");
+                "comunicado_leitura", "arquivo");
+    }
+
+    /** F2-S3: a tabela de arquivos só aceita os tipos e tamanhos previstos, e a miniatura só em imagem. */
+    @Test
+    void migration7LimitaTipoETamanhoDosArquivos() throws Exception {
+        cadastrar("Maria", "11987654321", "483915");
+        long usuario = jdbc.queryForObject("SELECT id FROM usuario WHERE perfil = 'FEIRANTE'", Long.class);
+        String inserir = "INSERT INTO arquivo (id, finalidade, tipo_conteudo, tamanho_bytes, sha256, conteudo,"
+                + " miniatura, enviado_por_usuario_id, criado_em) VALUES (gen_random_uuid(), ?, ?, ?, ?, ?, ?, ?, now())";
+        String sha = "a".repeat(64);
+        jdbc.update(inserir, "FOTO_PRODUTO", "image/jpeg", 3, sha, new byte[3], new byte[2], usuario);
+        assertThatThrownBy(() -> jdbc.update(inserir, "FOTO_PRODUTO", "image/gif", 3, sha, new byte[3], new byte[1], usuario))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update(inserir, "OUTRA", "image/jpeg", 3, sha, new byte[3], new byte[1], usuario))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update(inserir, "FOTO_PRODUTO", "image/jpeg", 4, sha, new byte[3], new byte[1], usuario))
+                .as("tamanho informado diferente do real").isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update(inserir, "FOTO_BANCA", "image/jpeg", 1_048_577, sha,
+                new byte[1_048_577], new byte[1], usuario)).isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update(inserir, "COMPROVANTE", "application/pdf", 3, sha, new byte[3],
+                new byte[2], usuario)).as("miniatura só em imagem").isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update(inserir, "FOTO_BANCA", "image/jpeg", 3, "x", new byte[3], new byte[1], usuario))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(contar("arquivo")).isEqualTo(1);
     }
 
     /** F2-S1: a conta da Diretoria precisa de nome; o feirante continua sem nome em usuario (P-1). */
@@ -145,6 +169,6 @@ class MigracaoIT extends IntegracaoBase {
                 Integer.class);
         assertThat(total).isEqualTo(1);
         // A migration em si não insere nenhum usuário.
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(6);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(7);
     }
 }

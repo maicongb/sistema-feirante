@@ -99,6 +99,22 @@ else
   ok "log do backend sem telefone nem PIN"
 fi
 
+# 8b. Envio de foto (F2-S3): corpo acima de 1 MB é recusado com 413 antes de chegar à aplicação.
+grande=$(mktemp)
+head -c 1500000 /dev/zero > "$grande"
+c=$(curl -s $inseguro -o /dev/null -w '%{http_code}' -X PUT "$base/api/v1/feirante/banca/foto" \
+  -H 'Content-Type: image/jpeg' --data-binary "@$grande")
+rm -f "$grande"
+[ "$c" = "413" ] && ok "envio de foto acima de 1 MB recusado (413)" || falha "envio de foto acima de 1 MB respondeu $c, e não 413"
+
+# 8c. Tamanho dos arquivos no banco (R-F2-5): só informa. Rever onde guardar os arquivos (DF-5) acima de 2 GB.
+arquivos=$(psql_no_banco -tA -c "SELECT count(*) || ' arquivo(s), ' || pg_size_pretty(pg_total_relation_size('arquivo'))" 2>/dev/null | tr -d '\r')
+if [ -n "$arquivos" ]; then
+  ok "arquivos no banco: $arquivos"
+else
+  falha "não consegui ler o tamanho da tabela de arquivos"
+fi
+
 # 9. IP real: cabeçalho X-Forwarded-For forjado de fora não escapa do limite por IP.
 # Se o cabeçalho forjado valesse, cada tentativa pareceria vir de um cliente diferente e nenhuma levaria 429.
 bloqueou=0

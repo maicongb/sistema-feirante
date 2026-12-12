@@ -12,3 +12,4 @@ services:
       # Os limites de reserva (5 por minuto e 20 por hora por IP) têm teste próprio no backend (LimiteReservaIT).
       FEIRA_LIMITE_RESERVA_POR_MINUTO: "100000"
       FEIRA_LIMITE_RESERVA_POR_HORA: "100000"
+      FEIRA_LIMITE_IMAGEM_POR_MINUTO: "100000"

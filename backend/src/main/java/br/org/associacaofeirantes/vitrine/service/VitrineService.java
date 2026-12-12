@@ -1,5 +1,6 @@
 package br.org.associacaofeirantes.vitrine.service;
 
+import br.org.associacaofeirantes.arquivo.api.Arquivos;
 import br.org.associacaofeirantes.associacao.api.DiretorioPublico;
 import br.org.associacaofeirantes.associacao.api.DiretorioPublico.BoxPublico;
 import br.org.associacaofeirantes.associacao.api.ProximoDiaDeFeira;
@@ -11,6 +12,7 @@ import br.org.associacaofeirantes.shared.erro.NegocioException;
 import br.org.associacaofeirantes.shared.util.Pagina;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -27,18 +29,21 @@ public class VitrineService {
     private final DiretorioPublico diretorio;
     private final CatalogoPublico catalogo;
     private final ProximoDiaDeFeira feira;
+    private final Arquivos arquivos;
 
-    VitrineService(DiretorioPublico diretorio, CatalogoPublico catalogo, ProximoDiaDeFeira feira) {
+    VitrineService(DiretorioPublico diretorio, CatalogoPublico catalogo, ProximoDiaDeFeira feira, Arquivos arquivos) {
         this.diretorio = diretorio;
         this.catalogo = catalogo;
         this.feira = feira;
+        this.arquivos = arquivos;
     }
 
-    public record BancaResumo(long id, String nome, String descricao, List<BoxPublico> boxes) {
+    public record BancaResumo(long id, String nome, String descricao, List<BoxPublico> boxes, UUID fotoId) {
     }
 
     public record BancaCompleta(long id, String nome, String descricao, List<BoxPublico> boxes,
-            String whatsappComercial, List<CatalogoPublico.ProdutoDaBanca> produtos, boolean aceitaReserva) {
+            String whatsappComercial, List<CatalogoPublico.ProdutoDaBanca> produtos, boolean aceitaReserva,
+            UUID fotoId) {
     }
 
     public List<CategoriaPublica> categorias() {
@@ -50,7 +55,8 @@ public class VitrineService {
         validarPagina(page, size);
         Map<Long, List<BoxPublico>> visiveis = diretorio.visiveis();
         return catalogo.bancas(visiveis.keySet(), termo, categoriaId, page, size)
-                .mapear(b -> new BancaResumo(b.id(), b.nome(), b.descricao(), visiveis.get(b.associadoId())));
+                .mapear(b -> new BancaResumo(b.id(), b.nome(), b.descricao(), visiveis.get(b.associadoId()),
+                        b.fotoId()));
     }
 
     /** Banca oculta, suspensa ou sem produto responde igual a uma que não existe (RN-STA-05). */
@@ -63,13 +69,28 @@ public class VitrineService {
         boolean aceitaReserva = b.produtos().stream().anyMatch(CatalogoPublico.ProdutoDaBanca::disponivel)
                 && feira.proximo().isPresent();
         return new BancaCompleta(b.id(), b.nome(), b.descricao(), visiveis.get(b.associadoId()), b.whatsappComercial(),
-                b.produtos(), aceitaReserva);
+                b.produtos(), aceitaReserva, b.fotoId());
     }
 
     public Pagina<ProdutoPublico> produtos(String q, Long categoriaId, int page, int size) {
         String termo = termoValido(q);
         validarPagina(page, size);
         return catalogo.produtos(diretorio.visiveis().keySet(), termo, categoriaId, page, size);
+    }
+
+    /**
+     * Foto da vitrine (F2-S3): só a de banca visível com produto ativo ou de produto ativo dela (RN-ARQ-04). Fora
+     * disso, 404 igual ao de um id que não existe.
+     */
+    public byte[] imagem(UUID id, Arquivos.Tamanho tamanho) {
+        if (!catalogo.fotoPublica(id, diretorio.visiveis().keySet())) {
+            throw fotoNaoEncontrada();
+        }
+        return arquivos.imagem(id, tamanho).orElseThrow(VitrineService::fotoNaoEncontrada);
+    }
+
+    private static NegocioException fotoNaoEncontrada() {
+        return NegocioException.naoEncontrado("Foto não encontrada.");
     }
 
     private static String termoValido(String q) {

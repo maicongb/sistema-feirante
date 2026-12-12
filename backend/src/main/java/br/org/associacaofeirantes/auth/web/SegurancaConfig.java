@@ -110,7 +110,8 @@ class SegurancaConfig {
                         .requestMatchers(HttpMethod.POST, BASE + "/public/bancas/*/reservas").permitAll()
                         .requestMatchers(HttpMethod.GET, BASE + "/public/feira", BASE + "/public/saude",
                                 BASE + "/public/categorias", BASE + "/public/bancas", BASE + "/public/bancas/*",
-                                BASE + "/public/produtos", BASE + "/public/comunicados").permitAll()
+                                BASE + "/public/produtos", BASE + "/public/comunicados", BASE + "/public/imagens/*",
+                                BASE + "/public/imagens/*/miniatura").permitAll()
                         .requestMatchers(BASE + "/admin/**").hasRole("DIRETORIA")
                         .requestMatchers(BASE + "/feirante/**").hasRole("FEIRANTE")
                         .anyRequest().denyAll())
@@ -124,6 +125,8 @@ class SegurancaConfig {
                 .addFilterBefore(LimitePorIpFilter.paraLogin(relogio, propriedades.limiteLoginPorMinuto(),
                         propriedades.seguranca().proxiesConfiaveis()), UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(LimitePorIpFilter.paraLeiturasPublicas(relogio, propriedades.limitePublicoPorMinuto(),
+                        propriedades.seguranca().proxiesConfiaveis()), UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(LimitePorIpFilter.paraImagens(relogio, propriedades.limiteImagemPorMinuto(),
                         propriedades.seguranca().proxiesConfiaveis()), UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(LimitePorIpFilter.paraReservas(relogio, propriedades.limiteReservaPorMinuto(),
                         Duration.ofMinutes(1), propriedades.seguranca().proxiesConfiaveis()),

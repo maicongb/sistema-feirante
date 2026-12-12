@@ -1,0 +1,6 @@
+package br.org.associacaofeirantes.arquivo.api;
+
+/** Para que serve o arquivo. As outras finalidades da tabela entram com as fatias delas (F2-S4, S5, S6, S11). */
+public enum Finalidade {
+    FOTO_PRODUTO, FOTO_BANCA
+}

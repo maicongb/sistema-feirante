@@ -11,6 +11,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.UUID;
 
 /** Produto da banca. Removido fica inativo; {@code precoInfo} é texto livre, sem cálculo (PM-7). */
 @Entity
@@ -49,6 +50,9 @@ public class Produto {
 
     @Column(nullable = false)
     private Instant atualizadoEm;
+
+    /** Foto no módulo {@code arquivo} (F2-S3). Uma só; trocar apaga a antiga. */
+    private UUID fotoArquivoId;
 
     protected Produto() {
     }
@@ -120,5 +124,17 @@ public class Produto {
 
     public boolean ativo() {
         return ativo;
+    }
+
+    public UUID fotoArquivoId() {
+        return fotoArquivoId;
+    }
+
+    /** Devolve a foto anterior, para quem chamou apagar o arquivo depois de gravar a troca. */
+    public UUID trocarFoto(UUID novaFoto, Instant agora) {
+        UUID anterior = this.fotoArquivoId;
+        this.fotoArquivoId = novaFoto;
+        this.atualizadoEm = agora;
+        return anterior;
     }
 }

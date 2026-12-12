@@ -8,6 +8,7 @@ import { ArmazenamentoLocal, CHAVE_BANCA } from '../../../core/offline/armazenam
 import { AtualizadoEm } from '../../../shared/ui/atualizado-em';
 import { Botao } from '../../../shared/ui/botao';
 import { Campo } from '../../../shared/ui/campo';
+import { CampoFoto } from '../../../shared/ui/campo-foto';
 import { CampoTelefone } from '../../../shared/ui/campo-telefone';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
 import { focarPrimeiroErro } from '../../../shared/util/foco';
@@ -25,7 +26,7 @@ const MOTIVOS: Record<MotivoOculta, string> = {
 @Component({
   selector: 'app-minha-banca',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AtualizadoEm, Botao, Campo, CampoTelefone, FaixaAviso, RouterLink],
+  imports: [AtualizadoEm, Botao, Campo, CampoFoto, CampoTelefone, FaixaAviso, RouterLink],
   template: `
     <main class="tela">
       <h1>Minha banca</h1>
@@ -66,6 +67,14 @@ const MOTIVOS: Record<MotivoOculta, string> = {
             <button appBotao type="submit" [carregando]="salvando()" textoCarregando="Salvando...">Salvar</button>
           </div>
         </form>
+        <app-campo-foto
+          rotulo="Foto da banca"
+          [fotoId]="b.fotoId"
+          [carregar]="carregarFoto"
+          [enviar]="enviarFoto"
+          [apagar]="apagarFoto"
+          (trocou)="fotoTrocada($event)"
+        />
         <a appBotao variante="secundario" routerLink="/minha-banca/cartaz">Cartaz da banca</a>
       } @else if (erro(); as mensagem) {
         <app-faixa-aviso [variante]="semConexao() ? 'offline' : 'erro'">{{ mensagem }}</app-faixa-aviso>
@@ -103,6 +112,10 @@ export class MinhaBanca {
   protected readonly salva = signal(false);
   protected readonly motivo = (m: MotivoOculta) => MOTIVOS[m];
   private readonly associadoId = computed(() => this.sessoes.associadoId());
+  /** Foto da banca (F2-S3): só com conexão, fora da fila de escrita (DF-7). */
+  protected readonly carregarFoto = () => this.api.fotoDaBanca();
+  protected readonly enviarFoto = (foto: Blob) => this.api.enviarFotoDaBanca(foto);
+  protected readonly apagarFoto = () => this.api.removerFotoDaBanca();
 
   constructor() {
     void this.carregar();
@@ -171,6 +184,20 @@ export class MinhaBanca {
       }
     } finally {
       this.salvando.set(false);
+    }
+  }
+
+  /** Guarda o `fotoId` novo na tela e na cópia do aparelho, sem mexer no que está sendo digitado. */
+  protected async fotoTrocada(fotoId: string | null): Promise<void> {
+    const atual = this.banca();
+    if (!atual) {
+      return;
+    }
+    const b = { ...atual, fotoId };
+    this.banca.set(b);
+    const dono = this.associadoId();
+    if (dono !== null && !this.guardadoEm()) {
+      await this.armazenamento.gravarDado(CHAVE_BANCA, { associadoId: dono, valor: b, gravadoEm: Date.now() });
     }
   }
 

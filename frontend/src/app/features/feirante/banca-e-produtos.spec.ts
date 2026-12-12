@@ -160,6 +160,35 @@ describe('T-F4 minha banca', () => {
   });
 });
 
+describe('T-F4 minha banca: foto (F2-S3)', () => {
+  it('mostra a seção "Foto da banca" e busca a foto salva só quando há foto', async () => {
+    const { backend, el, assentar } = await abrir(MinhaBanca);
+    (await pedido(backend, '/api/v1/feirante/banca')).flush(banca({ fotoId: 'f-1', primeiraAbertura: false }));
+    await assentar();
+    expect(texto(el)).toContain('Foto da banca');
+    const foto = await pedido(backend, '/api/v1/feirante/banca/foto');
+    expect(foto.request.responseType).toBe('blob');
+    foto.flush(new Blob(['x'], { type: 'image/jpeg' }));
+    await assentar();
+    expect(el.querySelector('img[alt="Prévia da foto"]')).not.toBeNull();
+    expect(texto(el)).toContain('Remover foto');
+  });
+
+  it('remover a foto da banca chama DELETE e guarda o fotoId novo na cópia do aparelho', async () => {
+    const { backend, el, assentar, armazenamento } = await abrir(MinhaBanca);
+    (await pedido(backend, '/api/v1/feirante/banca')).flush(banca({ fotoId: 'f-1', primeiraAbertura: false }));
+    await assentar();
+    (await pedido(backend, '/api/v1/feirante/banca/foto')).flush(new Blob(['x'], { type: 'image/jpeg' }));
+    await assentar();
+    botaoPorTexto(el, 'Remover foto').click();
+    (await pedido(backend, '/api/v1/feirante/banca/foto', 'DELETE')).flush(banca({ fotoId: null, primeiraAbertura: false }));
+    await assentar();
+    expect(texto(el)).toContain('Foto removida.');
+    const guardada = await armazenamento.lerDado<{ fotoId?: string | null }>(CHAVE_BANCA);
+    expect(guardada?.valor.fotoId).toBeNull();
+  });
+});
+
 describe('T-F5 meus produtos', () => {
   it('lista vazia mostra "Nenhum produto cadastrado" e o link "Novo produto"', async () => {
     const { backend, el, assentar } = await abrir(MeusProdutos);
@@ -277,6 +306,26 @@ describe('T-F6 produto', () => {
     );
     await assentar();
     expect(texto(el)).toContain('Você já tem um produto com esse nome.');
+  });
+
+  it('F2-S3: produto novo explica que a foto vem depois de salvar', async () => {
+    const { backend, el, assentar } = await abrir(Produto);
+    (await pedido(backend, '/api/v1/public/categorias')).flush(CATEGORIAS);
+    await assentar();
+    expect(texto(el)).toContain('Salve o produto para colocar a foto.');
+    expect(el.querySelector('app-campo-foto')).toBeNull();
+  });
+
+  it('F2-S3: produto salvo tem "Foto do produto" e mostra a foto dele', async () => {
+    const { backend, el, assentar } = await abrir(Produto, { id: '1' });
+    (await pedido(backend, '/api/v1/public/categorias')).flush(CATEGORIAS);
+    (await pedido(backend, '/api/v1/feirante/produtos')).flush([{ ...produto(1), fotoId: 'p-1' }]);
+    await assentar();
+    expect(texto(el)).toContain('Foto do produto');
+    (await pedido(backend, '/api/v1/feirante/produtos/1/foto')).flush(new Blob(['x'], { type: 'image/jpeg' }));
+    await assentar();
+    expect(el.querySelector('img[alt="Prévia da foto"]')).not.toBeNull();
+    expect(texto(el)).not.toContain('Salve o produto para colocar a foto.');
   });
 
   it('editar: remove depois de confirmar', async () => {

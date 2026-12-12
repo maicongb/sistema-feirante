@@ -16,6 +16,11 @@
 	# HSTS só com FEIRA_HSTS=true, depois de o HTTPS estar funcionando no domínio.
 	import hsts-{$FEIRA_HSTS:false}
 	encode gzip
+	# Envio de foto (F2-S3): guarda externa de 2 MB; o nginx recusa acima de 1 MB com 413, igual ao servidor.
+	@envioDeFoto path_regexp ^/api/v1/feirante/(produtos/[0-9]+|banca)/foto$
+	request_body @envioDeFoto {
+		max_size 2MB
+	}
 	# O Caddy sobrescreve o X-Forwarded-For que chega de fora com o IP real de quem conectou.
 	reverse_proxy web:80
 }

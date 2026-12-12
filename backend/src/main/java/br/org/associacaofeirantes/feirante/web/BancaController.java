@@ -5,6 +5,7 @@ import br.org.associacaofeirantes.feirante.service.BancaService.BancaDoFeirante;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.util.UUID;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,11 +32,12 @@ class BancaController {
     }
 
     record BancaResposta(Long id, String nome, String descricao, String whatsappComercial, boolean visivelNaVitrine,
-            String motivoOculta, boolean primeiraAbertura) {
+            String motivoOculta, boolean primeiraAbertura, UUID fotoId) {
         static BancaResposta de(BancaDoFeirante b) {
             return new BancaResposta(b.banca().id(), b.banca().nome(), b.banca().descricao(),
                     b.banca().whatsappComercial(), b.motivoOculta() == null,
-                    b.motivoOculta() == null ? null : b.motivoOculta().name(), !b.banca().revisada());
+                    b.motivoOculta() == null ? null : b.motivoOculta().name(), !b.banca().revisada(),
+                    b.banca().fotoArquivoId());
         }
     }
 

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { SessaoService } from '../../../core/auth/sessao.service';
@@ -7,6 +7,7 @@ import { paraErroApi } from '../../../core/http/erro-api';
 import { ArmazenamentoLocal, CHAVE_PRODUTOS } from '../../../core/offline/armazenamento-local';
 import { Botao } from '../../../shared/ui/botao';
 import { Campo } from '../../../shared/ui/campo';
+import { CampoFoto } from '../../../shared/ui/campo-foto';
 import { DialogoConfirmacao } from '../../../shared/ui/dialogo-confirmacao';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
 import { focarPrimeiroErro } from '../../../shared/util/foco';
@@ -16,11 +17,23 @@ import { SEM_CONEXAO_PARA_SALVAR } from '../banca/minha-banca';
 @Component({
   selector: 'app-produto',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Botao, Campo, DialogoConfirmacao, FaixaAviso, RouterLink],
+  imports: [Botao, Campo, CampoFoto, DialogoConfirmacao, FaixaAviso, RouterLink],
   template: `
     <main class="tela">
       <h1>{{ id() ? 'Editar produto' : 'Novo produto' }}</h1>
       @if (pronto()) {
+        @if (produtoId()) {
+          <app-campo-foto
+            rotulo="Foto do produto"
+            [fotoId]="fotoId()"
+            [carregar]="carregarFoto"
+            [enviar]="enviarFoto"
+            [apagar]="apagarFoto"
+            (trocou)="fotoId.set($event)"
+          />
+        } @else {
+          <p class="apoio">Salve o produto para colocar a foto.</p>
+        }
         <form (submit)="salvar($event)" novalidate>
           <app-campo rotulo="Nome do produto" [(valor)]="nome" [maximo]="60" [erro]="erros()['nome'] ?? null" />
           <div class="campo">
@@ -132,6 +145,12 @@ export class Produto {
   protected readonly confirmando = signal(false);
   protected readonly removendo = signal(false);
   protected readonly erroRemover = signal<string | null>(null);
+  /** Foto do produto (F2-S3): só para produto já salvo (C-5). */
+  protected readonly fotoId = signal<string | null>(null);
+  protected readonly produtoId = computed(() => Number(this.id()) || null);
+  protected readonly carregarFoto = () => this.api.fotoDoProduto(this.produtoId()!);
+  protected readonly enviarFoto = (foto: Blob) => this.api.enviarFotoDoProduto(this.produtoId()!, foto);
+  protected readonly apagarFoto = () => this.api.removerFotoDoProduto(this.produtoId()!);
 
   constructor() {
     queueMicrotask(() => void this.carregar());
@@ -151,6 +170,7 @@ export class Produto {
         this.categoriaId.set(String(produto.categoriaId));
         this.descricaoCurta.set(produto.descricaoCurta ?? '');
         this.precoInfo.set(produto.precoInfo ?? '');
+        this.fotoId.set(produto.fotoId ?? null);
       }
       this.pronto.set(true);
     } catch (e) {

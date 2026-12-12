@@ -1,9 +1,16 @@
 // Auxiliar dos testes de operação (sem dependência). Fala com a API pelo proxy TLS da stack de teste.
 //   node dados.mjs criar    -> cria associado, banca, produto e uma reserva; imprime {associadoId, reservaId, codigo}
 //   node dados.mjs entrar   -> confere que a Diretoria consegue entrar; imprime "ok"
+//   node dados.mjs foto <id> -> baixa a foto pública pela vitrine; imprime o SHA-256 dela (F2-S3)
 // Variáveis: FEIRA_URL_BASE, FEIRA_DIRETORIA_EMAIL, FEIRA_DIRETORIA_SENHA. O certificado do Caddy interno não é
 // confiável: quem chama define NODE_TLS_REJECT_UNAUTHORIZED=0 (só nesta stack descartável de teste).
-import { randomInt, randomUUID } from 'node:crypto';
+import { createHash, randomInt, randomUUID } from 'node:crypto';
+
+// Foto pequena (JPEG 48x32) para provar que o backup leva os arquivos (F2-S3, DF-5).
+const FOTO = Buffer.from(
+  '/9j/4AAQSkZJRgABAgAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAgADADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDEFOApAKcBXgn11eoKBTgKQCngUHj16gAU8CkApwFM8ivUKwFOApAKcBSPfr1BQKcBSAU8Cg8ivUFApwFIBTgKZ5Feof/Z',
+  'base64',
+);
 
 const base = process.env.FEIRA_URL_BASE;
 const email = process.env.FEIRA_DIRETORIA_EMAIL;
@@ -62,6 +69,15 @@ async function criar() {
     201,
     'produto',
   );
+  const foto = await fetch(base + '/api/v1/feirante/banca/foto', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'image/jpeg', Authorization: `Bearer ${feirante}` },
+    body: FOTO,
+  });
+  if (foto.status !== 200) {
+    throw new Error(`foto da banca: esperava 200, veio ${foto.status} ${await foto.text()}`);
+  }
+  const fotoId = (await foto.json()).fotoId;
   const cliente = `+55619${String(randomInt(0, 100_000_000)).padStart(8, '0')}`;
   const reserva = exigir(
     await chamar('POST', `/api/v1/public/bancas/${banca.id}/reservas`, {
@@ -71,18 +87,28 @@ async function criar() {
     201,
     'reserva',
   );
-  console.log(JSON.stringify({ associadoId: associado.id, codigo: reserva.codigo }));
+  console.log(JSON.stringify({ associadoId: associado.id, codigo: reserva.codigo, fotoId }));
+}
+
+async function shaDaFoto(id) {
+  const r = await fetch(`${base}/api/v1/public/imagens/${id}`);
+  if (r.status !== 200) {
+    throw new Error(`foto ${id}: esperava 200, veio ${r.status}`);
+  }
+  return createHash('sha256').update(Buffer.from(await r.arrayBuffer())).digest('hex');
 }
 
 const comando = process.argv[2];
 try {
   if (comando === 'criar') {
     await criar();
+  } else if (comando === 'foto') {
+    console.log(await shaDaFoto(process.argv[3]));
   } else if (comando === 'entrar') {
     await tokenDaDiretoria();
     console.log('ok');
   } else {
-    throw new Error('uso: node dados.mjs criar|entrar');
+    throw new Error('uso: node dados.mjs criar|entrar|foto <id>');
   }
 } catch (e) {
   console.error(String(e.message ?? e));

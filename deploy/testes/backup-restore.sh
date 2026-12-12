@@ -28,6 +28,11 @@ associados=$(sql "SELECT count(*) FROM associado")
 reservas=$(sql "SELECT count(*) FROM reserva")
 itens=$(sql "SELECT count(*) FROM reserva_item")
 flyway=$(sql "SELECT max(version::int) FROM flyway_schema_history WHERE success")
+foto_id=$(sed -n 's/.*"fotoId":"\([0-9a-f-]*\)".*/\1/p' "$TESTE_DIR/dados.json")
+[ -n "$foto_id" ] || { echo "  FALHA a criação dos dados não devolveu a foto" >&2; exit 1; }
+foto_sha=$(node "$RAIZ/deploy/testes/dados.mjs" foto "$foto_id")
+arquivos=$(sql "SELECT count(*) FROM arquivo")
+verifica "foto da banca guardada no banco" "1" "$arquivos"
 
 echo "== Backup: arquivo 600, listagem válida, soma gravada =="
 "$S/backup.sh"
@@ -71,6 +76,8 @@ verifica "reserva marcada como anonimizada" "1" "$(sql "SELECT count(anonimizado
 verifica "invariantes LGPD" "0" "$(violacoes_lgpd)"
 esperar_saudavel web 60
 verifica "login da Diretoria depois de restaurar" "ok" "$(node "$RAIZ/deploy/testes/dados.mjs" entrar)"
+verifica "arquivos" "$arquivos" "$(sql "SELECT count(*) FROM arquivo")"
+verifica "a foto da banca aparece igual depois de restaurar" "$foto_sha" "$(node "$RAIZ/deploy/testes/dados.mjs" foto "$foto_id")"
 
 echo "== Verificação LGPD agendada (script diário) =="
 "$S/verificar-lgpd.sh"

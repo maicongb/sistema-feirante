@@ -160,6 +160,33 @@ describe('T-C1 vitrine', () => {
     expect(texto(el)).toContain('Sem conexão. Você vê dados salvos.');
   });
 
+  it('F2-S3: miniatura preguiçosa só quando há foto, com tamanho fixo e alt vazio', async () => {
+    const { backend, fixture, el } = await abrir({ q: 'tomate' });
+    backend
+      .expectOne('/api/v1/public/bancas?page=0&size=20&q=tomate')
+      .flush(pagina([{ ...BANCA, fotoId: 'b-1' }, { id: 6, nome: 'Banca do João', boxes: [] }]));
+    backend.expectOne('/api/v1/public/produtos?page=0&size=20&q=tomate').flush(
+      pagina([
+        { id: 9, nome: 'Tomate', categoria: 'Hortifrúti', disponivel: true, banca: { id: 5, nome: 'Banca da Maria' }, fotoId: 'p-9' },
+        { id: 10, nome: 'Tomate cereja', categoria: 'Hortifrúti', disponivel: true, banca: { id: 5, nome: 'Banca da Maria' } },
+      ]),
+    );
+    await assentar(fixture);
+    const fotos = Array.from(el.querySelectorAll<HTMLImageElement>('img.miniatura'));
+    expect(fotos.map((f) => f.getAttribute('src'))).toEqual([
+      '/api/v1/public/imagens/p-9/miniatura',
+      '/api/v1/public/imagens/b-1/miniatura',
+    ]);
+    for (const foto of fotos) {
+      expect(foto.getAttribute('loading')).toBe('lazy');
+      expect(foto.getAttribute('decoding')).toBe('async');
+      expect(foto.getAttribute('alt')).toBe('');
+      expect(foto.getAttribute('width')).toBe('56');
+      expect(foto.getAttribute('height')).toBe('56');
+    }
+    expect(el.querySelectorAll('.item.com-foto').length).toBe(2);
+  });
+
   it('com conexão e dado novo, não mostra o carimbo', async () => {
     const { backend, fixture, el } = await abrir();
     backend
@@ -202,6 +229,37 @@ describe('T-C2 página da banca', () => {
     const selos = Array.from(el.querySelectorAll('app-selo-disponibilidade')).map((s) => s.textContent?.trim());
     expect(selos).toEqual(['Disponível', 'Indisponível']);
     expect(el.querySelectorAll('.indisponivel').length).toBe(1);
+  });
+
+  it('F2-S3: foto grande da banca no topo, com o nome, e miniatura de 80 px nos produtos com foto', async () => {
+    const { backend, fixture, el } = await abrirBanca();
+    backend.expectOne('/api/v1/public/bancas/5').flush({
+      ...BANCA,
+      fotoId: 'b-1',
+      produtos: [
+        { id: 1, nome: 'Alface', categoria: 'Hortifrúti', disponivel: true, fotoId: 'p-1' },
+        { id: 2, nome: 'Couve', categoria: 'Hortifrúti', disponivel: false },
+      ],
+    });
+    await assentar(fixture);
+    const topo = el.querySelector<HTMLImageElement>('img.foto-banca')!;
+    expect(topo.getAttribute('src')).toBe('/api/v1/public/imagens/b-1');
+    expect(topo.getAttribute('alt')).toBe('Foto da banca Banca da Maria');
+    expect(topo.getAttribute('loading')).toBeNull();
+    const miniaturas = Array.from(el.querySelectorAll<HTMLImageElement>('img.miniatura'));
+    expect(miniaturas.map((f) => f.getAttribute('src'))).toEqual(['/api/v1/public/imagens/p-1/miniatura']);
+    expect(miniaturas[0].getAttribute('loading')).toBe('lazy');
+    expect(miniaturas[0].getAttribute('width')).toBe('80');
+  });
+
+  it('F2-S3: sem foto, nenhuma imagem', async () => {
+    const { backend, fixture, el } = await abrirBanca();
+    backend.expectOne('/api/v1/public/bancas/5').flush({
+      ...BANCA,
+      produtos: [{ id: 1, nome: 'Alface', categoria: 'Hortifrúti', disponivel: true }],
+    });
+    await assentar(fixture);
+    expect(el.querySelectorAll('img').length).toBe(0);
   });
 
   it('US-31: com reserva aceita mostra "Reservar produtos"; sem, explica', async () => {

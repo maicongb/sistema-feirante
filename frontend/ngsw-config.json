@@ -50,6 +50,17 @@
         "maxAge": "1d",
         "maxSize": 100
       }
+    },
+    {
+      "name": "fotos-publicas",
+      "urls": [
+        "/api/v1/public/imagens/**"
+      ],
+      "cacheConfig": {
+        "strategy": "performance",
+        "maxAge": "1d",
+        "maxSize": 200
+      }
     }
   ]
 }

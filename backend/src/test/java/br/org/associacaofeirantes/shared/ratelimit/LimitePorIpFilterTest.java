@@ -113,6 +113,21 @@ class LimitePorIpFilterTest {
         assertThat(filtro.ipsContados()).isEqualTo(1);
     }
 
+    @Test
+    void fotosTemContadorProprioForaDasLeiturasPublicas() throws Exception {
+        String foto = "/api/v1/public/imagens/2f1d9c1e-0000-4000-8000-000000000001/miniatura";
+        LimitePorIpFilter leituras = LimitePorIpFilter.paraLeiturasPublicas(relogio, 1, List.of());
+        assertThat(pedir(leituras, "GET", foto, "10.0.0.1").getStatus()).isEqualTo(200);
+        assertThat(pedir(leituras, "GET", foto, "10.0.0.1").getStatus()).isEqualTo(200);
+        assertThat(leituras.ipsContados()).isZero();
+
+        LimitePorIpFilter imagens = LimitePorIpFilter.paraImagens(relogio, 2, List.of());
+        assertThat(pedir(imagens, "GET", foto, "10.0.0.1").getStatus()).isEqualTo(200);
+        assertThat(pedir(imagens, "GET", foto, "10.0.0.1").getStatus()).isEqualTo(200);
+        assertThat(pedir(imagens, "GET", foto, "10.0.0.1").getStatus()).isEqualTo(429);
+        assertThat(pedir(imagens, "GET", "/api/v1/public/bancas", "10.0.0.1").getStatus()).isEqualTo(200);
+    }
+
     private static MockHttpServletResponse tentar(LimitePorIpFilter filtro, String ip) throws Exception {
         return pedir(filtro, "POST", "/api/v1/auth/feirante/login", ip);
     }

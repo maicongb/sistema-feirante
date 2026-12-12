@@ -13,6 +13,7 @@ public record FeiraProperties(
         int limitePublicoPorMinuto,
         int limiteReservaPorMinuto,
         int limiteReservaPorHora,
+        int limiteImagemPorMinuto,
         DiretoriaInicial diretoriaInicial,
         Rotinas rotinas) {
 
@@ -21,6 +22,8 @@ public record FeiraProperties(
             throw new IllegalStateException("Faltam as propriedades feira.seguranca.*");
         }
         rotinas = rotinas == null ? new Rotinas(true, 500) : rotinas;
+        // F2-S3: fotos da vitrine têm limite próprio (C-8); uma página com 50 produtos pede 50 imagens.
+        limiteImagemPorMinuto = limiteImagemPorMinuto > 0 ? limiteImagemPorMinuto : 600;
     }
 
     /** Rotinas agendadas (S5): ligadas por padrão; os testes as desligam e chamam o serviço direto. */

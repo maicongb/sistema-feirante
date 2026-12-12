@@ -360,6 +360,54 @@ describe('acessibilidade (axe)', () => {
         { id: '5' },
       ),
     ).toEqual([]));
+  it('T-C2 página da banca com fotos (F2-S3)', async () =>
+    expect(
+      await auditar(
+        BancaPublica,
+        (b) =>
+          b.expectOne('/api/v1/public/bancas/5').flush({
+            id: 5,
+            nome: 'Banca da Maria',
+            boxes: [],
+            fotoId: 'b-1',
+            produtos: [
+              { id: 1, nome: 'Alface', categoria: 'Hortifrúti', disponivel: true, fotoId: 'p-1' },
+              { id: 2, nome: 'Couve', categoria: 'Hortifrúti', disponivel: false },
+            ],
+          }),
+        { id: '5' },
+      ),
+    ).toEqual([]));
+  it('T-F4 minha banca com foto (F2-S3)', async () =>
+    expect(
+      await auditar(
+        MinhaBanca,
+        (b) =>
+          b.expectOne('/api/v1/feirante/banca').flush({
+            id: 3,
+            nome: 'Banca de Maria',
+            visivelNaVitrine: true,
+            primeiraAbertura: false,
+            fotoId: 'f-1',
+          }),
+        {},
+        async (_el, f) => {
+          const backend = TestBed.inject(HttpTestingController);
+          for (let i = 0; i < 20; i++) {
+            const achados = backend.match('/api/v1/feirante/banca/foto');
+            if (achados.length) {
+              achados[0].flush(new Blob(['x'], { type: 'image/jpeg' }));
+              break;
+            }
+            await new Promise((r) => setTimeout(r));
+            f.detectChanges();
+          }
+          await new Promise((r) => setTimeout(r, 20));
+          f.detectChanges();
+          await f.whenStable();
+        },
+      ),
+    ).toEqual([]));
   it('T-F4 minha banca (S3)', async () =>
     expect(
       await auditar(MinhaBanca, (b) =>

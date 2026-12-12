@@ -6,6 +6,7 @@ import { ConexaoService } from '../../core/conexao.service';
 import {
   ApiService,
   BancaResumo,
+  enderecoDaFoto,
   Categoria,
   FeiraPublica,
   Leitura,
@@ -132,7 +133,10 @@ interface Lista<T> {
                 <h2 id="titulo-produtos">Produtos</h2>
                 <ul class="itens">
                   @for (p of lista.itens; track p.id) {
-                    <li class="item" [class.indisponivel]="!p.disponivel">
+                    <li class="item" [class.indisponivel]="!p.disponivel" [class.com-foto]="!!p.fotoId">
+                      @if (p.fotoId) {
+                        <img class="miniatura" [src]="foto(p.fotoId)" alt="" width="56" height="56" loading="lazy" decoding="async" />
+                      }
                       <span class="nome">{{ p.nome }}</span>
                       <span class="apoio">{{ p.categoria }}@if (p.precoInfo) { · {{ p.precoInfo }} }</span>
                       <app-selo-disponibilidade [disponivel]="p.disponivel" />
@@ -170,7 +174,10 @@ interface Lista<T> {
             <h2 id="titulo-bancas">Bancas</h2>
             <ul class="itens">
               @for (b of lista.itens; track b.id) {
-                <li class="item">
+                <li class="item" [class.com-foto]="!!b.fotoId">
+                  @if (b.fotoId) {
+                    <img class="miniatura" [src]="foto(b.fotoId)" alt="" width="56" height="56" loading="lazy" decoding="async" />
+                  }
                   <a class="nome link" [routerLink]="['/bancas', b.id]">{{ b.nome }}</a>
                   @for (box of b.boxes; track box.numero) {
                     <span class="apoio">Box {{ box.numero }} · {{ box.setor }}</span>
@@ -274,11 +281,30 @@ interface Lista<T> {
     .indisponivel .nome {
       text-decoration: line-through;
     }
+    /* F2-S3: miniatura à esquerda, com tamanho fixo para a página não pular quando a foto chega. */
+    .item.com-foto {
+      grid-template-columns: 56px minmax(0, 1fr);
+      column-gap: var(--feira-espaco-3);
+    }
+    .item.com-foto > :not(.miniatura) {
+      grid-column: 2;
+    }
+    .miniatura {
+      grid-column: 1;
+      grid-row: 1 / span 4;
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: var(--feira-raio);
+      background: var(--feira-neutro-fundo);
+    }
   `,
 })
 export class Vitrine {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
+  /** Miniatura pública da foto (F2-S3): só aparece quando há `fotoId`. */
+  protected readonly foto = (id: string) => enderecoDaFoto(id);
   private readonly conexao = inject(ConexaoService);
 
   /** Parâmetros do endereço (`withComponentInputBinding`). */

@@ -16,8 +16,9 @@ import java.util.function.Predicate;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Limite por IP, em memória (ADR-10): janela deslizante de 1 minuto. Serve duas regras, cada uma com o seu
- * contador: o login (além do bloqueio por conta) e as leituras públicas da vitrine (Arquitetura 4.4).
+ * Limite por IP, em memória (ADR-10): janela deslizante de 1 minuto. Serve várias regras, cada uma com o seu
+ * contador: o login (além do bloqueio por conta), as leituras públicas da vitrine (Arquitetura 4.4), as fotos da
+ * vitrine (F2-S3) e a reserva pública.
  * O IP só vem de X-Forwarded-For quando a conexão é de um proxy confiável.
  *
  * <p>A memória fica limitada: um IP sem tentativas dentro da janela sai do mapa na limpeza periódica
@@ -35,9 +36,16 @@ public class LimitePorIpFilter extends OncePerRequestFilter {
         LOGIN(r -> "POST".equals(r.getMethod()) && r.getRequestURI().startsWith("/api/v1/auth/")
                 && r.getRequestURI().endsWith("/login"),
                 "Muitas tentativas. Aguarde um pouco e tente de novo."),
-        /** A checagem de conexão ({@code /public/saude}) fica de fora: o app a chama repetidamente. */
+        /**
+         * A checagem de conexão ({@code /public/saude}) fica de fora: o app a chama repetidamente. As fotos também:
+         * têm a regra delas.
+         */
         LEITURA_PUBLICA(r -> "GET".equals(r.getMethod()) && r.getRequestURI().startsWith("/api/v1/public/")
-                && !r.getRequestURI().equals("/api/v1/public/saude"),
+                && !r.getRequestURI().equals("/api/v1/public/saude")
+                && !r.getRequestURI().startsWith("/api/v1/public/imagens/"),
+                "Muitas consultas seguidas. Aguarde um pouco e tente de novo."),
+        /** Fotos da vitrine (F2-S3): uma página pede muitas de uma vez, então o limite é maior e separado. */
+        IMAGEM(r -> "GET".equals(r.getMethod()) && r.getRequestURI().startsWith("/api/v1/public/imagens/"),
                 "Muitas consultas seguidas. Aguarde um pouco e tente de novo."),
         /** Criação de reserva pública (Arquitetura 4.4): 5 por minuto e 20 por hora, uma instância para cada janela. */
         RESERVA(r -> "POST".equals(r.getMethod()) && r.getRequestURI().matches("/api/v1/public/bancas/[0-9]+/reservas"),
@@ -69,6 +77,10 @@ public class LimitePorIpFilter extends OncePerRequestFilter {
             List<String> proxiesConfiaveis) {
         return new LimitePorIpFilter(Regra.LEITURA_PUBLICA, relogio, limitePorMinuto, proxiesConfiaveis,
                 MAXIMO_DE_IPS_PADRAO);
+    }
+
+    public static LimitePorIpFilter paraImagens(Clock relogio, int limitePorMinuto, List<String> proxiesConfiaveis) {
+        return new LimitePorIpFilter(Regra.IMAGEM, relogio, limitePorMinuto, proxiesConfiaveis, MAXIMO_DE_IPS_PADRAO);
     }
 
     /** Reserva pública: {@code limite} requisições por IP dentro de {@code janela}. */

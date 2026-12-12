@@ -8,6 +8,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.UUID;
 
 /** A vitrine do associado (D-2): nasce na primeira abertura com o nome dele. */
 @Entity
@@ -38,6 +39,9 @@ public class Banca {
 
     @Column(nullable = false)
     private Instant atualizadoEm;
+
+    /** Foto no módulo {@code arquivo} (F2-S3). Uma só; trocar apaga a antiga. */
+    private UUID fotoArquivoId;
 
     protected Banca() {
     }
@@ -86,5 +90,17 @@ public class Banca {
 
     public Instant atualizadoEm() {
         return atualizadoEm;
+    }
+
+    public UUID fotoArquivoId() {
+        return fotoArquivoId;
+    }
+
+    /** Devolve a foto anterior, para quem chamou apagar o arquivo depois de gravar a troca. */
+    public UUID trocarFoto(UUID novaFoto, Instant agora) {
+        UUID anterior = this.fotoArquivoId;
+        this.fotoArquivoId = novaFoto;
+        this.atualizadoEm = agora;
+        return anterior;
     }
 }

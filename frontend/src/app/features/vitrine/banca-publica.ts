@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ConexaoService } from '../../core/conexao.service';
-import { ApiService, BancaPublica as DadosDaBanca } from '../../core/http/api.service';
+import { ApiService, BancaPublica as DadosDaBanca, enderecoDaFoto } from '../../core/http/api.service';
 import { paraErroApi } from '../../core/http/erro-api';
 import { AtualizadoEm } from '../../shared/ui/atualizado-em';
 import { Botao } from '../../shared/ui/botao';
@@ -26,6 +26,9 @@ import { momentoDoCarimbo } from './recente';
     <main class="tela">
       <a class="voltar" routerLink="/">Voltar para a vitrine</a>
       @if (banca(); as b) {
+        @if (b.fotoId) {
+          <img class="foto-banca" [src]="foto(b.fotoId, 'grande')" [alt]="'Foto da banca ' + b.nome" width="1280" height="960" />
+        }
         <h1>{{ b.nome }}</h1>
         @if (carimbo(); as momento) {
           <app-atualizado-em [momento]="momento" />
@@ -48,7 +51,10 @@ import { momentoDoCarimbo } from './recente';
           <h2 id="titulo-produtos">Produtos</h2>
           <ul class="itens">
             @for (p of b.produtos; track p.id) {
-              <li class="item" [class.indisponivel]="!p.disponivel">
+              <li class="item" [class.indisponivel]="!p.disponivel" [class.com-foto]="!!p.fotoId">
+                @if (p.fotoId) {
+                  <img class="miniatura" [src]="foto(p.fotoId)" alt="" width="80" height="80" loading="lazy" decoding="async" />
+                }
                 <span class="nome">{{ p.nome }}</span>
                 <span class="apoio">{{ p.categoria }}@if (p.precoInfo) { · {{ p.precoInfo }} }</span>
                 @if (p.descricaoCurta) {
@@ -112,6 +118,33 @@ import { momentoDoCarimbo } from './recente';
     .indisponivel .nome {
       text-decoration: line-through;
     }
+    /* F2-S3: foto da banca no topo (até 240 px de altura) e miniatura de 80 px nos produtos, com tamanho fixo. */
+    .foto-banca {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 4 / 3;
+      max-height: 240px;
+      object-fit: cover;
+      border-radius: var(--feira-raio);
+      background: var(--feira-neutro-fundo);
+    }
+    .item.com-foto {
+      grid-template-columns: 80px minmax(0, 1fr);
+      column-gap: var(--feira-espaco-3);
+    }
+    .item.com-foto > :not(.miniatura) {
+      grid-column: 2;
+    }
+    .miniatura {
+      grid-column: 1;
+      grid-row: 1 / span 4;
+      width: 80px;
+      height: 80px;
+      object-fit: cover;
+      border-radius: var(--feira-raio);
+      background: var(--feira-neutro-fundo);
+    }
   `,
 })
 export class BancaPublica {
@@ -120,6 +153,9 @@ export class BancaPublica {
 
   /** Parâmetro da rota (`withComponentInputBinding`). */
   readonly id = input.required<string>();
+
+  /** Endereço público da foto (F2-S3): a grande só no topo, a miniatura na lista. */
+  protected readonly foto = enderecoDaFoto;
 
   protected readonly banca = signal<DadosDaBanca | null>(null);
   protected readonly naoEncontrada = signal(false);
