@@ -70,12 +70,17 @@ else
 fi
 
 # 6. Banco sem porta publicada no servidor.
-publicada=$(compose port db 5432 2>/dev/null || true)
-# Sem publicação, o compose imprime nada ou ":0" (conforme a versão).
-case "$publicada" in
-  ""|":0"|"0.0.0.0:0") ok "PostgreSQL sem porta publicada" ;;
-  *) falha "PostgreSQL publicado em $publicada" ;;
-esac
+# Lê as portas do contêiner direto no Docker: o texto do `compose port` para porta não publicada muda com a versão
+# (vazio, ":0", "invalid IP:0"), e qualquer porta do banco no host conta, não só a 5432.
+id_db=$(compose ps -q db 2>/dev/null || true)
+if [ -z "$id_db" ]; then
+  falha "não achei o contêiner do banco"
+elif publicada=$(docker inspect -f '{{range $p, $b := .NetworkSettings.Ports}}{{range $b}}{{.HostIp}}:{{.HostPort}}->{{$p}} {{end}}{{end}}' "$id_db" 2>/dev/null); then
+  publicada=$(echo "$publicada" | sed 's/ *$//')
+  [ -z "$publicada" ] && ok "PostgreSQL sem porta publicada" || falha "PostgreSQL publicado em $publicada"
+else
+  falha "não consegui ler as portas do contêiner do banco"
+fi
 
 # 7. Relógio do servidor e do banco (JWT e rotinas dependem).
 host=$(date +%s)
