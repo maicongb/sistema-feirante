@@ -10,6 +10,12 @@ import { ListaAssociados } from './features/admin/associados/lista-associados';
 import { NovoAssociado } from './features/admin/associados/novo-associado';
 import { DetalheAssociado } from './features/admin/associados/detalhe-associado';
 import { PinGerado } from './features/admin/associados/pin-gerado';
+import { Contas } from './features/admin/contas/contas';
+import { FluxoContas } from './features/admin/contas/fluxo-contas';
+import { NovaConta } from './features/admin/contas/nova-conta';
+import { SenhaGerada } from './features/admin/contas/senha-gerada';
+import { TrocarSenha } from './features/admin/minha-conta/trocar-senha';
+import { SessaoService } from './core/auth/sessao.service';
 import { SetoresEBoxes } from './features/admin/estrutura/setores-e-boxes';
 import { DiasDeFeira } from './features/admin/feira/dias-de-feira';
 import { EntrarDiretoria } from './features/admin/entrar/entrar-diretoria';
@@ -156,6 +162,53 @@ describe('acessibilidade (axe)', () => {
     ).toEqual([]));
   it('T-A3 novo associado', async () => expect(await auditar(NovoAssociado)).toEqual([]));
   it('tela de PIN gerado', async () => expect(await auditar(PinGerado)).toEqual([]));
+  it('T-A11 minha conta com troca pendente (F2-S1)', async () =>
+    expect(
+      await auditar(TrocarSenha, () =>
+        TestBed.inject(SessaoService).entrar({
+          accessToken: 't',
+          expiraEm: new Date(Date.now() + 1e7).toISOString(),
+          perfil: 'DIRETORIA',
+          deveTrocarPin: true,
+        }),
+      ),
+    ).toEqual([]));
+  it('T-A12 contas da Diretoria (F2-S1)', async () =>
+    expect(
+      await auditar(Contas, (b) =>
+        b.expectOne('/api/v1/admin/contas').flush([
+          { id: 1, nome: 'Ana', email: 'ana@associacao.org', ativa: true, deveTrocarSenha: false, criadaEm: associado.criadoEm, voce: true },
+          { id: 2, nome: 'Bruna', email: 'bruna@associacao.org', ativa: true, deveTrocarSenha: true, criadaEm: associado.criadoEm, voce: false },
+          { id: 3, nome: 'Caio', email: 'caio@associacao.org', ativa: false, deveTrocarSenha: false, criadaEm: associado.criadoEm, voce: false },
+        ]),
+      ),
+    ).toEqual([]));
+  it('T-A12 contas com o diálogo de desativação aberto (F2-S1)', async () =>
+    expect(
+      await auditar(
+        Contas,
+        (b) =>
+          b.expectOne('/api/v1/admin/contas').flush([
+            { id: 1, nome: 'Ana', email: 'ana@associacao.org', ativa: true, deveTrocarSenha: false, criadaEm: associado.criadoEm, voce: true },
+            { id: 2, nome: 'Bruna', email: 'bruna@associacao.org', ativa: true, deveTrocarSenha: false, criadaEm: associado.criadoEm, voce: false },
+          ]),
+        {},
+        (el) => botaoPorTexto(el, 'Desativar').click(),
+      ),
+    ).toEqual([]));
+  it('T-A12 nova conta, com a senha digitada (F2-S1)', async () =>
+    expect(await auditar(NovaConta, undefined, {}, (el) => botaoPorTexto(el, 'Digitar senha').click())).toEqual([]));
+  it('T-A13 senha gerada (F2-S1)', async () =>
+    expect(
+      await auditar(SenhaGerada, () =>
+        TestBed.inject(FluxoContas).senhaGerada.set({
+          nome: 'Bruna',
+          email: 'bruna@associacao.org',
+          senha: 'abcd-efgh-jkmn',
+          contexto: 'cadastro',
+        }),
+      ),
+    ).toEqual([]));
   it('T-A4 ficha do associado (S2)', async () =>
     expect(
       await auditar(DetalheAssociado, (b) => {

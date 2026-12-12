@@ -13,6 +13,26 @@ export interface LoginFeiranteResposta {
 export interface LoginDiretoriaResposta {
   accessToken: string;
   expiraEm: string;
+  /** F2-S1: conta criada por outra pessoa da Diretoria, ou com a senha redefinida. */
+  deveTrocarSenha: boolean;
+}
+
+/** F2-S1: conta da Diretoria (`GET /admin/contas`). `voce` marca a conta do próprio token. */
+export interface ContaDaDiretoria {
+  id: number;
+  nome: string;
+  email: string;
+  ativa: boolean;
+  deveTrocarSenha: boolean;
+  criadaEm: string;
+  voce: boolean;
+}
+
+export interface PedidoDeConta {
+  nome: string;
+  email: string;
+  /** Sem ela, o servidor gera a senha e a devolve uma vez em `senhaGerada`. */
+  senhaInicial?: string;
 }
 
 export type StatusAssociado = 'ativo' | 'inadimplente' | 'suspenso';
@@ -418,6 +438,29 @@ export class ApiService {
 
   trocarPin(pinAtual: string, pinNovo: string): Observable<void> {
     return this.http.put<void>(`${BASE}/auth/pin`, { pinAtual, pinNovo });
+  }
+
+  trocarSenha(senhaAtual: string, senhaNova: string): Observable<void> {
+    return this.http.put<void>(`${BASE}/auth/senha`, { senhaAtual, senhaNova });
+  }
+
+  contas(): Observable<ContaDaDiretoria[]> {
+    return this.http.get<ContaDaDiretoria[]>(`${BASE}/admin/contas`);
+  }
+
+  criarConta(pedido: PedidoDeConta): Observable<{ id: number; senhaGerada?: string }> {
+    return this.http.post<{ id: number; senhaGerada?: string }>(`${BASE}/admin/contas`, pedido);
+  }
+
+  definirContaAtiva(id: number, ativa: boolean): Observable<void> {
+    return this.http.put<void>(`${BASE}/admin/contas/${id}/ativa`, { ativa });
+  }
+
+  redefinirSenhaConta(id: number, senhaInicial?: string): Observable<{ senhaGerada?: string }> {
+    return this.http.post<{ senhaGerada?: string }>(
+      `${BASE}/admin/contas/${id}/senha`,
+      senhaInicial ? { senhaInicial } : {},
+    );
   }
 
   carteirinha(): Observable<Carteirinha> {

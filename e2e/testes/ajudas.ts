@@ -327,3 +327,65 @@ export async function idDoComunicado(api: APIRequestContext, titulo: string): Pr
   const lista = ((await r.json()) as { content: { id: number; titulo: string }[] }).content;
   return lista.find((c) => c.titulo === titulo)?.id ?? null;
 }
+
+// ---------------------------------------------------------------------------------------------
+// F2-S1: contas da Diretoria. Os testes NUNCA trocam a senha da conta inicial nem a desativam (seção 9.1 do
+// documento da fatia): os outros E2E entram com ela. Cada teste cria a sua conta, com e-mail único.
+
+export interface ContaDeTeste {
+  id: number;
+  nome: string;
+  email: string;
+  senha: string;
+}
+
+/** Senha que passa na política (10 ou mais caracteres). */
+export const SENHA_DE_CONTA = 'feira de domingo cedo';
+
+export function novoEmailDaDiretoria(): string {
+  return `diretoria-${sufixoUnico()}@e2e.local`;
+}
+
+/**
+ * Cria uma conta da Diretoria pela API, com a conta inicial. Com `trocada`, já faz a troca obrigatória
+ * da senha (também pela API), e a conta entra direto nas telas.
+ */
+export async function criarContaDaDiretoria(api: APIRequestContext, trocada = true): Promise<ContaDeTeste> {
+  const token = await tokenDaDiretoria(api);
+  const nome = novoNome('Diretoria');
+  const email = novoEmailDaDiretoria();
+  const inicial = 'senha-inicial-de-teste';
+  const r = await api.post('/api/v1/admin/contas', {
+    headers: comToken(token),
+    data: { nome, email, senhaInicial: inicial },
+  });
+  expect(r.status(), 'criação da conta pela API').toBe(201);
+  const { id } = (await r.json()) as { id: number };
+  if (!trocada) {
+    return { id, nome, email, senha: inicial };
+  }
+  const login = await api.post('/api/v1/auth/diretoria/login', { data: { email, senha: inicial } });
+  expect(login.status()).toBe(200);
+  const tokenDaConta = ((await login.json()) as { accessToken: string }).accessToken;
+  const troca = await api.put('/api/v1/auth/senha', {
+    headers: comToken(tokenDaConta),
+    data: { senhaAtual: inicial, senhaNova: SENHA_DE_CONTA },
+  });
+  expect(troca.status(), 'troca da senha da conta pela API').toBe(204);
+  return { id, nome, email, senha: SENHA_DE_CONTA };
+}
+
+/** Login da Diretoria com outra conta, como a pessoa faz. Não confere a tela de destino. */
+export async function entrarComConta(page: Page, email: string, senha: string): Promise<void> {
+  await page.goto('/diretoria/entrar');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill(senha);
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+}
+
+export async function trocarSenha(page: Page, atual: string, nova: string): Promise<void> {
+  await page.getByLabel('Senha atual').fill(atual);
+  await page.getByLabel('Senha nova', { exact: true }).fill(nova);
+  await page.getByLabel('Repita a senha nova').fill(nova);
+  await page.getByRole('button', { name: 'Trocar senha' }).click();
+}

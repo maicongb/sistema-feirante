@@ -91,10 +91,18 @@ export class EntrarDiretoria {
 
     this.carregando.set(true);
     try {
-      const r = await firstValueFrom(this.api.loginDiretoria(this.email().trim(), this.senha()));
-      this.sessoes.entrar({ accessToken: r.accessToken, expiraEm: r.expiraEm, perfil: 'DIRETORIA', deveTrocarPin: false });
+      const email = this.email().trim();
+      const r = await firstValueFrom(this.api.loginDiretoria(email, this.senha()));
+      this.sessoes.entrar({
+        accessToken: r.accessToken,
+        expiraEm: r.expiraEm,
+        perfil: 'DIRETORIA',
+        deveTrocarPin: r.deveTrocarSenha === true,
+      });
+      // F2-S1: só na memória, para entrar de novo sozinho depois de trocar a senha.
+      this.sessoes.emailDaEntrada = email;
       this.senha.set('');
-      await this.router.navigateByUrl('/diretoria/associados');
+      await this.router.navigateByUrl(r.deveTrocarSenha === true ? '/diretoria/minha-conta' : '/diretoria/associados');
     } catch (erro) {
       const e = paraErroApi(erro);
       if (e.semConexao) {

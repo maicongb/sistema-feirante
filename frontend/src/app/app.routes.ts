@@ -1,11 +1,16 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, Routes } from '@angular/router';
-import { diretoriaGuard, feiranteGuard, trocaDePinGuard } from './core/auth/guards';
+import { diretoriaGuard, feiranteGuard, trocaDePinGuard, trocaDeSenhaGuard } from './core/auth/guards';
 import { FluxoAssociado } from './features/admin/associados/fluxo-associado';
+import { FluxoContas } from './features/admin/contas/fluxo-contas';
 
 /** A tela de PIN gerado só abre com um PIN na memória: recarregar a página não o mostra de novo. */
 export const pinGeradoGuard: CanActivateFn = () =>
   inject(FluxoAssociado).pinGerado() ? true : inject(Router).createUrlTree(['/diretoria/associados']);
+
+/** Igual para a senha gerada de uma conta da Diretoria (T-A13, F2-S1). */
+export const senhaGeradaGuard: CanActivateFn = () =>
+  inject(FluxoContas).senhaGerada() ? true : inject(Router).createUrlTree(['/diretoria/contas']);
 
 /** Três áreas carregadas sob demanda: vitrine pública (S3), feirante e Diretoria. */
 export const routes: Routes = [
@@ -101,6 +106,7 @@ export const routes: Routes = [
   {
     path: 'diretoria',
     canActivate: [diretoriaGuard],
+    canActivateChild: [trocaDeSenhaGuard],
     loadComponent: () => import('./features/admin/diretoria-layout').then((m) => m.DiretoriaLayout),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'associados' },
@@ -160,6 +166,27 @@ export const routes: Routes = [
         path: 'categorias',
         title: 'Categorias',
         loadComponent: () => import('./features/admin/categorias/categorias').then((m) => m.Categorias),
+      },
+      {
+        path: 'minha-conta',
+        title: 'Minha conta',
+        loadComponent: () => import('./features/admin/minha-conta/trocar-senha').then((m) => m.TrocarSenha),
+      },
+      {
+        path: 'contas',
+        title: 'Contas da Diretoria',
+        loadComponent: () => import('./features/admin/contas/contas').then((m) => m.Contas),
+      },
+      {
+        path: 'contas/nova',
+        title: 'Nova conta da Diretoria',
+        loadComponent: () => import('./features/admin/contas/nova-conta').then((m) => m.NovaConta),
+      },
+      {
+        path: 'contas/senha-gerada',
+        title: 'Senha gerada',
+        canActivate: [senhaGeradaGuard],
+        loadComponent: () => import('./features/admin/contas/senha-gerada').then((m) => m.SenhaGerada),
       },
     ],
   },

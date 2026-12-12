@@ -16,8 +16,9 @@ import {
  * aqui o contraste (WCAG AA) e o alvo de toque contam. Falha com qualquer violação crítica ou séria.
  * O contraste reforçado (AAA, 7:1) é informativo: vai anexado ao relatório, sem reprovar.
  *
- * Rotas conferidas contra frontend/src/app/app.routes.ts. Fora da lista: `/diretoria/associados/pin-gerado`
- * (só existe logo depois de um cadastro, tela coberta no jsdom e pelo fluxo de cadastro do E2E).
+ * Rotas conferidas contra frontend/src/app/app.routes.ts. Fora da lista: `/diretoria/associados/pin-gerado` e
+ * `/diretoria/contas/senha-gerada` (só existem logo depois de um cadastro, telas cobertas no jsdom e pelos fluxos
+ * de cadastro do E2E).
  */
 test.use({ bypassCSP: true });
 
@@ -111,6 +112,10 @@ test.describe('Auditoria axe no navegador real', () => {
       '/diretoria/cobranca/configuracao',
       '/diretoria/comunicados',
       '/diretoria/categorias',
+      // F2-S1: na conta inicial "Minha conta" só é auditada (a senha dela nunca muda nos E2E).
+      '/diretoria/minha-conta',
+      '/diretoria/contas',
+      '/diretoria/contas/nova',
     ];
     for (const rota of rotas) {
       await auditar(page, rota, testInfo);

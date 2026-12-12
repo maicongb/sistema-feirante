@@ -50,6 +50,16 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         sessoes.expirar();
         void router.navigateByUrl(perfil === 'DIRETORIA' ? '/diretoria/entrar' : '/entrar');
       }
+      // F2-S1 (Q-1): o servidor recusou porque a senha ainda precisa ser trocada. Leva a "Minha conta".
+      if (
+        erro instanceof HttpErrorResponse &&
+        erro.status === 403 &&
+        (erro.error as { codigo?: string } | null)?.codigo === 'TROCA_DE_SENHA_PENDENTE' &&
+        atual?.perfil === 'DIRETORIA'
+      ) {
+        sessoes.atualizar({ deveTrocarPin: true });
+        void router.navigateByUrl('/diretoria/minha-conta');
+      }
       return throwError(() => erro);
     }),
   );

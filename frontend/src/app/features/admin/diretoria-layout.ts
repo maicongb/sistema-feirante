@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { SessaoService } from '../../core/auth/sessao.service';
 import { Botao } from '../../shared/ui/botao';
 import { Icone } from '../../shared/ui/icone';
 
-/** Moldura das telas da Diretoria: título, menu (S2) e saída. Mesmos tokens, mais espaço a partir de 1024 px. */
+/** Moldura das telas da Diretoria: título, menu (S2), "Minha conta" (F2-S1) e saída. Mesmos tokens, mais espaço a partir de 1024 px. */
 @Component({
   selector: 'app-diretoria-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -12,10 +12,17 @@ import { Icone } from '../../shared/ui/icone';
   template: `
     <header class="barra">
       <strong>Diretoria</strong>
-      <button appBotao variante="secundario" type="button" (click)="sair()">
-        <app-icone nome="sair" /> Sair
-      </button>
+      <div class="conta">
+        @if (!pendente()) {
+          <a appBotao variante="secundario" routerLink="/diretoria/minha-conta">Minha conta</a>
+        }
+        <button appBotao variante="secundario" type="button" (click)="sair()">
+          <app-icone nome="sair" /> Sair
+        </button>
+      </div>
     </header>
+    <!-- F2-S1: com a troca de senha pendente, sem menu; só "Sair" fica disponível. -->
+    @if (!pendente()) {
     <nav class="menu" aria-label="Diretoria">
       <a routerLink="/diretoria/associados" routerLinkActive="ativo" ariaCurrentWhenActive="page">Associados</a>
       <a routerLink="/diretoria/setores" routerLinkActive="ativo" ariaCurrentWhenActive="page">Setores e boxes</a>
@@ -23,7 +30,9 @@ import { Icone } from '../../shared/ui/icone';
       <a routerLink="/diretoria/comunicados" routerLinkActive="ativo" ariaCurrentWhenActive="page">Comunicados</a>
       <a routerLink="/diretoria/feira" routerLinkActive="ativo" ariaCurrentWhenActive="page">Dias de feira</a>
       <a routerLink="/diretoria/categorias" routerLinkActive="ativo" ariaCurrentWhenActive="page">Categorias</a>
+      <a routerLink="/diretoria/contas" routerLinkActive="ativo" ariaCurrentWhenActive="page">Contas</a>
     </nav>
+    }
     <router-outlet />
   `,
   styles: `
@@ -35,6 +44,12 @@ import { Icone } from '../../shared/ui/icone';
       padding: var(--feira-espaco-2) var(--feira-espaco-4);
       border-bottom: var(--feira-borda-controle) solid var(--feira-borda);
       font-size: var(--feira-fonte-secao);
+    }
+    .conta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--feira-espaco-2);
+      justify-content: flex-end;
     }
     .menu {
       display: flex;
@@ -64,6 +79,7 @@ import { Icone } from '../../shared/ui/icone';
 export class DiretoriaLayout {
   private readonly sessoes = inject(SessaoService);
   private readonly router = inject(Router);
+  protected readonly pendente = computed(() => this.sessoes.sessao()?.deveTrocarPin === true);
 
   protected sair(): void {
     this.sessoes.sair();

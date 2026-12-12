@@ -6,6 +6,7 @@ export interface Sessao {
   accessToken: string;
   expiraEm: string;
   perfil: Perfil;
+  /** Troca pendente do segredo: o PIN do feirante ou, na Diretoria, a senha (F2-S1). Mesmo nome do `/auth/me`. */
   deveTrocarPin: boolean;
 }
 
@@ -13,7 +14,8 @@ const CHAVE = 'feira.sessao';
 
 /**
  * Sessão do usuário. O token fica no armazenamento do navegador (ADR-3).
- * Nunca guarda PIN nem senha. O telefone digitado fica só na memória, entre o login e a troca de PIN.
+ * Nunca guarda PIN nem senha. O telefone (ou o e-mail da Diretoria) digitado fica só na memória,
+ * entre o login e a troca do PIN ou da senha.
  */
 @Injectable({ providedIn: 'root' })
 export class SessaoService {
@@ -22,6 +24,8 @@ export class SessaoService {
   readonly aviso = signal<string | null>(null);
   /** Só em memória: usado no login silencioso depois de trocar o PIN. */
   telefoneDaEntrada: string | null = null;
+  /** Só em memória: usado no login silencioso depois de a Diretoria trocar a senha (F2-S1). */
+  emailDaEntrada: string | null = null;
 
   entrar(sessao: Sessao): void {
     this.aviso.set(null);
@@ -43,6 +47,7 @@ export class SessaoService {
   sair(): void {
     this.sessao.set(null);
     this.telefoneDaEntrada = null;
+    this.emailDaEntrada = null;
     try {
       localStorage.removeItem(CHAVE);
     } catch {
