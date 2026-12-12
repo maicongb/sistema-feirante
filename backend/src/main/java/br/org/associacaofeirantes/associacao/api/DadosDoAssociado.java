@@ -23,6 +23,12 @@ public interface DadosDoAssociado {
      */
     Map<Long, List<DiretorioPublico.BoxPublico>> boxesComSetor(Collection<Long> associadoIds);
 
+    /**
+     * Quem está com status {@code inadimplente} ou {@code suspenso} hoje (F2-S7, resumo do mês). Sem ordem garantida;
+     * quem chama ordena. Nunca o telefone.
+     */
+    List<Resumo> inadimplentesESuspensos();
+
     record Resumo(long id, String nome, boolean suspenso, boolean visivelNaVitrine, String status,
             LocalDate inadimplenteDesde) {
     }

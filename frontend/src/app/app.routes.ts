@@ -170,6 +170,11 @@ export const routes: Routes = [
           import('./features/admin/cobranca/configuracao-cobranca').then((m) => m.ConfiguracaoCobrancaTela),
       },
       {
+        path: 'cobranca/resumo',
+        title: 'Resumo do mês',
+        loadComponent: () => import('./features/admin/cobranca/resumo-do-mes').then((m) => m.ResumoDoMesTela),
+      },
+      {
         path: 'comunicados',
         title: 'Comunicados da Diretoria',
         loadComponent: () =>

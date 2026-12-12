@@ -65,6 +65,13 @@ class DiretorioDosAssociados implements DadosDoAssociado, DiretorioPublico, Boxe
 
     @Override
     @Transactional(readOnly = true)
+    public List<Resumo> inadimplentesESuspensos() {
+        return associados.findByStatusIn(List.of(StatusAssociado.INADIMPLENTE, StatusAssociado.SUSPENSO)).stream()
+                .map(DiretorioDosAssociados::resumoDe).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Map<Long, String> nomes(Collection<Long> associadoIds) {
         Map<Long, String> nomes = new LinkedHashMap<>();
         associados.findAllById(associadoIds).forEach(a -> nomes.put(a.id(), a.nome()));

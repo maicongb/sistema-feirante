@@ -434,6 +434,7 @@ Aprovados em 2026-12-11 (decisão D8). Cada história indica a fatia de `docs/fa
 **US-51 (S) — Planilha para o contador. (F2-S7)** Como Diretoria, quero baixar os lançamentos do mês numa planilha.
 - **Dado** uma competência, **quando** toco em "Baixar planilha", **então** recebo um CSV que abre no Excel e no Google Planilhas com os acentos certos.
 - **Dado** o CSV, **quando** o abro, **então** vejo nome, box, competência, valor, estado, data e forma da baixa, e **não** vejo telefone.
+- **F2-S7:** detalhe e escolhas C-1 a C-12 em `docs/f2-s7-relatorio-financeiro-simples.md`. O mês é o das mensalidades daquela competência e das taxas que vencem nele; inadimplentes e suspensos são os de hoje; o download fica na auditoria.
 
 ### E13 — Acompanhamento e leitura
 

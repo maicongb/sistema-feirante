@@ -88,9 +88,12 @@ type Dialogo =
     <main class="tela tela--larga">
       <header class="topo">
         <h1>Cobranças</h1>
-        <a appBotao variante="secundario" routerLink="/diretoria/cobranca/configuracao" class="auto">
-          Configuração de cobrança
-        </a>
+        <div class="links">
+          <a appBotao variante="secundario" routerLink="/diretoria/cobranca/resumo" class="auto">Resumo do mês</a>
+          <a appBotao variante="secundario" routerLink="/diretoria/cobranca/configuracao" class="auto">
+            Configuração de cobrança
+          </a>
+        </div>
       </header>
       <div class="acoes">
         <button appBotao variante="principal" type="button" (click)="abrirGerar()">Gerar mensalidades</button>
@@ -395,6 +398,11 @@ type Dialogo =
       gap: var(--feira-espaco-3);
       align-items: center;
       justify-content: space-between;
+    }
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--feira-espaco-2);
     }
     .acoes {
       display: grid;

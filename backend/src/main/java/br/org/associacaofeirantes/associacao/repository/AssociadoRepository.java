@@ -27,6 +27,9 @@ public interface AssociadoRepository extends JpaRepository<Associado, Long> {
 
     Optional<Associado> findByUsuarioId(Long usuarioId);
 
+    /** F2-S7: inadimplentes e suspensos de hoje. */
+    List<Associado> findByStatusIn(Collection<StatusAssociado> status);
+
     @Query("select a.id from Associado a where a.visivelVitrine = true")
     List<Long> idsVisiveisNaVitrine();
 

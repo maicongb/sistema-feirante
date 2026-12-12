@@ -1,6 +1,6 @@
 # Manual da Diretoria (piloto)
 
-Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.5 (F2-S6: documentos no mural, seção 10). Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
+Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.6 (F2-S7: resumo do mês e planilha, seção 11). Versão 1.5: F2-S6, documentos no mural, seção 10. Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
 
 ## 1. Instalar o app no celular
 
@@ -85,3 +85,15 @@ Dá para anexar um PDF a um comunicado, como a ata da assembleia ou o regulament
 - Quem pode ler o comunicado baixa o PDF pelo botão **Baixar documento**: num comunicado **Só associados**, os associados; num **Todo mundo**, qualquer pessoa na vitrine. Não anexe documento com dado pessoal (CPF, endereço, telefone) em comunicado para todo mundo.
 - Ao **Retirar** o comunicado, o PDF é apagado na hora. Num comunicado **Vencido**, o PDF fica guardado, mas ninguém baixa, nem a Diretoria; se você estender a validade, ele volta.
 - O arquivo baixado se chama `comunicado-` e o número do comunicado. O PDF não fica guardado no celular de ninguém: para baixar de novo, é preciso internet.
+
+## 11. Resumo do mês e planilha para o contador
+
+Mostra quanto a feira esperava receber num mês, quanto entrou e quanto falta. Sem gráfico e sem contabilidade.
+- Em **Cobrança**, toque em **Resumo do mês**. A tela abre no mês de hoje; para ver outro, escolha em **Mês** (até 12 meses atrás).
+- **O que conta no mês:** as mensalidades daquele mês e as taxas que vencem nele. Um pagamento feito em outro mês conta no mês da cobrança, não no dia em que foi pago.
+- **Previsto** é o recebido mais o em aberto. **Dos quais vencido** é a parte do em aberto que já passou do vencimento, olhando para hoje. **Cancelados** aparecem à parte e não entram no previsto.
+- **Recebido por forma de pagamento** soma as baixas de Pix, dinheiro, boleto e outro. Um estorno tira o valor do recebido e devolve para o em aberto.
+- **Inadimplentes e suspensos (hoje)** mostra quem está assim agora, com o total em aberto de todos os meses. Toque no nome para abrir a ficha. Num mês antigo, a lista continua sendo a de hoje.
+- **Baixar planilha** baixa o arquivo `cobranca-` com o ano e o mês (por exemplo `cobranca-2026-11.csv`). Ele abre no Excel ou no Google Planilhas, com uma linha por cobrança do mês: nome, box, tipo, descrição, mês, vencimento, valor, situação, data e forma da baixa.
+- A planilha não leva telefone nem a observação da baixa, mas tem nomes e valores. Guarde e envie só para quem precisa, como o contador. Cada download fica registrado.
+- Precisa de internet. Nada do resumo fica guardado no celular.

@@ -148,6 +148,12 @@ describe('T-A9 cobranças (S6)', () => {
     expect(texto(el)).toContain('Vence em 10/12/2026');
   });
 
+  it('tem o link Resumo do mês (F2-S7)', async () => {
+    const backend = preparar();
+    const { el } = await abrir(backend);
+    expect(botaoPorTexto(el, 'Resumo do mês').getAttribute('href')).toBe('/diretoria/cobranca/resumo');
+  });
+
   it('só lançamento em aberto tem Dar baixa e Cancelar; só o pago tem Estornar', async () => {
     const backend = preparar();
     const { el } = await abrir(backend, [lancamento({ id: 1 }), lancamento({ id: 3, estado: 'PAGO', pagoEm: '2026-12-09' })]);

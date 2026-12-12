@@ -230,6 +230,7 @@ Os critérios abaixo são o "pronto quando" de alto nível. O documento de cada 
   2. O CSV abre com acentos certos no Excel (separador `;`, BOM UTF-8) [Premissa].
   3. O CSV não leva telefone do associado (minimização); leva nome, box, competência, valor, estado, data e forma da baixa.
 - **Limite:** sem contabilidade, sem nota fiscal, sem gráfico. Muda a linha "relatórios financeiros" da seção 5 do PRD para "relatórios financeiros **avançados**".
+- **Detalhe (2026-12-12):** `docs/f2-s7-relatorio-financeiro-simples.md`, com as escolhas C-1 a C-12 feitas pela opção mais conservadora. Feita direto na `main`, a pedido do usuário.
 
 #### F2-S8 — Pix "Copia e Cola" com valor
 - **Jornada:** na tela de mensalidades, além de "Copiar chave Pix", o feirante toca em "Copiar Pix com valor" e cola no app do banco, que já abre com o valor e o identificador do lançamento.

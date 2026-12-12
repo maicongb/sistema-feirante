@@ -187,6 +187,37 @@ export type EstadoLancamento = 'EM_ABERTO' | 'PAGO' | 'CANCELADO';
 export type FiltroLancamento = 'EM_ABERTO' | 'VENCIDO' | 'PAGO' | 'CANCELADO';
 export type FormaPagamento = 'PIX' | 'DINHEIRO' | 'BOLETO' | 'OUTRO';
 
+/** F2-S7 (US-50): quantidade e soma de um grupo de lançamentos do mês. */
+export interface TotalDoMes {
+  quantidade: number;
+  total: number;
+}
+
+export interface RecebidoPorForma extends TotalDoMes {
+  forma: FormaPagamento;
+}
+
+/** Associado inadimplente ou suspenso hoje, com o que tem em aberto em todos os meses (C-4). Nunca o telefone. */
+export interface AssociadoEmAtencao {
+  id: number;
+  nome: string;
+  status: StatusAssociado;
+  inadimplenteDesde: string | null;
+  emAberto: number;
+}
+
+/** F2-S7 (US-50): resumo do mês da Diretoria. Previsto = recebido + em aberto; vencido faz parte do em aberto. */
+export interface ResumoDoMes {
+  competencia: string;
+  previsto: TotalDoMes;
+  recebido: TotalDoMes;
+  emAberto: TotalDoMes;
+  vencido: TotalDoMes;
+  cancelado: TotalDoMes;
+  recebidoPorForma: RecebidoPorForma[];
+  inadimplentesESuspensos: AssociadoEmAtencao[];
+}
+
 export interface Lancamento {
   id: number;
   associadoId: number;
@@ -655,6 +686,16 @@ export class ApiService {
 
   cancelarLancamento(id: number, motivo?: string): Observable<Lancamento> {
     return this.http.post<Lancamento>(`${BASE}/admin/lancamentos/${id}/cancelamento`, motivo ? { motivo } : {});
+  }
+
+  // ----- Resumo do mês e planilha (F2-S7) -----
+
+  resumoDoMes(competencia: string): Observable<ResumoDoMes> {
+    return this.http.get<ResumoDoMes>(`${BASE}/admin/resumo-do-mes`, { params: { competencia } });
+  }
+
+  planilhaDoMes(competencia: string): Observable<Blob> {
+    return this.http.get(`${BASE}/admin/resumo-do-mes/planilha`, { params: { competencia }, responseType: 'blob' });
   }
 
   // ----- Cobrança do feirante (S7) -----
