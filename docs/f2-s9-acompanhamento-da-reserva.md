@@ -222,4 +222,4 @@ A T-C4 não tem botão de WhatsApp (C-4).
 
 ## 12. Resultado do código
 
-(preenchido depois da integração)
+Integrada direto na `main` em 2026-12-12, a pedido do usuário: `e6750da` (código, testes e documentos, sem migration). CI da `main` em `e6750da` todo verde: servidor (526 testes, com `CodigoDeReservaTest`, `AcompanhamentoReservaIT`, `LimiteConsultaReservaIT` e os da reserva, da confirmação e da anonimização), tela (496 testes, com `acompanhar-reserva.spec.ts`, a matriz offline e o axe da T-C4), E2E (167, sem instáveis, incluindo `acompanhar-reserva.spec.ts` no celular e no computador e o axe de `/reserva/CODIGO`), imagens e operação. O job de operação falhou na primeira vez porque o Maven Central respondeu 429 (muitas requisições) ao baixar dependências; rodou de novo sem mudança no código e passou. Na tela de "não encontrada" entrou também o título "Sua reserva", para a página ter um título como as outras. As escolhas C-1 a C-12 ainda não foram revisadas pelo usuário.
