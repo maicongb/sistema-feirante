@@ -46,6 +46,7 @@ Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), d
 
 - Reservas pendentes **expiram** sozinhas quando a feira fecha.
 - Nome, telefone e observação do cliente são **apagados após 30 dias** (LGPD). Itens, estado e datas ficam.
+- O cliente acompanha a reserva pelo **link com o código** que aparece depois de reservar (`/reserva/CODIGO`). A página mostra o estado, a banca, os itens e o horário, nunca o nome nem o telefone, e funciona por 30 dias. Ninguém recebe aviso automático: o feirante continua podendo avisar pelo WhatsApp.
 - Inadimplência e visibilidade da vitrine são reavaliadas todo dia.
 
 ## 7. Boas práticas

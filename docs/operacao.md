@@ -86,6 +86,7 @@ Escolher servidor e domínio e rodar a primeira implantação ali; definir quem 
 - **Limite de envio:** o `nginx` recusa com 413 qualquer envio de foto acima de **1 MB** (o celular manda cerca de 300 KB), e o Caddy tem uma trava mais larga, de 2 MB, nessas rotas. `verificar.sh` confere o 413 (item 8b).
 - **Documento do mural (F2-S6):** o `nginx` recusa com 413 envio de documento acima de **5 MB**, e o Caddy tem uma trava de 10 MB nessa rota. `verificar.sh` confere o 413 (item 8d). O documento fica na mesma tabela `arquivo` e entra no mesmo backup; retirar o comunicado apaga o documento na hora.
 - **Limite por IP das imagens públicas:** 600 por minuto, contador próprio, separado do limite da vitrine. Para mudar, ponha `FEIRA_LIMITE_IMAGEM_POR_MINUTO` no `environment` do `backend` em `docker-compose.yml`, como os outros limites.
+- **Limite por IP da consulta da reserva pelo código (F2-S9):** 5 por minuto, contador próprio, contando código certo ou errado. Para mudar, ponha `FEIRA_LIMITE_CONSULTA_RESERVA_POR_MINUTO` no `environment` do `backend` em `docker-compose.yml`. Se clientes na mesma rede da operadora reclamarem de "Muitas consultas seguidas", suba com cuidado (o limite é o que impede adivinhar códigos).
 - Foto apagada (trocada, removida ou de produto removido) sai do banco na hora; não há lixeira.
 
 ## 9. Contas da Diretoria (F2-S1)

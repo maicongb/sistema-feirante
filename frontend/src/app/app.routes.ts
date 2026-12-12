@@ -30,6 +30,12 @@ export const routes: Routes = [
     title: 'Reservar',
     loadComponent: () => import('./features/vitrine/reservar').then((m) => m.Reservar),
   },
+  // F2-S9: acompanhamento da reserva pelo cliente, pelo código, sem login.
+  {
+    path: 'reserva/:codigo',
+    title: 'Sua reserva',
+    loadComponent: () => import('./features/vitrine/acompanhar-reserva').then((m) => m.AcompanharReserva),
+  },
   {
     path: 'entrar',
     title: 'Entrar',

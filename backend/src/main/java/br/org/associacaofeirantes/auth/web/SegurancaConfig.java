@@ -108,6 +108,7 @@ class SegurancaConfig {
                         .requestMatchers(HttpMethod.PUT, BASE + "/auth/senha").hasRole("DIRETORIA")
                         .requestMatchers(HttpMethod.GET, BASE + "/auth/me").hasAnyRole("FEIRANTE", "DIRETORIA")
                         .requestMatchers(HttpMethod.POST, BASE + "/public/bancas/*/reservas").permitAll()
+                        .requestMatchers(HttpMethod.GET, BASE + "/public/reservas/*").permitAll()
                         .requestMatchers(HttpMethod.GET, BASE + "/public/feira", BASE + "/public/saude",
                                 BASE + "/public/categorias", BASE + "/public/bancas", BASE + "/public/bancas/*",
                                 BASE + "/public/produtos", BASE + "/public/comunicados", BASE + "/public/imagens/*",
@@ -134,6 +135,9 @@ class SegurancaConfig {
                         UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(LimitePorIpFilter.paraReservas(relogio, propriedades.limiteReservaPorHora(),
                         Duration.ofHours(1), propriedades.seguranca().proxiesConfiaveis()),
+                        UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(LimitePorIpFilter.paraConsultasDeReserva(relogio,
+                        propriedades.limiteConsultaReservaPorMinuto(), propriedades.seguranca().proxiesConfiaveis()),
                         UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }

@@ -127,6 +127,12 @@ describe('T-C3 reservar', () => {
     const whatsapp = el.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/5511988887777"]')!;
     expect(decodeURIComponent(whatsapp.href)).toContain('R7K2M9XP');
     expect(sessionStorage.getItem('feira:reserva:5')).toBeNull();
+    // F2-S9: link completo para guardar e botão para a página de acompanhamento.
+    expect(texto(el)).toContain('Guarde este link para ver se o feirante confirmou:');
+    expect(el.querySelector('[aria-label="Link da reserva"]')?.textContent?.trim()).toBe(
+      `${location.origin}/reserva/R7K2M9XP`,
+    );
+    expect(botaoPorTexto(el, 'Acompanhar a reserva').getAttribute('href')).toBe('/reserva/R7K2M9XP');
   });
 
   it('campo isca preenchido vai no corpo para o servidor descartar', async () => {

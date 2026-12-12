@@ -1,0 +1,293 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom, timeout } from 'rxjs';
+import { AcompanhamentoDaReserva, ApiService, EstadoReserva } from '../../core/http/api.service';
+import { paraErroApi } from '../../core/http/erro-api';
+import { AtualizadoEm } from '../../shared/ui/atualizado-em';
+import { Botao } from '../../shared/ui/botao';
+import { EstadoVazio } from '../../shared/ui/estado-vazio';
+import { FaixaAviso } from '../../shared/ui/faixa-aviso';
+import { FaixaConexao } from '../../shared/ui/faixa-conexao';
+import { SeloReserva } from '../../shared/ui/selo-reserva';
+import { formatarData, formatarDataHora } from '../../shared/util/data';
+
+/** Espera máxima pela resposta antes de mostrar a cópia guardada (F2-S9, P-2). */
+export const TEMPO_LIMITE_ACOMPANHAMENTO_MS = 8_000;
+/** Prefixo da cópia guardada no aparelho, uma por código (F2-S9, P-1). */
+export const PREFIXO_ACOMPANHAMENTO = 'feira:acompanhamento:';
+
+/** O que a tela diz em cada estado (F2-S9, seção 7). */
+export const FRASES_DO_ESTADO: Record<EstadoReserva, string> = {
+  PENDENTE: 'O feirante ainda não respondeu. Abra este link de novo mais tarde.',
+  CONFIRMADA: 'O feirante confirmou. Mostre o código na banca na hora de retirar.',
+  RECUSADA: 'O feirante não pôde atender esta reserva.',
+  EXPIRADA: 'O feirante não respondeu até o fim da feira.',
+  CONCLUIDA: 'Reserva retirada na banca.',
+  ENCERRADA: 'A feira terminou sem a retirada.',
+};
+
+interface CopiaGuardada {
+  reserva: AcompanhamentoDaReserva;
+  gravadoEm: string;
+}
+
+/** Lê a cópia guardada; apaga a que passou de `disponivelAte` (C-8) ou que não se consegue ler. */
+export function lerCopia(codigo: string, agora: Date = new Date()): CopiaGuardada | null {
+  const chave = PREFIXO_ACOMPANHAMENTO + codigo;
+  try {
+    const bruto = localStorage.getItem(chave);
+    if (!bruto) return null;
+    const copia = JSON.parse(bruto) as CopiaGuardada;
+    if (!copia?.reserva?.disponivelAte || new Date(copia.reserva.disponivelAte).getTime() <= agora.getTime()) {
+      localStorage.removeItem(chave);
+      return null;
+    }
+    return copia;
+  } catch {
+    apagarCopia(codigo);
+    return null;
+  }
+}
+
+function gravarCopia(reserva: AcompanhamentoDaReserva, agora: Date): void {
+  try {
+    const copia: CopiaGuardada = { reserva, gravadoEm: agora.toISOString() };
+    localStorage.setItem(PREFIXO_ACOMPANHAMENTO + reserva.codigo, JSON.stringify(copia));
+  } catch {
+    // Sem espaço ou armazenamento bloqueado: a tela segue funcionando, só não guarda a cópia.
+  }
+}
+
+function apagarCopia(codigo: string): void {
+  try {
+    localStorage.removeItem(PREFIXO_ACOMPANHAMENTO + codigo);
+  } catch {
+    // Nada a fazer.
+  }
+}
+
+/** Apaga as cópias de outras reservas que já passaram do prazo, para não acumular no aparelho. */
+function limparCopiasVencidas(agora: Date): void {
+  try {
+    const chaves: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const chave = localStorage.key(i);
+      if (chave?.startsWith(PREFIXO_ACOMPANHAMENTO)) chaves.push(chave);
+    }
+    for (const chave of chaves) lerCopia(chave.slice(PREFIXO_ACOMPANHAMENTO.length), agora);
+  } catch {
+    // Nada a fazer.
+  }
+}
+
+/**
+ * T-C4: o cliente acompanha a reserva pelo link com o código (US-49, F2-S9). Sem login, sem nome e sem
+ * telefone na tela. A última leitura fica guardada no aparelho até o link vencer (C-8), para a tela abrir
+ * com rede ruim mostrando "Atualizado em". Não atualiza sozinha (C-12).
+ */
+@Component({
+  selector: 'app-acompanhar-reserva',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [AtualizadoEm, Botao, EstadoVazio, FaixaAviso, FaixaConexao, RouterLink, SeloReserva],
+  template: `
+    <app-faixa-conexao />
+    <main class="tela">
+      <a class="voltar" routerLink="/">Voltar para a vitrine</a>
+      @if (reserva(); as r) {
+        <h1>Sua reserva</h1>
+        @if (gravadoEm(); as momento) {
+          <app-atualizado-em [momento]="momento" />
+        }
+        @if (erro(); as mensagem) {
+          <app-faixa-aviso [variante]="semConexao() ? 'offline' : 'erro'">{{ mensagem }}</app-faixa-aviso>
+        }
+        <p class="codigo" aria-label="Código da reserva">{{ r.codigo }}</p>
+        <div class="situacao">
+          <app-selo-reserva [estado]="r.estado" />
+          <p>{{ frase() }}</p>
+        </div>
+        <dl class="dados">
+          <dt>Banca</dt>
+          <dd>{{ r.banca.nome }}</dd>
+          <dt>Retirada</dt>
+          <dd>{{ formatarData(r.diaFeira) }} às {{ r.retiradaHorario }}</dd>
+          <dt>Itens</dt>
+          @for (i of r.itens; track $index) {
+            <dd>{{ i.quantidade }} de {{ i.nome }}</dd>
+          }
+        </dl>
+        <p class="validade">Este link funciona até {{ formatarDataHora(r.disponivelAte) }}.</p>
+        <div class="tela__acoes">
+          <button
+            appBotao
+            variante="principal"
+            type="button"
+            [carregando]="carregando()"
+            textoCarregando="Atualizando..."
+            (click)="atualizar()"
+          >
+            {{ erro() ? 'Tentar de novo' : 'Atualizar' }}
+          </button>
+          <a appBotao variante="secundario" [routerLink]="['/bancas', r.banca.id]">Ver a banca</a>
+        </div>
+      } @else if (naoEncontrada()) {
+        <h1>Sua reserva</h1>
+        <app-estado-vazio texto="Reserva não encontrada">
+          <p>O link pode estar errado, ou a reserva tem mais de 30 dias.</p>
+          <a appBotao variante="secundario" routerLink="/">Ver a vitrine</a>
+        </app-estado-vazio>
+      } @else if (erro(); as mensagem) {
+        <h1>Sua reserva</h1>
+        <app-faixa-aviso [variante]="semConexao() ? 'offline' : 'erro'">{{ mensagem }}</app-faixa-aviso>
+        <div class="tela__acoes">
+          <button
+            appBotao
+            variante="principal"
+            type="button"
+            [carregando]="carregando()"
+            textoCarregando="Atualizando..."
+            (click)="atualizar()"
+          >
+            Tentar de novo
+          </button>
+        </div>
+      } @else {
+        <p role="status">Carregando...</p>
+      }
+    </main>
+  `,
+  styles: `
+    .voltar {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      min-height: var(--feira-alvo);
+      color: var(--feira-primaria);
+      font-weight: 700;
+    }
+    .codigo {
+      margin: 0;
+      padding: var(--feira-espaco-4);
+      border: var(--feira-borda-controle) solid var(--feira-borda);
+      border-radius: var(--feira-raio);
+      background: var(--feira-superficie);
+      font-size: var(--feira-fonte-destaque);
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-align: center;
+    }
+    .situacao {
+      display: grid;
+      gap: var(--feira-espaco-2);
+      justify-items: start;
+    }
+    .situacao p,
+    .validade {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    .validade {
+      color: var(--feira-texto-2);
+      font-size: var(--feira-fonte-apoio);
+    }
+    .dados {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--feira-espaco-1);
+      margin: 0;
+    }
+    dt {
+      font-size: var(--feira-fonte-apoio);
+      font-weight: 600;
+    }
+    dd {
+      margin: 0 0 var(--feira-espaco-2);
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+    .tela__acoes {
+      display: grid;
+      gap: var(--feira-espaco-3);
+    }
+  `,
+})
+export class AcompanharReserva {
+  private readonly api = inject(ApiService);
+
+  /** Parâmetro da rota (`withComponentInputBinding`). */
+  readonly codigo = input.required<string>();
+
+  protected readonly reserva = signal<AcompanhamentoDaReserva | null>(null);
+  /** Preenchido só quando a tela mostra a cópia guardada, não a resposta de agora. */
+  protected readonly gravadoEm = signal<Date | null>(null);
+  protected readonly naoEncontrada = signal(false);
+  protected readonly erro = signal<string | null>(null);
+  protected readonly semConexao = signal(false);
+  protected readonly carregando = signal(false);
+  protected readonly frase = computed(() => {
+    const r = this.reserva();
+    return r ? FRASES_DO_ESTADO[r.estado] : '';
+  });
+  protected readonly formatarData = formatarData;
+  protected readonly formatarDataHora = formatarDataHora;
+
+  constructor() {
+    effect(() => {
+      const codigo = this.codigo();
+      untracked(() => {
+        const normalizado = normalizar(codigo);
+        limparCopiasVencidas(new Date());
+        const copia = lerCopia(normalizado);
+        this.reserva.set(copia?.reserva ?? null);
+        this.gravadoEm.set(copia ? new Date(copia.gravadoEm) : null);
+        this.naoEncontrada.set(false);
+        this.erro.set(null);
+        void this.carregar(normalizado);
+      });
+    });
+  }
+
+  protected atualizar(): void {
+    void this.carregar(normalizar(this.codigo()));
+  }
+
+  private async carregar(codigo: string): Promise<void> {
+    if (this.carregando()) return;
+    this.carregando.set(true);
+    try {
+      const reserva = await firstValueFrom(
+        this.api.acompanharReserva(codigo).pipe(timeout(TEMPO_LIMITE_ACOMPANHAMENTO_MS)),
+      );
+      gravarCopia(reserva, new Date());
+      this.reserva.set(reserva);
+      this.gravadoEm.set(null);
+      this.naoEncontrada.set(false);
+      this.erro.set(null);
+      this.semConexao.set(false);
+    } catch (e) {
+      const erro = paraErroApi(e);
+      if (erro.status === 404) {
+        apagarCopia(codigo);
+        this.reserva.set(null);
+        this.gravadoEm.set(null);
+        this.naoEncontrada.set(true);
+        this.erro.set(null);
+        return;
+      }
+      const copia = lerCopia(codigo);
+      if (copia) {
+        this.reserva.set(copia.reserva);
+        this.gravadoEm.set(new Date(copia.gravadoEm));
+      }
+      this.semConexao.set(erro.semConexao);
+      this.erro.set(erro.mensagem);
+    } finally {
+      this.carregando.set(false);
+    }
+  }
+}
+
+/** Mesma regra do servidor: tira espaços e põe em maiúsculas (o cliente pode digitar o link à mão). */
+function normalizar(codigo: string): string {
+  return (codigo ?? '').trim().toUpperCase();
+}

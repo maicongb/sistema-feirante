@@ -39,6 +39,7 @@ feira:
   limite-reserva-por-minuto: ${FEIRA_LIMITE_RESERVA_POR_MINUTO:5}
   limite-reserva-por-hora: ${FEIRA_LIMITE_RESERVA_POR_HORA:20}
   limite-imagem-por-minuto: ${FEIRA_LIMITE_IMAGEM_POR_MINUTO:600}
+  limite-consulta-reserva-por-minuto: ${FEIRA_LIMITE_CONSULTA_RESERVA_POR_MINUTO:5}
   rotinas:
     habilitadas: ${FEIRA_ROTINAS_HABILITADAS:true}
     lote-anonimizacao: ${FEIRA_ROTINAS_LOTE_ANONIMIZACAO:500}

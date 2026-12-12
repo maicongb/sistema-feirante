@@ -453,6 +453,20 @@ export interface ReservaCriada {
   whatsappBanca?: string;
 }
 
+/**
+ * O que o cliente vê ao abrir o link da reserva (US-49, F2-S9). Nunca traz nome, telefone nem observação.
+ * `disponivelAte`: instante em que o link para de funcionar (30 dias depois da reserva).
+ */
+export interface AcompanhamentoDaReserva {
+  codigo: string;
+  estado: EstadoReserva;
+  banca: { id: number; nome: string };
+  diaFeira: string;
+  retiradaHorario: string;
+  itens: ItemDaReserva[];
+  disponivelAte: string;
+}
+
 /** Nome e telefone ficam ausentes depois da anonimização (S5). */
 export interface ReservaDoFeirante {
   id: number;
@@ -972,6 +986,11 @@ export class ApiService {
     return this.http.post<ReservaCriada>(`${BASE}/public/bancas/${bancaId}/reservas`, pedido, {
       headers: { 'Idempotency-Key': chave },
     });
+  }
+
+  /** Acompanhamento da reserva pelo código (F2-S9). Sem cache no caminho: a resposta muda quando o feirante responde. */
+  acompanharReserva(codigo: string): Observable<AcompanhamentoDaReserva> {
+    return this.http.get<AcompanhamentoDaReserva>(`${BASE}/public/reservas/${encodeURIComponent(codigo)}`);
   }
 
   banca(id: number): Observable<Leitura<BancaPublica>> {

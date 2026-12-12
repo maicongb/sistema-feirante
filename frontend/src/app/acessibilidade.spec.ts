@@ -33,6 +33,7 @@ import { MeusProdutos } from './features/feirante/produtos/meus-produtos';
 import { Produto } from './features/feirante/produtos/produto';
 import { BancaPublica } from './features/vitrine/banca-publica';
 import { Vitrine } from './features/vitrine/vitrine';
+import { AcompanharReserva } from './features/vitrine/acompanhar-reserva';
 import { Reservar } from './features/vitrine/reservar';
 import { Reserva } from './features/feirante/reservas/reserva';
 import { Reservas } from './features/feirante/reservas/reservas';
@@ -471,6 +472,34 @@ describe('acessibilidade (axe)', () => {
           b.expectOne('/api/v1/public/feira').flush({ dias: [] });
         },
         { id: '5' },
+      ),
+    ).toEqual([]));
+  it('T-C4 acompanhar a reserva (F2-S9)', async () =>
+    expect(
+      await auditar(
+        AcompanharReserva,
+        (b) =>
+          b.expectOne('/api/v1/public/reservas/R7K2M9XP').flush({
+            codigo: 'R7K2M9XP',
+            estado: 'CONFIRMADA',
+            banca: { id: 5, nome: 'Banca da Maria' },
+            diaFeira: '2026-12-12',
+            retiradaHorario: '09:30',
+            itens: [{ nome: 'Tomate', quantidade: '2 kg' }],
+            disponivelAte: new Date(Date.now() + 86_400_000).toISOString(),
+          }),
+        { codigo: 'R7K2M9XP' },
+      ),
+    ).toEqual([]));
+  it('T-C4 reserva não encontrada (F2-S9)', async () =>
+    expect(
+      await auditar(
+        AcompanharReserva,
+        (b) =>
+          b
+            .expectOne('/api/v1/public/reservas/ZZZZZZZZ')
+            .flush({ codigo: 'RESERVA_NAO_ENCONTRADA' }, { status: 404, statusText: 'Not Found' }),
+        { codigo: 'ZZZZZZZZ' },
       ),
     ).toEqual([]));
   it('T-F7 reservas (S4)', async () =>

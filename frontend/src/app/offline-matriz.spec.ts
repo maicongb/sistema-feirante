@@ -22,6 +22,7 @@ const MATRIZ: Record<string, Tipo> = {
   '': 'leitura', // vitrine
   'bancas/:id': 'leitura',
   'bancas/:id/reservar': 'leitura',
+  'reserva/:codigo': 'leitura', // F2-S9: acompanhamento pelo cliente
   entrar: 'formulario',
   'trocar-pin': 'formulario',
   carteirinha: 'leitura',
@@ -103,6 +104,9 @@ describe('matriz offline (US-37)', () => {
     const fixture = TestBed.createComponent(classe);
     if (folha.caminho.includes(':id')) {
       fixture.componentRef.setInput('id', '1');
+    }
+    if (folha.caminho.includes(':codigo')) {
+      fixture.componentRef.setInput('codigo', 'R7K2M9XP');
     }
     await estabilizar(fixture);
     const backend = TestBed.inject(HttpTestingController);

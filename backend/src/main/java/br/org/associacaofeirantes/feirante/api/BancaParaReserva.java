@@ -7,6 +7,9 @@ public interface BancaParaReserva {
 
     Optional<Banca> doAssociado(long associadoId);
 
+    /** Id e nome da banca, mesmo oculta na vitrine: o cliente acompanha a própria reserva (F2-S9, C-5). */
+    Optional<Banca> porId(long bancaId);
+
     record Banca(long id, String nome) {
     }
 }

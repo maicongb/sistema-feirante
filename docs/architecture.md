@@ -346,6 +346,7 @@ Referências nas tabelas donas, cada uma com a migration da fatia que a usa: `pr
 - **F2-S6 (feita):** `V10__documento_do_comunicado.sql` adiciona `comunicado.documento_arquivo_id`. `Finalidade.DOCUMENTO_MURAL` passa a ser usada, sem miniatura. Anexar, trocar, remover e retirar bloqueiam a linha do comunicado (`FOR UPDATE`); retirar apaga o arquivo na mesma transação. Detalhe em `docs/f2-s6-documentos-no-mural.md`.
 - **F2-S7 (feita):** sem migration. `cobranca` lê os lançamentos do mês (mensalidades da competência e taxas com vencimento no mês) e pede à associação, por `associacao.api.DadosDoAssociado.inadimplentesESuspensos()`, quem está inadimplente ou suspenso hoje (sem telefone), o que mantém o sentido `cobranca → associacao` (AR-10). Baixar a planilha registra `PLANILHA_BAIXADA` na auditoria (entidade `planilha_cobranca`, id `AAAAMM`, detalhe com o mês e a quantidade de linhas). Detalhe em `docs/f2-s7-relatorio-financeiro-simples.md`.
 - **F2-S8 (feita):** `V11__pix_copia_e_cola.sql` adiciona `pix_nome_recebedor` e `pix_cidade` a `configuracao_associacao`. O servidor monta o Pix Copia e Cola estático (BR Code com valor, identificador `LANC` + id do lançamento e CRC16) em `cobranca.domain.PixCopiaECola`, sem biblioteca nova; a chave é reconhecida e escrita no formato do padrão por `shared.util.ChavePix`. Nada é gravado: o código sai a cada leitura dos lançamentos do feirante. Detalhe em `docs/f2-s8-pix-copia-e-cola.md`.
+- **F2-S9 (feita):** sem migration. `reserva.service.AcompanhamentoDaReserva` lê, pelo código, só estado, banca, dia, horário e itens (nunca nome, telefone nem observação) e responde 404 para reserva anonimizada ou criada há 30 dias ou mais. A banca vem de `feirante.api.BancaParaReserva.porId`, que também mostra a banca oculta. Detalhe em `docs/f2-s9-acompanhamento-da-reserva.md`.
 - A extensão `pg_trgm` exige permissão no banco. Se não for possível, o fallback é a busca por `LIKE` sem índice trigram, aceitável no volume do MVP (ADR-11).
 
 ### 3.6 Dimensionamento esperado
@@ -401,6 +402,7 @@ Limites por IP, em memória (ADR-10). Valores iniciais configuráveis por propri
 |---|---|---|
 | `POST /public/bancas/{id}/reservas` | 5 por minuto e 20 por hora, por IP | **429** + `Retry-After` |
 | `GET /public/**` (vitrine, busca) | 120 por minuto, por IP | 429 |
+| `GET /public/reservas/{codigo}` (**F2-S9**) | 5 por minuto, por IP, contador próprio (`FEIRA_LIMITE_CONSULTA_RESERVA_POR_MINUTO`), contando código existente ou não; também conta no limite da vitrine. Não gasta o limite da criação de reserva | **429** + `Retry-After` |
 | `GET /public/imagens/**` (**F2-S3**) | 600 por minuto, por IP, contador próprio (`FEIRA_LIMITE_IMAGEM_POR_MINUTO`): uma página com 50 miniaturas não gasta o limite da vitrine | 429 |
 | `POST /auth/*/login` | 10 por minuto, por IP (além do bloqueio por conta) | 429 |
 
@@ -454,7 +456,7 @@ Dados pessoais autenticados ficam fora do cache do Service Worker de propósito.
 > **S9:** a Carteirinha passou a ter cache no IndexedDB (chave `carteirinha`, por associado, com "Atualizado em", apagado no logout; **F2-S5:** a miniatura da foto fica na chave `carteirinha-foto`, com o id dela, e sai junto). O app avisa "Há uma versão nova do app. Atualizar" (`SwUpdate`) e guarda o convite de instalação do navegador (`PwaService`, dispensável e fora da Carteirinha). **`E01-REQ-21` lê-se como "nenhum dado pessoal autenticado no cache do Service Worker"**, mantido o cache de `/public/**`; `e2e/testes/pwa-instalavel.spec.ts` confere o Cache Storage depois de usar todas as telas do feirante e a instalabilidade pelo próprio Chrome.
 
 ### 5.2 Cabeçalhos HTTP que ajudam em 4G
-- **ETag** nas leituras públicas (resposta **304** sem corpo quando nada mudou) e `Cache-Control` curto (ex.: 60 s).
+- **ETag** nas leituras públicas (resposta **304** sem corpo quando nada mudou) e `Cache-Control` curto (ex.: 60 s). **F2-S9:** a consulta da reserva pelo código sai com `Cache-Control: no-store` (o estado muda quando o feirante responde); a tela guarda a última leitura no próprio aparelho (`localStorage`, `feira:acompanhamento:CODIGO`) até o link vencer, e mostra "Atualizado em" quando a rede falha.
 - Compressão (gzip e brotli) no proxy.
 - Respostas **enxutas**: listas paginadas (padrão 20, máximo 50), sem campos que a tela não usa. **F2-S3:** as listas trazem só o `fotoId`; a imagem vem à parte, com `Cache-Control: public, max-age=86400` e ETag, e o Service Worker guarda as fotos no grupo `fotos-publicas` (cache primeiro, 1 dia, até 200). As listas usam a miniatura (até 320 px); só o topo da página da banca usa a grande (até 1280 px).
 
@@ -665,6 +667,7 @@ O contato rápido por WhatsApp (US-35) usa o campo `whatsappComercial` do detalh
 | Método | Endpoint | Perfil | Resumo | Respostas |
 |---|---|---|---|---|
 | POST | `/public/bancas/{id}/reservas` | Público | Cabeçalho **`Idempotency-Key`** (UUID, obrigatório). Corpo `{clienteNome, clienteTelefone, retiradaHorario, observacao, itens:[{produtoId, quantidade}]}` → `{codigo, estado, diaFeira, retiradaHorario, itens, whatsappBanca}` | 201 (inclui reenvio, com `Idempotent-Replayed`) · 400 · 404 (banca inexistente; a **consulta pública** de banca oculta também é 404) · 409 (`IDEMPOTENCY_KEY_REUSADA`) · 422 (`RESERVA_BLOQUEADA`: banca existente mas oculta, por suspensão ou inadimplência além da tolerância, S7; `SEM_DIA_DE_FEIRA`, `HORARIO_FORA_DO_FUNCIONAMENTO`, `LIMITE_RESERVAS_PENDENTES`, `PRODUTO_INDISPONIVEL`) · 429 |
+| GET | `/public/reservas/{codigo}` (**F2-S9**) | Público | Acompanhamento pelo cliente (tela T-C4, `/reserva/CODIGO`). Código sem diferença de maiúsculas → `{codigo, estado, banca:{id, nome}, diaFeira, retiradaHorario, itens:[{nome, quantidade}], disponivelAte}`, sem nome, telefone nem observação. `Cache-Control: no-store` | 200 · 404 (`RESERVA_NAO_ENCONTRADA`: formato inválido, inexistente, anonimizada ou com 30 dias) · 429 |
 | GET | `/feirante/reservas` | Feirante | Filtros `estado`, `diaFeira`, ordenado por horário de retirada | 200 |
 | GET | `/feirante/reservas/{id}` | Feirante | Detalhe com itens e telefone do cliente (enquanto não anonimizado) | 200 · 404 |
 | POST | `/feirante/reservas/{id}/confirmacao` | Feirante | `PENDENTE` → `CONFIRMADA`, devolve `mensagemSugerida` para avisar o cliente | 200 (inclui repetição) · 404 · 409 (`RESERVA_EXPIRADA`) |

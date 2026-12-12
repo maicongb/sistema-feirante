@@ -28,6 +28,7 @@ Quando o feirante muda a disponibilidade de um produto, confirma ou recusa uma r
 - **Chave Pix da associação:** configurada em Cobrança, Configuração; o feirante a vê e copia em Mensalidades. Com o nome do recebedor e a cidade, ele também copia o Pix já com o valor (seção 12).
 - **PIN inicial:** mostrado uma única vez, na tela depois do cadastro; entregue ao feirante pessoalmente. Se perder, a Diretoria redefine o PIN na ficha do associado.
 - **Dados de clientes de reservas:** o nome e o telefone do cliente somem sozinhos 30 dias depois da reserva (LGPD); o histórico de produtos e datas fica. Backups guardam esses dados por até 14 dias a mais.
+- **Link da reserva para o cliente:** depois de reservar, o cliente vê um link `/reserva/CODIGO` para acompanhar se o feirante confirmou. Quem tiver o link vê o estado, a banca, os itens e o horário (nunca o nome nem o telefone). O link para de funcionar 30 dias depois da reserva e mostra "Reserva não encontrada". Se um cliente perguntar, ele pode digitar o endereço do app seguido de `/reserva/` e o código.
 
 ## 5. Roteiro de 10 minutos para testar sem sinal (celular real)
 

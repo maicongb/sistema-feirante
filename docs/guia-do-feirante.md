@@ -45,6 +45,7 @@ Um cliente reserva produtos da sua banca pela vitrine, sem cadastro. Você vê a
 - **Marcar como retirada:** quando o cliente buscar na banca (ele mostra o código).
 - Se a feira fechar sem você responder, a reserva **expira** sozinha ("Esta reserva expirou: a feira fechou sem resposta").
 - **Privacidade:** o nome e o telefone do cliente somem sozinhos **30 dias** depois da reserva.
+- **O cliente acompanha pelo link:** depois de reservar, o cliente recebe um link com o código e vê ali se você confirmou, recusou ou se a reserva foi retirada. A página não avisa sozinha: ele precisa abrir o link de novo. Avisar pelo WhatsApp continua sendo um jeito mais rápido.
 
 ## 7. Mensalidades
 

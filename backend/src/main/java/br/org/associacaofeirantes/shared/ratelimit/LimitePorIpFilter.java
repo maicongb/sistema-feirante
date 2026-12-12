@@ -18,7 +18,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 /**
  * Limite por IP, em memória (ADR-10): janela deslizante de 1 minuto. Serve várias regras, cada uma com o seu
  * contador: o login (além do bloqueio por conta), as leituras públicas da vitrine (Arquitetura 4.4), as fotos da
- * vitrine (F2-S3) e a reserva pública.
+ * vitrine (F2-S3), a reserva pública e a consulta da reserva pelo código (F2-S9).
  * O IP só vem de X-Forwarded-For quando a conexão é de um proxy confiável.
  *
  * <p>A memória fica limitada: um IP sem tentativas dentro da janela sai do mapa na limpeza periódica
@@ -49,7 +49,13 @@ public class LimitePorIpFilter extends OncePerRequestFilter {
                 "Muitas consultas seguidas. Aguarde um pouco e tente de novo."),
         /** Criação de reserva pública (Arquitetura 4.4): 5 por minuto e 20 por hora, uma instância para cada janela. */
         RESERVA(r -> "POST".equals(r.getMethod()) && r.getRequestURI().matches("/api/v1/public/bancas/[0-9]+/reservas"),
-                "Muitas reservas seguidas. Tente mais tarde.");
+                "Muitas reservas seguidas. Tente mais tarde."),
+        /**
+         * Consulta da reserva pelo código (F2-S9): conta todo código, existente ou não, antes de ir ao banco, para quem
+         * tenta códigos em sequência parar logo (pronto 2). Contador próprio: não gasta o limite da criação.
+         */
+        CONSULTA_RESERVA(r -> "GET".equals(r.getMethod()) && r.getRequestURI().startsWith("/api/v1/public/reservas/"),
+                "Muitas consultas seguidas. Aguarde um minuto e tente de novo.");
 
         private final Predicate<HttpServletRequest> alvo;
         private final String mensagem;
@@ -87,6 +93,13 @@ public class LimitePorIpFilter extends OncePerRequestFilter {
     public static LimitePorIpFilter paraReservas(Clock relogio, int limite, java.time.Duration janela,
             List<String> proxiesConfiaveis) {
         return new LimitePorIpFilter(Regra.RESERVA, relogio, limite, janela.toMillis(), proxiesConfiaveis,
+                MAXIMO_DE_IPS_PADRAO);
+    }
+
+    /** Consulta da reserva pelo código (F2-S9): {@code limitePorMinuto} por IP. */
+    public static LimitePorIpFilter paraConsultasDeReserva(Clock relogio, int limitePorMinuto,
+            List<String> proxiesConfiaveis) {
+        return new LimitePorIpFilter(Regra.CONSULTA_RESERVA, relogio, limitePorMinuto, proxiesConfiaveis,
                 MAXIMO_DE_IPS_PADRAO);
     }
 

@@ -131,7 +131,7 @@ Dar à associação um sistema simples, usável no celular e tolerante a 4G inst
 | RN-RES-02 | A reserva é feita **para uma banca**, com itens escolhidos entre os produtos `disponível`, mais uma observação opcional. **[Premissa PM]** Quantidade livre por item, sem controle de estoque. |
 | RN-RES-03 | A reserva se refere ao **próximo dia de feira** aberto. O horário de retirada deve estar dentro do horário de funcionamento desse dia. |
 | RN-RES-04 | Estados: `pendente`, `confirmada`, `recusada`, `expirada`, `concluída`, `encerrada`. |
-| RN-RES-05 | O feirante **confirma ou recusa**. Depois, pode **avisar o cliente pelo WhatsApp** (mensagem pré-preenchida). Não há página de acompanhamento nem notificação automática no MVP. **[Premissa PM]** **Fase 2:** o cliente acompanha a reserva por um link com código (US-49); continua sem notificação automática. |
+| RN-RES-05 | O feirante **confirma ou recusa**. Depois, pode **avisar o cliente pelo WhatsApp** (mensagem pré-preenchida). Não há página de acompanhamento nem notificação automática no MVP. **[Premissa PM]** **Fase 2:** o cliente acompanha a reserva por um link com código (US-49, feito na F2-S9, `docs/f2-s9-acompanhamento-da-reserva.md`); continua sem notificação automática. |
 | RN-RES-06 | **Expiração automática:** ao fim do dia de feira, reservas `pendente` viram `expirada`, e as `confirmada` não marcadas como `concluída` viram `encerrada`. |
 | RN-RES-07 | Não há pagamento online. A retirada e o pagamento acontecem na banca. |
 | RN-RES-08 | **[Premissa PM]** Limite anti-abuso: no máximo **3 reservas `pendente`** por telefone e por banca, configurável. |
@@ -444,6 +444,7 @@ Aprovados em 2026-12-11 (decisão D8). Cada história indica a fatia de `docs/fa
 - **Dado** muitos códigos tentados em sequência, **quando** passam do limite de requisições, **então** o sistema bloqueia por um tempo.
 - **Dado** uma reserva já anonimizada (RN-RES-10), **quando** abro o link, **então** vejo "Reserva não encontrada".
 - **Dado** a rede ruim, **quando** abro o link já visitado, **então** vejo o último estado guardado com "Atualizado em dd/mm hh:mm".
+- **Detalhe (F2-S9):** `docs/f2-s9-acompanhamento-da-reserva.md`. O link funciona até 30 dias depois da reserva; a página não atualiza sozinha (botão "Atualizar") e não permite cancelar.
 
 **US-52 (S) — Quem leu o comunicado. (F2-S10)** Como Diretoria, quero ver quem ainda não leu um comunicado interno, para chamar essas pessoas.
 - **Dado** um comunicado interno, **quando** o abro, **então** vejo "lido por X de Y" e a lista de quem não leu, com o botão de WhatsApp de cada um.
@@ -571,7 +572,7 @@ As decisões D1 a D7 estão fechadas. As premissas abaixo foram **aprovadas como
 | PM-8 | ~~Foto opcional na carteirinha~~ **Movida para a Fase 2 e reativada** (US-07, F2-S5): só a Diretoria põe a foto. | RN-VIT-08, US-07 | MVP com zero upload. |
 | PM-9 | Reserva por banca, itens com quantidade livre e produtos indisponíveis não reserváveis. | RN-RES-02, RN-VIT-04 | |
 | PM-10 | Limite de 3 reservas pendentes por telefone e por banca. | RN-RES-08 | |
-| PM-11 | Aviso ao cliente só por WhatsApp acionado pelo feirante. ~~Sem página de acompanhamento.~~ **Fase 2 (DF-12):** página por código (US-49), ainda sem aviso automático. | RN-RES-05 | Entrou a nova história US-49. |
+| PM-11 | Aviso ao cliente só por WhatsApp acionado pelo feirante. ~~Sem página de acompanhamento.~~ **Fase 2 (DF-12):** página por código (US-49, feita na F2-S9), ainda sem aviso automático. | RN-RES-05 | Entrou a nova história US-49. |
 | PM-12 | Lista inicial de categorias gerida pela Diretoria. | RN-VIT-05 | |
 | PM-13 | Alvos numéricos dos RNF (48 px, 7:1, 3 s, 300 KB, 100 usuários, 5 tentativas) são metas de projeto, a validar na Arquitetura e no piloto. | Seção 4 | |
 

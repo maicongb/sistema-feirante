@@ -79,6 +79,11 @@ function novaChave(): string {
             <dd>{{ i.quantidade }} de {{ i.nome }}</dd>
           }
         </dl>
+        <div class="acompanhar">
+          <p>Guarde este link para ver se o feirante confirmou:</p>
+          <p class="link" aria-label="Link da reserva">{{ linkAcompanhar() }}</p>
+          <a appBotao variante="principal" [routerLink]="['/reserva', r.codigo]">Acompanhar a reserva</a>
+        </div>
         <div class="tela__acoes">
           @if (linkWhatsapp(); as link) {
             <a appBotao [href]="link" target="_blank" rel="noopener noreferrer">
@@ -255,6 +260,18 @@ function novaChave(): string {
       display: grid;
       gap: var(--feira-espaco-3);
     }
+    .acompanhar {
+      display: grid;
+      gap: var(--feira-espaco-2);
+    }
+    .acompanhar p {
+      margin: 0;
+    }
+    .link {
+      font-weight: 700;
+      overflow-wrap: anywhere;
+      user-select: all;
+    }
   `,
 })
 export class Reservar {
@@ -281,6 +298,11 @@ export class Reservar {
   protected readonly enviando = signal(false);
   protected readonly resultado = signal<ReservaCriada | null>(null);
   protected readonly formatarData = formatarData;
+  /** Link completo para o cliente guardar (F2-S9, P-3): a página T-C4 mostra o estado sem login. */
+  protected readonly linkAcompanhar = computed(() => {
+    const r = this.resultado();
+    return r ? `${location.origin}/reserva/${r.codigo}` : '';
+  });
 
   private chave = novaChave();
   private impressao: string | null = null;

@@ -1,0 +1,170 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { botaoPorTexto, estabilizar, texto } from '../../../testing/ajudas';
+import { AcompanharReserva, FRASES_DO_ESTADO, PREFIXO_ACOMPANHAMENTO, lerCopia } from './acompanhar-reserva';
+
+const URL = '/api/v1/public/reservas/R7K2M9XP';
+const DAQUI_A_30_DIAS = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+
+function reserva(estado = 'PENDENTE', extra: object = {}) {
+  return {
+    codigo: 'R7K2M9XP',
+    estado,
+    banca: { id: 5, nome: 'Banca da Maria' },
+    diaFeira: '2026-12-12',
+    retiradaHorario: '09:30',
+    itens: [{ nome: 'Tomate', quantidade: '2 kg' }],
+    disponivelAte: DAQUI_A_30_DIAS,
+    ...extra,
+  };
+}
+
+async function folga(): Promise<void> {
+  for (let i = 0; i < 5; i++) {
+    await new Promise((r) => setTimeout(r));
+  }
+}
+
+async function pedido(backend: HttpTestingController, url = URL): Promise<TestRequest> {
+  for (let i = 0; i < 50; i++) {
+    const achados = backend.match((r) => r.urlWithParams === url && r.method === 'GET');
+    if (achados.length) {
+      return achados[0];
+    }
+    await new Promise((r) => setTimeout(r));
+  }
+  throw new Error(`Nenhum pedido GET ${url}`);
+}
+
+async function abrir(codigo = 'R7K2M9XP') {
+  TestBed.configureTestingModule({
+    providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+  });
+  const fixture = TestBed.createComponent(AcompanharReserva);
+  fixture.componentRef.setInput('codigo', codigo);
+  const el = fixture.nativeElement as HTMLElement;
+  const assentar = async () => {
+    await estabilizar(fixture);
+    await folga();
+    await estabilizar(fixture);
+  };
+  await assentar();
+  const backend = TestBed.inject(HttpTestingController);
+  return { fixture, el, backend, assentar };
+}
+
+function semRede(req: TestRequest) {
+  req.error(new ProgressEvent('error'), { status: 0, statusText: '' });
+}
+
+describe('T-C4 acompanhar a reserva', () => {
+  beforeEach(() => localStorage.clear());
+
+  it.each([
+    ['PENDENTE', 'Aguardando resposta'],
+    ['CONFIRMADA', 'Confirmada'],
+    ['RECUSADA', 'Recusada'],
+    ['EXPIRADA', 'Expirada'],
+    ['CONCLUIDA', 'Retirada'],
+    ['ENCERRADA', 'Encerrada'],
+  ] as const)('estado %s: selo "%s" e a frase do estado', async (estado, selo) => {
+    const { el, backend, assentar } = await abrir();
+    (await pedido(backend)).flush(reserva(estado));
+    await assentar();
+    expect(el.querySelector('app-selo-reserva')?.textContent).toContain(selo);
+    expect(texto(el)).toContain(FRASES_DO_ESTADO[estado]);
+  });
+
+  it('mostra código, banca, retirada, itens e até quando o link funciona, sem nome nem telefone', async () => {
+    const { el, backend, assentar } = await abrir();
+    (await pedido(backend)).flush(reserva('CONFIRMADA'));
+    await assentar();
+    expect(el.querySelector('.codigo')?.textContent?.trim()).toBe('R7K2M9XP');
+    const t = texto(el);
+    expect(t).toContain('Banca da Maria');
+    expect(t).toContain('12/12/2026 às 09:30');
+    expect(t).toContain('2 kg de Tomate');
+    expect(t).toContain('Este link funciona até');
+    expect(t).not.toContain('WhatsApp');
+    expect(t).not.toContain('Atualizado em');
+    expect(botaoPorTexto(el, 'Ver a banca').getAttribute('href')).toBe('/bancas/5');
+  });
+
+  it('código em minúsculas no link pede em maiúsculas', async () => {
+    const { el, backend, assentar } = await abrir(' r7k2m9xp ');
+    (await pedido(backend)).flush(reserva());
+    await assentar();
+    expect(el.querySelector('.codigo')?.textContent?.trim()).toBe('R7K2M9XP');
+  });
+
+  it('Atualizar pede de novo e mostra o estado novo', async () => {
+    const { el, backend, assentar } = await abrir();
+    (await pedido(backend)).flush(reserva('PENDENTE'));
+    await assentar();
+    botaoPorTexto(el, 'Atualizar').click();
+    await assentar();
+    (await pedido(backend)).flush(reserva('CONFIRMADA'));
+    await assentar();
+    expect(el.querySelector('app-selo-reserva')?.textContent).toContain('Confirmada');
+  });
+
+  it('reserva não encontrada: explica e apaga a cópia guardada', async () => {
+    localStorage.setItem(
+      PREFIXO_ACOMPANHAMENTO + 'R7K2M9XP',
+      JSON.stringify({ reserva: reserva(), gravadoEm: new Date().toISOString() }),
+    );
+    const { el, backend, assentar } = await abrir();
+    (await pedido(backend)).flush(
+      { codigo: 'RESERVA_NAO_ENCONTRADA', detail: 'Reserva não encontrada.' },
+      { status: 404, statusText: 'Not Found' },
+    );
+    await assentar();
+    const t = texto(el);
+    expect(t).toContain('Reserva não encontrada');
+    expect(t).toContain('O link pode estar errado, ou a reserva tem mais de 30 dias.');
+    expect(el.querySelector('.codigo')).toBeNull();
+    expect(localStorage.getItem(PREFIXO_ACOMPANHAMENTO + 'R7K2M9XP')).toBeNull();
+  });
+
+  it('sem rede, mostra a última leitura guardada com "Atualizado em" e deixa tentar de novo', async () => {
+    const primeira = await abrir();
+    (await pedido(primeira.backend)).flush(reserva('CONFIRMADA'));
+    await primeira.assentar();
+    expect(localStorage.getItem(PREFIXO_ACOMPANHAMENTO + 'R7K2M9XP')).not.toBeNull();
+    TestBed.resetTestingModule();
+
+    const { el, backend, assentar } = await abrir();
+    semRede(await pedido(backend));
+    await assentar();
+    const t = texto(el);
+    expect(el.querySelector('app-selo-reserva')?.textContent).toContain('Confirmada');
+    expect(t).toContain('Atualizado em');
+    expect(t).toContain('Sem conexão');
+    expect(botaoPorTexto(el, 'Tentar de novo')).toBeTruthy();
+  });
+
+  it('sem rede e sem cópia guardada, avisa e deixa tentar de novo', async () => {
+    const { el, backend, assentar } = await abrir();
+    semRede(await pedido(backend));
+    await assentar();
+    expect(texto(el)).toContain('Sem conexão');
+    expect(el.querySelector('.codigo')).toBeNull();
+    botaoPorTexto(el, 'Tentar de novo').click();
+    await assentar();
+    (await pedido(backend)).flush(reserva());
+    await assentar();
+    expect(el.querySelector('.codigo')?.textContent?.trim()).toBe('R7K2M9XP');
+  });
+
+  it('cópia guardada que passou do prazo do link é apagada', () => {
+    const vencida = reserva('PENDENTE', { disponivelAte: new Date(Date.now() - 1000).toISOString() });
+    localStorage.setItem(
+      PREFIXO_ACOMPANHAMENTO + 'R7K2M9XP',
+      JSON.stringify({ reserva: vencida, gravadoEm: new Date().toISOString() }),
+    );
+    expect(lerCopia('R7K2M9XP')).toBeNull();
+    expect(localStorage.getItem(PREFIXO_ACOMPANHAMENTO + 'R7K2M9XP')).toBeNull();
+  });
+});

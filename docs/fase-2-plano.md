@@ -252,6 +252,7 @@ Os critérios abaixo são o "pronto quando" de alto nível. O documento de cada 
   3. Depois da anonimização (30 dias), a página responde "Reserva não encontrada".
   4. A página funciona com a rede ruim (estado guardado com "Atualizado em").
 - **Muda:** a premissa PM-11 ("sem página de acompanhamento") e a linha correspondente da seção 5 do PRD. Continua **sem aviso automático** ao cliente (DF-12).
+- **Detalhe (2026-12-12):** `docs/f2-s9-acompanhamento-da-reserva.md`, com as escolhas C-1 a C-12 feitas pela opção mais conservadora. O código da reserva continua o de 8 caracteres aleatórios (C-1). Feita direto na `main`, a pedido do usuário.
 
 #### F2-S10 — Painel de leitura dos comunicados
 - **Jornada:** ao abrir um comunicado interno, a Diretoria vê "lido por 34 de 50" e a lista de quem ainda não leu, com o botão de WhatsApp de cada um.

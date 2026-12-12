@@ -24,4 +24,13 @@ class BancaParaReservaJdbc implements BancaParaReserva {
                 .query((rs, i) -> new Banca(rs.getLong("id"), rs.getString("nome")))
                 .optional();
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Banca> porId(long bancaId) {
+        return jdbc.sql("SELECT id, nome FROM banca WHERE id = :id")
+                .param("id", bancaId)
+                .query((rs, i) -> new Banca(rs.getLong("id"), rs.getString("nome")))
+                .optional();
+    }
 }

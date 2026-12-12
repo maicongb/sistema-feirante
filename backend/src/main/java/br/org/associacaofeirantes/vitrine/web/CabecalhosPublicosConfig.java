@@ -18,7 +18,8 @@ import org.springframework.web.filter.ShallowEtagHeaderFilter;
  * {@code Cache-Control: public, max-age=60} nas respostas de sucesso (Arquitetura 5.2). As fotos (F2-S3) ficam 1 dia
  * (C-4): o id muda a cada troca, e a foto de banca que sai da vitrine some no dia seguinte. Erros e a checagem de
  * conexão não ficam em cache. O documento do mural (F2-S6) também não: retirar ou vencer o comunicado vale na hora
- * (RN-ARQ-08), e o {@code no-store} faz o filtro de ETag deixá-lo passar.
+ * (RN-ARQ-08), e o {@code no-store} faz o filtro de ETag deixá-lo passar. A consulta da reserva pelo código (F2-S9)
+ * também é {@code no-store}: é de uma pessoa e muda quando o feirante responde (C-7).
  */
 @Configuration
 class CabecalhosPublicosConfig {
@@ -29,6 +30,7 @@ class CabecalhosPublicosConfig {
     static final String CACHE_DAS_LISTAS = "public, max-age=60";
     static final String CACHE_DAS_IMAGENS = "public, max-age=86400";
     static final Pattern DOCUMENTO = Pattern.compile("^/api/v1/public/comunicados/[^/]+/documento$");
+    static final String RESERVAS = "/api/v1/public/reservas/";
 
     @Bean
     FilterRegistrationBean<ShallowEtagHeaderFilter> etagDasLeiturasPublicas() {
@@ -59,7 +61,8 @@ class CabecalhosPublicosConfig {
         protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
                 throws ServletException, IOException {
             String caminho = request.getRequestURI();
-            response.setHeader(HttpHeaders.CACHE_CONTROL, DOCUMENTO.matcher(caminho).matches() ? "no-store"
+            boolean semCache = DOCUMENTO.matcher(caminho).matches() || caminho.startsWith(RESERVAS);
+            response.setHeader(HttpHeaders.CACHE_CONTROL, semCache ? "no-store"
                     : caminho.startsWith(IMAGENS) ? CACHE_DAS_IMAGENS : CACHE_DAS_LISTAS);
             chain.doFilter(request, response);
             if (response.getStatus() < 200 || response.getStatus() >= 300) {
