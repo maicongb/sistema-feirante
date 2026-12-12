@@ -1,11 +1,11 @@
-# PRD — Sistema da Associação de Feirantes (MVP Fase 1)
+# PRD — Sistema da Associação de Feirantes (MVP Fase 1 e Fase 2)
 
 | Campo | Valor |
 |---|---|
-| Versão | 1.2 (premissas PM aprovadas; foto da carteirinha movida para a Fase 2; PIN inicial e limite de boxes esclarecidos) |
+| Versão | 2.0 (Fase 2 aprovada em 2026-12-11: histórias US-40 a US-53, US-07 reativada, regras de arquivos RN-ARQ; ver `docs/fase-2-plano.md`). Versão 1.2: premissas PM aprovadas; foto da carteirinha movida para a Fase 2; PIN inicial e limite de boxes esclarecidos |
 | Autoria | John (Product Manager, BMAD Method) com decisões do patrocinador |
-| Fontes | `AGENTS.md`, `docs/project-brief.md` (v1.1) e decisões da etapa de PRD |
-| Próxima etapa | Arquitetura (Architect). Este documento **não** define classes, tabelas nem código. |
+| Fontes | `AGENTS.md`, `docs/project-brief.md` (v1.1), decisões da etapa de PRD e, para a Fase 2, `docs/fase-2-plano.md` (decisões DF-1 a DF-17) |
+| Próxima etapa | Fase 1: concluída na `main`. Fase 2: documento de cada fatia (`docs/f2-sN-*.md`), revisado antes do código. Este documento **não** define classes, tabelas nem código. |
 | Convenção | **[Confirmado]** = decidido pelo patrocinador · **[Premissa PM]** = proposta minha, a confirmar (lista consolidada na seção 6) |
 
 ---
@@ -22,12 +22,13 @@ Dar à associação um sistema simples, usável no celular e tolerante a 4G inst
 | # | Decisão |
 |---|---|
 | D1 | Login do feirante por **telefone (WhatsApp) + senha/PIN simples**. **CPF não é coletado** no MVP (minimização LGPD). |
-| D2 | Pagamento: botão **"Copiar chave Pix"** e botão **"Informar pagamento / Enviar no WhatsApp"**. **Sem upload** de imagem ou PDF no MVP; upload fica para a Fase 2. |
+| D2 | Pagamento: botão **"Copiar chave Pix"** e botão **"Informar pagamento / Enviar no WhatsApp"**. **Sem upload** de imagem ou PDF no MVP; upload fica para a Fase 2. **Fase 2:** comprovante opcional, só imagem (US-45, US-46, RN-ARQ-06), e Pix Copia e Cola com valor (US-48). Continua sem gateway e com baixa manual. |
 | D3 | Efeito do status: `ativo` (visível e apto a reservas), `inadimplente` (visível durante a tolerância, padrão **15 dias** após o vencimento, com alerta no painel), `suspenso` (banca oculta e novas reservas bloqueadas, painel do feirante continua acessível). |
 | D4 | Mensalidade: valor configurável pela Diretoria (**padrão por box**, com ajuste individual) e **vencimento em dia fixo do mês**, configurável. |
 | D5 | Dados do cliente na reserva (nome e telefone) mantidos por **até 30 dias**, depois **anonimizados/expurgados**. |
 | D6 | (do Brief) Cadastro de associados só pela Diretoria; carteirinha digital; dias e horários de feira configuráveis; chave Pix da associação exibida no painel; reserva sem cadastro, sem pagamento online, disponibilidade binária e expiração ao fim do dia de feira; PWA com cache de leitura e fila/retentativa simples. |
-| D7 | **Decisões finais do PRD:** premissas **PM-1 a PM-13 aprovadas** como padrão do MVP (inclui PM-1, PM-2, PM-4 e o preço informativo em texto livre, ex.: "R$ 15,00/kg", sem cálculo nem carrinho). A **foto da carteirinha foi movida para a Fase 2**: o MVP tem **zero upload de arquivos ou imagens** e dispensa object storage e volumes de mídia. A carteirinha mostra nome, telefone, box(es), setor e badge de status. |
+| D7 | **Decisões finais do PRD:** premissas **PM-1 a PM-13 aprovadas** como padrão do MVP (inclui PM-1, PM-2, PM-4 e o preço informativo em texto livre, ex.: "R$ 15,00/kg", sem cálculo nem carrinho). A **foto da carteirinha foi movida para a Fase 2**: o MVP tem **zero upload de arquivos ou imagens** e dispensa object storage e volumes de mídia. A carteirinha mostra nome, telefone, box(es), setor e badge de status. **Fase 2:** o zero upload acaba só nas finalidades da RN-ARQ-01 (fotos de produto, banca e associado, comprovante, PDF do mural e planta opcional), com arquivos guardados no próprio banco. |
+| D8 | **Fase 2 [Confirmado em 2026-12-11, 21:40]:** plano `docs/fase-2-plano.md` aprovado com as recomendações das decisões **DF-1 a DF-17**: fatias F2-S1 a F2-S10 (F2-S11 só se houver planta da feira), começar sem esperar o piloto, sem notificação automática, sem conta de cliente (o cliente continua anônimo) e sem custo mensal novo. Presença, ocorrências, estoque, carrinho e gestão da banca ficam para a Fase 3. |
 
 ### 1.3 Escopo consolidado (épicos)
 | Épico | Nome | Perfil principal |
@@ -40,6 +41,11 @@ Dar à associação um sistema simples, usável no celular e tolerante a 4G inst
 | E06 | Banca e Produtos | Feirante |
 | E07 | Reservas e Contato | Cliente, Feirante |
 | E08 | PWA e Resiliência (transversal) | Todos |
+| E09 | Contas da Diretoria **(Fase 2)** | Diretoria |
+| E10 | Fotos e arquivos **(Fase 2)** | Feirante, Diretoria, Cliente |
+| E11 | Divulgação da banca **(Fase 2)** | Feirante, Cliente |
+| E12 | Gestão financeira **(Fase 2)** | Diretoria, Feirante |
+| E13 | Acompanhamento e leitura **(Fase 2)** | Cliente, Diretoria |
 
 ---
 
@@ -55,7 +61,8 @@ Dar à associação um sistema simples, usável no celular e tolerante a 4G inst
 | RN-ASS-05 | A mudança de status é **registrada** (quem, quando, de qual para qual). |
 | RN-ASS-06 | O feirante entra com telefone + PIN. A Diretoria define o PIN inicial e redefine o PIN em caso de esquecimento (não há SMS no MVP). A Diretoria **digita ou gera** o PIN e o **informa diretamente ao associado** (presencial ou envio manual); **o sistema não envia o PIN** e o PIN gerado só é exibido uma vez. A **troca no primeiro acesso é obrigatória** e o feirante pode trocar o PIN depois, pelo painel **[Confirmado]**. **[Premissa PM]** PIN numérico de 6 dígitos. |
 | RN-ASS-07 | **[Premissa PM]** Após 5 tentativas de login inválidas seguidas, bloqueio temporário de 15 minutos. |
-| RN-ASS-08 | A Diretoria tem login administrativo próprio, separado do login do feirante. |
+| RN-ASS-08 | A Diretoria tem login administrativo próprio, separado do login do feirante. **Fase 2:** cada pessoa da Diretoria tem a própria conta (nome, e-mail e senha), criada por outra pessoa da Diretoria (US-41). |
+| RN-ASS-10 | **Fase 2.** Senha da Diretoria com **no mínimo 10 caracteres**. Conta nova entra com senha inicial e é **obrigada a trocá-la** no primeiro acesso. Trocar a senha encerra as outras sessões daquela conta. E-mail repetido é recusado. A **última conta ativa não pode ser desativada**. Conta desativada perde a sessão na hora. Criação, desativação, reativação e troca de senha ficam registradas, sem a senha. A configuração do servidor só cria a **primeira** conta. |
 | RN-ASS-09 | A carteirinha digital mostra nome, telefone, box(es) com setor e **badge de status** atual. Para `suspenso`, mostra o status em destaque. |
 
 ### 2.2 Efeito do status do associado (RN-STA)
@@ -102,7 +109,7 @@ Dar à associação um sistema simples, usável no celular e tolerante a 4G inst
 | RN-MEN-05 | Estados de um lançamento: `em aberto`, `vencido` (calculado pela data), `pago` (baixa) e `cancelado`. |
 | RN-MEN-06 | **Baixa manual** pela Diretoria: data de pagamento, forma (Pix, dinheiro, boleto, outro) e observação. A baixa pode ser **estornada**, e o estorno é registrado. |
 | RN-MEN-07 | O feirante pode usar **"Informar pagamento"**, que abre o WhatsApp da associação com mensagem pré-preenchida (nome, box, competência, valor) e **marca o lançamento como "pagamento informado"** para a Diretoria conferir. Isso **não** dá baixa. Só a Diretoria dá baixa. |
-| RN-MEN-08 | Não há upload de arquivos, gateway nem conciliação automática. |
+| RN-MEN-08 | Não há gateway nem conciliação automática. **Fase 2:** o feirante pode anexar a imagem do comprovante ao "Informar pagamento" (RN-ARQ-06) e copiar um Pix Copia e Cola com o valor do lançamento (US-48). A baixa continua manual e só da Diretoria. |
 | RN-MEN-09 | Alterações de valor, configuração e baixas são registradas (autor e data). |
 
 ### 2.6 Vitrine e catálogo (RN-VIT)
@@ -115,7 +122,7 @@ Dar à associação um sistema simples, usável no celular e tolerante a 4G inst
 | RN-VIT-05 | Categorias vêm de uma lista gerida pela Diretoria. **[Premissa PM]** Lista inicial: alimentos, hortifrúti, cosméticos, roupas, utilidades, outros. |
 | RN-VIT-06 | Busca por texto (produto, banca) e filtro por categoria, ignorando maiúsculas e acentos. |
 | RN-VIT-07 | A vitrine mostra os dias e horários vigentes da feira e os comunicados públicos. |
-| RN-VIT-08 | **Zero upload no MVP:** não há foto de produto, de banca nem do associado. Nenhum arquivo ou imagem é enviado ao sistema. |
+| RN-VIT-08 | ~~Zero upload no MVP~~ **Fase 2:** cada produto e cada banca podem ter **uma foto** (US-43, US-44, RN-ARQ). A foto do associado **nunca** aparece na vitrine. |
 
 ### 2.7 Reservas e contato (RN-RES)
 | ID | Regra |
@@ -124,13 +131,25 @@ Dar à associação um sistema simples, usável no celular e tolerante a 4G inst
 | RN-RES-02 | A reserva é feita **para uma banca**, com itens escolhidos entre os produtos `disponível`, mais uma observação opcional. **[Premissa PM]** Quantidade livre por item, sem controle de estoque. |
 | RN-RES-03 | A reserva se refere ao **próximo dia de feira** aberto. O horário de retirada deve estar dentro do horário de funcionamento desse dia. |
 | RN-RES-04 | Estados: `pendente`, `confirmada`, `recusada`, `expirada`, `concluída`, `encerrada`. |
-| RN-RES-05 | O feirante **confirma ou recusa**. Depois, pode **avisar o cliente pelo WhatsApp** (mensagem pré-preenchida). Não há página de acompanhamento nem notificação automática no MVP. **[Premissa PM]** |
+| RN-RES-05 | O feirante **confirma ou recusa**. Depois, pode **avisar o cliente pelo WhatsApp** (mensagem pré-preenchida). Não há página de acompanhamento nem notificação automática no MVP. **[Premissa PM]** **Fase 2:** o cliente acompanha a reserva por um link com código (US-49); continua sem notificação automática. |
 | RN-RES-06 | **Expiração automática:** ao fim do dia de feira, reservas `pendente` viram `expirada`, e as `confirmada` não marcadas como `concluída` viram `encerrada`. |
 | RN-RES-07 | Não há pagamento online. A retirada e o pagamento acontecem na banca. |
 | RN-RES-08 | **[Premissa PM]** Limite anti-abuso: no máximo **3 reservas `pendente`** por telefone e por banca, configurável. |
 | RN-RES-09 | Nova reserva é bloqueada se a banca estiver oculta ou suspensa (RN-STA), se não houver dia de feira aberto, ou se não houver produto `disponível`. |
 | RN-RES-10 | **Retenção (D5):** nome e telefone do cliente são mantidos por **até 30 dias** a partir da data da reserva. Depois são **anonimizados**, e itens, estado e datas permanecem para histórico da banca. |
 | RN-RES-11 | **Contato rápido:** cada banca exibe um botão que abre o WhatsApp do feirante, sem criar reserva. |
+
+### 2.8 Arquivos e fotos (RN-ARQ) — Fase 2
+| ID | Regra |
+|---|---|
+| RN-ARQ-01 | Só estas finalidades aceitam arquivo: **foto de produto**, **foto da banca**, **foto do associado** (carteirinha), **comprovante de pagamento**, **documento do mural** e, se a associação tiver, **planta da feira**. Nenhum outro envio existe. |
+| RN-ARQ-02 | **Imagens:** o celular reduz a foto antes de enviar (lado maior 1280 px, JPEG). O servidor aceita só imagem de verdade, **regrava** como JPEG novo, sem dados escondidos (como a localização da foto), e recusa o resto com mensagem simples. O limite de tamanho fica no documento da F2-S3. |
+| RN-ARQ-03 | **Documento do mural:** só PDF (conferido pelo conteúdo, não pela extensão), até **5 MB**, enviado só pela Diretoria e sempre entregue para **baixar**, nunca aberto dentro do app. Sem antivírus no servidor. |
+| RN-ARQ-04 | **Quem vê:** foto de produto e de banca são públicas enquanto a banca estiver visível (RN-STA). Foto do associado: só o próprio associado e a Diretoria, nunca por endereço público. Comprovante: só o dono do lançamento e a Diretoria. Documento do mural: quem pode ler o comunicado. |
+| RN-ARQ-05 | Uma foto por produto e uma por banca; enviar outra substitui, e remover volta a "sem foto". O feirante só mexe nas fotos da própria banca. A foto do associado é posta, trocada e removida **só pela Diretoria**. |
+| RN-ARQ-06 | **Comprovante:** opcional, só imagem, apagado automaticamente **90 dias** depois da baixa ou do cancelamento do lançamento. A baixa continua registrada depois de o comprovante ser apagado. |
+| RN-ARQ-07 | **Rede ruim:** a foto só sobe com conexão e **não entra na fila de escrita**. Sem a confirmação do servidor, o app mostra "Foto não enviada. Tentar de novo" e nunca "salvo". Os dados de texto continuam usando a fila (E08). |
+| RN-ARQ-08 | Retirar ou vencer um comunicado tira o documento dele na hora, para todos. |
 
 ---
 
@@ -169,7 +188,11 @@ Prioridade: **M** = Must (necessário para o piloto), **S** = Should (importante
 - **Dado** que a carteirinha já foi carregada antes, **quando** o feirante abre sem conexão, **então** ela é exibida do cache com a indicação "Atualizado em dd/mm hh:mm".
 - **Dado** um associado `suspenso`, **quando** abre a carteirinha, **então** o status "SUSPENSO" aparece em destaque.
 
-**US-07 — ~~Foto opcional da carteirinha~~ — movida para a Fase 2.** Numeração mantida por rastreabilidade. O MVP tem zero upload de arquivos.
+**US-07 (S) — Foto na carteirinha. Fase 2 (F2-S5), reativada.** Como Diretoria, quero colocar a foto do associado na carteirinha, para identificar a pessoa na feira.
+- **Dado** a ficha de um associado, **quando** a Diretoria tira ou escolhe a foto e salva, **então** a carteirinha do associado passa a mostrá-la.
+- **Dado** uma carteirinha com foto já carregada, **quando** o feirante a abre sem conexão, **então** vê a foto guardada no aparelho, com "Atualizado em dd/mm hh:mm". Ao sair do app, a foto é apagada do aparelho.
+- **Dado** qualquer foto de associado, **quando** alguém procura por ela na vitrine ou por endereço público, **então** não a encontra (RN-ARQ-04).
+- **Dado** um feirante logado, **quando** tenta trocar a própria foto, **então** não há essa opção: só a Diretoria troca ou remove (RN-ARQ-05).
 
 ### E02 — Boxes, Setores e Dias de Feira
 
@@ -334,6 +357,96 @@ Prioridade: **M** = Must (necessário para o piloto), **S** = Should (importante
 
 ---
 
+## 3A. Requisitos Funcionais da Fase 2
+
+Aprovados em 2026-12-11 (decisão D8). Cada história indica a fatia de `docs/fase-2-plano.md`. A US-07 (foto na carteirinha) foi reativada em E01. O documento de cada fatia detalha estes critérios em passos verificáveis.
+
+### E09 — Contas da Diretoria
+
+**US-40 (M) — Trocar a própria senha. (F2-S1)** Como pessoa da Diretoria, quero trocar a minha senha, para não depender da senha que veio da instalação.
+- **Dado** a pessoa da Diretoria logada, **quando** informa a senha atual e uma nova com pelo menos 10 caracteres, **então** a nova senha passa a valer e as outras sessões dessa conta são encerradas.
+- **Dado** a senha atual errada ou uma nova com menos de 10 caracteres, **quando** tenta trocar, **então** o sistema recusa com mensagem simples.
+- **Dado** uma conta marcada para trocar a senha, **quando** a pessoa entra, **então** só consegue usar o sistema depois de trocar a senha.
+
+**US-41 (M) — Gerir as contas da Diretoria. (F2-S1)** Como Diretoria, quero cadastrar e desativar as contas de outras pessoas da Diretoria, para que cada uma tenha o próprio acesso.
+- **Dado** nome, e-mail e senha inicial (digitada ou gerada, mostrada uma vez), **quando** a Diretoria cria a conta, **então** a pessoa entra com ela e é obrigada a trocar a senha.
+- **Dado** um e-mail já usado por outra conta, **quando** a Diretoria tenta criar a conta, **então** o sistema recusa.
+- **Dado** uma conta ativa, **quando** a Diretoria a desativa, **então** a pessoa perde a sessão na hora e não consegue mais entrar; reativar devolve o acesso.
+- **Dado** que só resta uma conta ativa, **quando** alguém tenta desativá-la, **então** o sistema recusa.
+- **Dado** qualquer dessas ações, **quando** ela termina, **então** fica registrado quem fez, quando e em qual conta, sem a senha.
+
+### E10 — Fotos e arquivos
+
+**US-43 (M) — Foto do produto. (F2-S3)** Como feirante, quero pôr a foto do produto, para o cliente ver o que está comprando.
+- **Dado** um produto da minha banca, **quando** tiro a foto ou escolho da galeria e salvo, **então** vejo a prévia e a vitrine passa a mostrar a foto pequena na lista e maior na página da banca.
+- **Dado** um arquivo que não é imagem, **quando** tento enviar, **então** o sistema recusa com mensagem simples.
+- **Dado** a rede caindo durante o envio, **quando** o servidor não confirma, **então** vejo "Foto não enviada. Tentar de novo" e a foto antiga continua.
+- **Dado** um produto com foto, **quando** removo a foto, **então** a vitrine volta a mostrar o produto sem foto.
+
+**US-44 (S) — Foto da banca. (F2-S3)** Como feirante, quero pôr a foto da minha banca, para o cliente reconhecê-la na feira.
+- **Dado** a minha banca, **quando** envio a foto, **então** ela aparece no topo da página da banca e no cartão da banca na vitrine.
+- **Dado** uma banca oculta (RN-STA), **quando** alguém tenta abrir a foto dela pelo endereço, **então** não a encontra.
+
+**US-45 (S) — Anexar o comprovante. (F2-S4)** Como feirante, quero anexar o print do comprovante ao informar o pagamento, para a Diretoria conferir mais rápido.
+- **Dado** um lançamento `em aberto` ou `vencido`, **quando** toco em "Informar pagamento", **então** posso anexar uma imagem, e o anexo é opcional.
+- **Dado** que anexei e enviei, **quando** o servidor confirma, **então** o lançamento fica "pagamento informado" com comprovante, e o WhatsApp da associação abre como antes (US-19).
+- **Dado** que estou sem conexão, **quando** informo o pagamento, **então** a informação entra na fila como na US-19 e o comprovante pode ser anexado depois, com conexão.
+- **Dado** a tela de anexo, **quando** a abro, **então** vejo para que serve o comprovante e por quanto tempo fica guardado.
+
+**US-46 (S) — Conferir o comprovante. (F2-S4)** Como Diretoria, quero ver o comprovante antes de dar a baixa.
+- **Dado** um lançamento com comprovante, **quando** o abro, **então** vejo a imagem ampliada ao lado do botão de baixa.
+- **Dado** um comprovante, **quando** alguém que não é o dono do lançamento nem a Diretoria tenta abri-lo, **então** o acesso é negado.
+- **Dado** 90 dias depois da baixa ou do cancelamento, **quando** a rotina diária roda, **então** o comprovante é apagado e a baixa continua registrada.
+
+**US-47 (S) — Documento no mural. (F2-S6)** Como Diretoria, quero anexar um PDF a um comunicado, como a ata ou o regulamento.
+- **Dado** um comunicado, **quando** a Diretoria anexa um PDF de até 5 MB e publica, **então** quem pode ler o comunicado vê "Baixar documento" e baixa o arquivo.
+- **Dado** um arquivo que não é PDF ou que passa de 5 MB, **quando** a Diretoria tenta anexar, **então** o sistema recusa com mensagem simples.
+- **Dado** um comunicado interno, **quando** um visitante tenta baixar o documento, **então** o acesso é negado.
+- **Dado** um comunicado retirado ou vencido, **quando** alguém tenta baixar o documento, **então** não o encontra.
+
+**US-53 (C, opcional) — Planta da feira. (F2-S11)** Como cliente, quero ver a planta da feira com os setores, para achar as bancas.
+- **Dado** que a Diretoria enviou a imagem da planta, **quando** o cliente abre a aba "Mapa" da vitrine, **então** vê a planta e a lista de setores ao lado.
+- **Dado** que não há planta enviada, **quando** o cliente abre a vitrine, **então** a aba "Mapa" não aparece.
+
+### E11 — Divulgação da banca
+
+**US-42 (M) — Cartaz da banca com QR Code. (F2-S2)** Como feirante, quero imprimir um cartaz com QR Code, para o cliente abrir minha banca no celular.
+- **Dado** a minha banca, **quando** abro "Cartaz da banca", **então** vejo uma folha com nome da banca, setor, box, endereço curto e o QR Code, pronta para imprimir ou salvar em PDF pelo navegador.
+- **Dado** o cartaz impresso, **quando** alguém lê o QR com o celular, **então** abre a página da banca.
+- **Dado** uma banca oculta (RN-STA), **quando** alguém lê o QR, **então** vê "Banca não encontrada", e o cartaz avisa isso em letra pequena.
+- **Dado** a Diretoria, **quando** abre o cartaz de uma banca ou de todas, **então** consegue imprimir.
+
+### E12 — Gestão financeira
+
+**US-48 (S) — Pix Copia e Cola com valor. (F2-S8)** Como feirante, quero copiar um Pix que já vem com o valor do lançamento, para não digitar o valor no banco.
+- **Dado** que a Diretoria configurou chave Pix, nome do recebedor e cidade, **quando** toco em "Copiar Pix com valor" num lançamento, **então** o código é copiado e o app do banco abre o pagamento com o valor e o identificador do lançamento.
+- **Dado** que nome do recebedor ou cidade não foram configurados, **quando** abro a tela, **então** só aparece o "Copiar chave Pix" (US-18).
+- **Dado** um Pix pago, **quando** a Diretoria abre o lançamento, **então** ele continua aguardando a baixa manual: o sistema não sabe se o Pix foi pago.
+
+**US-50 (S) — Resumo do mês. (F2-S7)** Como Diretoria, quero ver o resumo financeiro do mês, para prestar contas à associação.
+- **Dado** uma competência, **quando** abro "Resumo do mês", **então** vejo previsto, recebido, em aberto, recebido por forma de pagamento, inadimplentes e suspensos.
+- **Dado** lançamentos com baixas e estornos, **quando** comparo o resumo com a lista de lançamentos, **então** os totais batem.
+
+**US-51 (S) — Planilha para o contador. (F2-S7)** Como Diretoria, quero baixar os lançamentos do mês numa planilha.
+- **Dado** uma competência, **quando** toco em "Baixar planilha", **então** recebo um CSV que abre no Excel e no Google Planilhas com os acentos certos.
+- **Dado** o CSV, **quando** o abro, **então** vejo nome, box, competência, valor, estado, data e forma da baixa, e **não** vejo telefone.
+
+### E13 — Acompanhamento e leitura
+
+**US-49 (S) — Acompanhar a reserva. (F2-S9)** Como cliente, quero ver se a minha reserva foi confirmada sem depender do WhatsApp.
+- **Dado** uma reserva criada, **quando** vejo a confirmação, **então** recebo o link `/reserva/CODIGO`.
+- **Dado** o link, **quando** o abro, **então** vejo o estado (pendente, confirmada, recusada, expirada, concluída ou encerrada), a banca, os itens e o horário, **sem** nome nem telefone.
+- **Dado** muitos códigos tentados em sequência, **quando** passam do limite de requisições, **então** o sistema bloqueia por um tempo.
+- **Dado** uma reserva já anonimizada (RN-RES-10), **quando** abro o link, **então** vejo "Reserva não encontrada".
+- **Dado** a rede ruim, **quando** abro o link já visitado, **então** vejo o último estado guardado com "Atualizado em dd/mm hh:mm".
+
+**US-52 (S) — Quem leu o comunicado. (F2-S10)** Como Diretoria, quero ver quem ainda não leu um comunicado interno, para chamar essas pessoas.
+- **Dado** um comunicado interno, **quando** o abro, **então** vejo "lido por X de Y" e a lista de quem não leu, com o botão de WhatsApp de cada um.
+- **Dado** o painel, **quando** o leio, **então** ele diz que "lido" quer dizer que a pessoa abriu o comunicado.
+- **Dado** um feirante, **quando** abre o comunicado, **então** não vê o painel.
+
+---
+
 ## 4. Requisitos Não Funcionais (RNF)
 
 Alvos medidos em **celular de entrada** (Android com 2 a 3 GB de RAM) e em **perfil de rede "Slow 4G"** de ferramenta de teste.
@@ -362,7 +475,7 @@ Alvos medidos em **celular de entrada** (Android com 2 a 3 GB de RAM) e em **per
 | RNF-PWA-01 | Instalável | Cumpre os critérios de instalação de PWA (manifest e service worker) |
 | RNF-PWA-02 | Cache de leitura | Vitrine, carteirinha, reservas e comunicados já visitados abrem **sem conexão**, com data da última atualização |
 | RNF-PWA-03 | Atualização | Com conexão, o conteúdo em cache é atualizado em segundo plano. Dados da vitrine ficam desatualizados por **no máximo 5 minutos** com conexão ativa |
-| RNF-PWA-04 | Leveza | Carga inicial da vitrine **≤ 3 s (LCP)** em Slow 4G. **JS inicial ≤ 300 KB** comprimido |
+| RNF-PWA-04 | Leveza | Carga inicial da vitrine **≤ 3 s (LCP)** em Slow 4G. **JS inicial ≤ 300 KB** comprimido. **Fase 2:** vale também com 50 produtos com foto; fotos carregadas sob demanda e funções pesadas (QR Code, envio de foto) fora do JS inicial |
 
 ### 4.4 Resiliência a 4G instável
 | ID | Requisito | Medida |
@@ -385,7 +498,8 @@ Alvos medidos em **celular de entrada** (Android com 2 a 3 GB de RAM) e em **per
 | RNF-SEG-06 | Retenção | Anonimização de nome e telefone de clientes em **30 dias** (RN-RES-10), por rotina automática e verificável |
 | RNF-SEG-07 | Auditoria | Registro de autor e data em mudanças de status, valores, baixas e estornos |
 | RNF-SEG-08 | Aviso de privacidade | O formulário de reserva informa a finalidade e o prazo de retenção dos dados |
-| RNF-SEG-09 | Cópias de segurança | Backup do banco **diário**, com teste de restauração antes do piloto |
+| RNF-SEG-09 | Cópias de segurança | Backup do banco **diário**, com teste de restauração antes do piloto. **Fase 2:** os arquivos ficam no banco e entram no mesmo backup e no mesmo teste de restauração |
+| RNF-SEG-10 | Arquivos (Fase 2) | Só as finalidades da RN-ARQ-01, com tipo conferido pelo conteúdo e limite de tamanho no servidor e no proxy. Imagens regravadas sem metadados. Comprovante apagado em **90 dias** (RN-ARQ-06) por rotina automática e verificável. CSV financeiro sem telefone |
 
 ### 4.6 Capacidade e manutenção
 | ID | Requisito | Medida |
@@ -396,18 +510,33 @@ Alvos medidos em **celular de entrada** (Android com 2 a 3 GB de RAM) e em **per
 
 ---
 
-## 5. Fora de Escopo (Fase 2+)
+## 5. Fora de Escopo
+
+### 5.1 O que saiu do "fora" e entrou na Fase 2 (D8)
+
+| Item | Onde está agora |
+|---|---|
+| Upload de comprovante (só imagem) | US-45, US-46, RN-ARQ-06 (F2-S4) |
+| Fotos de produto, banca e associado | US-43, US-44, US-07, RN-ARQ (F2-S3, F2-S5) |
+| Página de acompanhamento da reserva (sem notificação) | US-49 (F2-S9) |
+| Pix Copia e Cola com valor (sem gateway, baixa manual) | US-48 (F2-S8) |
+| Relatório financeiro simples (resumo e CSV) | US-50, US-51 (F2-S7) |
+| Contas individuais da Diretoria | US-40, US-41 (F2-S1) |
+
+### 5.2 Continua fora (Fase 3 ou depois)
+
+A tabela abaixo é a lista original do MVP. Os itens riscados entraram na Fase 2 (5.1). O que destravaria cada item restante está em `docs/fase-2-plano.md`, seção 5.
 
 | Item | Observação |
 |---|---|
-| **Upload de comprovante** (imagem/PDF) | Documentado para a Fase 2 (decisão D2). No MVP: copiar chave Pix e "Informar pagamento" por WhatsApp |
-| Fotos (produtos, banca, **foto do associado na carteirinha**) e qualquer upload de arquivo | Fase 2. O MVP tem zero upload, sem object storage |
-| Pagamento online, gateway, Pix dinâmico, conciliação automática | Só baixa manual |
+| ~~**Upload de comprovante** (imagem/PDF)~~ | **Fase 2:** só imagem (US-45). PDF de comprovante continua fora |
+| ~~Fotos (produtos, banca, foto do associado na carteirinha)~~ e qualquer upload de arquivo | **Fase 2:** só as finalidades da RN-ARQ-01, guardadas no banco. Qualquer outro upload continua fora, e não há object storage |
+| Pagamento online, gateway, Pix dinâmico, conciliação automática | Só baixa manual. O Pix Copia e Cola com valor (US-48) não é Pix dinâmico: é gerado no app e não confirma pagamento |
 | Cobrança automática (boleto, débito, régua por WhatsApp/SMS) | |
 | Controle de estoque, quantidades, preços dinâmicos | A disponibilidade é binária |
 | Carrinho multi-banca e checkout | A reserva é por banca |
 | Conta de cliente, favoritos, avaliações e histórico do cliente | O cliente é anônimo |
-| Página de acompanhamento da reserva e notificações automáticas (push, SMS, API oficial do WhatsApp) | O aviso ao cliente é por link de WhatsApp acionado pelo feirante |
+| ~~Página de acompanhamento da reserva~~ e notificações automáticas (push, SMS, API oficial do WhatsApp) | **Fase 2:** página por código (US-49). Notificação automática continua fora (DF-14) |
 | Recuperação de PIN por SMS ou WhatsApp automático | A Diretoria redefine o PIN |
 | Autenticação com CPF, login social ou biometria | |
 | Cadastro por autocadastro do associado ou aprovação em fluxo | O cadastro é só da Diretoria |
@@ -415,7 +544,7 @@ Alvos medidos em **celular de entrada** (Android com 2 a 3 GB de RAM) e em **per
 | Modo offline completo (escrita local com sincronização complexa) | Só cache de leitura e fila simples |
 | Aplicativo nativo em loja | A evolução é por PWA |
 | Entrega e logística | |
-| Relatórios financeiros avançados, contabilidade, emissão fiscal | |
+| Relatórios financeiros avançados, contabilidade, emissão fiscal | **Fase 2:** só o resumo do mês e o CSV (US-50, US-51) |
 | Multiassociação (várias associações ou feiras) | |
 | Microserviços | Monolito modular |
 
@@ -434,17 +563,17 @@ As decisões D1 a D7 estão fechadas. As premissas abaixo foram **aprovadas como
 | PM-5 | PIN numérico de 6 dígitos, sessão de 30 dias, bloqueio de 15 min após 5 erros. | RN-ASS-06/07, US-03 | |
 | PM-6 | Uma banca por associado, reunindo todos os seus boxes. | RN-BOX-05 | Se cada box tiver banca própria, muda vitrine e produtos. |
 | PM-7 | Preço informativo opcional (texto livre) no produto. | RN-VIT-03 | O Brief exclui preços dinâmicos, e este campo não calcula nada. |
-| PM-8 | ~~Foto opcional na carteirinha~~ **Movida para a Fase 2.** | RN-VIT-08, US-07 | MVP com zero upload. |
+| PM-8 | ~~Foto opcional na carteirinha~~ **Movida para a Fase 2 e reativada** (US-07, F2-S5): só a Diretoria põe a foto. | RN-VIT-08, US-07 | MVP com zero upload. |
 | PM-9 | Reserva por banca, itens com quantidade livre e produtos indisponíveis não reserváveis. | RN-RES-02, RN-VIT-04 | |
 | PM-10 | Limite de 3 reservas pendentes por telefone e por banca. | RN-RES-08 | |
-| PM-11 | Aviso ao cliente só por WhatsApp acionado pelo feirante, sem página de acompanhamento. | RN-RES-05 | Se o cliente precisar ver o status sozinho, entra nova história. |
+| PM-11 | Aviso ao cliente só por WhatsApp acionado pelo feirante. ~~Sem página de acompanhamento.~~ **Fase 2 (DF-12):** página por código (US-49), ainda sem aviso automático. | RN-RES-05 | Entrou a nova história US-49. |
 | PM-12 | Lista inicial de categorias gerida pela Diretoria. | RN-VIT-05 | |
 | PM-13 | Alvos numéricos dos RNF (48 px, 7:1, 3 s, 300 KB, 100 usuários, 5 tentativas) são metas de projeto, a validar na Arquitetura e no piloto. | Seção 4 | |
 
 ### Pontos que seguem para a Arquitetura (não decididos aqui)
 - Banco de dados (SQL Server ou PostgreSQL) e hospedagem.
 - Estratégia técnica de fila offline, idempotência e agendamento das rotinas (expiração de reservas e retenção de 30 dias).
-- Sem armazenamento de arquivos no MVP (zero upload): nada de object storage nem volumes de mídia.
+- Sem armazenamento de arquivos no MVP (zero upload): nada de object storage nem volumes de mídia. **Fase 2:** arquivos no PostgreSQL (DF-5, ADR-16 da Arquitetura).
 - Modelo de autenticação e sessão.
 
 ---
@@ -458,3 +587,4 @@ As decisões D1 a D7 estão fechadas. As premissas abaixo foram **aprovadas como
 | C. Reserva e contato rápido | E07 |
 | D. Mensalidades, Pix, comunicados | E03, E04 |
 | E. Acesso e operação (PWA) | E01, E08 |
+| Fase 2 (`docs/fase-2-plano.md`, D8) | E09 a E13 e US-07 |

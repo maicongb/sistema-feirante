@@ -1,0 +1,79 @@
+# Filhos acordados da iniciativa da Fase 2. Ordem da tabela = ordem de construção (docs/fase-2-plano.md, seção 4.4).
+# Cada épico ganha o seu arquivo (com requisitos) só depois da aprovação do documento da fatia.
+
+[[epic]]
+id = 1
+slug = "epic-contas-da-diretoria"
+title = "A Diretoria troca a própria senha e cadastra outra pessoa da Diretoria, que entra com a conta dela"
+description = "F2-S1. Troca de senha com sessões antigas derrubadas, contas individuais da Diretoria com troca obrigatória no primeiro acesso, desativação sem perder a última conta ativa e auditoria sem senha."
+covers = ["E09"]
+
+[[epic]]
+id = 2
+slug = "epic-cartaz-qr-code"
+title = "O feirante imprime o cartaz da banca com QR Code, e quem lê o QR cai na página da banca"
+description = "F2-S2. Página de impressão com nome, setor, box, endereço curto e QR Code gerado no navegador numa rota sob demanda; a Diretoria imprime o cartaz de qualquer banca."
+covers = ["E11"]
+
+[[epic]]
+id = 3
+slug = "epic-fotos-produto-e-banca"
+title = "O feirante tira a foto do produto e da banca no celular, e o cliente vê as fotos na vitrine sem a página ficar lenta"
+description = "F2-S3. Plataforma de arquivos (módulo arquivo, tabela no PostgreSQL, foto reduzida no celular e regravada no servidor) e fotos de produto e banca na vitrine com LCP dentro do orçamento."
+covers = ["E10"]
+
+[[epic]]
+id = 4
+slug = "epic-comprovante"
+title = "O feirante anexa o print do comprovante e a Diretoria o vê na hora da baixa; o comprovante some depois do prazo"
+description = "F2-S4. Comprovante opcional no Informar pagamento, visível só ao dono e à Diretoria, apagado 90 dias após a baixa ou o cancelamento por rotina diária."
+covers = ["E10"]
+
+[[epic]]
+id = 5
+slug = "epic-foto-carteirinha"
+title = "A Diretoria coloca a foto do associado e a carteirinha passa a mostrá-la, também sem internet"
+description = "F2-S5. US-07 reativada: foto posta só pela Diretoria, nunca pública, guardada no aparelho e apagada no logout."
+covers = ["E10", "E01"]
+
+[[epic]]
+id = 6
+slug = "epic-documentos-mural"
+title = "A Diretoria anexa um PDF a um comunicado e quem pode ler o comunicado baixa o arquivo"
+description = "F2-S6. PDF até 5 MB, conferido pelo conteúdo, entregue sempre como download e com a mesma visibilidade do comunicado."
+covers = ["E10"]
+
+[[epic]]
+id = 7
+slug = "epic-relatorio-financeiro"
+title = "A Diretoria vê o resumo do mês e baixa uma planilha para o contador"
+description = "F2-S7. Previsto, recebido, em aberto, por forma de pagamento, inadimplentes e suspensos; CSV com separador ponto e vírgula e sem telefone."
+covers = ["E12"]
+
+[[epic]]
+id = 8
+slug = "epic-pix-copia-e-cola"
+title = "O feirante copia um Pix Copia e Cola que já vem com o valor do lançamento"
+description = "F2-S8. Código Pix estático com valor e identificador, gerado no app a partir da chave, do nome do recebedor e da cidade; baixa continua manual."
+covers = ["E12"]
+
+[[epic]]
+id = 9
+slug = "epic-acompanhar-reserva"
+title = "O cliente abre o link da reserva e vê se ela foi confirmada, sem precisar do WhatsApp"
+description = "F2-S9. Página pública por código, sem nome nem telefone, com limite de requisições e resposta de não encontrada depois da anonimização."
+covers = ["E13"]
+
+[[epic]]
+id = 10
+slug = "epic-painel-de-leitura"
+title = "A Diretoria vê quem ainda não leu um comunicado e chama essa pessoa no WhatsApp"
+description = "F2-S10. Contagem de leitura a partir de comunicado_leitura e lista de quem não leu com botão de WhatsApp, só para a Diretoria."
+covers = ["E13"]
+
+# Opcional (DF-15): só entra se a associação tiver a planta da feira.
+# [[epic]]
+# id = 11
+# slug = "epic-planta-da-feira"
+# title = "A Diretoria publica a planta da feira e a vitrine mostra a planta com os setores"
+# covers = ["E10"]

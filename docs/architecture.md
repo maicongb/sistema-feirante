@@ -1,11 +1,11 @@
-# Arquitetura — Sistema da Associação de Feirantes (MVP Fase 1)
+# Arquitetura — Sistema da Associação de Feirantes (MVP Fase 1 e Fase 2)
 
 | Campo | Valor |
 |---|---|
-| Versão | 1.3 (AR-1 a AR-10 aprovadas; D-1, D-2, D-3, Q-5, Q-6 e Q-7 do PO registradas; seção 6.3 ajustada; pacote raiz definido) |
+| Versão | 2.0 (Fase 2 aprovada em 2026-12-11, `docs/fase-2-plano.md`: ADR-16 substitui o ADR-12, módulo `arquivo`, contas da Diretoria, nova rotina de comprovantes). Versão 1.3: AR-1 a AR-10 aprovadas; D-1, D-2, D-3, Q-5, Q-6 e Q-7 do PO registradas; seção 6.3 ajustada; pacote raiz definido |
 | Autoria | Winston (System Architect, BMAD Method) |
-| Fontes | `AGENTS.md`, `docs/project-brief.md` (v1.1), `docs/prd.md` (v1.1) |
-| Escopo | Arquitetura do MVP Fase 1. **Sem código de aplicação.** Trechos de modelagem são especificação, não implementação. |
+| Fontes | `AGENTS.md`, `docs/project-brief.md` (v1.1), `docs/prd.md` (v1.1; Fase 2 na v2.0), `docs/fase-2-plano.md` (seção 6) |
+| Escopo | Arquitetura do MVP Fase 1 e o impacto da Fase 2. **Sem código de aplicação.** Trechos de modelagem são especificação, não implementação. Na Fase 2, nomes de colunas e migrations são proposta: o documento de cada fatia (`docs/f2-sN-*.md`) os fixa |
 | Convenção | **[Decidido]** = definido no pedido do patrocinador ou no PRD · **[Premissa AR]** = decisão minha, a confirmar (lista na seção 8) |
 
 ---
@@ -16,7 +16,7 @@
 1. **Monolito modular** por domínio, com um único deployável e um único banco. Sem microserviços (`AGENTS.md`).
 2. **Boring technology:** Spring Boot, Angular, PostgreSQL. Cada dependência extra precisa de justificativa direta (regra anti-bloat).
 3. **A rede é o componente menos confiável.** Leitura vem do cache, escrita tem fila, e toda operação de escrita é segura de repetir.
-4. **Zero upload** no MVP: sem object storage, sem volume de mídia, o que simplifica backup e deploy.
+4. ~~**Zero upload** no MVP~~ **Fase 2 (ADR-16):** arquivos só nas finalidades aprovadas (RN-ARQ-01 do PRD), pequenos, conferidos e guardados **no próprio PostgreSQL**. Continua sem object storage e sem volume de mídia, e o backup continua sendo só o do banco.
 5. **Regra de visibilidade materializada:** a vitrine consulta uma coluna, não recalcula inadimplência a cada requisição.
 
 ### 1.2 Componentes (visão de implantação)
@@ -69,23 +69,31 @@ flowchart TB
   reserva --> associacao
   cobranca --> associacao
   comunicado --> associacao
+  arquivo["arquivo (Fase 2)"]
+  feirante --> arquivo
+  associacao --> arquivo
+  cobranca --> arquivo
+  comunicado --> arquivo
+  vitrine --> arquivo
 ```
 
 - As setas indicam "depende de". **Não há ciclos.** `auth` não depende de ninguém e todos podem usar `shared`.
 - Um módulo só chama outro pela **interface pública** (`api`) dele. Repositórios, entidades e serviços internos ficam com visibilidade de pacote.
 - `cobranca` é dona dos lançamentos e **chama** `associacao` para atualizar status e visibilidade, o que evita a dependência no sentido oposto.
+- **Fase 2:** `arquivo` não depende de nenhum módulo de domínio. Ele guarda, confere e entrega bytes; **quem é dono do arquivo decide quem pode vê-lo** (ex.: `vitrine` só entrega a foto de banca visível). O teste de arquitetura (AR-10) passa a incluir o módulo novo.
 
 ### 1.4 Responsabilidade dos módulos
 
 | Módulo | Responsabilidade | Épicos do PRD |
 |---|---|---|
-| `auth` | Usuários e credenciais, login (Diretoria e Feirante), troca e reset de PIN, emissão e validação de JWT, bloqueio por tentativas | E01 |
+| `auth` | Usuários e credenciais, login (Diretoria e Feirante), troca e reset de PIN, emissão e validação de JWT, bloqueio por tentativas. **Fase 2:** contas da Diretoria (criar, desativar, reativar) e troca de senha | E01, E09 |
 | `associacao` | Associados e status (com histórico), boxes, setores, vínculos, dias de feira, **configuração da associação** (valor padrão, vencimento, tolerância, Pix, WhatsApp, limites), visibilidade da vitrine, carteirinha | E01, E02 |
 | `feirante` | Banca, produtos, categorias, disponibilidade (visão do dono) | E06 |
 | `vitrine` | Leituras **públicas** e somente leitura: bancas, produtos, categorias, busca, dias da feira | E05 |
 | `reserva` | Reservas, itens, máquina de estados, idempotência, limite anti-abuso, expiração, anonimização | E07 |
 | `cobranca` | Lançamentos (mensalidade e taxa), geração mensal, baixa e estorno, "pagamento informado", rotina de inadimplência | E03 |
 | `comunicado` | Comunicados internos e públicos, validade, leitura por associado | E04 |
+| `arquivo` | **Fase 2.** Recebe, confere (tipo pelo conteúdo, tamanho), regrava imagens como JPEG sem metadados, guarda e entrega arquivos; rotina de apagar comprovantes vencidos chamada por `cobranca` | E10 |
 | `shared` | Tratamento de erros, auditoria, relógio injetável, rate limiting, utilidades de telefone e PIN | todos |
 
 E08 (PWA e resiliência) é **transversal** e vive no frontend (seção 5). O backend contribui com idempotência, operações repetíveis e cabeçalhos de cache.
@@ -223,6 +231,8 @@ erDiagram
 |---|---|---|
 | `usuario` | `id` PK · `perfil` (`DIRETORIA`/`FEIRANTE`) · `login` · `senha_hash` · `deve_trocar_senha` bool · `tentativas_falhas` int · `bloqueado_ate` timestamptz · `versao_token` int · `ativo` bool · `criado_em`, `atualizado_em` | `UNIQUE (login)` · `CHECK perfil IN (...)` · `login` guarda o **e-mail** (Diretoria) ou o **telefone E.164** (Feirante) |
 
+> **Fase 2 (F2-S1):** `usuario` ganha `nome` (nome da pessoa da Diretoria; nulo para feirante, que tem o nome em `associado`). As demais colunas que as contas da Diretoria usam (`deve_trocar_senha`, `ativo`, `versao_token`) já existem.
+
 **Associação (`associacao`)**
 
 | Tabela | Colunas principais | Constraints e índices |
@@ -269,7 +279,15 @@ erDiagram
 
 | Tabela | Colunas principais | Constraints e índices |
 |---|---|---|
-| `auditoria` | `id` PK · `entidade` · `entidade_id` · `acao` · `usuario_id` FK null · `detalhe` jsonb · `criado_em` | índice `(entidade, entidade_id, criado_em desc)` · registra alteração de configuração, baixa, estorno e cancelamento (RNF-SEG-07) · **não guarda dados de cliente** |
+| `auditoria` | `id` PK · `entidade` · `entidade_id` · `acao` · `usuario_id` FK null · `detalhe` jsonb · `criado_em` | índice `(entidade, entidade_id, criado_em desc)` · registra alteração de configuração, baixa, estorno e cancelamento (RNF-SEG-07) · **não guarda dados de cliente** · **Fase 2:** registra também criação, desativação, reativação e troca de senha de conta da Diretoria, sem a senha |
+
+**Arquivos (`arquivo`, Fase 2) [Proposta, fixada na F2-S3]**
+
+| Tabela | Colunas principais | Constraints e índices |
+|---|---|---|
+| `arquivo` | `id` uuid PK (não sequencial, para não ser adivinhado) · `finalidade` (`FOTO_PRODUTO`/`FOTO_BANCA`/`FOTO_ASSOCIADO`/`COMPROVANTE`/`DOCUMENTO_MURAL`/`PLANTA`) · `tipo_conteudo` (`image/jpeg` ou `application/pdf`) · `tamanho_bytes` · `sha256` · `conteudo` bytea · `enviado_por_usuario_id` FK · `criado_em` | `CHECK finalidade IN (...)` · `CHECK tipo_conteudo IN (...)` · `CHECK tamanho_bytes` dentro do limite da finalidade |
+
+Referências nas tabelas donas, cada uma com a migration da fatia que a usa: `produto.foto_arquivo_id` e `banca.foto_arquivo_id` (F2-S3), `lancamento.comprovante_arquivo_id` (F2-S4), `associado.foto_arquivo_id` (F2-S5), `comunicado.documento_arquivo_id` (F2-S6), e os campos `pix_nome_recebedor` e `pix_cidade` em `configuracao_associacao` (F2-S8). Trocar um arquivo grava um novo e apaga o antigo na mesma transação.
 
 ### 3.3 Regras materializadas e jobs de dados
 
@@ -287,8 +305,9 @@ erDiagram
 | Expiração de reservas | a cada 5 min | `PENDENTE` com `fechamento_em` vencido vira `EXPIRADA`. `CONFIRMADA` vencida sem conclusão vira `ENCERRADA` | Atualização em massa condicionada ao estado atual |
 | Inadimplência e visibilidade | diário, 00:10 | Marca `ativo` → `inadimplente` quando há lançamento vencido, devolve a `ativo` quando não há, **nunca altera `suspenso`**, atualiza `inadimplente_desde` e recalcula `visivel_vitrine` de todos | Recalcula o estado correto a partir dos dados, não "incrementa" nada |
 | Anonimização LGPD | diário, 03:30 | Para `reserva` com `criado_em` há mais de **30 dias** e `anonimizado_em IS NULL`: zera `cliente_nome`, `cliente_telefone` e `observacao` e grava `anonimizado_em`. Processa em **lotes** (ex.: 500) | A condição `anonimizado_em IS NULL` impede reprocessar |
+| Apagar comprovantes (**Fase 2, F2-S4**) | diário, antes do backup | Apaga o comprovante de lançamentos com baixa ou cancelamento há mais de **90 dias** (RN-ARQ-06) e limpa a referência. Lotes, catch-up ao iniciar, alerta em `verificar-lgpd.sql` | A condição "tem comprovante" impede reprocessar |
 
-- **Recuperação:** ao iniciar a aplicação, os três jobs rodam **uma vez** (catch-up). Se a máquina ficou desligada na hora agendada, nada se perde.
+- **Recuperação:** ao iniciar a aplicação, os jobs rodam **uma vez** (catch-up). Se a máquina ficou desligada na hora agendada, nada se perde.
 - **Idempotência garante a segurança** de execução duplicada. Com uma única instância (AR-9), não há necessidade de ShedLock ou Quartz.
 - Toda mudança de status feita pelo job grava linha em `associado_status_hist` com `origem = 'SISTEMA'`.
 - **Defesa em consulta:** as regras de confirmar/recusar também comparam `fechamento_em` com o relógio. Uma reserva vencida é tratada como expirada mesmo que o job ainda não tenha rodado.
@@ -318,7 +337,8 @@ erDiagram
 
 - **D-1 (aprovada):** as migrations são numeradas **em ordem incremental, conforme cada fatia do plano do PO entra**, mantendo os mesmos conceitos da tabela acima. O resultado esperado são 5 arquivos: (1) identidade e associação **mais** `auditoria`; (2) catálogo **mais** categorias iniciais; (3) reservas **mais** `configuracao_associacao` (tabela e linha única, que só chega quando a S4 a consome); (4) lançamentos; (5) comunicados. A V5 e a V6 acima deixam de existir como arquivos próprios. Nenhuma tabela, coluna ou índice muda, e o plano detalhado está em `docs/po-execution-plan.md`, seção 3.4.
 - Migrations são **imutáveis** depois de aplicadas em ambiente compartilhado. Mudança nova vira migration nova.
-- A primeira conta da Diretoria **não** vem de migration (para não versionar senha). Um comando de inicialização cria a conta a partir de variáveis de ambiente quando não existe nenhum usuário `DIRETORIA` [Premissa AR-2].
+- A primeira conta da Diretoria **não** vem de migration (para não versionar senha). Um comando de inicialização cria a conta a partir de variáveis de ambiente quando não existe nenhum usuário `DIRETORIA` [Premissa AR-2]. **Fase 2:** as demais contas são criadas pela própria Diretoria (US-41); a variável só serve para a primeira.
+- **Fase 2:** as migrations continuam por ordem de chegada (D-1), a partir da `V6` (F2-S1). A ordem prevista está em `docs/fase-2-plano.md`, seção 4.3.
 - A extensão `pg_trgm` exige permissão no banco. Se não for possível, o fallback é a busca por `LIKE` sem índice trigram, aceitável no volume do MVP (ADR-11).
 
 ### 3.6 Dimensionamento esperado
@@ -353,6 +373,7 @@ Esse desenho permite proteger por **prefixo de rota** no Spring Security, com po
 | Reset de PIN | Pela Diretoria (sem SMS). Incrementa `versao_token` e exige nova troca |
 | Bloqueio | **5 falhas seguidas** bloqueiam a conta por **15 min** (`bloqueado_ate`). O contador zera no sucesso |
 | Mensagens | Erro de login sempre genérico ("Telefone ou PIN inválidos"), sem revelar qual campo falhou |
+| Contas da Diretoria (**Fase 2**) | Uma conta por pessoa. Conta nova nasce com `deve_trocar_senha = true`. Trocar a senha ou desativar a conta incrementa `versao_token`, o que derruba as sessões abertas. A última conta ativa não pode ser desativada. Sem recuperação de senha por e-mail: outra pessoa da Diretoria redefine |
 
 ### 4.3 JWT
 
@@ -393,7 +414,9 @@ Defesas adicionais na reserva pública:
 ### 4.6 LGPD na arquitetura
 | Tema | Decisão |
 |---|---|
-| Minimização | Sem CPF, sem foto, sem upload. Cliente informa nome, telefone e horário |
+| Minimização | Sem CPF. Cliente informa nome, telefone e horário. **Fase 2:** arquivos só nas finalidades da RN-ARQ-01; imagens regravadas sem metadados (como a localização); CSV financeiro sem telefone |
+| Foto do associado (**Fase 2**) | Dado pessoal. Só o próprio associado e a Diretoria veem, nunca por endpoint público. Só a Diretoria põe, troca e remove. No aparelho, fica no IndexedDB e é apagada no logout (ADR-6) |
+| Comprovante (**Fase 2**) | Pode ter dados bancários de quem pagou. Só o dono do lançamento e a Diretoria veem. Apagado em 90 dias após a baixa ou o cancelamento (job da seção 3.3) |
 | Retenção | Anonimização automática aos **30 dias** (job da seção 3.3), com índice próprio. O aviso na tela de reserva informa finalidade e prazo (RNF-SEG-08) |
 | Exposição pública | A vitrine só expõe nome e descrição da banca, setor, box, WhatsApp comercial e produtos. Nome e telefone **do associado** não aparecem em endpoints públicos |
 | Logs | **Nunca** registram telefone, nome ou PIN completos. Telefones são mascarados (ex.: `+55 11 *****-1234`) |
@@ -659,17 +682,18 @@ A expiração (US-33) e a anonimização aos 30 dias (US-36) são **jobs interno
 | ADR-9 | **`@Scheduled` em processo**, jobs idempotentes e catch-up ao iniciar | Uma instância, três rotinas simples. Sem Quartz nem ShedLock | Quartz ou fila de jobs: infraestrutura extra sem necessidade |
 | ADR-10 | **Rate limit em memória** por IP (biblioteca leve de token bucket ou filtro próprio) | Instância única, sem Redis. Cobre abuso das rotas públicas | Redis ou gateway: componente novo para um problema pequeno |
 | ADR-11 | **Busca no PostgreSQL** (`nome_busca` + trigram) | Milhares de linhas. Sem novo componente | Elasticsearch ou Meilisearch |
-| ADR-12 | **Zero upload**, sem object storage | Decisão do PRD (D2, D7). Menos falhas em 4G, backup só do banco | Armazenamento de arquivos desde o MVP |
+| ADR-12 | ~~**Zero upload**, sem object storage~~ **Substituído pelo ADR-16 na Fase 2** | Decisão do PRD (D2, D7). Menos falhas em 4G, backup só do banco | Armazenamento de arquivos desde o MVP |
 | ADR-13 | **Docker Compose em um host**, proxy HTTPS na mesma origem | Barato, reproduzível, sem CORS. Backup diário do banco | Kubernetes ou serviços gerenciados múltiplos |
 | ADR-14 | **Anonimização por job diário em lotes**, contagem a partir de `criado_em` | Cumpre os 30 dias do PRD sem apagar histórico da banca | Apagar a reserva inteira: perderia métricas e histórico |
 | ADR-15 | **UI própria leve** com tokens de design, orçamento de bundle e rotas sob demanda | Toque, contraste e peso são requisitos de campo. Bibliotecas de UI completas pesam | Biblioteca de componentes completa |
+| ADR-16 | **Fase 2: arquivos pequenos no PostgreSQL**, regravados no servidor. Foto reduzida no celular (lado maior 1280 px, JPEG), regravada como JPEG novo sem metadados; PDF só da Diretoria, conferido pelo começo do arquivo, até 5 MB, entregue como download com `Content-Disposition: attachment` e `X-Content-Type-Options: nosniff`. Limite de corpo explícito por rota no proxy e no `nginx`. Fotos públicas com cache longo; foto fora da fila de escrita (DF-7) | Backup, restauração e verificação da S9 valem sem mudança. Estimativa: ~500 MB de fotos para 200 bancas; revemos se passar de 2 GB (DF-5) | Pasta no servidor (backup e restauração em dois lugares) e armazenamento externo tipo S3 (conta, custo e segredo a mais) |
 
 ### 7.1 O que foi intencionalmente evitado no MVP
 - Microserviços, mensageria, Redis, Elasticsearch, Kubernetes e API Gateway.
-- Object storage e qualquer upload de arquivo ou imagem.
+- Object storage e qualquer upload de arquivo ou imagem. **Fase 2:** upload só nas finalidades do ADR-16, ainda sem object storage.
 - Refresh token, login social, CPF e autenticação multifator.
-- Notificações push, SMS e integração oficial com WhatsApp (só links `wa.me`).
-- Pagamento online, Pix dinâmico e conciliação.
+- Notificações push, SMS e integração oficial com WhatsApp (só links `wa.me`). **Continua na Fase 2** (DF-14).
+- Pagamento online, Pix dinâmico e conciliação. **Continua na Fase 2:** o Pix Copia e Cola com valor é estático, gerado no app, sem banco no meio (DF-11).
 - Modo offline completo (escrita local com sincronização bidirecional). Há cache de leitura e fila simples.
 - CAPTCHA e serviços externos de terceiros no front (impacto em UX, peso e LGPD).
 - Bibliotecas de mapeamento, CRUD genérico e padrões "enterprise" sem necessidade direta.
@@ -698,7 +722,7 @@ Os itens abaixo continuam marcados como **[Premissa AR]** no texto das seções 
 | # | Premissa | Impacto se mudar |
 |---|---|---|
 | AR-1 | A **Diretoria entra com e-mail + senha** (≥ 10 caracteres), enquanto o PRD só diz "login administrativo próprio". | Se for por telefone e PIN, o PIN fraco passa a proteger o painel administrativo. Não recomendo. |
-| AR-2 | A **primeira conta da Diretoria** é criada por comando de inicialização com variáveis de ambiente, sem senha em migration. | Define o procedimento de implantação. |
+| AR-2 | A **primeira conta da Diretoria** é criada por comando de inicialização com variáveis de ambiente, sem senha em migration. **Fase 2:** as outras contas são criadas pela Diretoria no sistema (US-41), e a senha da variável deve ser trocada no primeiro acesso. | Define o procedimento de implantação. |
 | AR-3 | PIN passa por **pepper (HMAC) + BCrypt custo 11**. | Troca de pepper invalida todos os PINs. O segredo precisa de backup separado. |
 | AR-4 | JWT: **Feirante 30 dias, Diretoria 8 h**. | Tempo maior reduz o incômodo e aumenta a janela de uso de um aparelho perdido. A revogação por `versao_token` mitiga. |
 | AR-5 | **Fuso único** `America/Sao_Paulo`. | Feira em outro fuso exigiria fuso por configuração. |
@@ -731,3 +755,5 @@ Os itens abaixo continuam marcados como **[Premissa AR]** no texto das seções 
 | RNF-PWA, RNF-RES | Seção 5 |
 | RNF-SEG | Seção 4 |
 | RNF-CAP | Seções 1, 3.6, 7 |
+| Fase 2: RN-ARQ, RNF-SEG-10 (E10) | Seções 1.1 (princípio 4), 1.3, 1.4, 3.2 (`arquivo`), 3.3, 4.6, ADR-16 |
+| Fase 2: RN-ASS-10 (E09) | Seções 3.2 (`usuario.nome`), 4.2, AR-2 |

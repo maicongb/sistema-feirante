@@ -2,11 +2,11 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 1.0 (rascunho para aprovação) |
+| Versão | 1.1 (**aprovado** em 2026-12-11, 21:40, horário de Brasília: "Seguir o plano", com as recomendações de DF-2 a DF-17) |
 | Data | 2026-12-12 |
 | Pedido | O usuário pediu, em 2026-12-12, para implementar a Fase 2 sem esperar o gate de piloto (pergunta RM-6 do roadmap) |
 | Fontes lidas | `AGENTS.md`, `docs/project-brief.md` (v1.1), `docs/prd.md` (v1.2, seção 5), `docs/architecture.md` (seções 1, 3, 4.6, 7), `docs/po-execution-plan.md`, `docs/roadmap-fases.md` (v1.7), `docs/s3` a `docs/s9` (seções "Fora"), `docs/gate-de-piloto.md`, `docs/manual-diretoria.md`, rotas do frontend, controladores do backend, `deploy/` |
-| Natureza | Descoberta (PM), impacto na arquitetura (Arquiteto) e fatiamento (PO) num só documento, para uma única revisão. **Nenhum código de funcionalidade foi escrito.** O PRD, a Arquitetura e o plano do PO da Fase 1 **não foram alterados**: as mudanças que este plano pede estão listadas na seção 8 e só entram depois do seu sim |
+| Natureza | Descoberta (PM), impacto na arquitetura (Arquiteto) e fatiamento (PO) num só documento, para uma única revisão. **Nenhum código de funcionalidade foi escrito.** Com a aprovação, as mudanças da seção 8 entraram no PRD (v2.0) e na Arquitetura (v2.0); o plano do PO da Fase 1 não muda |
 | Convenção | **[Fase 1]** = já entregue na `main` · **[Proposta]** = minha recomendação, a aprovar · **[Premissa]** = leitura minha, a confirmar · **Decisão DF-n** = escolha sua, com a minha recomendação |
 
 > `AGENTS.md` (seção 5): "Não antecipar funcionalidades de fases futuras sem solicitação explícita." O pedido explícito para **planejar** a Fase 2 existe. Cada fatia abaixo só vira código depois de você aprovar este plano **e** o documento detalhado da fatia, como na Fase 1.
@@ -338,7 +338,7 @@ flowchart LR
 
 ## 7. Decisões que são suas
 
-Ordenadas pelo que travam. A minha recomendação está ao lado; o "por quê" está na seção indicada.
+Ordenadas pelo que travam. **Decididas em 2026-12-11: todas conforme a recomendação** (registro no PRD, decisão D8). Presença e ocorrências (RM-3, RM-4) continuam sem resposta e, por isso, fora da Fase 2 (DF-15).
 
 | # | Decisão | Minha recomendação | Trava |
 |---|---|---|---|
@@ -362,7 +362,7 @@ Ordenadas pelo que travam. A minha recomendação está ao lado; o "por quê" es
 
 ---
 
-## 8. Mudanças nos documentos aprovados (só depois do seu sim)
+## 8. Mudanças nos documentos aprovados (**feitas** em 2026-12-11, depois do seu sim)
 
 | Documento | Mudança |
 |---|---|
@@ -391,9 +391,9 @@ Ordenadas pelo que travam. A minha recomendação está ao lado; o "por quê" es
 
 ## 10. Próximos passos
 
-1. **Você revisa este plano** e responde pelo menos DF-2, DF-4, DF-5 e DF-17. As outras podem esperar a fatia que cada uma trava.
-2. Com o seu sim, eu atualizo o PRD e a Arquitetura (seção 8) e crio a iniciativa da Fase 2 em `_bmad-output/`.
+1. ~~**Você revisa este plano**~~ **Aprovado em 2026-12-11.**
+2. ~~Com o seu sim, eu atualizo o PRD e a Arquitetura (seção 8) e crio a iniciativa da Fase 2 em `_bmad-output/`.~~ **Feito:** PRD v2.0, Arquitetura v2.0, roadmap v1.9 e `_bmad-output/initiative-sistema-feirante-fase-2/`.
 3. Escrevo o documento detalhado da **F2-S1** (`docs/f2-s1-contas-da-diretoria.md`) para a sua revisão. O código da F2-S1 só começa depois disso.
 4. Em paralelo, se quiser, o gate de piloto segue pelo roteiro de `docs/gate-de-piloto.md`.
 
-Nenhum código de aplicação foi escrito e nenhum documento aprovado foi alterado, além do ajuste de estado no `docs/roadmap-fases.md`.
+Nenhum código de funcionalidade foi escrito. O código da F2-S1 começa só depois da aprovação de `docs/f2-s1-contas-da-diretoria.md`.
