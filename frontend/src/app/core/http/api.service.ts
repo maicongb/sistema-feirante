@@ -194,6 +194,8 @@ export interface Lancamento {
   criadoEm: string;
   /** O feirante avisou que pagou; o lançamento segue em aberto até a baixa (S7). */
   pagamentoInformadoEm?: string;
+  /** Print do pagamento enviado pelo feirante (F2-S4); some 90 dias depois da baixa ou do cancelamento. */
+  comprovanteId?: string | null;
 }
 
 /** O que o feirante vê da própria cobrança (S7). */
@@ -221,6 +223,14 @@ export interface LancamentoDoFeirante {
   pagamentoInformadoEm?: string;
   /** Só nos lançamentos em aberto. */
   mensagemSugerida?: string;
+  /** Print do pagamento (F2-S4); nulo sem comprovante. */
+  comprovanteId?: string | null;
+}
+
+/** Resposta do envio e da remoção do comprovante (F2-S4). */
+export interface SituacaoDoComprovante {
+  comprovanteId?: string | null;
+  informadoEm?: string;
 }
 
 export interface DadosDePagamento {
@@ -761,6 +771,26 @@ export class ApiService {
 
   fotoDaBanca(): Observable<Blob> {
     return this.http.get(`${BASE}/feirante/banca/foto`, { responseType: 'blob' });
+  }
+
+  // ----- Comprovante do pagamento (F2-S4): só com conexão, fora da fila de escrita (DF-7) -----
+
+  enviarComprovante(lancamentoId: number, print: Blob): Observable<SituacaoDoComprovante> {
+    return this.http.put<SituacaoDoComprovante>(`${BASE}/feirante/lancamentos/${lancamentoId}/comprovante`, print, {
+      headers: CABECALHO_JPEG,
+    });
+  }
+
+  removerComprovante(lancamentoId: number): Observable<SituacaoDoComprovante> {
+    return this.http.delete<SituacaoDoComprovante>(`${BASE}/feirante/lancamentos/${lancamentoId}/comprovante`);
+  }
+
+  comprovanteDoFeirante(lancamentoId: number): Observable<Blob> {
+    return this.http.get(`${BASE}/feirante/lancamentos/${lancamentoId}/comprovante`, { responseType: 'blob' });
+  }
+
+  comprovanteDaDiretoria(lancamentoId: number): Observable<Blob> {
+    return this.http.get(`${BASE}/admin/lancamentos/${lancamentoId}/comprovante`, { responseType: 'blob' });
   }
 
   // ----- Reservas do feirante (S4) -----

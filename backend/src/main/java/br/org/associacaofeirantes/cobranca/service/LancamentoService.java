@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -57,17 +58,18 @@ public class LancamentoService {
     public record Lancamento(long id, long associadoId, String associadoNome, String tipo, String competencia,
             String descricao, BigDecimal valor, LocalDate vencimento, String estado, boolean vencido,
             LocalDate pagoEm, String forma, String observacao, Long baixaUsuarioId, Instant criadoEm,
-            Instant pagamentoInformadoEm) {
+            Instant pagamentoInformadoEm, UUID comprovanteId) {
     }
 
     private record Linha(long id, long associadoId, String tipo, LocalDate competencia, String descricao,
             BigDecimal valor, LocalDate vencimento, String estado, LocalDate pagoEm, String forma,
-            String observacao, Long baixaUsuarioId, Instant criadoEm, Instant pagamentoInformadoEm) {
+            String observacao, Long baixaUsuarioId, Instant criadoEm, Instant pagamentoInformadoEm,
+            UUID comprovanteId) {
     }
 
     private static final String COLUNAS = """
             id, associado_id, tipo, competencia, descricao, valor, vencimento, estado, pago_em, forma_pagamento,
-            observacao, baixa_usuario_id, criado_em, pagamento_informado_em
+            observacao, baixa_usuario_id, criado_em, pagamento_informado_em, comprovante_arquivo_id
             """;
 
     // ----- Taxa avulsa (US-14) -----
@@ -168,12 +170,13 @@ public class LancamentoService {
         jdbc.sql("""
                 UPDATE lancamento
                 SET estado = 'PAGO', pago_em = :data, forma_pagamento = :forma, observacao = :obs,
-                    baixa_usuario_id = :autor, atualizado_em = :agora
+                    baixa_usuario_id = :autor, atualizado_em = :agora,
+                    comprovante_apagar_em = CASE WHEN comprovante_arquivo_id IS NULL THEN NULL ELSE :apagar END
                 WHERE id = :id
                 """)
                 .param("data", Date.valueOf(dataPagamento)).param("forma", forma.name()).param("obs", obs)
                 .param("autor", autorUsuarioId).param("agora", Timestamp.from(relogio.instant()))
-                .param("id", id).update();
+                .param("apagar", apagarComprovanteEm()).param("id", id).update();
         // A observação é texto livre e fica só no lançamento; a auditoria guarda valor, data e forma.
         Map<String, Object> detalhe = new LinkedHashMap<>();
         detalhe.put("valor", l.valor().toPlainString());
@@ -194,7 +197,8 @@ public class LancamentoService {
         jdbc.sql("""
                 UPDATE lancamento
                 SET estado = 'EM_ABERTO', pago_em = NULL, forma_pagamento = NULL, observacao = NULL,
-                    baixa_usuario_id = NULL, pagamento_informado_em = NULL, atualizado_em = :agora
+                    baixa_usuario_id = NULL, pagamento_informado_em = NULL, atualizado_em = :agora,
+                    comprovante_apagar_em = NULL
                 WHERE id = :id
                 """).param("agora", Timestamp.from(relogio.instant())).param("id", id).update();
         Map<String, Object> detalhe = new LinkedHashMap<>();
@@ -217,8 +221,13 @@ public class LancamentoService {
         if (l.estado().equals(EstadoLancamento.CANCELADO.name())) {
             throw incompativel("Este lançamento já está cancelado.");
         }
-        jdbc.sql("UPDATE lancamento SET estado = 'CANCELADO', atualizado_em = :agora WHERE id = :id")
-                .param("agora", Timestamp.from(relogio.instant())).param("id", id).update();
+        jdbc.sql("""
+                UPDATE lancamento
+                SET estado = 'CANCELADO', atualizado_em = :agora,
+                    comprovante_apagar_em = CASE WHEN comprovante_arquivo_id IS NULL THEN NULL ELSE :apagar END
+                WHERE id = :id
+                """).param("agora", Timestamp.from(relogio.instant())).param("apagar", apagarComprovanteEm())
+                .param("id", id).update();
         Map<String, Object> detalhe = new LinkedHashMap<>();
         detalhe.put("valor", l.valor().toPlainString());
         detalhe.put("motivo", limpar(motivo));
@@ -228,6 +237,11 @@ public class LancamentoService {
     }
 
     // ----- Apoio -----
+
+    /** F2-S4 (RN-ARQ-06): o comprovante fica 90 dias depois da baixa ou do cancelamento. */
+    private Timestamp apagarComprovanteEm() {
+        return Timestamp.from(relogio.instant().plus(Comprovantes.RETENCAO));
+    }
 
     private Linha bloquear(long id) {
         return jdbc.sql("SELECT " + COLUNAS + " FROM lancamento WHERE id = :id FOR UPDATE").param("id", id)
@@ -250,7 +264,7 @@ public class LancamentoService {
         return new Lancamento(l.id(), l.associadoId(), nome, l.tipo(),
                 l.competencia() == null ? null : YearMonth.from(l.competencia()).toString(), l.descricao(),
                 l.valor(), l.vencimento(), l.estado(), vencido, l.pagoEm(), l.forma(), l.observacao(),
-                l.baixaUsuarioId(), l.criadoEm(), l.pagamentoInformadoEm());
+                l.baixaUsuarioId(), l.criadoEm(), l.pagamentoInformadoEm(), l.comprovanteId());
     }
 
     private static Linha linha(java.sql.ResultSet rs) throws java.sql.SQLException {
@@ -263,7 +277,8 @@ public class LancamentoService {
                 rs.getString("observacao"), rs.getObject("baixa_usuario_id", Long.class),
                 rs.getTimestamp("criado_em").toInstant(),
                 rs.getTimestamp("pagamento_informado_em") == null ? null
-                        : rs.getTimestamp("pagamento_informado_em").toInstant());
+                        : rs.getTimestamp("pagamento_informado_em").toInstant(),
+                rs.getObject("comprovante_arquivo_id", UUID.class));
     }
 
     private static String limpar(String texto) {

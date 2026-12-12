@@ -16,8 +16,9 @@
 	# HSTS só com FEIRA_HSTS=true, depois de o HTTPS estar funcionando no domínio.
 	import hsts-{$FEIRA_HSTS:false}
 	encode gzip
-	# Envio de foto (F2-S3): guarda externa de 2 MB; o nginx recusa acima de 1 MB com 413, igual ao servidor.
-	@envioDeFoto path_regexp ^/api/v1/feirante/(produtos/[0-9]+|banca)/foto$
+	# Envio de foto (F2-S3) e de comprovante (F2-S4): guarda externa de 2 MB; o nginx recusa acima de 1 MB com 413,
+	# igual ao servidor.
+	@envioDeFoto path_regexp ^/api/v1/feirante/((produtos/[0-9]+|banca)/foto|lancamentos/[0-9]+/comprovante)$
 	request_body @envioDeFoto {
 		max_size 2MB
 	}

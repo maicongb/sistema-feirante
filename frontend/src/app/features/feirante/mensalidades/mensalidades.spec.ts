@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SessaoService } from '../../../core/auth/sessao.service';
@@ -7,8 +8,10 @@ import { ConexaoService } from '../../../core/conexao.service';
 import { DadosDePagamento, LancamentoDoFeirante, SituacaoCobranca } from '../../../core/http/api.service';
 import { ArmazenamentoLocal } from '../../../core/offline/armazenamento-local';
 import { FilaDeEnvio } from '../../../core/offline/fila-de-envio';
+import { ReduzirFoto } from '../../../shared/util/reduzir-foto';
 import { botaoPorTexto, estabilizar, texto } from '../../../../testing/ajudas';
 import { CobrancaFeirante } from './cobranca-feirante';
+import { AVISO_DO_COMPROVANTE } from './comprovante-do-lancamento';
 import { Mensalidades } from './mensalidades';
 
 function tokenDe(associadoId: number): string {
@@ -57,10 +60,10 @@ const lanc = (id: number, extra: Partial<LancamentoDoFeirante> = {}): Lancamento
 
 const PIX: DadosDePagamento = { chavePix: 'associacao@pix.org', whatsappAssociacao: '+5511911112222' };
 
-async function abrir() {
+async function abrir(extras: Provider[] = []) {
   localStorage.clear();
   TestBed.configureTestingModule({
-    providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), ...extras],
   });
   TestBed.inject(SessaoService).entrar({
     accessToken: tokenDe(7),
@@ -253,5 +256,97 @@ describe('T-F9 mensalidades', () => {
     await assentar();
     expect(texto(el)).toContain('Sem conexão. Tente novamente.');
     expect(texto(el)).not.toContain('associacao@pix.org');
+  });
+
+  describe('comprovante (F2-S4)', () => {
+    it('só nas cobranças em aberto, fechado até pedir, com o aviso de privacidade e o selo', async () => {
+      const { el, assentar, backend, carregar } = await abrir();
+      await carregar(SITUACAO, [
+        lanc(1),
+        lanc(2, { comprovanteId: 'c2', descricao: 'Taxa de limpeza', tipo: 'TAXA' }),
+        lanc(3, { estado: 'PAGO', vencido: false, pagoEm: '2026-11-05', comprovanteId: 'c3', mensagemSugerida: undefined }),
+      ]);
+      const t = texto(el);
+      expect(el.querySelectorAll('app-comprovante-do-lancamento').length).toBe(2);
+      expect(t).toContain('Anexar comprovante (opcional)');
+      expect(t).toContain('Ver ou trocar comprovante');
+      expect(el.querySelectorAll('app-selo-comprovante').length).toBe(2);
+      expect(t).toContain('Comprovante enviado');
+      expect(t).not.toContain(AVISO_DO_COMPROVANTE);
+      expect(el.querySelector('app-campo-foto')).toBeNull();
+      const anexar = botaoPorTexto(el, 'Anexar comprovante (opcional)');
+      expect(anexar.getAttribute('aria-expanded')).toBe('false');
+      expect(anexar.textContent).toContain('de Mensalidade 11/2026');
+
+      botaoPorTexto(el, 'Ver ou trocar comprovante').click();
+      await assentar();
+      expect(texto(el)).toContain(AVISO_DO_COMPROVANTE);
+      (await pedido(backend, '/api/v1/feirante/lancamentos/2/comprovante')).flush(
+        new Blob(['print'], { type: 'image/jpeg' }),
+      );
+      await assentar();
+      expect(el.querySelector('img[alt="Prévia do comprovante"]')).not.toBeNull();
+      expect(texto(el)).toContain('Remover comprovante');
+    });
+
+    it('enviar o print marca o informe e mostra o selo; "Informar pagamento" continua lá', async () => {
+      const reduzida = new Blob(['reduzida'], { type: 'image/jpeg' });
+      const reduzir = vi.fn().mockResolvedValue(reduzida);
+      const { el, assentar, backend, carregar, conexao, cobranca } = await abrir([
+        { provide: ReduzirFoto, useValue: { reduzir } },
+      ]);
+      conexao.online.set(true);
+      await carregar(SITUACAO, [lanc(1)]);
+      botaoPorTexto(el, 'Anexar comprovante (opcional)').click();
+      await assentar();
+      expect(texto(el)).toContain('Sem comprovante.');
+      const campo = el.querySelector<HTMLInputElement>('input[type="file"]')!;
+      Object.defineProperty(campo, 'files', {
+        value: [new File(['x'.repeat(5000)], 'print.png', { type: 'image/png' })],
+        configurable: true,
+      });
+      campo.dispatchEvent(new Event('change'));
+      await assentar();
+      botaoPorTexto(el, 'Enviar comprovante').click();
+      await assentar();
+      const envio = await pedido(backend, '/api/v1/feirante/lancamentos/1/comprovante', 'PUT');
+      expect(envio.request.body).toBe(reduzida);
+      expect(envio.request.headers.get('Content-Type')).toBe('image/jpeg');
+      envio.flush({ comprovanteId: 'c1', informadoEm: '2026-12-12T13:00:00Z' });
+      await assentar();
+
+      const t = texto(el);
+      expect(t).toContain('Comprovante enviado.');
+      expect(el.querySelector('app-selo-comprovante')).not.toBeNull();
+      expect(t).toContain('Pagamento informado');
+      expect(t).toContain('Ver ou trocar comprovante');
+      expect(t).toContain('Informar pagamento');
+      expect(cobranca.lancamentos()![0].comprovanteId).toBe('c1');
+      backend.expectNone('/api/v1/feirante/lancamentos/1/comprovante');
+    });
+
+    it('sem rede: "Enviar comprovante" fica desabilitado e nada sobe', async () => {
+      const reduzir = vi.fn().mockResolvedValue(new Blob(['reduzida'], { type: 'image/jpeg' }));
+      const { el, assentar, backend, carregar, conexao } = await abrir([{ provide: ReduzirFoto, useValue: { reduzir } }]);
+      conexao.online.set(true);
+      await carregar(SITUACAO, [lanc(1)]);
+      botaoPorTexto(el, 'Anexar comprovante (opcional)').click();
+      await assentar();
+      const campo = el.querySelector<HTMLInputElement>('input[type="file"]')!;
+      Object.defineProperty(campo, 'files', {
+        value: [new File(['x'], 'print.jpg', { type: 'image/jpeg' })],
+        configurable: true,
+      });
+      campo.dispatchEvent(new Event('change'));
+      await assentar();
+      conexao.online.set(false);
+      await assentar();
+      const enviar = botaoPorTexto(el, 'Enviar comprovante');
+      expect(enviar.getAttribute('aria-disabled')).toBe('true');
+      expect(texto(el)).toContain('Sem conexão. Para enviar o comprovante é preciso internet.');
+      enviar.click();
+      await assentar();
+      backend.expectNone((r) => r.method === 'PUT');
+    });
   });
 });

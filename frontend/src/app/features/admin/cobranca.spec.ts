@@ -408,4 +408,65 @@ describe('T-A9 cobranças (S6)', () => {
     botaoPorTexto(el, 'Tentar de novo').click();
     backend.expectOne((r) => r.url === `${ADMIN}/lancamentos`).flush(pagina([]));
   });
+
+  describe('comprovante (F2-S4)', () => {
+    it('selo "Com comprovante" e o print ampliado no diálogo de baixa', async () => {
+      const backend = preparar();
+      const { fixture, el } = await abrir(backend, [
+        lancamento({ id: 1, comprovanteId: 'c1', pagamentoInformadoEm: '2026-12-10T12:00:00Z' }),
+        lancamento({ id: 2 }),
+      ]);
+      const selos = el.querySelectorAll('app-selo-comprovante');
+      expect(selos.length).toBe(1);
+      expect(selos[0].textContent).toContain('Com comprovante');
+      expect(texto(el)).not.toContain('Ver comprovante');
+
+      botaoPorTexto(el, 'Dar baixa').click();
+      await rodar(fixture);
+      const dialogo = el.querySelector<HTMLElement>('.dialogo')!;
+      expect(texto(dialogo)).toContain('Carregando o comprovante...');
+      backend.expectOne(`${ADMIN}/lancamentos/1/comprovante`).flush(new Blob(['print'], { type: 'image/jpeg' }));
+      await rodar(fixture);
+      await rodar(fixture);
+      const img = dialogo.querySelector<HTMLImageElement>('img[alt="Comprovante do pagamento"]');
+      expect(img).not.toBeNull();
+      expect(img!.src).toMatch(/^data:image\/jpeg;base64,/);
+    });
+
+    it('baixa sem comprovante não busca imagem', async () => {
+      const backend = preparar();
+      const { fixture, el } = await abrir(backend);
+      botaoPorTexto(el, 'Dar baixa').click();
+      await rodar(fixture);
+      expect(el.querySelector('app-comprovante-da-diretoria')).toBeNull();
+      backend.expectNone(`${ADMIN}/lancamentos/1/comprovante`);
+    });
+
+    it('pago e cancelado com comprovante: "Ver comprovante" abre e fecha o print no cartão', async () => {
+      const backend = preparar();
+      const { fixture, el } = await abrir(backend, [
+        lancamento({ id: 3, estado: 'PAGO', pagoEm: '2026-12-09', comprovanteId: 'c3' }),
+        lancamento({ id: 4, estado: 'CANCELADO', comprovanteId: 'c4' }),
+        lancamento({ id: 5, estado: 'PAGO', pagoEm: '2026-12-09' }),
+      ]);
+      const itens = el.querySelectorAll('li');
+      expect(texto(itens[0] as HTMLElement)).toContain('Ver comprovante');
+      expect(texto(itens[1] as HTMLElement)).toContain('Ver comprovante');
+      expect(texto(itens[2] as HTMLElement)).not.toContain('Ver comprovante');
+
+      const ver = botaoPorTexto(itens[0] as HTMLElement, 'Ver comprovante');
+      expect(ver.getAttribute('aria-expanded')).toBe('false');
+      ver.click();
+      await rodar(fixture);
+      backend.expectOne(`${ADMIN}/lancamentos/3/comprovante`).error(new ProgressEvent('error'), {
+        status: 404,
+        statusText: 'Not Found',
+      } as never);
+      await rodar(fixture);
+      expect(texto(itens[0] as HTMLElement)).toContain('O comprovante não está mais disponível.');
+      botaoPorTexto(itens[0] as HTMLElement, 'Fechar comprovante').click();
+      await rodar(fixture);
+      expect(el.querySelector('app-comprovante-da-diretoria')).toBeNull();
+    });
+  });
 });

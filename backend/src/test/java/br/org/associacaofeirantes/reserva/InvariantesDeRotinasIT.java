@@ -30,7 +30,8 @@ class InvariantesDeRotinasIT extends IntegracaoBase {
         String consulta = Files.readString(SQL);
         List<Map<String, Object>> linhas = jdbc.queryForList(consulta);
         assertThat(linhas).extracting(l -> l.get("invariante")).containsExactly(
-                "reservas_com_dado_pessoal_alem_de_30_dias", "reservas_abertas_com_prazo_vencido");
+                "reservas_com_dado_pessoal_alem_de_30_dias", "reservas_abertas_com_prazo_vencido",
+                "comprovantes_alem_de_90_dias", "comprovantes_sem_lancamento");
         return linhas.stream().mapToLong(l -> ((Number) l.get("violacoes")).longValue()).sum();
     }
 
@@ -58,5 +59,25 @@ class InvariantesDeRotinasIT extends IntegracaoBase {
         ciclo.anonimizar();
 
         assertThat(violacoes()).isZero();
+    }
+
+    /** F2-S4: comprovante esquecido além do prazo ou solto, sem lançamento, também acusa. */
+    @Test
+    void comprovanteAlemDoPrazoOuSemLancamentoViolaAsInvariantes() throws Exception {
+        long associado = cadastrar("Maria", "11987654321", "483915");
+        long usuario = jdbc.queryForObject("SELECT id FROM usuario WHERE perfil = 'DIRETORIA'", Long.class);
+        UUID esquecido = UUID.randomUUID();
+        UUID solto = UUID.randomUUID();
+        for (UUID id : List.of(esquecido, solto)) {
+            jdbc.update("INSERT INTO arquivo (id, finalidade, tipo_conteudo, tamanho_bytes, sha256, conteudo,"
+                    + " enviado_por_usuario_id, criado_em) VALUES (?, 'COMPROVANTE', 'image/jpeg', 3, ?, ?, ?, now())",
+                    id, "b".repeat(64), new byte[] {1, 2, 3}, usuario);
+        }
+        jdbc.update("INSERT INTO lancamento (associado_id, tipo, descricao, valor, vencimento, estado, pago_em,"
+                + " forma_pagamento, baixa_usuario_id, comprovante_arquivo_id, comprovante_apagar_em, criado_em,"
+                + " atualizado_em) VALUES (?, 'TAXA', 'x', 10, current_date, 'PAGO', current_date, 'PIX', ?, ?,"
+                + " now() - interval '2 days', now(), now())", associado, usuario, esquecido);
+
+        assertThat(violacoes()).isEqualTo(2);
     }
 }

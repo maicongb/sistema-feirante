@@ -23,13 +23,14 @@ class MigracaoIT extends IntegracaoBase {
     }
 
     @Test
-    void aplicaAsMigrations1a7() {
+    void aplicaAsMigrations1a8() {
         Integer sucesso = jdbc.queryForObject(
-                "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6', '7') AND success",
+                "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8')"
+                        + " AND success",
                 Integer.class);
-        assertThat(sucesso).isEqualTo(7);
+        assertThat(sucesso).isEqualTo(8);
         assertThat(jdbc.queryForObject("SELECT max(version::int) FROM flyway_schema_history", Integer.class))
-                .isEqualTo(7);
+                .isEqualTo(8);
         assertThat(tabelas()).contains("usuario", "associado", "associado_status_hist", "setor", "box",
                 "box_vinculo", "feira_dia", "auditoria", "banca", "categoria", "produto",
                 "configuracao_associacao", "reserva", "reserva_item", "lancamento", "comunicado",
@@ -169,6 +170,31 @@ class MigracaoIT extends IntegracaoBase {
                 Integer.class);
         assertThat(total).isEqualTo(1);
         // A migration em si não insere nenhum usuário.
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(7);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(8);
+    }
+
+    /** F2-S4: comprovante só com prazo de apagar depois da baixa ou do cancelamento, e um por lançamento. */
+    @Test
+    void bancoRecusaComprovanteIncoerente() throws Exception {
+        long usuario = jdbc.queryForObject("SELECT id FROM usuario WHERE perfil = 'DIRETORIA'", Long.class);
+        long associado = cadastrar("Maria", "11987654321", "483915");
+        java.util.UUID arquivo = java.util.UUID.randomUUID();
+        jdbc.update("INSERT INTO arquivo (id, finalidade, tipo_conteudo, tamanho_bytes, sha256, conteudo,"
+                + " enviado_por_usuario_id, criado_em) VALUES (?, 'COMPROVANTE', 'image/jpeg', 3, ?, ?, ?, now())",
+                arquivo, "a".repeat(64), new byte[] {1, 2, 3}, usuario);
+        String aberto = "INSERT INTO lancamento (associado_id, tipo, descricao, valor, vencimento, estado,"
+                + " comprovante_arquivo_id, %s criado_em, atualizado_em) VALUES (" + associado
+                + ", 'TAXA', 'x', 10, current_date, 'EM_ABERTO', '" + arquivo + "', %s now(), now())";
+        assertThatThrownBy(() -> jdbc.update(aberto.formatted("comprovante_apagar_em,", "now(),")))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        String pago = "INSERT INTO lancamento (associado_id, tipo, descricao, valor, vencimento, estado,"
+                + " pago_em, forma_pagamento, baixa_usuario_id, comprovante_arquivo_id, %s criado_em, atualizado_em)"
+                + " VALUES (" + associado + ", 'TAXA', 'x', 10, current_date, 'PAGO', current_date, 'PIX', "
+                + usuario + ", '" + arquivo + "', %s now(), now())";
+        assertThatThrownBy(() -> jdbc.update(pago.formatted("", "")))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        jdbc.update(aberto.formatted("", ""));
+        assertThatThrownBy(() -> jdbc.update(aberto.formatted("", "")))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 }

@@ -1,7 +1,13 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { SessaoService } from '../../../core/auth/sessao.service';
-import { ApiService, DadosDePagamento, LancamentoDoFeirante, SituacaoCobranca } from '../../../core/http/api.service';
+import {
+  ApiService,
+  DadosDePagamento,
+  LancamentoDoFeirante,
+  SituacaoCobranca,
+  SituacaoDoComprovante,
+} from '../../../core/http/api.service';
 import { paraErroApi } from '../../../core/http/erro-api';
 import { ArmazenamentoLocal, CHAVE_COBRANCA } from '../../../core/offline/armazenamento-local';
 
@@ -70,6 +76,33 @@ export class CobrancaFeirante {
         return;
       }
       this.erro.set(erro.mensagem);
+    }
+  }
+
+  /**
+   * Depois de enviar ou remover o comprovante (F2-S4): atualiza o lançamento na tela e na cópia do aparelho, sem
+   * buscar tudo de novo. Enviar também marca "pagamento informado" (C-1).
+   */
+  async aplicarComprovante(lancamentoId: number, resposta: SituacaoDoComprovante): Promise<void> {
+    const atuais = this.lancamentos();
+    if (!atuais) {
+      return;
+    }
+    const novos = atuais.map((l) =>
+      l.id === lancamentoId
+        ? {
+            ...l,
+            comprovanteId: resposta.comprovanteId ?? null,
+            pagamentoInformadoEm: resposta.informadoEm ?? l.pagamentoInformadoEm,
+          }
+        : l,
+    );
+    this.lancamentos.set(novos);
+    const situacao = this.situacao();
+    const pagamento = this.pagamento();
+    if (this.dono !== null && situacao && pagamento && this.guardadoEm() === null) {
+      const valor: CopiaDaCobranca = { situacao, lancamentos: novos, pagamento };
+      await this.armazenamento.gravarDado(CHAVE_COBRANCA, { associadoId: this.dono, valor, gravadoEm: Date.now() });
     }
   }
 

@@ -266,7 +266,7 @@ describe('acessibilidade (axe)', () => {
         b.expectOne('/api/v1/admin/lancamentos?page=0&size=20').flush({
           content: [
             { id: 1, associadoId: 1, associadoNome: 'Ana', tipo: 'MENSALIDADE', competencia: '2026-12', descricao: 'Mensalidade 12/2026', valor: 120, vencimento: '2026-12-10', estado: 'EM_ABERTO', vencido: true, criadoEm: new Date().toISOString() },
-            { id: 2, associadoId: 1, associadoNome: 'Ana', tipo: 'TAXA', descricao: 'Taxa de limpeza', valor: 35, vencimento: '2026-12-20', estado: 'PAGO', vencido: false, pagoEm: '2026-12-11', forma: 'PIX', criadoEm: new Date().toISOString() },
+            { id: 2, associadoId: 1, associadoNome: 'Ana', tipo: 'TAXA', descricao: 'Taxa de limpeza', valor: 35, vencimento: '2026-12-20', estado: 'PAGO', vencido: false, pagoEm: '2026-12-11', forma: 'PIX', criadoEm: new Date().toISOString(), comprovanteId: 'c2' },
           ],
           page: 0,
           size: 20,
@@ -286,7 +286,7 @@ describe('acessibilidade (axe)', () => {
           totalVencido: 120,
         });
         b.expectOne('/api/v1/feirante/lancamentos').flush([
-          { id: 1, tipo: 'MENSALIDADE', competencia: '2026-11', descricao: 'Mensalidade 11/2026', valor: 120, vencimento: '2026-12-01', estado: 'EM_ABERTO', vencido: true, pagamentoInformadoEm: '2026-12-10T12:00:00Z', mensagemSugerida: 'Olá!' },
+          { id: 1, tipo: 'MENSALIDADE', competencia: '2026-11', descricao: 'Mensalidade 11/2026', valor: 120, vencimento: '2026-12-01', estado: 'EM_ABERTO', vencido: true, pagamentoInformadoEm: '2026-12-10T12:00:00Z', mensagemSugerida: 'Olá!', comprovanteId: 'c1' },
           { id: 2, tipo: 'MENSALIDADE', competencia: '2026-10', descricao: 'Mensalidade 10/2026', valor: 120, vencimento: '2026-11-01', estado: 'PAGO', vencido: false, pagoEm: '2026-11-02' },
         ]);
         b.expectOne('/api/v1/feirante/pagamento').flush({ chavePix: 'associacao@pix.org', whatsappAssociacao: '+5511911112222' });

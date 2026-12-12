@@ -42,7 +42,8 @@ class ArquivosJdbc implements Arquivos {
                 .param("tamanho", foto.grande().length)
                 .param("sha256", sha256(foto.grande()))
                 .param("conteudo", foto.grande())
-                .param("miniatura", foto.miniatura())
+                // O comprovante não precisa de miniatura: uma cópia a menos de dado bancário (F2-S4, C-7).
+                .param("miniatura", finalidade == Finalidade.COMPROVANTE ? null : foto.miniatura())
                 .param("usuario", usuarioId)
                 .param("agora", Timestamp.from(relogio.instant()))
                 .update();

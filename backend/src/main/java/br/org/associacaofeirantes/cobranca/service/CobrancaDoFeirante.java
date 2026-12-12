@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -51,7 +52,7 @@ public class CobrancaDoFeirante {
 
     public record Lancamento(long id, String tipo, String competencia, String descricao, BigDecimal valor,
             LocalDate vencimento, String estado, boolean vencido, LocalDate pagoEm, String forma,
-            Instant pagamentoInformadoEm, String mensagemSugerida) {
+            Instant pagamentoInformadoEm, String mensagemSugerida, UUID comprovanteId) {
     }
 
     public record Pagamento(String chavePix, String whatsappAssociacao) {
@@ -61,12 +62,13 @@ public class CobrancaDoFeirante {
     }
 
     private record Linha(long id, String tipo, LocalDate competencia, String descricao, BigDecimal valor,
-            LocalDate vencimento, String estado, LocalDate pagoEm, String forma, Instant informadoEm) {
+            LocalDate vencimento, String estado, LocalDate pagoEm, String forma, Instant informadoEm,
+            UUID comprovanteId) {
     }
 
     private static final String COLUNAS = """
             id, tipo, competencia, descricao, valor, vencimento, estado, pago_em, forma_pagamento,
-            pagamento_informado_em
+            pagamento_informado_em, comprovante_arquivo_id
             """;
 
     /** Leitura pura: o estado vem do que está gravado, não é recalculado aqui. */
@@ -143,7 +145,7 @@ public class CobrancaDoFeirante {
                 : null;
         return new Lancamento(l.id(), l.tipo(), l.competencia() == null ? null : YearMonth.from(l.competencia()).toString(),
                 l.descricao(), l.valor(), l.vencimento(), l.estado(), vencido, l.pagoEm(), l.forma(),
-                l.informadoEm(), mensagem);
+                l.informadoEm(), mensagem, l.comprovanteId());
     }
 
     private static Linha linha(java.sql.ResultSet rs) throws java.sql.SQLException {
@@ -154,6 +156,7 @@ public class CobrancaDoFeirante {
                 competencia == null ? null : competencia.toLocalDate(), rs.getString("descricao"),
                 rs.getBigDecimal("valor"), rs.getDate("vencimento").toLocalDate(), rs.getString("estado"),
                 pago == null ? null : pago.toLocalDate(), rs.getString("forma_pagamento"),
-                informado == null ? null : informado.toInstant());
+                informado == null ? null : informado.toInstant(),
+                rs.getObject("comprovante_arquivo_id", UUID.class));
     }
 }

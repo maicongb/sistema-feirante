@@ -8,6 +8,7 @@ import { Cartao } from '../../../shared/ui/cartao';
 import { EstadoVazio } from '../../../shared/ui/estado-vazio';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
 import { Icone } from '../../../shared/ui/icone';
+import { SeloComprovante } from '../../../shared/ui/selo-comprovante';
 import { SeloFila } from '../../../shared/ui/selo-fila';
 import { SeloInformado } from '../../../shared/ui/selo-informado';
 import { SeloLancamento } from '../../../shared/ui/selo-lancamento';
@@ -15,16 +16,31 @@ import { formatarData, formatarDataHora } from '../../../shared/util/data';
 import { formatarDinheiro } from '../../../shared/util/dinheiro';
 import { apenasDigitos } from '../../../shared/util/telefone';
 import { CobrancaFeirante } from './cobranca-feirante';
+import { ComprovanteDoLancamento } from './comprovante-do-lancamento';
 
 /**
  * T-F9: o feirante vê o que está em aberto, vencido, pago e cancelado, copia a chave Pix e avisa que pagou
  * (US-17 a US-19). Avisar não dá baixa: o lançamento segue em aberto até a Diretoria conferir (RN-MEN-07).
- * Sem rede, a tela vem do aparelho e o aviso entra na fila.
+ * Sem rede, a tela vem do aparelho e o aviso entra na fila. Desde a F2-S4, cada cobrança em aberto aceita um print
+ * do pagamento, opcional, que só sobe com conexão.
  */
 @Component({
   selector: 'app-mensalidades',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AtualizadoEm, BadgeStatus, Botao, Cartao, EstadoVazio, FaixaAviso, Icone, SeloFila, SeloInformado, SeloLancamento],
+  imports: [
+    AtualizadoEm,
+    BadgeStatus,
+    Botao,
+    Cartao,
+    ComprovanteDoLancamento,
+    EstadoVazio,
+    FaixaAviso,
+    Icone,
+    SeloComprovante,
+    SeloFila,
+    SeloInformado,
+    SeloLancamento,
+  ],
   template: `
     <main class="tela">
       <h1>Mensalidades</h1>
@@ -76,6 +92,9 @@ import { CobrancaFeirante } from './cobranca-feirante';
                     @if (informadoEm(l)) {
                       <app-selo-informado />
                     }
+                    @if (l.comprovanteId) {
+                      <app-selo-comprovante />
+                    }
                     @switch (fila.seloPagamento(l.id)) {
                       @case ('pendente') {
                         <app-selo-fila estado="pendente" />
@@ -121,6 +140,7 @@ import { CobrancaFeirante } from './cobranca-feirante';
                       }
                     }
                     <p class="apoio">A Diretoria vai conferir. Seu prazo continua contando até ela dar a baixa.</p>
+                    <app-comprovante-do-lancamento [lancamento]="l" />
                   }
                 </li>
               }

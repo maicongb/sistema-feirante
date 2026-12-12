@@ -19,6 +19,7 @@ import { DialogoConfirmacao } from '../../../shared/ui/dialogo-confirmacao';
 import { EstadoVazio } from '../../../shared/ui/estado-vazio';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
 import { Icone } from '../../../shared/ui/icone';
+import { SeloComprovante } from '../../../shared/ui/selo-comprovante';
 import { SeloInformado } from '../../../shared/ui/selo-informado';
 import { SeloLancamento } from '../../../shared/ui/selo-lancamento';
 import {
@@ -30,6 +31,7 @@ import {
   somarMeses,
 } from '../../../shared/util/data';
 import { formatarDinheiro, lerDinheiro } from '../../../shared/util/dinheiro';
+import { ComprovanteDaDiretoria } from './comprovante-da-diretoria';
 
 const TAMANHO = 20;
 
@@ -69,7 +71,19 @@ type Dialogo =
 @Component({
   selector: 'app-cobrancas',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Botao, Campo, DialogoConfirmacao, EstadoVazio, FaixaAviso, Icone, RouterLink, SeloInformado, SeloLancamento],
+  imports: [
+    Botao,
+    Campo,
+    ComprovanteDaDiretoria,
+    DialogoConfirmacao,
+    EstadoVazio,
+    FaixaAviso,
+    Icone,
+    RouterLink,
+    SeloComprovante,
+    SeloInformado,
+    SeloLancamento,
+  ],
   template: `
     <main class="tela tela--larga">
       <header class="topo">
@@ -143,6 +157,9 @@ type Dialogo =
                   @if (l.estado === 'EM_ABERTO' && l.pagamentoInformadoEm) {
                     <app-selo-informado />
                   }
+                  @if (l.comprovanteId) {
+                    <app-selo-comprovante texto="Com comprovante" />
+                  }
                 </div>
                 <p>{{ l.descricao }} · {{ dinheiro(l.valor) }}</p>
                 <p class="apoio">
@@ -168,7 +185,22 @@ type Dialogo =
                       Estornar <span class="oculto">{{ l.descricao }} de {{ l.associadoNome }}</span>
                     </button>
                   }
+                  @if (l.estado !== 'EM_ABERTO' && l.comprovanteId) {
+                    <button
+                      appBotao
+                      variante="secundario"
+                      type="button"
+                      [attr.aria-expanded]="comprovanteAberto() === l.id"
+                      (click)="alternarComprovante(l.id)"
+                    >
+                      {{ comprovanteAberto() === l.id ? 'Fechar comprovante' : 'Ver comprovante' }}
+                      <span class="oculto">de {{ l.descricao }} de {{ l.associadoNome }}</span>
+                    </button>
+                  }
                 </div>
+                @if (comprovanteAberto() === l.id && l.comprovanteId) {
+                  <app-comprovante-da-diretoria [lancamentoId]="l.id" />
+                }
               </li>
             }
           </ul>
@@ -290,6 +322,9 @@ type Dialogo =
             (confirmada)="darBaixa(dlg.lancamento)"
             (cancelar)="fechar()"
           >
+            @if (dlg.lancamento.comprovanteId) {
+              <app-comprovante-da-diretoria [lancamentoId]="dlg.lancamento.id" />
+            }
             <div class="campo">
               <label for="baixa-data">Data do pagamento</label>
               <input
@@ -458,6 +493,9 @@ export class Cobrancas implements OnInit {
     const d = this.dados();
     return d ? Math.max(1, Math.ceil(d.totalElements / d.size)) : 1;
   });
+
+  /** Lançamento pago ou cancelado com o comprovante aberto no cartão (F2-S4); um por vez. */
+  protected readonly comprovanteAberto = signal<number | null>(null);
 
   protected readonly dialogo = signal<Dialogo | null>(null);
   protected readonly erroDialogo = signal<string | null>(null);
@@ -666,6 +704,10 @@ export class Cobrancas implements OnInit {
       );
       return 'Taxa lançada.';
     });
+  }
+
+  protected alternarComprovante(id: number): void {
+    this.comprovanteAberto.update((atual) => (atual === id ? null : id));
   }
 
   protected abrirBaixa(l: Lancamento): void {

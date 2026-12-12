@@ -5,7 +5,15 @@ import { Observable, Subject, of } from 'rxjs';
 import { ConexaoService } from '../../core/conexao.service';
 import { botaoPorTexto, estabilizar, texto } from '../../../testing/ajudas';
 import { ReduzirFoto } from '../util/reduzir-foto';
-import { CampoFoto, ComFoto, FOTO_GRANDE_DEMAIS, FOTO_NAO_E_FOTO, FOTO_NAO_ENVIADA } from './campo-foto';
+import {
+  CampoFoto,
+  ComFoto,
+  FOTO_GRANDE_DEMAIS,
+  FOTO_NAO_E_FOTO,
+  FOTO_NAO_ENVIADA,
+  TEXTOS_DA_FOTO,
+  TextosDoCampoFoto,
+} from './campo-foto';
 
 @Component({
   imports: [CampoFoto],
@@ -40,6 +48,46 @@ class Hospede {
     this.respostaDaRemocao = new Subject<ComFoto>();
     return this.respostaDaRemocao;
   };
+}
+
+const TEXTOS_PROPRIOS: TextosDoCampoFoto = {
+  ...TEXTOS_DA_FOTO,
+  semFoto: 'Sem comprovante.',
+  alt: 'Prévia do comprovante',
+  escolherArquivo: 'Escolher arquivo do comprovante',
+  escolher: 'Escolher print',
+  salvar: 'Enviar comprovante',
+  remover: 'Remover comprovante',
+  salva: 'Comprovante enviado.',
+  removida: 'Comprovante removido.',
+  naoEnviada: 'Comprovante não enviado.',
+  semConexao: 'Sem conexão. Para enviar o comprovante é preciso internet.',
+};
+
+/** O mesmo campo com textos próprios e prévia em retrato, como no comprovante (F2-S4). */
+@Component({
+  imports: [CampoFoto],
+  template: `
+    <app-campo-foto
+      rotulo="Comprovante"
+      [textos]="textos"
+      [retrato]="true"
+      [fotoId]="null"
+      [carregar]="carregar"
+      [enviar]="enviar"
+      [apagar]="apagar"
+    />
+  `,
+})
+class HospedeComTextos {
+  readonly textos = TEXTOS_PROPRIOS;
+  resposta = new Subject<ComFoto>();
+  readonly carregar = (): Observable<Blob> => of(new Blob(['salva'], { type: 'image/jpeg' }));
+  readonly enviar = (): Observable<ComFoto> => {
+    this.resposta = new Subject<ComFoto>();
+    return this.resposta;
+  };
+  readonly apagar = (): Observable<ComFoto> => of({ fotoId: null });
 }
 
 async function folga(): Promise<void> {
@@ -204,5 +252,58 @@ describe('campo de foto (F2-S3)', () => {
     expect(texto(el)).toContain('Foto removida.');
     expect(texto(el)).toContain('Sem foto.');
     expect(hospede.trocas).toEqual([null]);
+  });
+
+  it('com textos próprios (F2-S4): botões, avisos, prévia e seletor usam os textos dados', async () => {
+    const reduzir = vi.fn().mockResolvedValue(new Blob(['reduzida'], { type: 'image/jpeg' }));
+    TestBed.configureTestingModule({ providers: [{ provide: ReduzirFoto, useValue: { reduzir } }] });
+    const conexao = TestBed.inject(ConexaoService);
+    conexao.online.set(true);
+    const fixture = TestBed.createComponent(HospedeComTextos);
+    const el = fixture.nativeElement as HTMLElement;
+    const assentar = async () => {
+      await estabilizar(fixture);
+      await folga();
+      await estabilizar(fixture);
+    };
+    await assentar();
+    expect(texto(el)).toContain('Sem comprovante.');
+    expect(texto(el)).not.toContain('Sem foto.');
+    const campo = el.querySelector<HTMLInputElement>('input[type="file"]')!;
+    expect(campo.getAttribute('aria-label')).toBe('Escolher arquivo do comprovante');
+    expect(botaoPorTexto(el, 'Escolher print')).toBeTruthy();
+
+    Object.defineProperty(campo, 'files', {
+      value: [new File(['x'.repeat(5000)], 'print.png', { type: 'image/png' })],
+      configurable: true,
+    });
+    campo.dispatchEvent(new Event('change'));
+    await assentar();
+    const img = el.querySelector<HTMLImageElement>('img[alt="Prévia do comprovante"]');
+    expect(img).not.toBeNull();
+    expect(img!.classList).toContain('campo-foto__previa--retrato');
+
+    botaoPorTexto(el, 'Enviar comprovante').click();
+    await assentar();
+    fixture.componentInstance.resposta.error(new HttpErrorResponse({ status: 0 }));
+    await assentar();
+    expect(texto(el)).toContain('Comprovante não enviado.');
+
+    botaoPorTexto(el, 'Tentar de novo').click();
+    await assentar();
+    fixture.componentInstance.resposta.next({ fotoId: 'c1' });
+    fixture.componentInstance.resposta.complete();
+    await assentar();
+    expect(texto(el)).toContain('Comprovante enviado.');
+    expect(texto(el)).toContain('Remover comprovante');
+
+    botaoPorTexto(el, 'Remover comprovante').click();
+    await assentar();
+    expect(texto(el)).toContain('Comprovante removido.');
+    expect(texto(el)).toContain('Sem comprovante.');
+
+    conexao.online.set(false);
+    await assentar();
+    expect(texto(el)).not.toContain('Para salvar a foto');
   });
 });

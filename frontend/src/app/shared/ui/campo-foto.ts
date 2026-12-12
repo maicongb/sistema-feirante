@@ -13,6 +13,36 @@ export const FOTO_SEM_CONEXAO = 'Sem conexão. Para salvar a foto é preciso int
 
 let proximo = 0;
 
+/** Textos do campo; a foto do produto e da banca usa {@link TEXTOS_DA_FOTO}, o comprovante (F2-S4) os seus. */
+export interface TextosDoCampoFoto {
+  semFoto: string;
+  carregando: string;
+  alt: string;
+  /** Nome acessível do seletor de arquivo; nulo = "Escolher arquivo da" + rótulo. */
+  escolherArquivo: string | null;
+  escolher: string;
+  salvar: string;
+  remover: string;
+  salva: string;
+  removida: string;
+  naoEnviada: string;
+  semConexao: string;
+}
+
+export const TEXTOS_DA_FOTO: TextosDoCampoFoto = {
+  semFoto: 'Sem foto.',
+  carregando: 'Carregando a foto...',
+  alt: 'Prévia da foto',
+  escolherArquivo: null,
+  escolher: 'Escolher foto',
+  salvar: 'Salvar foto',
+  remover: 'Remover foto',
+  salva: 'Foto salva.',
+  removida: 'Foto removida.',
+  naoEnviada: FOTO_NAO_ENVIADA,
+  semConexao: FOTO_SEM_CONEXAO,
+};
+
 /** O que a tela devolve depois de salvar ou remover: o recurso com o `fotoId` novo. */
 export interface ComFoto {
   fotoId?: string | null;
@@ -31,11 +61,18 @@ export interface ComFoto {
     <section class="campo-foto" [attr.aria-labelledby]="idTitulo">
       <h2 [id]="idTitulo">{{ rotulo() }}</h2>
       @if (previa(); as endereco) {
-        <img class="campo-foto__previa" [src]="endereco" alt="Prévia da foto" width="160" height="120" />
+        <img
+          class="campo-foto__previa"
+          [class.campo-foto__previa--retrato]="retrato()"
+          [src]="endereco"
+          [attr.alt]="textos().alt"
+          width="160"
+          [attr.height]="retrato() ? 240 : 120"
+        />
       } @else if (carregando()) {
-        <p class="apoio" role="status">Carregando a foto...</p>
+        <p class="apoio" role="status">{{ textos().carregando }}</p>
       } @else {
-        <p class="apoio">Sem foto.</p>
+        <p class="apoio">{{ textos().semFoto }}</p>
       }
       <input
         #arquivo
@@ -43,7 +80,7 @@ export interface ComFoto {
         type="file"
         accept="image/*"
         [id]="idArquivo"
-        [attr.aria-label]="'Escolher arquivo da ' + rotulo().toLowerCase()"
+        [attr.aria-label]="textos().escolherArquivo ?? 'Escolher arquivo da ' + rotulo().toLowerCase()"
         (change)="escolher($event)"
       />
       @if (aviso(); as texto) {
@@ -53,7 +90,7 @@ export interface ComFoto {
         <app-faixa-aviso variante="erro">{{ mensagem }}</app-faixa-aviso>
       }
       @if ((escolhida() || atual()) && !online()) {
-        <app-faixa-aviso variante="offline">{{ semConexao }}</app-faixa-aviso>
+        <app-faixa-aviso variante="offline">{{ textos().semConexao }}</app-faixa-aviso>
       }
       <div class="campo-foto__acoes">
         @if (escolhida()) {
@@ -77,7 +114,7 @@ export interface ComFoto {
               [attr.aria-disabled]="online() ? null : 'true'"
               (click)="salvar()"
             >
-              Salvar foto
+              {{ textos().salvar }}
             </button>
           }
         }
@@ -88,7 +125,7 @@ export interface ComFoto {
           [attr.aria-disabled]="ocupado() ? 'true' : null"
           (click)="!ocupado() && arquivo.click()"
         >
-          Escolher foto
+          {{ textos().escolher }}
         </button>
         @if (atual() && !escolhida()) {
           <button
@@ -100,7 +137,7 @@ export interface ComFoto {
             [attr.aria-disabled]="online() ? null : 'true'"
             (click)="remover()"
           >
-            Remover foto
+            {{ textos().remover }}
           </button>
         }
       </div>
@@ -124,6 +161,10 @@ export interface ComFoto {
       border-radius: var(--feira-raio);
       background: var(--feira-neutro-fundo);
     }
+    .campo-foto__previa--retrato {
+      height: 240px;
+      object-fit: contain;
+    }
     .campo-foto__acoes {
       display: grid;
       gap: var(--feira-espaco-3);
@@ -146,12 +187,15 @@ export class CampoFoto {
   readonly carregar = input.required<() => Observable<Blob>>();
   readonly enviar = input.required<(foto: Blob) => Observable<ComFoto>>();
   readonly apagar = input.required<() => Observable<ComFoto>>();
+  /** Textos dos botões, avisos e prévia; o padrão é o da foto do produto e da banca. */
+  readonly textos = input<TextosDoCampoFoto>(TEXTOS_DA_FOTO);
+  /** Prévia mais alta e sem corte, para print de tela (comprovante). */
+  readonly retrato = input(false);
   /** Avisa a tela do `fotoId` novo depois de salvar ou remover. */
   readonly trocou = output<string | null>();
 
   protected readonly idTitulo = `campo-foto-${++proximo}`;
   protected readonly idArquivo = `${this.idTitulo}-arquivo`;
-  protected readonly semConexao = FOTO_SEM_CONEXAO;
   protected readonly online = this.conexao.online;
 
   /** Prévia da foto salva (data URL). */
@@ -218,14 +262,15 @@ export class CampoFoto {
       this.atual.set(escolhida.previa);
       this.escolhida.set(null);
       this.falhou.set(false);
-      this.aviso.set('Foto salva.');
+      this.aviso.set(this.textos().salva);
       this.trocou.emit(novo);
     } catch (e) {
       const erro = paraErroApi(e);
       if (erro.semConexao || erro.status >= 500 || erro.status === 429 || erro.status < 0) {
         // A prévia fica; a foto salva antes não mudou.
         this.falhou.set(true);
-        this.erro.set(erro.status === 429 ? `${FOTO_NAO_ENVIADA} ${erro.mensagem}` : FOTO_NAO_ENVIADA);
+        const naoEnviada = this.textos().naoEnviada;
+        this.erro.set(erro.status === 429 ? `${naoEnviada} ${erro.mensagem}` : naoEnviada);
       } else {
         this.escolhida.set(null);
         this.falhou.set(false);
@@ -247,11 +292,11 @@ export class CampoFoto {
       await firstValueFrom(this.apagar()());
       this.carregadoPara = null;
       this.atual.set(null);
-      this.aviso.set('Foto removida.');
+      this.aviso.set(this.textos().removida);
       this.trocou.emit(null);
     } catch (e) {
       const erro = paraErroApi(e);
-      this.erro.set(erro.semConexao ? FOTO_SEM_CONEXAO : erro.mensagem);
+      this.erro.set(erro.semConexao ? this.textos().semConexao : erro.mensagem);
     } finally {
       this.removendo.set(false);
     }
