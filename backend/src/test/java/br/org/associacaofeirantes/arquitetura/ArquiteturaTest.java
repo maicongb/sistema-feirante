@@ -87,7 +87,10 @@ class ArquiteturaTest {
     static final ArchRule ninguemDependeDaCobranca = noClasses().that().resideOutsideOfPackage("..cobranca..")
             .should().dependOnClassesThat().resideInAPackage("..cobranca..");
 
-    /** S8: comunicados só usa a API da associação (total de associados) e do auth, nunca o miolo dos outros. */
+    /**
+     * S8: comunicados só usa a API da associação (total de associados e, na F2-S10, os contatos para o painel de
+     * leitura) e do auth, nunca o miolo dos outros.
+     */
     @ArchTest
     static final ArchRule comunicadoSoUsaApis = noClasses().that().resideInAPackage("..comunicado..")
             .should().dependOnClassesThat().resideInAnyPackage(concatenar(concatenar(

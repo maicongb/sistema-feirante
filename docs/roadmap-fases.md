@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 1.9 (S1 a S9 na `main`; plano da Fase 2 **aprovado** em 2026-12-11 em `docs/fase-2-plano.md`, PRD v2.0) |
+| Versão | 1.10 (S1 a S9 na `main`; plano da Fase 2 **aprovado** em 2026-12-11 em `docs/fase-2-plano.md`, PRD v2.0; as 10 fatias da Fase 2, F2-S1 a F2-S10, na `main` em 2026-12-12; falta o gate de piloto) |
 | Data | 2026-12-09 |
 | Autoria | Registro a pedido do usuário, antes da pausa da sessão |
 | Base | `AGENTS.md` (seção 5), `docs/project-brief.md` (seção 3), `docs/prd.md` v1.2 (seções 3 e 5), `docs/po-execution-plan.md` (seções 3.2 e 3.8) |

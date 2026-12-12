@@ -450,6 +450,7 @@ Aprovados em 2026-12-11 (decisão D8). Cada história indica a fatia de `docs/fa
 - **Dado** um comunicado interno, **quando** o abro, **então** vejo "lido por X de Y" e a lista de quem não leu, com o botão de WhatsApp de cada um.
 - **Dado** o painel, **quando** o leio, **então** ele diz que "lido" quer dizer que a pessoa abriu o comunicado.
 - **Dado** um feirante, **quando** abre o comunicado, **então** não vê o painel.
+- **Detalhe (F2-S10):** `docs/f2-s10-painel-de-leitura.md`. Y é o total de associados cadastrados, qualquer status, como na lista de comunicados; o painel só existe para comunicados internos; o botão abre o WhatsApp com uma mensagem pronta e o sistema não envia nada nem guarda quem foi chamado.
 
 ---
 

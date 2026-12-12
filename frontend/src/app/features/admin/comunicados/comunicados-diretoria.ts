@@ -18,6 +18,7 @@ import { SeloComunicado } from '../../../shared/ui/selo-comunicado';
 import { formatarData, formatarDiaMes } from '../../../shared/util/data';
 import { DOCUMENTO_GRANDE_DEMAIS, conferirPdf, formatarTamanho } from '../../../shared/util/documento';
 import { focarPrimeiroErro } from '../../../shared/util/foco';
+import { PainelDeLeitura } from './painel-de-leitura';
 
 const TAMANHO = 20;
 const MAX_TITULO = 120;
@@ -47,11 +48,12 @@ const FILTROS: { rotulo: string; valor: Filtro }[] = [
  * Tela só com rede: sem conexão o salvar falha na hora, sem deixar nada pendente (Arquitetura 5.3).
  * F2-S6 (US-47): um PDF opcional por comunicado. O texto é salvo primeiro e o PDF sobe em seguida; retirar apaga o
  * documento, e o vencido fica com ele guardado, sem ninguém baixar.
+ * F2-S10 (US-52): cada comunicado interno abre o painel "Leitura", com quem ainda não abriu e o WhatsApp de cada um.
  */
 @Component({
   selector: 'app-comunicados-diretoria',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Botao, BotaoDocumento, Campo, DialogoConfirmacao, EstadoVazio, FaixaAviso, SeloComunicado],
+  imports: [Botao, BotaoDocumento, Campo, DialogoConfirmacao, EstadoVazio, FaixaAviso, PainelDeLeitura, SeloComunicado],
   template: `
     <main class="tela tela--larga">
       <h1 tabindex="-1">Comunicados</h1>
@@ -177,6 +179,21 @@ const FILTROS: { rotulo: string; valor: Filtro }[] = [
                 @if (c.validoAte) { Válido até {{ data(c.validoAte) }} } @else { Sem validade }
               </p>
               <p class="apoio">Lido por {{ c.leituras }} de {{ c.totalAssociados }} associados</p>
+              @if (c.visibilidade === 'INTERNO') {
+                <button
+                  appBotao
+                  variante="secundario"
+                  type="button"
+                  [attr.aria-expanded]="leituraAberta(c.id)"
+                  [attr.aria-controls]="leituraAberta(c.id) ? 'painel-leitura-' + c.id : null"
+                  (click)="alternarLeitura(c.id)"
+                >
+                  {{ leituraAberta(c.id) ? 'Fechar a leitura' : 'Ver quem não leu' }}
+                </button>
+                @if (leituraAberta(c.id)) {
+                  <app-painel-de-leitura [attr.id]="'painel-leitura-' + c.id" [comunicadoId]="c.id" />
+                }
+              }
               @if (c.documentoTamanhoBytes; as bytes) {
                 @if (c.situacao === 'VIGENTE') {
                   <app-botao-documento [comunicadoId]="c.id" [tamanhoBytes]="bytes" [pedir]="baixarDaDiretoria" />
@@ -346,6 +363,9 @@ export class ComunicadosDiretoria {
   protected readonly removerDocumento = signal(false);
   protected readonly erroDocumento = signal<string | null>(null);
 
+  /** F2-S10: comunicados com o painel "Leitura" aberto. */
+  private readonly leiturasAbertas = signal<ReadonlySet<number>>(new Set());
+
   protected readonly retirando = signal<ComunicadoAdmin | null>(null);
   protected readonly confirmandoPublico = signal(false);
   protected readonly erroDialogo = signal<string | null>(null);
@@ -356,6 +376,18 @@ export class ComunicadosDiretoria {
 
   protected selo(s: SituacaoComunicado): 'vigente' | 'vencido' | 'retirado' {
     return s === 'VIGENTE' ? 'vigente' : s === 'VENCIDO' ? 'vencido' : 'retirado';
+  }
+
+  protected leituraAberta(id: number): boolean {
+    return this.leiturasAbertas().has(id);
+  }
+
+  protected alternarLeitura(id: number): void {
+    const abertas = new Set(this.leiturasAbertas());
+    if (!abertas.delete(id)) {
+      abertas.add(id);
+    }
+    this.leiturasAbertas.set(abertas);
   }
 
   protected filtrar(valor: Filtro): void {

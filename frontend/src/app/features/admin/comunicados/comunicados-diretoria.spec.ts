@@ -80,9 +80,40 @@ describe('T-A10 comunicados da Diretoria (S8)', () => {
     expect(itens[2].textContent).toContain('RETIRADO');
     expect(itens[2].textContent).toContain('Sem validade');
     expect(el.querySelectorAll('app-selo-comunicado app-icone').length).toBe(6);
-    // Retirado não tem "Editar" nem "Retirar".
-    expect(itens[2].querySelectorAll('button').length).toBe(0);
-    expect(itens[0].querySelectorAll('button').length).toBe(2);
+    // Retirado não tem "Editar" nem "Retirar"; interno tem "Ver quem não leu" (F2-S10), público não.
+    expect(itens[2].querySelectorAll('button').length).toBe(1);
+    expect(itens[2].textContent).toContain('Ver quem não leu');
+    expect(itens[0].querySelectorAll('button').length).toBe(3);
+    expect(itens[1].textContent).not.toContain('Ver quem não leu');
+  });
+
+  it('F2-S10: "Ver quem não leu" abre e fecha o painel de leitura do comunicado interno', async () => {
+    const { backend, fixture, el } = await abrir(pagina([item(1), item(2, { visibilidade: 'PUBLICO' })]));
+    const botao = botaoPorTexto(el, 'Ver quem não leu');
+    expect(botao.getAttribute('aria-expanded')).toBe('false');
+    expect(botao.hasAttribute('aria-controls')).toBe(false);
+    botao.click();
+    await rodar(fixture);
+    expect(botao.getAttribute('aria-expanded')).toBe('true');
+    expect(botao.textContent).toContain('Fechar a leitura');
+    expect(botao.getAttribute('aria-controls')).toBe('painel-leitura-1');
+    (await pedido(backend, '/api/v1/admin/comunicados/1/leitura')).flush({
+      comunicadoId: 1,
+      titulo: 'Comunicado 1',
+      situacao: 'VIGENTE',
+      lidos: 3,
+      total: 4,
+      naoLeram: [{ associadoId: 9, nome: 'Ana Souza', telefone: '+5561987654321' }],
+    });
+    await rodar(fixture);
+    const painel = el.querySelector<HTMLElement>('#painel-leitura-1')!;
+    expect(texto(painel)).toContain('Lido por 3 de 4 associados');
+    expect(texto(painel)).toContain('Ana Souza');
+    botaoPorTexto(el, 'Fechar a leitura').click();
+    await rodar(fixture);
+    expect(el.querySelector('app-painel-de-leitura')).toBeNull();
+    expect(botao.getAttribute('aria-expanded')).toBe('false');
+    backend.expectNone('/api/v1/admin/comunicados/2/leitura');
   });
 
   it('os filtros pedem a situação certa ao servidor', async () => {

@@ -1,6 +1,6 @@
 # Manual da Diretoria (piloto)
 
-Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.7 (F2-S8: Pix com valor, seção 12). Versão 1.6: F2-S7, resumo do mês e planilha, seção 11. Versão 1.5: F2-S6, documentos no mural, seção 10. Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
+Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.8 (F2-S10: quem leu o comunicado, seção 13). Versão 1.7: F2-S8, Pix com valor, seção 12. Versão 1.6: F2-S7, resumo do mês e planilha, seção 11. Versão 1.5: F2-S6, documentos no mural, seção 10. Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
 
 ## 1. Instalar o app no celular
 
@@ -108,3 +108,12 @@ O feirante copia, em cada cobrança em aberto, um Pix que já vem com o valor. N
 - Copiar o Pix **não** informa o pagamento nem dá baixa. O feirante continua tocando em **Informar pagamento**, e a Diretoria continua conferindo no extrato e dando a baixa. O código traz o identificador do lançamento (por exemplo `LANC123`), que alguns bancos mostram no extrato.
 - Cobrança vencida continua com o valor original no código. Juros e multa ficam de fora.
 - Antes de avisar os feirantes, teste com um pagamento pequeno em pelo menos dois apps de banco (está no gate de piloto).
+
+## 13. Quem leu o comunicado
+
+Num comunicado **Só associados**, a lista mostra "Lido por N de M associados". Para ver quem ainda não abriu e chamar essas pessoas:
+- Em **Comunicados**, no comunicado, toque em **Ver quem não leu**. Aparecem o número de leituras, os nomes de quem ainda não abriu (por ordem alfabética) e o telefone de cada um. **Fechar a leitura** esconde a lista. Precisa de internet.
+- **Chamar no WhatsApp** abre o seu WhatsApp com uma mensagem pronta para aquela pessoa, com o título do comunicado. Confira e envie você mesmo: o sistema não manda nada e não guarda quem foi chamado. O botão aparece até para telefone fixo; se o número não tiver WhatsApp, o próprio WhatsApp avisa.
+- "Lido" quer dizer que a pessoa **abriu** o comunicado no app, não que entendeu ou concordou. Quem abriu sem internet só aparece como lido quando o celular volta a se conectar. Para atualizar a lista, toque em **Atualizar**.
+- O total (M) conta todos os associados cadastrados, inclusive suspensos e quem entrou depois da publicação.
+- Comunicado **Todo mundo** não tem essa lista, porque visitante não tem login. Num comunicado vencido ou retirado, a lista ainda abre, mas sem o botão do WhatsApp, porque o comunicado não aparece mais no app dos associados.

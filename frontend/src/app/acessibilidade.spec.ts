@@ -41,6 +41,7 @@ import { Mensalidades } from './features/feirante/mensalidades/mensalidades';
 import { FaixaCobranca } from './features/feirante/mensalidades/faixa-cobranca';
 import { CobrancaFeirante } from './features/feirante/mensalidades/cobranca-feirante';
 import { ComunicadosDiretoria } from './features/admin/comunicados/comunicados-diretoria';
+import { PainelDeLeitura } from './features/admin/comunicados/painel-de-leitura';
 import { Comunicados } from './features/feirante/comunicados/comunicados';
 import { ComunicadosFeirante } from './features/feirante/comunicados/comunicados-feirante';
 import { FaixaComunicados } from './features/feirante/comunicados/faixa-comunicados';
@@ -91,6 +92,19 @@ async function auditar(
   fixture.nativeElement.remove();
   return resultado.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.html).join(' | ')}`);
 }
+
+const painelLeitura = (extra: Record<string, unknown> = {}) => ({
+  comunicadoId: 7,
+  titulo: 'Reunião de sexta',
+  situacao: 'VIGENTE',
+  lidos: 1,
+  total: 3,
+  naoLeram: [
+    { associadoId: 2, nome: 'Ana Souza', telefone: '+5561987654321' },
+    { associadoId: 3, nome: 'Bia Rocha', telefone: '+5561912345678' },
+  ],
+  ...extra,
+});
 
 const associado = {
   id: 1,
@@ -653,6 +667,32 @@ describe('acessibilidade (axe): comunicados (S8)', () => {
     expect(
       await auditar(ComunicadosDiretoria, (b) => b.expectOne('/api/v1/admin/comunicados?page=0&size=20').flush(paginaAdmin([itemAdmin(1)])), {}, (el) => {
         botaoPorTexto(el, 'Retirar').click();
+      }),
+    ).toEqual([]));
+  it('F2-S10 painel de leitura com quem não leu', async () =>
+    expect(
+      await auditar(PainelDeLeitura, (b) => b.expectOne('/api/v1/admin/comunicados/7/leitura').flush(painelLeitura()), {
+        comunicadoId: 7,
+      }),
+    ).toEqual([]));
+  it('F2-S10 painel de leitura de comunicado vencido, todos leram', async () =>
+    expect(
+      await auditar(
+        PainelDeLeitura,
+        (b) =>
+          b.expectOne('/api/v1/admin/comunicados/7/leitura').flush(painelLeitura({ situacao: 'VENCIDO', lidos: 2, naoLeram: [] })),
+        { comunicadoId: 7 },
+      ),
+    ).toEqual([]));
+  it('F2-S10 T-A10 com o painel de leitura aberto', async () =>
+    expect(
+      await auditar(ComunicadosDiretoria, (b) => b.expectOne('/api/v1/admin/comunicados?page=0&size=20').flush(paginaAdmin([itemAdmin(1)])), {}, async (el, f) => {
+        botaoPorTexto(el, 'Ver quem não leu').click();
+        f.detectChanges();
+        await f.whenStable();
+        TestBed.inject(HttpTestingController).expectOne('/api/v1/admin/comunicados/1/leitura').flush(painelLeitura({ comunicadoId: 1 }));
+        f.detectChanges();
+        await f.whenStable();
       }),
     ).toEqual([]));
   it('T-A10 diálogo de mudar para público', async () =>

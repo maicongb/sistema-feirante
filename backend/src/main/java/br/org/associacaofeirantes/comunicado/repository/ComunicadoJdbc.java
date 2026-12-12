@@ -8,8 +8,10 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -151,6 +153,12 @@ public class ComunicadoJdbc {
     public boolean vigente(long id, Instant agora) {
         return jdbc.sql("SELECT EXISTS (SELECT 1 FROM comunicado c WHERE c.id = :id AND " + VIGENTE + ")")
                 .param("id", id).param("agora", Timestamp.from(agora)).query(Boolean.class).single();
+    }
+
+    /** F2-S10: os associados que abriram o comunicado (uma linha por associado, pela chave composta). */
+    public Set<Long> leitores(long comunicadoId) {
+        return new HashSet<>(jdbc.sql("SELECT associado_id FROM comunicado_leitura WHERE comunicado_id = :id")
+                .param("id", comunicadoId).query(Long.class).list());
     }
 
     /** Idempotente: a segunda marca mantém a data da primeira (chave primária composta). */

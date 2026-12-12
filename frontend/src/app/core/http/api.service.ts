@@ -112,6 +112,23 @@ export interface ComunicadoAdmin {
   documentoTamanhoBytes?: number | null;
 }
 
+/** F2-S10 (US-52): quem ainda não abriu um comunicado interno. `lidos + naoLeram.length === total`. */
+export interface NaoLeuComunicado {
+  associadoId: number;
+  nome: string;
+  /** Como o servidor guarda: +5561987654321. */
+  telefone: string;
+}
+
+export interface PainelDeLeitura {
+  comunicadoId: number;
+  titulo: string;
+  situacao: SituacaoComunicado;
+  lidos: number;
+  total: number;
+  naoLeram: NaoLeuComunicado[];
+}
+
 export interface PedidoDeComunicado {
   titulo: string;
   texto: string;
@@ -764,6 +781,11 @@ export class ApiService {
       params = params.set('situacao', situacao);
     }
     return this.http.get<Pagina<ComunicadoAdmin>>(`${BASE}/admin/comunicados`, { params });
+  }
+
+  /** F2-S10: só comunicado interno (público dá 409 COMUNICADO_PUBLICO); só com rede, como a tela da Diretoria. */
+  painelDeLeitura(id: number): Observable<PainelDeLeitura> {
+    return this.http.get<PainelDeLeitura>(`${BASE}/admin/comunicados/${id}/leitura`);
   }
 
   publicarComunicado(pedido: PedidoDeComunicado): Observable<ComunicadoAdmin> {

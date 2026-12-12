@@ -258,6 +258,7 @@ Os critérios abaixo são o "pronto quando" de alto nível. O documento de cada 
 - **Jornada:** ao abrir um comunicado interno, a Diretoria vê "lido por 34 de 50" e a lista de quem ainda não leu, com o botão de WhatsApp de cada um.
 - **Histórias:** US-52.
 - **Pronto quando:** a contagem bate com `comunicado_leitura`; feirante não vê o painel; o painel diz que "lido" é abrir, não compreender (S8 R-5).
+- **Detalhe (2026-12-12):** `docs/f2-s10-painel-de-leitura.md`, com as escolhas C-1 a C-12 feitas pela opção mais conservadora. O botão abre o WhatsApp da Diretoria com a mensagem pronta (link `wa.me`, nada é enviado pelo sistema) e o painel não grava nada. Sem migration. Feita direto na `main`, a pedido do usuário. Com ela, as 10 fatias da Fase 2 estão na `main` (marco M8); falta o gate de piloto.
 
 #### F2-S11 (opcional) — Planta da feira
 - **Jornada:** a Diretoria envia a imagem da planta da feira, e a vitrine mostra a planta numa aba "Mapa", com a lista de setores ao lado.
