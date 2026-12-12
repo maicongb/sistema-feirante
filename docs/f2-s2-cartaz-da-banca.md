@@ -244,6 +244,20 @@ O critério 1 do plano ("o QR impresso, lido por um celular, abre a página da b
 
 ---
 
-## 12. Resultado do código
+## 12. Resultado do código (2026-12-12)
 
-Preenchido quando o código estiver na `main`.
+**Estado:** na `main` (`294c712` código e testes, `5418ea4` documentos), direto na `main` como o usuário pediu para esta fatia.
+
+### 12.1 Números (CI da `main`)
+| Medida | Antes (`1ab2199`) | Depois |
+|---|---|---|
+| Testes do backend (`mvn verify`) | 383 | 388, todos passando |
+| Testes do frontend (`ng test`) | 394 | 411, todos passando |
+| E2E | — | +3 testes em `cartaz.spec.ts`, nos projetos celular e computador, todos passando; mais 2 rotas na auditoria axe |
+| JS inicial (gzip) | 85,3 KB | 85,4 KB (limite da base: 86,0 KB); o QR fica num pedaço sob demanda de cerca de 8 KB |
+
+O único teste do E2E que falhou foi o da busca da vitrine ("maca" e "Maçã", `vitrine.spec.ts`), que já falhava na `main` antes desta fatia (`1ab2199`). A correção está na branch `claude/busca-vitrine-estavel`, pausada a pedido do usuário; esta fatia não mexe nela.
+
+### 12.2 Diferenças em relação ao plano
+- O aviso de banca fora da vitrine na tela do feirante é genérico e aponta para "Minha banca", onde o motivo já aparece (seção 6.4); o endpoint do cartaz só diz se a banca está na vitrine.
+- A leitura do QR impresso com um celular de verdade fica no roteiro do gate de piloto (`docs/gate-de-piloto.md`).
