@@ -152,11 +152,14 @@ class MigracaoIT extends IntegracaoBase {
         assertThat(linha.get("dia_vencimento")).isNull();
         assertThat(linha.get("chave_pix")).isNull();
         assertThat(linha.get("whatsapp_associacao")).isNull();
+        assertThat(linha.get("pix_nome_recebedor")).isNull();
+        assertThat(linha.get("pix_cidade")).isNull();
         assertThat(jdbc.queryForList(
                 "SELECT column_name FROM information_schema.columns WHERE table_name = 'configuracao_associacao'"
                         + " ORDER BY ordinal_position", String.class))
                 .containsExactly("id", "limite_reservas_pendentes", "atualizado_em", "valor_padrao_box",
-                        "dia_vencimento", "tolerancia_dias", "chave_pix", "whatsapp_associacao");
+                        "dia_vencimento", "tolerancia_dias", "chave_pix", "whatsapp_associacao", "pix_nome_recebedor",
+                        "pix_cidade");
     }
 
     /** US-15: a baixa é tudo ou nada no banco (pago exige data, forma e autor; o resto não pode ter). */
