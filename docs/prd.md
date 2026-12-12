@@ -373,6 +373,8 @@ Aprovados em 2026-12-11 (decisão D8). Cada história indica a fatia de `docs/fa
 - **Dado** um e-mail já usado por outra conta, **quando** a Diretoria tenta criar a conta, **então** o sistema recusa.
 - **Dado** uma conta ativa, **quando** a Diretoria a desativa, **então** a pessoa perde a sessão na hora e não consegue mais entrar; reativar devolve o acesso.
 - **Dado** que só resta uma conta ativa, **quando** alguém tenta desativá-la, **então** o sistema recusa.
+- **Dado** uma pessoa da Diretoria que esqueceu a senha, **quando** outra pessoa da Diretoria redefine a senha dela, **então** a senha antiga e as sessões abertas deixam de valer, a nova senha é mostrada uma vez e a troca volta a ser obrigatória no próximo acesso. (Q-2 da F2-S1, aprovada em 2026-12-12)
+- **Dado** a própria conta, **quando** a pessoa tenta desativá-la, **então** o sistema recusa. (Q-3 da F2-S1)
 - **Dado** qualquer dessas ações, **quando** ela termina, **então** fica registrado quem fez, quando e em qual conta, sem a senha.
 
 ### E10 — Fotos e arquivos

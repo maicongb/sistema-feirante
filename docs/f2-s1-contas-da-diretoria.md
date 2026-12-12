@@ -2,13 +2,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 1.0 (**para revisão, antes do código**) |
+| Versão | 1.1 (**aprovado em 2026-12-12**; código em andamento) |
 | Data | 2026-12-11 |
 | Autoria | Registro a pedido do usuário |
 | Base | `docs/fase-2-plano.md` (v1.1, aprovado: seções 2.9, 4.2 F2-S1, DF-4), `docs/prd.md` v2.0 (US-40, US-41, RN-ASS-08, RN-ASS-10, RNF-SEG-02, RNF-SEG-04, RNF-SEG-07), `docs/architecture.md` v2.0 (3.2 `usuario`, 3.5, 4.2, 4.3, 4.7, AR-1, AR-2, AR-4, AR-10), `docs/ux-tokens.md`, `docs/gate-de-piloto.md` (item 27) |
 | Código lido | `main` em `3f405fc`: `Usuario`, `UsuarioRepository`, `AuthService`, `AuthController`, `DiretoriaInicializador`, `HashDeSegredo`, `JwtService`, `TokenRevogavelValidator`, `SegurancaConfig`, `AuditoriaService`, `NegocioException`, `V1__identidade_e_associacao.sql`; no frontend `app.routes.ts`, `core/auth/guards.ts`, `sessao.service.ts`, `features/admin/diretoria-layout.ts`, `entrar-diretoria.ts`, `associados/pin-gerado.ts` e `fluxo-associado.ts`; no E2E `ajudas.ts` |
 | Decisões aplicadas | Plano da Fase 2 aprovado (PRD D8); **D-1** (migrations por ordem de chegada: esta é a **`V6`**); **D-3** (tokens de UX); padrão do PIN gerado da S1 (mostrado uma vez, nunca enviado) |
-| Estado | **Rascunho para revisão.** Nenhum código escrito. O código começa depois do seu sim a este documento e às decisões Q-1 a Q-7 (seção 10.2) |
+| Estado | **Aprovado em 2026-12-12 (21:58, horário de Brasília)**, com as 7 recomendações da seção 10.2 (Q-1 a Q-7) e as premissas P-1 a P-8. O código vai num PR próprio |
 | Convenção | **[Premissa]** = escolha de mecânica onde os documentos não decidem, a confirmar no review · **Q-n** = decisão de produto ou de escopo que precisa de você antes do código, com a minha recomendação |
 
 ---
@@ -27,7 +27,7 @@ Na mesma lista, uma conta pode ser **desativada** (a pessoa perde a sessão na h
 | História | Na F2-S1 |
 |---|---|
 | US-40 Trocar a própria senha | Completa |
-| US-41 Gerir as contas da Diretoria | Completa: criar, listar, desativar e reativar. Redefinir a senha de outra pessoa depende da **Q-2** |
+| US-41 Gerir as contas da Diretoria | Completa: criar, listar, desativar, reativar e redefinir a senha de outra pessoa (Q-2 aprovada) |
 | US-05 Login da Diretoria (Fase 1) | Ajustada: a resposta do login passa a dizer se a troca de senha está pendente |
 
 ### 1.3 Pronto quando (plano da Fase 2, com o recorte detalhado na seção 9)
@@ -273,7 +273,7 @@ Todos os E2E da Fase 1 entram com a **conta inicial** e a senha de `e2e/.env.e2e
 | P-7 | Auditoria só com ids, sem nome e sem e-mail | Gravar o e-mail para facilitar a leitura |
 | P-8 | E2E nunca mexe na conta inicial (seção 9.1) | Conta inicial própria para os testes desta fatia |
 
-### 10.2 Decisões (Q-1 a Q-7)
+### 10.2 Decisões (Q-1 a Q-7), todas aprovadas em 2026-12-12 conforme a recomendação
 
 | # | Decisão | Minha recomendação |
 |---|---|---|
