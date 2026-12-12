@@ -189,6 +189,7 @@ Os critérios abaixo são o "pronto quando" de alto nível. O documento de cada 
   5. Feirante não troca foto de produto de outra banca (INV-4).
   6. Backup com fotos é restaurado em ambiente limpo e as fotos aparecem.
 - **Arquitetura:** é a primeira mudança de plataforma desde o MVP. Muda o ADR-12 e o princípio 4 da Arquitetura ("zero upload"). Ver seção 6.
+- **Detalhe (2026-12-12):** `docs/f2-s3-fotos-de-produto-e-banca.md`, com as escolhas C-1 a C-9 feitas pela opção mais conservadora. O critério 4 (LCP com 50 fotos em Slow 4G) fica provado no gate de piloto, no celular real.
 
 #### F2-S4 — Comprovante no "Informar pagamento"
 - **Jornada:** ao tocar em "Informar pagamento", o feirante pode anexar o print do comprovante (opcional, DF-9). A Diretoria, ao abrir o lançamento com "pagamento informado", vê o comprovante ampliado antes de dar a baixa. Depois do prazo de guarda, o comprovante é apagado sozinho.

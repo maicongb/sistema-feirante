@@ -1,6 +1,6 @@
 # Guia do Feirante
 
-Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.1 (F2-S2: cartaz da banca, seção 4).
+Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.2 (F2-S3: fotos da banca e dos produtos, seções 4, 5 e 9). Versão 1.1: cartaz da banca.
 
 ## 1. Primeiro acesso
 
@@ -24,6 +24,7 @@ Mostra seu nome, seu status na associação e o box (ou os boxes) em que você e
 É a sua página na vitrine, que os clientes veem.
 - Escreva o **nome da banca** (aparece na vitrine), uma **descrição** e o **WhatsApp da banca**, se quiser (os dois últimos são opcionais).
 - Toque em **Salvar**.
+- **Foto da banca:** em **Foto da banca**, toque em **Escolher foto**, tire a foto ou escolha da galeria, confira a prévia e toque em **Salvar foto**. Ela aparece no topo da sua página e ao lado do nome da banca na vitrine. O app diminui a foto antes de enviar, para gastar pouco 4G, e tira a localização que o celular grava nela. Para trocar, escolha outra; para tirar, **Remover foto**. Precisa de internet.
 - **Cartaz da banca:** toque em **Cartaz da banca** e depois em **Imprimir**. Sai uma folha com o nome da banca, o box, o setor e um QR Code. Quem aponta a câmera do celular para o QR abre a sua página na vitrine e pode reservar. Para guardar o arquivo em vez de imprimir, escolha **Salvar como PDF** na tela de impressão. Precisa de internet.
 - Se a tela avisar que a banca não aparece na vitrine, quem ler o QR vai ver "Banca não encontrada" até a banca voltar. O motivo está em **Minha banca**.
 
@@ -32,6 +33,7 @@ Mostra seu nome, seu status na associação e o box (ou os boxes) em que você e
 - **Novo produto:** nome, categoria, descrição curta e preço (descrição e preço são opcionais; o preço é só informação, ex.: "R$ 5,00/kg"). Toque em **Salvar**.
 - **Disponível ou indisponível:** na lista, um toque no botão do produto troca entre **Disponível** e **Indisponível**. É o que você mais vai usar no dia da feira: acabou o tomate, marque indisponível e a vitrine mostra na hora.
 - Para mudar ou tirar um produto, toque no nome dele: **Salvar** ou **Remover produto**.
+- **Foto do produto:** abra o produto já salvo e use **Foto do produto** do mesmo jeito que a foto da banca (**Escolher foto**, **Salvar foto**, **Remover foto**). Produto novo: salve primeiro, depois abra de novo para pôr a foto. A foto aparece pequena ao lado do produto na vitrine. Remover o produto apaga a foto dele.
 
 ## 6. Reservas
 
@@ -62,6 +64,7 @@ Se a internet cair:
 - **Atenção: o envio só acontece com o app aberto.** Se você fechar o app, as ações esperam no celular até você abrir de novo.
 - A tela **Pendências** (pela faixa: "N aguardando" ou "N ações falharam") mostra cada ação e o estado. Se alguma **Falhou**, toque em **Tentar de novo** ou **Descartar** (o app diz o que acontece se descartar).
 - Ao tocar em **Sair** com ação pendente, o app avisa que ela será perdida. Prefira esperar o envio.
+- **Fotos só sobem com internet.** Se o sinal cair no envio, aparece **"Foto não enviada."** com **Tentar de novo**; a foto anterior continua na vitrine. A foto não fica guardada para enviar depois: se você sair da tela, escolha de novo.
 
 ## 10. Atualizar o app
 

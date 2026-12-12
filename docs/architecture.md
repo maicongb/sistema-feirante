@@ -281,13 +281,13 @@ erDiagram
 |---|---|---|
 | `auditoria` | `id` PK · `entidade` · `entidade_id` · `acao` · `usuario_id` FK null · `detalhe` jsonb · `criado_em` | índice `(entidade, entidade_id, criado_em desc)` · registra alteração de configuração, baixa, estorno e cancelamento (RNF-SEG-07) · **não guarda dados de cliente** · **Fase 2:** registra também criação, desativação, reativação e troca de senha de conta da Diretoria, sem a senha |
 
-**Arquivos (`arquivo`, Fase 2) [Proposta, fixada na F2-S3]**
+**Arquivos (`arquivo`, Fase 2) [fixada na F2-S3, `V7__arquivos_e_fotos.sql`]**
 
 | Tabela | Colunas principais | Constraints e índices |
 |---|---|---|
-| `arquivo` | `id` uuid PK (não sequencial, para não ser adivinhado) · `finalidade` (`FOTO_PRODUTO`/`FOTO_BANCA`/`FOTO_ASSOCIADO`/`COMPROVANTE`/`DOCUMENTO_MURAL`/`PLANTA`) · `tipo_conteudo` (`image/jpeg` ou `application/pdf`) · `tamanho_bytes` · `sha256` · `conteudo` bytea · `enviado_por_usuario_id` FK · `criado_em` | `CHECK finalidade IN (...)` · `CHECK tipo_conteudo IN (...)` · `CHECK tamanho_bytes` dentro do limite da finalidade |
+| `arquivo` | `id` uuid PK (não sequencial, para não ser adivinhado) · `finalidade` (`FOTO_PRODUTO`/`FOTO_BANCA`/`FOTO_ASSOCIADO`/`COMPROVANTE`/`DOCUMENTO_MURAL`/`PLANTA`) · `tipo_conteudo` (`image/jpeg` ou `application/pdf`) · `tamanho_bytes` · `sha256` · `conteudo` bytea · `miniatura` bytea null (até 320 px, só em imagem) · `enviado_por_usuario_id` FK · `criado_em` | `CHECK finalidade IN (...)` · `CHECK tipo_conteudo IN (...)` · `CHECK tamanho_bytes = octet_length(conteudo)` · imagem até 1 MB, PDF até 5 MB · miniatura só em JPEG, até 256 KB · `sha256` com 64 hex |
 
-Referências nas tabelas donas, cada uma com a migration da fatia que a usa: `produto.foto_arquivo_id` e `banca.foto_arquivo_id` (F2-S3), `lancamento.comprovante_arquivo_id` (F2-S4), `associado.foto_arquivo_id` (F2-S5), `comunicado.documento_arquivo_id` (F2-S6), e os campos `pix_nome_recebedor` e `pix_cidade` em `configuracao_associacao` (F2-S8). Trocar um arquivo grava um novo e apaga o antigo na mesma transação.
+Referências nas tabelas donas, cada uma com a migration da fatia que a usa: `produto.foto_arquivo_id` e `banca.foto_arquivo_id` (F2-S3), `lancamento.comprovante_arquivo_id` (F2-S4), `associado.foto_arquivo_id` (F2-S5), `comunicado.documento_arquivo_id` (F2-S6), e os campos `pix_nome_recebedor` e `pix_cidade` em `configuracao_associacao` (F2-S8). Trocar um arquivo grava um novo e apaga o antigo na mesma transação. **F2-S3:** `produto.foto_arquivo_id` e `banca.foto_arquivo_id` com FK para `arquivo` e índice único parcial (um arquivo serve a um dono só); remover o produto apaga a foto dele.
 
 ### 3.3 Regras materializadas e jobs de dados
 
@@ -340,6 +340,7 @@ Referências nas tabelas donas, cada uma com a migration da fatia que a usa: `pr
 - A primeira conta da Diretoria **não** vem de migration (para não versionar senha). Um comando de inicialização cria a conta a partir de variáveis de ambiente quando não existe nenhum usuário `DIRETORIA` [Premissa AR-2]. **Fase 2:** as demais contas são criadas pela própria Diretoria (US-41); a variável só serve para a primeira.
 - **Fase 2:** as migrations continuam por ordem de chegada (D-1), a partir da `V6` (F2-S1). A ordem prevista está em `docs/fase-2-plano.md`, seção 4.3.
 - **F2-S1 (feita):** `V6__contas_da_diretoria.sql` adiciona `usuario.nome` (até 120 caracteres), dá o nome "Diretoria" à conta que já existia e cria o `CHECK` `ck_usuario_nome_diretoria` (conta da Diretoria precisa de nome; feirante não). Nenhuma tabela nova. O servidor também recusa `/admin/**` com 403 `TROCA_DE_SENHA_PENDENTE` enquanto a conta da Diretoria tem troca de senha pendente (claim `trc` no token, Q-1).
+- **F2-S3 (feita):** `V7__arquivos_e_fotos.sql` cria `arquivo` (com a miniatura) e as colunas `foto_arquivo_id` de `produto` e `banca`. O módulo `arquivo` expõe só `arquivo.api` (`Arquivos`, `Finalidade`, `CorpoDoEnvio`, `ErrosDeFoto`); a regravação (`RegravadorDeImagem`, Java ImageIO, sem biblioteca nova) e o JDBC ficam em `arquivo.service`, que ninguém de fora usa (`ArquiteturaTest`).
 - A extensão `pg_trgm` exige permissão no banco. Se não for possível, o fallback é a busca por `LIKE` sem índice trigram, aceitável no volume do MVP (ADR-11).
 
 ### 3.6 Dimensionamento esperado
@@ -395,6 +396,7 @@ Limites por IP, em memória (ADR-10). Valores iniciais configuráveis por propri
 |---|---|---|
 | `POST /public/bancas/{id}/reservas` | 5 por minuto e 20 por hora, por IP | **429** + `Retry-After` |
 | `GET /public/**` (vitrine, busca) | 120 por minuto, por IP | 429 |
+| `GET /public/imagens/**` (**F2-S3**) | 600 por minuto, por IP, contador próprio (`FEIRA_LIMITE_IMAGEM_POR_MINUTO`): uma página com 50 miniaturas não gasta o limite da vitrine | 429 |
 | `POST /auth/*/login` | 10 por minuto, por IP (além do bloqueio por conta) | 429 |
 
 Os contadores em memória expiram com a janela: um IP sem tentativas recentes sai da contagem na limpeza periódica, e há um teto de IPs contados ao mesmo tempo (50 mil). Com o teto cheio, um IP novo recebe **429** até a próxima limpeza, e os IPs já contados seguem normalmente.
@@ -449,7 +451,7 @@ Dados pessoais autenticados ficam fora do cache do Service Worker de propósito.
 ### 5.2 Cabeçalhos HTTP que ajudam em 4G
 - **ETag** nas leituras públicas (resposta **304** sem corpo quando nada mudou) e `Cache-Control` curto (ex.: 60 s).
 - Compressão (gzip e brotli) no proxy.
-- Respostas **enxutas**: listas paginadas (padrão 20, máximo 50), sem campos que a tela não usa e sem imagens (zero upload).
+- Respostas **enxutas**: listas paginadas (padrão 20, máximo 50), sem campos que a tela não usa. **F2-S3:** as listas trazem só o `fotoId`; a imagem vem à parte, com `Cache-Control: public, max-age=86400` e ETag, e o Service Worker guarda as fotos no grupo `fotos-publicas` (cache primeiro, 1 dia, até 200). As listas usam a miniatura (até 320 px); só o topo da página da banca usa a grande (até 1280 px).
 
 ### 5.3 Fila de escrita com feedback claro
 
@@ -626,6 +628,7 @@ O botão "Copiar chave Pix" é uma ação local do app sobre `chavePix`. Não h�
 | GET | `/public/produtos` | Público | Busca de produtos `q`, `categoriaId`, com a banca de cada um | 200 |
 | GET | `/public/categorias` | Público | Categorias ativas | 200 |
 | GET | `/public/saude` | Público | Verificação leve de conectividade | 204 |
+| GET | `/public/imagens/{id}` e `/public/imagens/{id}/miniatura` | Público | **F2-S3.** Foto da banca visível ou de produto ativo dela, em JPEG. As listas acima trazem `fotoId` (nulo sem foto). Banca oculta, produto removido ou id desconhecido: 404 | 200 · 404 |
 
 O contato rápido por WhatsApp (US-35) usa o campo `whatsappComercial` do detalhe da banca. O app monta o link de WhatsApp. A API não expõe outro dado do feirante.
 
@@ -640,6 +643,7 @@ O contato rápido por WhatsApp (US-35) usa o campo `whatsappComercial` do detalh
 | PUT | `/feirante/produtos/{id}` | Feirante | Edita | 200 · 404 |
 | DELETE | `/feirante/produtos/{id}` | Feirante | Desativa (não apaga) | 204 · 404 |
 | PUT | `/feirante/produtos/{id}/disponibilidade` | Feirante | `{disponivel: true\|false}` valor **absoluto**, idempotente | 200 · 404 |
+| PUT / DELETE / GET | `/feirante/produtos/{id}/foto` e `/feirante/banca/foto` | Feirante | **F2-S3.** O corpo do PUT é a própria imagem (JPEG ou PNG, até 1 MB), regravada no servidor. Devolve o produto ou a banca com o `fotoId` novo. O GET devolve a miniatura (produto) ou a grande (banca) para a prévia, mesmo com a banca fora da vitrine. Só com conexão, fora da fila (DF-7) | 200 · 400 `FOTO_INVALIDA` · 404 · 413 `FOTO_GRANDE_DEMAIS` |
 | GET / POST | `/admin/categorias` | Diretoria | Lista e cria | 200 · 201 · 409 |
 | PUT / DELETE | `/admin/categorias/{id}` | Diretoria | Edita e remove | 200 · 204 · 422 (`CATEGORIA_EM_USO`) |
 
@@ -689,7 +693,7 @@ A expiração (US-33) e a anonimização aos 30 dias (US-36) são **jobs interno
 | ADR-13 | **Docker Compose em um host**, proxy HTTPS na mesma origem | Barato, reproduzível, sem CORS. Backup diário do banco | Kubernetes ou serviços gerenciados múltiplos |
 | ADR-14 | **Anonimização por job diário em lotes**, contagem a partir de `criado_em` | Cumpre os 30 dias do PRD sem apagar histórico da banca | Apagar a reserva inteira: perderia métricas e histórico |
 | ADR-15 | **UI própria leve** com tokens de design, orçamento de bundle e rotas sob demanda | Toque, contraste e peso são requisitos de campo. Bibliotecas de UI completas pesam | Biblioteca de componentes completa |
-| ADR-16 | **Fase 2: arquivos pequenos no PostgreSQL**, regravados no servidor. Foto reduzida no celular (lado maior 1280 px, JPEG), regravada como JPEG novo sem metadados; PDF só da Diretoria, conferido pelo começo do arquivo, até 5 MB, entregue como download com `Content-Disposition: attachment` e `X-Content-Type-Options: nosniff`. Limite de corpo explícito por rota no proxy e no `nginx`. Fotos públicas com cache longo; foto fora da fila de escrita (DF-7) | Backup, restauração e verificação da S9 valem sem mudança. Estimativa: ~500 MB de fotos para 200 bancas; revemos se passar de 2 GB (DF-5) | Pasta no servidor (backup e restauração em dois lugares) e armazenamento externo tipo S3 (conta, custo e segredo a mais) |
+| ADR-16 | **Fase 2: arquivos pequenos no PostgreSQL**, regravados no servidor. Foto reduzida no celular (lado maior 1280 px, JPEG), regravada como JPEG novo sem metadados; PDF só da Diretoria, conferido pelo começo do arquivo, até 5 MB, entregue como download com `Content-Disposition: attachment` e `X-Content-Type-Options: nosniff`. Limite de corpo explícito por rota no proxy e no `nginx` (**F2-S3:** fotos com 1 MB no `nginx` e trava de 2 MB no Caddy). Fotos públicas com cache longo; foto fora da fila de escrita (DF-7) | Backup, restauração e verificação da S9 valem sem mudança. Estimativa: ~500 MB de fotos para 200 bancas; revemos se passar de 2 GB (DF-5) | Pasta no servidor (backup e restauração em dois lugares) e armazenamento externo tipo S3 (conta, custo e segredo a mais) |
 
 > **F2-S2 (DF-6):** o QR Code do cartaz é gerado no navegador com `qrcode-generator` (licença MIT, sem dependências), importada só pelas rotas do cartaz, fora do JS inicial. O endereço do QR é `location.origin` + `/bancas/{id}`; por isso o cartaz deve ser impresso pelo domínio oficial (`docs/manual-diretoria.md`, seção 7).
 

@@ -40,7 +40,7 @@ Quando o feirante muda a disponibilidade de um produto, confirma ou recusa uma r
 ## 6. Contas da Diretoria e senha
 
 - **Uma conta por pessoa.** Cada pessoa da Diretoria entra com o próprio e-mail e a própria senha. Assim o sistema registra quem fez cada coisa. Não empreste a sua senha.
-- **Tenha pelo menos duas contas ativas.** Se uma pessoa esquecer a senha, a outra redefine. Com uma conta só, quem esquece a senha fica sem acesso e só a ajuda técnica resolve (`docs/operacao.md`, seção 8).
+- **Tenha pelo menos duas contas ativas.** Se uma pessoa esquecer a senha, a outra redefine. Com uma conta só, quem esquece a senha fica sem acesso e só a ajuda técnica resolve (`docs/operacao.md`, seção 9).
 - **Trocar a sua senha:** toque em **Minha conta**, no alto da tela. Digite a senha atual, a nova duas vezes e toque em **Trocar senha**. A senha precisa ter pelo menos 10 caracteres; uma frase curta, como "feira de domingo cedo", é uma boa senha. Quem instalou o sistema deve trocar a senha da conta inicial no primeiro acesso.
 - **Criar a conta de outra pessoa:** **Contas**, **Nova conta**. Informe nome e e-mail. Deixe **Gerar senha** escolhido: o sistema mostra a senha **uma única vez**. Passe a senha pessoalmente; o sistema não envia para ninguém. No primeiro acesso, a pessoa é levada a **Minha conta** e só usa o resto do sistema depois de trocar a senha.
 - **Alguém esqueceu a senha:** em **Contas**, toque em **Redefinir senha** na conta da pessoa. A senha antiga para de valer na hora, a pessoa sai do sistema, e a senha nova aparece uma única vez, como na criação.

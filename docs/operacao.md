@@ -79,7 +79,15 @@ HTTPS e redirecionamento de HTTP, HSTS (se ligado), CSP e cabeçalhos, saúde 20
 
 Escolher servidor e domínio e rodar a primeira implantação ali; definir quem recebe os alertas e onde fica a cópia externa dos backups; carga inicial dos associados; teste de usabilidade com feirantes (RNF-USA-06); roteiro de 10 minutos no celular real com o Chrome em Slow 4G (`docs/manual-diretoria.md`, seção 5).
 
-## 8. Contas da Diretoria (F2-S1)
+## 8. Fotos (F2-S3)
+
+- As fotos ficam **no próprio PostgreSQL** (tabela `arquivo`), então o backup, a restauração e o `verificar-lgpd.sql` não mudam. O job `operacao` da CI envia uma foto antes do backup e confere, depois da restauração num banco vazio, que a mesma foto é servida igual (mesmo SHA-256).
+- **Tamanho:** `scripts/verificar.sh` mostra quantas fotos há e quanto a tabela ocupa (item 8c). A conta do plano (DF-5) é ~500 MB para 200 bancas; se passar de **2 GB**, revemos o lugar das fotos.
+- **Limite de envio:** o `nginx` recusa com 413 qualquer envio de foto acima de **1 MB** (o celular manda cerca de 300 KB), e o Caddy tem uma trava mais larga, de 2 MB, nessas rotas. `verificar.sh` confere o 413 (item 8b).
+- **Limite por IP das imagens públicas:** 600 por minuto, contador próprio, separado do limite da vitrine. Para mudar, ponha `FEIRA_LIMITE_IMAGEM_POR_MINUTO` no `environment` do `backend` em `docker-compose.yml`, como os outros limites.
+- Foto apagada (trocada, removida ou de produto removido) sai do banco na hora; não há lixeira.
+
+## 9. Contas da Diretoria (F2-S1)
 
 - As variáveis `FEIRA_DIRETORIA_EMAIL` e `FEIRA_DIRETORIA_SENHA` só criam a primeira conta, chamada "Diretoria", quando o banco não tem nenhuma conta da Diretoria (nem desativada). Mudar as variáveis depois não muda nada no banco. As outras contas são criadas pela tela **Contas**.
 - A conta inicial não é obrigada a trocar a senha no primeiro acesso (decisão Q-4), mas o gate de piloto pede a troca e uma segunda conta ativa.

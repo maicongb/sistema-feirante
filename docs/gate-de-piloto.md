@@ -62,6 +62,7 @@
 | Vitrine e reserva | Outro celular, sem login: achar a banca, reservar (código mostrado); o feirante confirma/recusa; banca de associado inadimplente além da tolerância some |
 | Mensalidades e Pix | Diretoria gera mensalidades; o feirante vê, copia o Pix, "Informar pagamento" abre o WhatsApp; Diretoria dá a baixa |
 | Comunicados | Diretoria publica um interno e um público; feirante vê a faixa e marca como lido; visitante vê o público |
+| Fotos (F2-S3) | No celular real, em 4G: tirar a foto de um produto pela câmera e outra da galeria; conferir que não chega deitada, que a vitrine mostra a miniatura e a página da banca a foto grande. Com o Chrome em Slow 4G, a vitrine com fotos abre com LCP ≤ 3 s. Ligar o modo avião no meio do envio: aparece "Foto não enviada." e a foto anterior continua |
 | Cartaz e QR (F2-S2) | Imprimir o cartaz de uma banca **pelo domínio oficial**; ler o QR impresso com a câmera de outro celular (Android e iPhone): abre a página da banca. Ler também com a folha a 1 m de distância e com pouca luz |
 | Usabilidade (RNF-USA-06) | **≥ 80%** dos feirantes convidados concluem "marcar um produto como indisponível" sem ajuda |
 
