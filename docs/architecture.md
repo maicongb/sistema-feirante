@@ -373,7 +373,7 @@ Esse desenho permite proteger por **prefixo de rota** no Spring Security, com po
 | Reset de PIN | Pela Diretoria (sem SMS). Incrementa `versao_token` e exige nova troca |
 | Bloqueio | **5 falhas seguidas** bloqueiam a conta por **15 min** (`bloqueado_ate`). O contador zera no sucesso |
 | Mensagens | Erro de login sempre genérico ("Telefone ou PIN inválidos"), sem revelar qual campo falhou |
-| Contas da Diretoria (**Fase 2**) | Uma conta por pessoa. Conta nova nasce com `deve_trocar_senha = true`. Trocar a senha ou desativar a conta incrementa `versao_token`, o que derruba as sessões abertas. A última conta ativa não pode ser desativada. Sem recuperação de senha por e-mail: outra pessoa da Diretoria redefine |
+| Contas da Diretoria (**Fase 2**) | Uma conta por pessoa. Conta nova nasce com `deve_trocar_senha = true`. Trocar a senha ou desativar a conta incrementa `versao_token`, o que derruba as sessões abertas. A última conta ativa não pode ser desativada. Sem recuperação de senha por e-mail; a redefinição por outra pessoa da Diretoria é a Q-2 da F2-S1 |
 
 ### 4.3 JWT
 
