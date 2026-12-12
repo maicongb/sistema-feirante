@@ -3,8 +3,8 @@
 | Campo | Valor |
 |---|---|
 | Versão | 1.1 (**aprovado** em 2026-12-11, 21:40, horário de Brasília: "Seguir o plano", com as recomendações de DF-2 a DF-17) |
-| Data | 2026-12-12 |
-| Pedido | O usuário pediu, em 2026-12-12, para implementar a Fase 2 sem esperar o gate de piloto (pergunta RM-6 do roadmap) |
+| Data | 2026-12-11 |
+| Pedido | O usuário pediu, em 2026-12-11, para implementar a Fase 2 sem esperar o gate de piloto (pergunta RM-6 do roadmap) |
 | Fontes lidas | `AGENTS.md`, `docs/project-brief.md` (v1.1), `docs/prd.md` (v1.2, seção 5), `docs/architecture.md` (seções 1, 3, 4.6, 7), `docs/po-execution-plan.md`, `docs/roadmap-fases.md` (v1.7), `docs/s3` a `docs/s9` (seções "Fora"), `docs/gate-de-piloto.md`, `docs/manual-diretoria.md`, rotas do frontend, controladores do backend, `deploy/` |
 | Natureza | Descoberta (PM), impacto na arquitetura (Arquiteto) e fatiamento (PO) num só documento, para uma única revisão. **Nenhum código de funcionalidade foi escrito.** Com a aprovação, as mudanças da seção 8 entraram no PRD (v2.0) e na Arquitetura (v2.0); o plano do PO da Fase 1 não muda |
 | Convenção | **[Fase 1]** = já entregue na `main` · **[Proposta]** = minha recomendação, a aprovar · **[Premissa]** = leitura minha, a confirmar · **Decisão DF-n** = escolha sua, com a minha recomendação |

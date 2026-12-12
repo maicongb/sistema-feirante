@@ -18,7 +18,7 @@ Os scripts são shell POSIX para um servidor Linux com Docker Compose v2.24+ e `
    ```sh
    cd deploy && cp .env.example .env && chmod 600 .env
    ```
-3. Edite o `.env`: troque **todos** os `troque-...` por valores longos e aleatórios (`FEIRA_JWT_SEGREDO` com pelo menos 32 caracteres e `FEIRA_PEPPER_PIN` **diferente** dele), defina `FEIRA_DOMINIO`, `FEIRA_DIRETORIA_EMAIL` e `FEIRA_DIRETORIA_SENHA` (conta inicial da Diretoria) e mantenha `FEIRA_HSTS=false` até o HTTPS funcionar no domínio.
+3. Edite o `.env`: troque **todos** os `troque-...` por valores longos e aleatórios (`FEIRA_JWT_SEGREDO` com pelo menos 32 caracteres e `FEIRA_PEPPER_PIN` **diferente** dele), defina `FEIRA_DOMINIO`, `FEIRA_DIRETORIA_EMAIL` e `FEIRA_DIRETORIA_SENHA` (conta inicial da Diretoria; só cria a **primeira** conta, quando o banco não tem nenhuma, e a senha precisa ter pelo menos 10 caracteres) e mantenha `FEIRA_HSTS=false` até o HTTPS funcionar no domínio.
 4. Rode `./scripts/implantar.sh`. Ele constrói as imagens, sobe tudo, espera a saúde e roda `verificar.sh`. O certificado do domínio é pedido sozinho (Caddy).
 5. Com o HTTPS funcionando, troque `FEIRA_HSTS=true` no `.env` e rode `./scripts/implantar.sh` de novo.
 6. **Guarde uma cópia do `.env` separada dos backups.** `FEIRA_PEPPER_PIN` perdido invalida **todos os PINs**.
@@ -78,3 +78,12 @@ HTTPS e redirecionamento de HTTP, HSTS (se ligado), CSP e cabeçalhos, saúde 20
 ## 7. Itens do gate de piloto (não são código)
 
 Escolher servidor e domínio e rodar a primeira implantação ali; definir quem recebe os alertas e onde fica a cópia externa dos backups; carga inicial dos associados; teste de usabilidade com feirantes (RNF-USA-06); roteiro de 10 minutos no celular real com o Chrome em Slow 4G (`docs/manual-diretoria.md`, seção 5).
+
+## 8. Contas da Diretoria (F2-S1)
+
+- As variáveis `FEIRA_DIRETORIA_EMAIL` e `FEIRA_DIRETORIA_SENHA` só criam a primeira conta, chamada "Diretoria", quando o banco não tem nenhuma conta da Diretoria (nem desativada). Mudar as variáveis depois não muda nada no banco. As outras contas são criadas pela tela **Contas**.
+- A conta inicial não é obrigada a trocar a senha no primeiro acesso (decisão Q-4), mas o gate de piloto pede a troca e uma segunda conta ativa.
+- **Alguém esqueceu a senha:** outra pessoa da Diretoria redefine em **Contas**, **Redefinir senha** (`docs/manual-diretoria.md`, seção 6). Não há envio por e-mail.
+- **Ninguém da Diretoria consegue entrar** (só havia uma conta ativa e a senha foi esquecida): não há caminho pela tela. A senha é guardada com o segredo `FEIRA_PEPPER_PIN` e não pode ser escrita direto no banco, e a variável de ambiente não recria a conta porque já existe uma. É preciso ajuda técnica. Por isso o manual pede **pelo menos duas contas ativas**. Uma rotina de resgate pelo servidor não existe nesta fatia.
+- Desativar, reativar, redefinir senha e trocar a própria senha derrubam as sessões abertas daquela conta na próxima requisição. Tudo fica na auditoria (`auditoria`, entidade `usuario`), sem senha, e-mail ou nome.
+

@@ -22,7 +22,7 @@ risk: medium
 
 ## Description
 
-Fatia **F2-S1** do plano da Fase 2. Entrega US-40 e US-41 e ajusta a US-05 (o login informa a troca pendente). O detalhe de construção está em `docs/f2-s1-contas-da-diretoria.md` (v1.1, aprovado em 2026-12-12 com as decisões Q-1 a Q-7 pela recomendação).
+Fatia **F2-S1** do plano da Fase 2. Entrega US-40 e US-41 e ajusta a US-05 (o login informa a troca pendente). O detalhe de construção está em `docs/f2-s1-contas-da-diretoria.md` (v1.1, aprovado em 2026-12-11 com as decisões Q-1 a Q-7 pela recomendação).
 
 ## Outcome
 

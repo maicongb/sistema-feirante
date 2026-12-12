@@ -86,7 +86,7 @@ flowchart TB
 
 | Módulo | Responsabilidade | Épicos do PRD |
 |---|---|---|
-| `auth` | Usuários e credenciais, login (Diretoria e Feirante), troca e reset de PIN, emissão e validação de JWT, bloqueio por tentativas. **Fase 2:** contas da Diretoria (criar, desativar, reativar) e troca de senha | E01, E09 |
+| `auth` | Usuários e credenciais, login (Diretoria e Feirante), troca e reset de PIN, emissão e validação de JWT, bloqueio por tentativas. **Fase 2:** contas da Diretoria (criar, desativar, reativar, redefinir senha) e troca de senha | E01, E09 |
 | `associacao` | Associados e status (com histórico), boxes, setores, vínculos, dias de feira, **configuração da associação** (valor padrão, vencimento, tolerância, Pix, WhatsApp, limites), visibilidade da vitrine, carteirinha | E01, E02 |
 | `feirante` | Banca, produtos, categorias, disponibilidade (visão do dono) | E06 |
 | `vitrine` | Leituras **públicas** e somente leitura: bancas, produtos, categorias, busca, dias da feira | E05 |
@@ -339,6 +339,7 @@ Referências nas tabelas donas, cada uma com a migration da fatia que a usa: `pr
 - Migrations são **imutáveis** depois de aplicadas em ambiente compartilhado. Mudança nova vira migration nova.
 - A primeira conta da Diretoria **não** vem de migration (para não versionar senha). Um comando de inicialização cria a conta a partir de variáveis de ambiente quando não existe nenhum usuário `DIRETORIA` [Premissa AR-2]. **Fase 2:** as demais contas são criadas pela própria Diretoria (US-41); a variável só serve para a primeira.
 - **Fase 2:** as migrations continuam por ordem de chegada (D-1), a partir da `V6` (F2-S1). A ordem prevista está em `docs/fase-2-plano.md`, seção 4.3.
+- **F2-S1 (feita):** `V6__contas_da_diretoria.sql` adiciona `usuario.nome` (até 120 caracteres), dá o nome "Diretoria" à conta que já existia e cria o `CHECK` `ck_usuario_nome_diretoria` (conta da Diretoria precisa de nome; feirante não). Nenhuma tabela nova. O servidor também recusa `/admin/**` com 403 `TROCA_DE_SENHA_PENDENTE` enquanto a conta da Diretoria tem troca de senha pendente (claim `trc` no token, Q-1).
 - A extensão `pg_trgm` exige permissão no banco. Se não for possível, o fallback é a busca por `LIKE` sem índice trigram, aceitável no volume do MVP (ADR-11).
 
 ### 3.6 Dimensionamento esperado

@@ -2,13 +2,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 1.1 (**aprovado em 2026-12-12**; código em andamento) |
+| Versão | 1.2 (**aprovado em 2026-12-11**; código no PR, aguardando revisão) |
 | Data | 2026-12-11 |
 | Autoria | Registro a pedido do usuário |
 | Base | `docs/fase-2-plano.md` (v1.1, aprovado: seções 2.9, 4.2 F2-S1, DF-4), `docs/prd.md` v2.0 (US-40, US-41, RN-ASS-08, RN-ASS-10, RNF-SEG-02, RNF-SEG-04, RNF-SEG-07), `docs/architecture.md` v2.0 (3.2 `usuario`, 3.5, 4.2, 4.3, 4.7, AR-1, AR-2, AR-4, AR-10), `docs/ux-tokens.md`, `docs/gate-de-piloto.md` (item 27) |
 | Código lido | `main` em `3f405fc`: `Usuario`, `UsuarioRepository`, `AuthService`, `AuthController`, `DiretoriaInicializador`, `HashDeSegredo`, `JwtService`, `TokenRevogavelValidator`, `SegurancaConfig`, `AuditoriaService`, `NegocioException`, `V1__identidade_e_associacao.sql`; no frontend `app.routes.ts`, `core/auth/guards.ts`, `sessao.service.ts`, `features/admin/diretoria-layout.ts`, `entrar-diretoria.ts`, `associados/pin-gerado.ts` e `fluxo-associado.ts`; no E2E `ajudas.ts` |
 | Decisões aplicadas | Plano da Fase 2 aprovado (PRD D8); **D-1** (migrations por ordem de chegada: esta é a **`V6`**); **D-3** (tokens de UX); padrão do PIN gerado da S1 (mostrado uma vez, nunca enviado) |
-| Estado | **Aprovado em 2026-12-12 (21:58, horário de Brasília)**, com as 7 recomendações da seção 10.2 (Q-1 a Q-7) e as premissas P-1 a P-8. O código vai num PR próprio |
+| Estado | **Aprovado em 2026-12-11 (21:58, horário de Brasília)**, com as 7 recomendações da seção 10.2 (Q-1 a Q-7) e as premissas P-1 a P-8. O código está num PR próprio, aguardando revisão (seção 12) |
 | Convenção | **[Premissa]** = escolha de mecânica onde os documentos não decidem, a confirmar no review · **Q-n** = decisão de produto ou de escopo que precisa de você antes do código, com a minha recomendação |
 
 ---
@@ -273,7 +273,7 @@ Todos os E2E da Fase 1 entram com a **conta inicial** e a senha de `e2e/.env.e2e
 | P-7 | Auditoria só com ids, sem nome e sem e-mail | Gravar o e-mail para facilitar a leitura |
 | P-8 | E2E nunca mexe na conta inicial (seção 9.1) | Conta inicial própria para os testes desta fatia |
 
-### 10.2 Decisões (Q-1 a Q-7), todas aprovadas em 2026-12-12 conforme a recomendação
+### 10.2 Decisões (Q-1 a Q-7), todas aprovadas em 2026-12-11 conforme a recomendação
 
 | # | Decisão | Minha recomendação |
 |---|---|---|
@@ -298,3 +298,26 @@ Todos os E2E da Fase 1 entram com a **conta inicial** e a senha de `e2e/.env.e2e
 - `docs/operacao.md`: a variável só cria a primeira conta; o que fazer se todas as pessoas esquecerem a senha (redefinir pelo banco, passo a passo, só se a Q-2 não bastar).
 - `docs/architecture.md` (3.5): nota da `V6`, como as fatias da Fase 1 fizeram.
 - Este documento: estado, números da linha de base e diferenças do código.
+
+---
+
+## 12. Resultado do código (2026-12-12)
+
+**Estado:** código pronto num PR próprio, aguardando revisão. Nada é mesclado sem pedido do usuário.
+
+### 12.1 Números
+| Medida | Antes | Depois |
+|---|---|---|
+| Testes do backend (`mvn verify`) | 351 | 383, todos passando |
+| Testes do frontend (`ng test`) | 352 | 394, todos passando |
+| E2E | — | +4 testes em `contas-diretoria.spec.ts`, nos projetos celular e computador; mais 3 rotas na auditoria axe |
+| JS inicial (gzip) | 85,0 KB | 85,3 KB (limite: +2 KB); a tela de contas fica num pedaço à parte de 2,8 KB |
+
+Rodada local do E2E completo: 133 passaram. O teste `sair-limpa.spec.ts` (feirante offline) falhou nesta máquina nos dois projetos, e falha igual com o frontend da base (`b2c330f`) servido do mesmo jeito; no CI da `main` ele passa. É o servidor local de teste, não esta fatia.
+
+### 12.2 Diferenças em relação ao plano
+- **Redefinir senha** (US-41) só gera a senha; não oferece digitar uma. A senha gerada aparece uma vez, como na conta nova.
+- **Nova conta** é uma rota à parte (`/diretoria/contas/nova`), não um formulário dentro da lista.
+- Os testes de rota e sessão ficaram em `core/auth/guards.spec.ts` e `core/auth/sessao.service.spec.ts`.
+- Se a pessoa recarregar a página antes de trocar a senha pendente, o app não guarda o e-mail: depois da troca, pede para entrar de novo com a senha nova ("Senha trocada. Entre com a senha nova.").
+- Continua sem resgate quando **ninguém** da Diretoria consegue entrar (risco R-1): o manual pede pelo menos duas contas ativas e o `docs/operacao.md` diz que, nesse caso, é preciso ajuda técnica.

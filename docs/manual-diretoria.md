@@ -1,6 +1,6 @@
 # Manual da Diretoria (piloto)
 
-Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.0 (S9).
+Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.1 (F2-S1: contas da Diretoria, seção 6).
 
 ## 1. Instalar o app no celular
 
@@ -36,3 +36,14 @@ Quando o feirante muda a disponibilidade de um produto, confirma ou recusa uma r
 3. Desligue o modo avião e espere até 1 minuto: os produtos devem aparecer como **Enviado** e a faixa some.
 4. Repita ligando e desligando a rede a cada 20 segundos. Anote qualquer ação que fique em **Falhou** sem motivo claro.
 5. Abra **Carteirinha** sem sinal: deve aparecer com "Atualizado em".
+
+## 6. Contas da Diretoria e senha
+
+- **Uma conta por pessoa.** Cada pessoa da Diretoria entra com o próprio e-mail e a própria senha. Assim o sistema registra quem fez cada coisa. Não empreste a sua senha.
+- **Tenha pelo menos duas contas ativas.** Se uma pessoa esquecer a senha, a outra redefine. Com uma conta só, quem esquece a senha fica sem acesso e só a ajuda técnica resolve (`docs/operacao.md`, seção 8).
+- **Trocar a sua senha:** toque em **Minha conta**, no alto da tela. Digite a senha atual, a nova duas vezes e toque em **Trocar senha**. A senha precisa ter pelo menos 10 caracteres; uma frase curta, como "feira de domingo cedo", é uma boa senha. Quem instalou o sistema deve trocar a senha da conta inicial no primeiro acesso.
+- **Criar a conta de outra pessoa:** **Contas**, **Nova conta**. Informe nome e e-mail. Deixe **Gerar senha** escolhido: o sistema mostra a senha **uma única vez**. Passe a senha pessoalmente; o sistema não envia para ninguém. No primeiro acesso, a pessoa é levada a **Minha conta** e só usa o resto do sistema depois de trocar a senha.
+- **Alguém esqueceu a senha:** em **Contas**, toque em **Redefinir senha** na conta da pessoa. A senha antiga para de valer na hora, a pessoa sai do sistema, e a senha nova aparece uma única vez, como na criação.
+- **Alguém saiu da Diretoria:** em **Contas**, toque em **Desativar**. A pessoa perde o acesso na hora, mesmo se estiver com o sistema aberto. O histórico do que ela fez continua. Se ela voltar, toque em **Reativar**: a senha continua a mesma.
+- **O que o sistema não deixa fazer:** ninguém desativa a própria conta, e a última conta ativa não pode ser desativada. Trocar o e-mail de uma conta também não é possível: crie uma conta nova e desative a antiga.
+

@@ -24,7 +24,7 @@
 3. `git clone` do repositório (já com a S9 na `main`) e `chmod +x deploy/scripts/*.sh`.
 4. `cd deploy && cp .env.example .env && chmod 600 .env`. Preencher, **sem copiar valores para chat, e-mail ou repositório**:
    - `FEIRA_DB_SENHA`, `FEIRA_JWT_SEGREDO` (≥ 32 caracteres), `FEIRA_PEPPER_PIN` (diferente do JWT), gerados aleatoriamente no servidor (`head -c 48 /dev/urandom | od -An -tx1 | tr -d ' \n'`).
-   - `FEIRA_DIRETORIA_EMAIL` e `FEIRA_DIRETORIA_SENHA` (conta inicial; troque a senha pelo sistema depois do primeiro acesso, se o fluxo permitir; **confirmar** no primeiro acesso, é um ponto aberto da S9 8.5).
+   - `FEIRA_DIRETORIA_EMAIL` e `FEIRA_DIRETORIA_SENHA` (conta inicial). No primeiro acesso, troque a senha da conta inicial em **Minha conta** (F2-S1) e crie uma segunda conta ativa da Diretoria, uma por pessoa (`docs/manual-diretoria.md`, seção 6). Depois da troca, a senha do `.env` não vale mais para entrar; ela só servia para criar a primeira conta.
    - `FEIRA_DOMINIO`, `FEIRA_PORTA_HTTP=80`, `FEIRA_PORTA_HTTPS=443`, `FEIRA_HSTS=false` por enquanto, `FEIRA_BACKUP_DIR`, `FEIRA_BACKUP_RETENCAO_DIAS=14`.
 5. `./scripts/implantar.sh`. Deve terminar com "Tudo certo." do `verificar.sh` (HTTPS, redirecionamento, CSP, saúde 204, API 401, cache, banco sem porta, relógio, log sem telefone, IP real).
 6. Com o HTTPS funcionando no domínio: `FEIRA_HSTS=true` e `./scripts/implantar.sh` de novo. O `verificar.sh` passa a exigir HSTS.

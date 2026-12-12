@@ -35,7 +35,7 @@ A ordem das fatias (D-4) segue como proposta.
 ### 1.2 Fase 2+ [Sugestão]
 Tudo o que está nas seções 2 a 4 abaixo. **Nenhum item pertence à S1**, e nenhum foi aprovado.
 
-> **2026-12-12:** o usuário pediu para implementar a Fase 2 sem esperar o gate de piloto. O inventário completo, a proposta de fatias (F2-S1 a F2-S10), o que fica para a Fase 3 e as decisões em aberto (inclusive RM-1, RM-2, RM-5 e RM-6) estão em **`docs/fase-2-plano.md`**, **aprovado em 2026-12-11** (PRD v2.0, decisão D8). Os itens que entraram na Fase 2 estão no PRD (seção 3A, US-40 a US-53); os que ficaram para a Fase 3 estão na seção 5 do plano. As tabelas abaixo ficam como registro das ideias originais.
+> **2026-12-11:** o usuário pediu para implementar a Fase 2 sem esperar o gate de piloto. O inventário completo, a proposta de fatias (F2-S1 a F2-S10), o que fica para a Fase 3 e as decisões em aberto (inclusive RM-1, RM-2, RM-5 e RM-6) estão em **`docs/fase-2-plano.md`**, **aprovado em 2026-12-11** (PRD v2.0, decisão D8). Os itens que entraram na Fase 2 estão no PRD (seção 3A, US-40 a US-53); os que ficaram para a Fase 3 estão na seção 5 do plano. As tabelas abaixo ficam como registro das ideias originais.
 
 ### 1.3 Já registrado como Fase 2 no PRD [Aprovado]
 Upload de comprovante, fotos (produto, banca, carteirinha) e qualquer upload de arquivo (US-07, decisão D2). Pagamento online e cobrança automática, estoque, carrinho multi-banca, conta de cliente, notificações automáticas, página de acompanhamento da reserva, recuperação de PIN por SMS, modo offline completo, aplicativo nativo, relatórios financeiros e multiassociação (PRD seção 5).
@@ -93,7 +93,7 @@ Nenhuma ordem de entrega foi decidida. O que os documentos já mostram:
 2. **PM** abre a descoberta (PRD ou revisão do PRD) e responde as perguntas de produto.
 3. **Arquiteto** avalia o impacto na pilha. Mudança de plataforma (upload, notificação, conta de cliente) pede decisão própria.
 4. **PO** fatia em jornadas verticais, com o mesmo plano usado no MVP.
-5. Só então vira ticket. ~~Nada disso começa antes de o MVP ser entregue e validado no piloto. [Premissa]~~ **Revisto em 2026-12-12:** o usuário decidiu começar a Fase 2 sem esperar o piloto (RM-6). O MVP está entregue na `main`; o piloto pode correr em paralelo (`docs/fase-2-plano.md`, DF-1).
+5. Só então vira ticket. ~~Nada disso começa antes de o MVP ser entregue e validado no piloto. [Premissa]~~ **Revisto em 2026-12-11:** o usuário decidiu começar a Fase 2 sem esperar o piloto (RM-6). O MVP está entregue na `main`; o piloto pode correr em paralelo (`docs/fase-2-plano.md`, DF-1).
 
 ## 7. Perguntas abertas deste roadmap (sem palpite meu)
 
@@ -104,7 +104,7 @@ Nenhuma ordem de entrega foi decidida. O que os documentos já mostram:
 | RM-3 | O que significa "presença/check-in" e quem o registra (feirante, Diretoria, QR)? | Usuário, com PM |
 | RM-4 | "Ocorrências" é para a Diretoria registrar, o feirante abrir, ou os dois? | Usuário, com PM |
 | RM-5 | A fidelidade e o fiado exigem aceitar um cadastro de cliente. Isso é aceitável para a associação? | Usuário. **2026-12-11 (DF-16):** ainda não; volta depois de ouvir a associação no piloto |
-| RM-6 | Há prazo ou gatilho (ex.: número de feirantes ativos no piloto) para iniciar a Fase 2? | Usuário. **Respondida em 2026-12-12:** começar a Fase 2 sem esperar o piloto. As demais (RM-1 a RM-5) têm recomendação em `docs/fase-2-plano.md`, seção 7 |
+| RM-6 | Há prazo ou gatilho (ex.: número de feirantes ativos no piloto) para iniciar a Fase 2? | Usuário. **Respondida em 2026-12-11:** começar a Fase 2 sem esperar o piloto. As demais (RM-1 a RM-5) têm recomendação em `docs/fase-2-plano.md`, seção 7 |
 
 ## 8. O que este arquivo não faz
 
