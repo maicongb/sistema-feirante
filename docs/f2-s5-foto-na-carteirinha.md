@@ -216,3 +216,21 @@ Texto fixo na seção da ficha, antes de escolher a foto: **"A foto serve só pa
 - `docs/fase-2-plano.md`: F2-S5 detalhada e na `main`.
 - `_bmad-output/initiative-sistema-feirante-fase-2`: arquivo do épico da foto na carteirinha.
 - Este documento: resultado do código (seção 12).
+
+---
+
+## 12. Resultado do código (2026-12-12)
+**Estado:** na `main`, direto como o usuário pediu para esta fatia: `61b4d66` código e testes, `68e6d35` documentos.
+
+### 12.1 Números (CI da `main` em `68e6d35`)
+| Medida | Antes (`531aa08`) | Depois |
+|---|---|---|
+| Testes do backend (`mvn verify`) | 419 | 425, todos passando |
+| E2E | — | +2 testes em `foto-carteirinha.spec.ts`, nos projetos celular e computador, passando |
+| JS inicial (gzip) | 85,5 KB | 85,4 KB (base 84 KB, máximo +2 KB) |
+| Testes do frontend, jobs `operacao` e `imagens` | passando | passando |
+
+Os fluxos existentes seguem verdes: baixa, cancelamento, comprovante, carteirinha sem foto e sem rede. Na primeira rodada do E2E, dois testes instáveis falharam e passaram na nova tentativa: a busca da vitrine ("maca" e "Maçã") e a contagem de comunicados do feirante, que conta comunicados globais e oscila quando outro teste publica ou retira um ao mesmo tempo. Rodei o job de novo uma vez: só a busca da vitrine oscilou, e o CI marca o job como falho porque não aceita teste instável. A correção da busca está na branch `claude/busca-vitrine-estavel`, pausada a pedido do usuário; esta fatia não mexe nela.
+
+### 12.2 Escolhas conservadoras ainda não revisadas pelo usuário
+C-1 a C-10 da seção 10 seguem como estão: a foto só na ficha, não no cadastro; a carteirinha usa a miniatura (320 px); o feirante não pede troca pelo app; a auditoria registra quem pôs, trocou ou tirou, sem a imagem; sem prazo de retenção (a foto vive enquanto o associado tiver foto); fora da lista, do cartaz e da vitrine; suspenso e inadimplente continuam vendo a foto; sem rede, se a foto nunca foi aberta com internet, a carteirinha abre sem ela; sem foto, a carteirinha fica como antes; a foto fica sempre guardada no aparelho e sai ao sair do app.
