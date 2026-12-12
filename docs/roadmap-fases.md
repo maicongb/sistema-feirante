@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 1.7 (S4 a S8 na `main`; S9 concluída e commitada na branch `claude/s9-planejamento-detalhado-c2c5d9`, merge na `main` a seguir; 2026-12-11) |
+| Versão | 1.8 (S1 a S9 na `main`; Fase 2 em planejamento em `docs/fase-2-plano.md`, aguardando aprovação; 2026-12-12) |
 | Data | 2026-12-09 |
 | Autoria | Registro a pedido do usuário, antes da pausa da sessão |
 | Base | `AGENTS.md` (seção 5), `docs/project-brief.md` (seção 3), `docs/prd.md` v1.2 (seções 3 e 5), `docs/po-execution-plan.md` (seções 3.2 e 3.8) |
@@ -28,12 +28,14 @@ Nove fatias verticais (S1 a S9) do `docs/po-execution-plan.md`, 38 histórias at
 | S6 | Diretoria configura cobrança, gera mensalidades e dá baixa | **Concluída e na `main`** (merge direto `b9ff09e`, 2026-12-11) (`docs/s6-cobranca-diretoria.md`) |
 | S7 | Feirante vê situação, copia Pix, informa pagamento; inadimplência e tolerância na vitrine | **Concluída e na `main`** (merge direto `b9ff09e`, 2026-12-11) (`docs/s7-cobranca-feirante-e-inadimplencia.md`) |
 | S8 | Comunicados internos e públicos | **Concluída e na `main`** (merge direto `c9073c6`, 2026-12-11) (`docs/s8-comunicados.md`, seção 14). Migration: `V5__comunicados.sql` |
-| S9 | Pendências, 4G intermitente, PWA instalável, deploy, backup/restauração com LGPD e verificações finais | **Concluída e commitada na branch `claude/s9-planejamento-detalhado-c2c5d9`** (`7fcbfc0`), merge direto na `main` a seguir (`docs/s9-pendencias-e-operacao.md`, seções 15 e 18; roteiro do gate em `docs/gate-de-piloto.md`). Backend 351 testes, frontend 352, E2E 127 em 3 execuções sem oscilação, JS inicial 85,0 KB, taxa de conclusão sob rede intermitente 100% sem duplicados, `axe` real sem violação grave, ciclo de backup e restauração provado em ambiente limpo (job `operacao`). Falta o gate de piloto (`docs/gate-de-piloto.md`): servidor e domínio reais, operador dos alertas, carga dos associados e teste com feirantes |
+| S9 | Pendências, 4G intermitente, PWA instalável, deploy, backup/restauração com LGPD e verificações finais | **Concluída e na `main`** (merge `18546de`; guias de uso em `3f405fc`) (`docs/s9-pendencias-e-operacao.md`, seções 15 e 18; roteiro do gate em `docs/gate-de-piloto.md`). Backend 351 testes, frontend 352, E2E 127 em 3 execuções sem oscilação, JS inicial 85,0 KB, taxa de conclusão sob rede intermitente 100% sem duplicados, `axe` real sem violação grave, ciclo de backup e restauração provado em ambiente limpo (job `operacao`). Falta o gate de piloto (`docs/gate-de-piloto.md`): servidor e domínio reais, operador dos alertas, carga dos associados e teste com feirantes |
 
 A ordem das fatias (D-4) segue como proposta.
 
 ### 1.2 Fase 2+ [Sugestão]
 Tudo o que está nas seções 2 a 4 abaixo. **Nenhum item pertence à S1**, e nenhum foi aprovado.
+
+> **2026-12-12:** o usuário pediu para implementar a Fase 2 sem esperar o gate de piloto. O inventário completo, a proposta de fatias (F2-S1 a F2-S10), o que fica para a Fase 3 e as decisões em aberto (inclusive RM-1, RM-2, RM-5 e RM-6) estão em **`docs/fase-2-plano.md`**, ainda **em revisão**. Até a aprovação, os itens abaixo continuam como [Sugestão].
 
 ### 1.3 Já registrado como Fase 2 no PRD [Aprovado]
 Upload de comprovante, fotos (produto, banca, carteirinha) e qualquer upload de arquivo (US-07, decisão D2). Pagamento online e cobrança automática, estoque, carrinho multi-banca, conta de cliente, notificações automáticas, página de acompanhamento da reserva, recuperação de PIN por SMS, modo offline completo, aplicativo nativo, relatórios financeiros e multiassociação (PRD seção 5).
@@ -91,7 +93,7 @@ Nenhuma ordem de entrega foi decidida. O que os documentos já mostram:
 2. **PM** abre a descoberta (PRD ou revisão do PRD) e responde as perguntas de produto.
 3. **Arquiteto** avalia o impacto na pilha. Mudança de plataforma (upload, notificação, conta de cliente) pede decisão própria.
 4. **PO** fatia em jornadas verticais, com o mesmo plano usado no MVP.
-5. Só então vira ticket. Nada disso começa antes de o MVP ser entregue e validado no piloto. [Premissa]
+5. Só então vira ticket. ~~Nada disso começa antes de o MVP ser entregue e validado no piloto. [Premissa]~~ **Revisto em 2026-12-12:** o usuário decidiu começar a Fase 2 sem esperar o piloto (RM-6). O MVP está entregue na `main`; o piloto pode correr em paralelo (`docs/fase-2-plano.md`, DF-1).
 
 ## 7. Perguntas abertas deste roadmap (sem palpite meu)
 
@@ -102,7 +104,7 @@ Nenhuma ordem de entrega foi decidida. O que os documentos já mostram:
 | RM-3 | O que significa "presença/check-in" e quem o registra (feirante, Diretoria, QR)? | Usuário, com PM |
 | RM-4 | "Ocorrências" é para a Diretoria registrar, o feirante abrir, ou os dois? | Usuário, com PM |
 | RM-5 | A fidelidade e o fiado exigem aceitar um cadastro de cliente. Isso é aceitável para a associação? | Usuário |
-| RM-6 | Há prazo ou gatilho (ex.: número de feirantes ativos no piloto) para iniciar a Fase 2? | Usuário |
+| RM-6 | Há prazo ou gatilho (ex.: número de feirantes ativos no piloto) para iniciar a Fase 2? | Usuário. **Respondida em 2026-12-12:** começar a Fase 2 sem esperar o piloto. As demais (RM-1 a RM-5) têm recomendação em `docs/fase-2-plano.md`, seção 7 |
 
 ## 8. O que este arquivo não faz
 
