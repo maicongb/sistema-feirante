@@ -126,6 +126,9 @@ class DocumentoDoComunicadoIT extends ComunicadoBase {
 
         // Vencido: o arquivo fica, mas ninguém baixa, nem a Diretoria (C-4).
         relogio.avancar(Duration.ofDays(1));
+        // Um dia depois as sessões de antes já acabaram: entra de novo.
+        diretoria = tokenDiretoria();
+        feirante = tokenFeirante(TEL, "483915");
         buscar(FEIRANTE + "/" + vencido + "/documento", feirante).andExpect(status().isNotFound());
         buscar(documento(vencido), diretoria).andExpect(status().isNotFound());
         buscar(ADMIN + "?situacao=VENCIDO", diretoria)
