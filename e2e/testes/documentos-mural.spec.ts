@@ -31,6 +31,8 @@ test.describe('Documentos no mural (US-47)', () => {
     request,
     browser,
   }) => {
+    // Jornada longa: Diretoria, feirante novo e dois downloads.
+    test.setTimeout(60_000);
     const titulo = novoTitulo('Ata');
     const pdf = pdfDeTeste(titulo);
     try {
@@ -69,7 +71,9 @@ test.describe('Documentos no mural (US-47)', () => {
       const contexto = await browser.newContext({ baseURL: new URL(page.url()).origin });
       const aba = await contexto.newPage();
       await entrarComoFeirante(aba, feirante.telefone.e164, feirante.pin);
+      await expect(aba).toHaveURL(/\/carteirinha$/);
       await aba.goto('/comunicados');
+      await expect(aba.getByRole('heading', { name: 'Comunicados', level: 1 })).toBeVisible();
       const cartao = aba.getByRole('listitem').filter({ hasText: titulo });
       const doFeirante = aba.waitForEvent('download');
       await cartao.getByRole('button', { name: 'Baixar documento (PDF, 1 KB)' }).click();
