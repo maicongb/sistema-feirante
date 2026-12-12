@@ -210,6 +210,7 @@ Os critérios abaixo são o "pronto quando" de alto nível. O documento de cada 
   1. A foto não aparece em nenhum endereço público nem na vitrine.
   2. Sem rede, a carteirinha mostra a foto guardada no aparelho; ao sair do app, a foto é apagada do aparelho (ADR-6).
   3. Trocar a foto vale na próxima abertura da carteirinha com rede.
+- **Detalhe (2026-12-12):** `docs/f2-s5-foto-na-carteirinha.md`, com as escolhas C-1 a C-10 feitas pela opção mais conservadora. Feita direto na `main`, a pedido do usuário.
 
 #### F2-S6 — Documentos no mural
 - **Jornada:** ao publicar ou editar um comunicado, a Diretoria anexa um PDF. O feirante (e o visitante, se o comunicado for público) toca em "Baixar documento".

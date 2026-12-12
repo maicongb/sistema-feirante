@@ -287,7 +287,7 @@ erDiagram
 |---|---|---|
 | `arquivo` | `id` uuid PK (não sequencial, para não ser adivinhado) · `finalidade` (`FOTO_PRODUTO`/`FOTO_BANCA`/`FOTO_ASSOCIADO`/`COMPROVANTE`/`DOCUMENTO_MURAL`/`PLANTA`) · `tipo_conteudo` (`image/jpeg` ou `application/pdf`) · `tamanho_bytes` · `sha256` · `conteudo` bytea · `miniatura` bytea null (até 320 px, só em imagem) · `enviado_por_usuario_id` FK · `criado_em` | `CHECK finalidade IN (...)` · `CHECK tipo_conteudo IN (...)` · `CHECK tamanho_bytes = octet_length(conteudo)` · imagem até 1 MB, PDF até 5 MB · miniatura só em JPEG, até 256 KB · `sha256` com 64 hex |
 
-Referências nas tabelas donas, cada uma com a migration da fatia que a usa: `produto.foto_arquivo_id` e `banca.foto_arquivo_id` (F2-S3), `lancamento.comprovante_arquivo_id` (F2-S4), `associado.foto_arquivo_id` (F2-S5), `comunicado.documento_arquivo_id` (F2-S6), e os campos `pix_nome_recebedor` e `pix_cidade` em `configuracao_associacao` (F2-S8). Trocar um arquivo grava um novo e apaga o antigo na mesma transação. **F2-S3:** `produto.foto_arquivo_id` e `banca.foto_arquivo_id` com FK para `arquivo` e índice único parcial (um arquivo serve a um dono só); remover o produto apaga a foto dele. **F2-S4:** `lancamento.comprovante_arquivo_id` (FK, índice único parcial) e `lancamento.comprovante_apagar_em` (quando a rotina apaga); o `CHECK` `ck_lancamento_comprovante` só aceita prazo com comprovante e fora de `EM_ABERTO`, e o exige nesse caso. O comprovante não tem miniatura.
+Referências nas tabelas donas, cada uma com a migration da fatia que a usa: `produto.foto_arquivo_id` e `banca.foto_arquivo_id` (F2-S3), `lancamento.comprovante_arquivo_id` (F2-S4), `associado.foto_arquivo_id` (F2-S5), `comunicado.documento_arquivo_id` (F2-S6), e os campos `pix_nome_recebedor` e `pix_cidade` em `configuracao_associacao` (F2-S8). Trocar um arquivo grava um novo e apaga o antigo na mesma transação. **F2-S3:** `produto.foto_arquivo_id` e `banca.foto_arquivo_id` com FK para `arquivo` e índice único parcial (um arquivo serve a um dono só); remover o produto apaga a foto dele. **F2-S4:** `lancamento.comprovante_arquivo_id` (FK, índice único parcial) e `lancamento.comprovante_apagar_em` (quando a rotina apaga); o `CHECK` `ck_lancamento_comprovante` só aceita prazo com comprovante e fora de `EM_ABERTO`, e o exige nesse caso. O comprovante não tem miniatura. **F2-S5:** `associado.foto_arquivo_id` (FK, índice único parcial); a foto do associado tem miniatura e nunca é servida por `/public/imagens`.
 
 ### 3.3 Regras materializadas e jobs de dados
 
@@ -298,7 +298,7 @@ Referências nas tabelas donas, cada uma com a migration da fatia que a usa: `pr
 - A mesma coluna decide se a banca aceita **novas reservas** (RN-STA, PM-3).
 
 **Jobs agendados (`@Scheduled`, fuso `America/Sao_Paulo`)**
-> **S9, alerta das rotinas:** `deploy/verificar-lgpd.sql` (e `scripts/verificar-lgpd.sh`, diário às 04:45) acusa rotina parada: reserva com dado pessoal além de 31 dias ou reserva aberta com prazo vencido há mais de 1 hora. **F2-S4:** também comprovante além do prazo há mais de 1 dia e comprovante sem lançamento. Provado por `InvariantesDeRotinasIT`. Sem migration e sem tabela de execução.
+> **S9, alerta das rotinas:** `deploy/verificar-lgpd.sql` (e `scripts/verificar-lgpd.sh`, diário às 04:45) acusa rotina parada: reserva com dado pessoal além de 31 dias ou reserva aberta com prazo vencido há mais de 1 hora. **F2-S4:** também comprovante além do prazo há mais de 1 dia e comprovante sem lançamento. **F2-S5:** e foto de associado sem associado. Provado por `InvariantesDeRotinasIT`. Sem migration e sem tabela de execução.
 
 | Job | Quando | O que faz | Por que é seguro repetir |
 |---|---|---|---|
@@ -342,6 +342,7 @@ Referências nas tabelas donas, cada uma com a migration da fatia que a usa: `pr
 - **F2-S1 (feita):** `V6__contas_da_diretoria.sql` adiciona `usuario.nome` (até 120 caracteres), dá o nome "Diretoria" à conta que já existia e cria o `CHECK` `ck_usuario_nome_diretoria` (conta da Diretoria precisa de nome; feirante não). Nenhuma tabela nova. O servidor também recusa `/admin/**` com 403 `TROCA_DE_SENHA_PENDENTE` enquanto a conta da Diretoria tem troca de senha pendente (claim `trc` no token, Q-1).
 - **F2-S3 (feita):** `V7__arquivos_e_fotos.sql` cria `arquivo` (com a miniatura) e as colunas `foto_arquivo_id` de `produto` e `banca`. O módulo `arquivo` expõe só `arquivo.api` (`Arquivos`, `Finalidade`, `CorpoDoEnvio`, `ErrosDeFoto`); a regravação (`RegravadorDeImagem`, Java ImageIO, sem biblioteca nova) e o JDBC ficam em `arquivo.service`, que ninguém de fora usa (`ArquiteturaTest`).
 - **F2-S4 (feita):** `V8__comprovante_do_lancamento.sql` adiciona `comprovante_arquivo_id` e `comprovante_apagar_em` ao `lancamento`, com o `CHECK` e os índices da seção 3.2. `Finalidade.COMPROVANTE` passa a ser usada; o comprovante é guardado sem miniatura. Detalhe em `docs/f2-s4-comprovante-no-informar-pagamento.md`.
+- **F2-S5 (feita):** `V9__foto_do_associado.sql` adiciona `associado.foto_arquivo_id` (FK para `arquivo`, índice único parcial). `Finalidade.FOTO_ASSOCIADO` passa a ser usada, com miniatura. Trocar ou remover bloqueia a linha do associado (`FOR UPDATE`) para nenhum arquivo ficar solto. Detalhe em `docs/f2-s5-foto-na-carteirinha.md`.
 - A extensão `pg_trgm` exige permissão no banco. Se não for possível, o fallback é a busca por `LIKE` sem índice trigram, aceitável no volume do MVP (ADR-11).
 
 ### 3.6 Dimensionamento esperado
@@ -447,7 +448,7 @@ Mudanças de status (`associado_status_hist`), valores e configuração, baixas,
 
 Dados pessoais autenticados ficam fora do cache do Service Worker de propósito. Assim o app controla o carimbo de atualização e apaga tudo no logout, o que importa em celular compartilhado (ADR-6).
 
-> **S9:** a Carteirinha passou a ter cache no IndexedDB (chave `carteirinha`, por associado, com "Atualizado em", apagado no logout). O app avisa "Há uma versão nova do app. Atualizar" (`SwUpdate`) e guarda o convite de instalação do navegador (`PwaService`, dispensável e fora da Carteirinha). **`E01-REQ-21` lê-se como "nenhum dado pessoal autenticado no cache do Service Worker"**, mantido o cache de `/public/**`; `e2e/testes/pwa-instalavel.spec.ts` confere o Cache Storage depois de usar todas as telas do feirante e a instalabilidade pelo próprio Chrome.
+> **S9:** a Carteirinha passou a ter cache no IndexedDB (chave `carteirinha`, por associado, com "Atualizado em", apagado no logout; **F2-S5:** a miniatura da foto fica na chave `carteirinha-foto`, com o id dela, e sai junto). O app avisa "Há uma versão nova do app. Atualizar" (`SwUpdate`) e guarda o convite de instalação do navegador (`PwaService`, dispensável e fora da Carteirinha). **`E01-REQ-21` lê-se como "nenhum dado pessoal autenticado no cache do Service Worker"**, mantido o cache de `/public/**`; `e2e/testes/pwa-instalavel.spec.ts` confere o Cache Storage depois de usar todas as telas do feirante e a instalabilidade pelo próprio Chrome.
 
 ### 5.2 Cabeçalhos HTTP que ajudam em 4G
 - **ETag** nas leituras públicas (resposta **304** sem corpo quando nada mudou) e `Cache-Control` curto (ex.: 60 s).
@@ -578,7 +579,9 @@ Base: **`/api/v1`**. JSON em UTF-8. Autenticação por `Authorization: Bearer <t
 | PATCH | `/admin/associados/{id}/status` | Diretoria | `{status, motivo}` altera status e recalcula visibilidade | 200 · 404 · 422 |
 | PUT | `/admin/associados/{id}/pin` | Diretoria | `{pinNovo?}` redefine o PIN (troca obrigatória no próximo login). Se `pinNovo` for omitido, o sistema **gera** um PIN e o devolve **uma única vez** (Q-5) | 200 (PIN gerado, devolvido uma vez) · 204 (PIN informado) · 422 |
 | GET | `/admin/associados/{id}/historico-status` | Diretoria | Mudanças de status com autor, data e origem | 200 |
-| GET | `/feirante/carteirinha` | Feirante | `{nome, telefone, status, boxes:[{numero, setor}], atualizadoEm}` | 200 · 401 |
+| GET | `/feirante/carteirinha` | Feirante | `{nome, telefone, status, boxes:[{numero, setor}], atualizadoEm, fotoId?}` (`fotoId` desde a F2-S5, ausente sem foto) | 200 · 401 |
+| PUT / DELETE / GET | `/admin/associados/{id}/foto` | Diretoria | **F2-S5 (US-07, DF-8).** O corpo do PUT é a foto (JPEG ou PNG, até 1 MB), regravada sem metadados; troca a anterior. PUT e DELETE devolvem a ficha (com `fotoId`). O GET devolve a miniatura com `Cache-Control: no-store`. A ficha (`GET /admin/associados/{id}`) traz `fotoId`. Só com conexão, fora da fila (DF-7) | 200 · 400 `FOTO_INVALIDA` · 404 · 413 `FOTO_GRANDE_DEMAIS` |
+| GET | `/feirante/carteirinha/foto` | Feirante | **F2-S5.** A miniatura da própria foto (associado do token, INV-4), com `no-store`. O app guarda uma cópia no IndexedDB (chave `carteirinha-foto`), apagada no logout. Nenhuma rota pública entrega a foto do associado | 200 · 404 |
 
 ### 6.4 Boxes, setores e dias de feira (E02)
 | Método | Endpoint | Perfil | Resumo | Respostas |

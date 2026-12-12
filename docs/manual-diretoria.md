@@ -1,6 +1,6 @@
 # Manual da Diretoria (piloto)
 
-Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.3 (F2-S4: comprovante do pagamento, seção 8). Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
+Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.4 (F2-S5: foto na carteirinha, seção 9). Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
 
 ## 1. Instalar o app no celular
 
@@ -64,3 +64,13 @@ O feirante pode anexar o print do pagamento a uma cobrança em aberto. É opcion
 - Depois da baixa ou do cancelamento, o print fica disponível por **90 dias** no botão **Ver comprovante** e depois é apagado sozinho. A baixa continua registrada.
 - Se a baixa for estornada, o print volta a ficar guardado sem prazo, até a próxima baixa ou o cancelamento.
 - Só o próprio feirante e a Diretoria veem o print. Ele pode ter dados bancários de quem pagou: não encaminhe para fora da associação.
+
+## 9. Foto na carteirinha
+
+A foto ajuda a reconhecer o associado na feira. É opcional, e só a Diretoria coloca, troca ou tira.
+- Abra **Associados**, toque no associado e vá até **Foto do associado** (logo abaixo de **Dados**).
+- Toque em **Tirar ou escolher foto**. No celular, dá para usar a câmera na hora ou uma foto da galeria. Confira a prévia e toque em **Salvar foto**. Precisa de internet.
+- Para trocar, faça o mesmo com outra foto: a antiga é apagada. Para tirar, toque em **Remover foto**.
+- A foto aparece só na carteirinha do próprio associado e na ficha dele. Nunca aparece na vitrine nem nos cartazes.
+- O feirante vê a foto nova na próxima vez que abrir a carteirinha com internet. Sem internet, ele vê a última que o celular guardou. Ao sair do app, a foto é apagada do celular dele.
+- Peça licença antes de fotografar e use uma foto do rosto, de frente, sem mais ninguém.

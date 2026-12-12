@@ -65,7 +65,7 @@ Restaurar numa máquina de teste ou desenvolvimento também passa por aqui. Abri
 | O quê | Como | Quando alerta |
 |---|---|---|
 | Sistema no ar | Monitor externo em `GET https://<domínio>/api/v1/public/saude` a cada 5 min | Resposta diferente de 204 |
-| Rotinas em dia | `scripts/verificar-lgpd.sh` (diário, 04:45) | Reserva com dado pessoal além de 31 dias, reserva aberta com prazo vencido há mais de 1 h, comprovante além do prazo há mais de 1 dia, ou comprovante sem lançamento |
+| Rotinas em dia | `scripts/verificar-lgpd.sh` (diário, 04:45) | Reserva com dado pessoal além de 31 dias, reserva aberta com prazo vencido há mais de 1 h, comprovante além do prazo há mais de 1 dia, comprovante sem lançamento, ou foto de associado sem associado (F2-S5) |
 | Backup feito | Saída do `backup.sh` | Qualquer falha, ou cópia externa que não completou |
 | Log sem dado pessoal | `scripts/verificar.sh` confere uma amostra | Telefone ou PIN no log do backend |
 
