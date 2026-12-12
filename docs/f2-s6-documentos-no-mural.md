@@ -243,4 +243,17 @@ Texto fixo no bloco do PDF: **"Só PDF, até 5 MB. Quem pode ler o comunicado ba
 ---
 
 ## 12. Resultado do código
-A preencher depois do CI da `main`.
+Na `main` em 12/12/2026, aprovada pelo dono direto na `main` só para esta fatia (sem PR).
+
+- `86ca75a` e `af4a86e`: anexo em PDF, download nas três telas, migração V10, testes de unidade, de tela e E2E,
+  limites no nginx e no Caddy, item 8d do `verificar.sh`, manuais e documentos.
+- `97f8e75`: o teste de integração do documento vencido entra de novo depois de avançar o relógio (o token vencia
+  e a busca recebia 401 em vez de 404).
+- `2cf1824`: o E2E espera o feirante entrar antes de abrir os comunicados (o download nunca vinha porque a tela
+  voltava para a carteirinha); tempo do teste em 60 s.
+
+CI da `main` em `2cf1824` todo verde: servidor, tela, E2E (157 testes nos dois aparelhos), operação (backup e
+restauração, `verificar.sh` com o 8d) e imagens. Os comunicados, a leitura e as fatias anteriores seguem passando.
+O E2E da busca da vitrine ("maca"/"Maçã") não falhou nessa rodada.
+
+As escolhas C-1 a C-12 (seção 6) seguem as opções mais conservadoras e ainda não foram revistas pelo dono.
