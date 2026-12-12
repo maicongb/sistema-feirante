@@ -9,12 +9,14 @@ import {
 } from '../../../core/http/api.service';
 import { paraErroApi } from '../../../core/http/erro-api';
 import { Botao } from '../../../shared/ui/botao';
+import { BotaoDocumento } from '../../../shared/ui/botao-documento';
 import { Campo } from '../../../shared/ui/campo';
 import { DialogoConfirmacao } from '../../../shared/ui/dialogo-confirmacao';
 import { EstadoVazio } from '../../../shared/ui/estado-vazio';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
 import { SeloComunicado } from '../../../shared/ui/selo-comunicado';
 import { formatarData, formatarDiaMes } from '../../../shared/util/data';
+import { DOCUMENTO_GRANDE_DEMAIS, conferirPdf, formatarTamanho } from '../../../shared/util/documento';
 import { focarPrimeiroErro } from '../../../shared/util/foco';
 
 const TAMANHO = 20;
@@ -23,6 +25,14 @@ const MAX_TEXTO = 2000;
 
 type Filtro = SituacaoComunicado | null;
 type Erros = Partial<Record<'titulo' | 'texto' | 'visibilidade' | 'validoAte', string>>;
+
+/** C-9: o texto foi salvo e o PDF não; o formulário fica aberto, já como edição, para tentar de novo. */
+export const DOCUMENTO_NAO_ENVIADO =
+  'O comunicado foi salvo, mas o documento não foi enviado. Toque em Salvar para tentar de novo.';
+export const DOCUMENTO_NAO_REMOVIDO =
+  'O comunicado foi salvo, mas o documento não foi removido. Toque em Salvar para tentar de novo.';
+export const AVISO_DO_DOCUMENTO =
+  'Só PDF, até 5 MB. Quem pode ler o comunicado baixa o arquivo. Não anexe documento com dado pessoal (CPF, endereço, telefone) em comunicado para todo mundo.';
 
 const FILTROS: { rotulo: string; valor: Filtro }[] = [
   { rotulo: 'Todos', valor: null },
@@ -35,11 +45,13 @@ const FILTROS: { rotulo: string; valor: Filtro }[] = [
  * T-A10: a Diretoria publica, edita e retira comunicados (US-20). O formulário abre na própria tela. Retirar é
  * definitivo e some na hora para todos. Mudar um comunicado de "só associados" para "todo mundo" pede confirmação.
  * Tela só com rede: sem conexão o salvar falha na hora, sem deixar nada pendente (Arquitetura 5.3).
+ * F2-S6 (US-47): um PDF opcional por comunicado. O texto é salvo primeiro e o PDF sobe em seguida; retirar apaga o
+ * documento, e o vencido fica com ele guardado, sem ninguém baixar.
  */
 @Component({
   selector: 'app-comunicados-diretoria',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Botao, Campo, DialogoConfirmacao, EstadoVazio, FaixaAviso, SeloComunicado],
+  imports: [Botao, BotaoDocumento, Campo, DialogoConfirmacao, EstadoVazio, FaixaAviso, SeloComunicado],
   template: `
     <main class="tela tela--larga">
       <h1 tabindex="-1">Comunicados</h1>
@@ -93,6 +105,40 @@ const FILTROS: { rotulo: string; valor: Filtro }[] = [
             [erro]="erros().validoAte ?? null"
             dica="Vale durante esse dia."
           />
+          <fieldset class="documento" aria-describedby="aviso-documento">
+            <legend>Documento em PDF (opcional)</legend>
+            <p id="aviso-documento" class="apoio">{{ avisoDoDocumento }}</p>
+            @if (pdfEscolhido(); as pdf) {
+              <p>PDF escolhido: {{ pdf.name }} ({{ tamanho(pdf.size) }})</p>
+            } @else if (documentoAtual() !== null && removerDocumento()) {
+              <p>O documento vai ser removido ao salvar.</p>
+            } @else if (documentoAtual() !== null) {
+              <p>PDF anexado ({{ tamanho(documentoAtual()!) }})</p>
+            }
+            <input
+              #arquivoPdf
+              hidden
+              type="file"
+              accept="application/pdf,.pdf"
+              aria-label="Escolher arquivo PDF"
+              (change)="escolherPdf($event)"
+            />
+            @if (erroDocumento(); as mensagem) {
+              <p class="erro" role="alert">{{ mensagem }}</p>
+            }
+            <div class="acoes">
+              <button appBotao variante="secundario" type="button" (click)="arquivoPdf.click()">Escolher PDF</button>
+              @if (pdfEscolhido()) {
+                <button appBotao variante="secundario" type="button" (click)="desfazerEscolha()">Desfazer escolha</button>
+              } @else if (documentoAtual() !== null) {
+                @if (removerDocumento()) {
+                  <button appBotao variante="secundario" type="button" (click)="removerDocumento.set(false)">Manter documento</button>
+                } @else {
+                  <button appBotao variante="perigo" type="button" (click)="removerDocumento.set(true)">Remover documento</button>
+                }
+              }
+            </div>
+          </fieldset>
           <button appBotao type="submit" [carregando]="salvando()" textoCarregando="Salvando...">
             {{ editandoId() === null ? 'Publicar' : 'Salvar' }}
           </button>
@@ -131,6 +177,13 @@ const FILTROS: { rotulo: string; valor: Filtro }[] = [
                 @if (c.validoAte) { Válido até {{ data(c.validoAte) }} } @else { Sem validade }
               </p>
               <p class="apoio">Lido por {{ c.leituras }} de {{ c.totalAssociados }} associados</p>
+              @if (c.documentoTamanhoBytes; as bytes) {
+                @if (c.situacao === 'VIGENTE') {
+                  <app-botao-documento [comunicadoId]="c.id" [tamanhoBytes]="bytes" [pedir]="baixarDaDiretoria" />
+                } @else {
+                  <p class="apoio">PDF anexado ({{ tamanho(bytes) }}). Ninguém baixa enquanto o comunicado estiver vencido.</p>
+                }
+              }
               <div class="acoes">
                 @if (c.situacao !== 'RETIRADO') {
                   <button appBotao variante="secundario" type="button" (click)="editar(c)">Editar</button>
@@ -164,7 +217,7 @@ const FILTROS: { rotulo: string; valor: Filtro }[] = [
     @if (confirmandoPublico()) {
       <app-dialogo-confirmacao
         titulo="Mostrar na vitrine?"
-        texto="Este comunicado vai passar a aparecer na vitrine, para qualquer pessoa. Continuar?"
+        [texto]="textoDoPublico()"
         rotuloConfirmar="Continuar"
         textoCarregando="Salvando..."
         [erro]="erroDialogo()"
@@ -180,7 +233,8 @@ const FILTROS: { rotulo: string; valor: Filtro }[] = [
       gap: var(--feira-espaco-4);
       max-width: 560px;
     }
-    .publico {
+    .publico,
+    .documento {
       display: grid;
       gap: var(--feira-espaco-2);
       margin: 0;
@@ -262,6 +316,9 @@ export class ComunicadosDiretoria {
   protected readonly maxTexto = MAX_TEXTO;
   protected readonly data = formatarData;
   protected readonly diaMes = formatarDiaMes;
+  protected readonly tamanho = formatarTamanho;
+  protected readonly avisoDoDocumento = AVISO_DO_DOCUMENTO;
+  protected readonly baixarDaDiretoria = (id: number) => this.api.documentoDaDiretoria(id);
 
   protected readonly itens = signal<ComunicadoAdmin[]>([]);
   protected readonly total = signal(0);
@@ -283,6 +340,11 @@ export class ComunicadosDiretoria {
   protected readonly erroForm = signal<string | null>(null);
   protected readonly salvando = signal(false);
   private visibilidadeOriginal: VisibilidadeComunicado | null = null;
+  /** Tamanho do PDF que o comunicado em edição já tem; nulo sem documento. */
+  protected readonly documentoAtual = signal<number | null>(null);
+  protected readonly pdfEscolhido = signal<File | null>(null);
+  protected readonly removerDocumento = signal(false);
+  protected readonly erroDocumento = signal<string | null>(null);
 
   protected readonly retirando = signal<ComunicadoAdmin | null>(null);
   protected readonly confirmandoPublico = signal(false);
@@ -331,14 +393,21 @@ export class ComunicadosDiretoria {
   }
 
   protected novo(): void {
-    this.abrirForm(null, '', '', 'INTERNO', '');
+    this.abrirForm(null, '', '', 'INTERNO', '', null);
   }
 
   protected editar(c: ComunicadoAdmin): void {
-    this.abrirForm(c.id, c.titulo, c.texto, c.visibilidade, c.validoAte ?? '');
+    this.abrirForm(c.id, c.titulo, c.texto, c.visibilidade, c.validoAte ?? '', c.documentoTamanhoBytes ?? null);
   }
 
-  private abrirForm(id: number | null, titulo: string, texto: string, v: VisibilidadeComunicado, validade: string): void {
+  private abrirForm(
+    id: number | null,
+    titulo: string,
+    texto: string,
+    v: VisibilidadeComunicado,
+    validade: string,
+    documento: number | null,
+  ): void {
     this.aviso.set(null);
     this.editandoId.set(id);
     this.campoTitulo.set(titulo);
@@ -348,7 +417,40 @@ export class ComunicadosDiretoria {
     this.validoAte.set(validade);
     this.erros.set({});
     this.erroForm.set(null);
+    this.documentoAtual.set(documento);
+    this.pdfEscolhido.set(null);
+    this.removerDocumento.set(false);
+    this.erroDocumento.set(null);
     this.formAberto.set(true);
+  }
+
+  protected textoDoPublico(): string {
+    return this.documentoAtual() !== null || this.pdfEscolhido()
+      ? 'Este comunicado e o PDF anexado vão passar a aparecer na vitrine, para qualquer pessoa. Continuar?'
+      : 'Este comunicado vai passar a aparecer na vitrine, para qualquer pessoa. Continuar?';
+  }
+
+  /** C-11: o aparelho recusa na hora o que não é PDF ou passa de 5 MB; o servidor confere de novo. */
+  protected async escolherPdf(evento: Event): Promise<void> {
+    const campo = evento.target as HTMLInputElement;
+    const arquivo = campo.files?.[0] ?? null;
+    campo.value = '';
+    if (!arquivo) {
+      return;
+    }
+    this.erroDocumento.set(null);
+    const erro = await conferirPdf(arquivo);
+    if (erro) {
+      this.erroDocumento.set(erro);
+      return;
+    }
+    this.pdfEscolhido.set(arquivo);
+    this.removerDocumento.set(false);
+  }
+
+  protected desfazerEscolha(): void {
+    this.pdfEscolhido.set(null);
+    this.erroDocumento.set(null);
   }
 
   protected fecharForm(): void {
@@ -405,8 +507,13 @@ export class ComunicadosDiretoria {
     const id = this.editandoId();
     this.salvando.set(true);
     try {
-      await firstValueFrom(id === null ? this.api.publicarComunicado(pedido) : this.api.editarComunicado(id, pedido));
+      const salvo = await firstValueFrom(
+        id === null ? this.api.publicarComunicado(pedido) : this.api.editarComunicado(id, pedido),
+      );
       this.confirmandoPublico.set(false);
+      if (!(await this.salvarDocumento(salvo))) {
+        return;
+      }
       this.fecharForm();
       this.aviso.set(id === null ? 'Comunicado publicado.' : 'Comunicado salvo.');
       await this.carregar(true);
@@ -422,6 +529,34 @@ export class ComunicadosDiretoria {
       }
     } finally {
       this.salvando.set(false);
+    }
+  }
+
+  /**
+   * Depois do texto, sobe o PDF escolhido ou tira o atual. Se falhar (C-9), o comunicado já existe: o formulário passa
+   * a editá-lo e mostra o motivo, para o "Salvar" tentar de novo sem publicar outro.
+   */
+  private async salvarDocumento(salvo: ComunicadoAdmin): Promise<boolean> {
+    const pdf = this.pdfEscolhido();
+    const remover = pdf === null && this.removerDocumento() && this.documentoAtual() !== null;
+    if (pdf === null && !remover) {
+      return true;
+    }
+    try {
+      await firstValueFrom(
+        pdf ? this.api.enviarDocumentoDoComunicado(salvo.id, pdf) : this.api.removerDocumentoDoComunicado(salvo.id),
+      );
+      return true;
+    } catch (e) {
+      const erro = paraErroApi(e);
+      this.editandoId.set(salvo.id);
+      this.visibilidadeOriginal = salvo.visibilidade;
+      this.documentoAtual.set(salvo.documentoTamanhoBytes ?? null);
+      this.erroForm.set(pdf ? DOCUMENTO_NAO_ENVIADO : DOCUMENTO_NAO_REMOVIDO);
+      // O 413 do nginx chega sem o corpo da API.
+      this.erroDocumento.set(erro.status === 413 ? DOCUMENTO_GRANDE_DEMAIS : erro.mensagem);
+      void this.carregar(true);
+      return false;
     }
   }
 

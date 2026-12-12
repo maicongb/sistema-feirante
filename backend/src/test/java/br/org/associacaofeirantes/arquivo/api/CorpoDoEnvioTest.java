@@ -32,4 +32,17 @@ class CorpoDoEnvioTest {
                 .isInstanceOfSatisfying(NegocioException.class,
                         e -> assertThat(e.codigo()).isEqualTo("FOTO_INVALIDA"));
     }
+
+    /** F2-S6: o documento usa as suas próprias recusas e o seu limite. */
+    @Test
+    void documentoUsaAsSuasRecusas() {
+        assertThatThrownBy(() -> CorpoDoEnvio.ler(new ByteArrayInputStream(new byte[11]), -1, 10,
+                ErrosDeDocumento::grandeDemais, ErrosDeDocumento::invalido))
+                .isInstanceOfSatisfying(NegocioException.class,
+                        e -> assertThat(e.codigo()).isEqualTo("DOCUMENTO_GRANDE_DEMAIS"));
+        assertThatThrownBy(() -> CorpoDoEnvio.ler(new ByteArrayInputStream(new byte[0]), 0, 10,
+                ErrosDeDocumento::grandeDemais, ErrosDeDocumento::invalido))
+                .isInstanceOfSatisfying(NegocioException.class,
+                        e -> assertThat(e.codigo()).isEqualTo("DOCUMENTO_INVALIDO"));
+    }
 }

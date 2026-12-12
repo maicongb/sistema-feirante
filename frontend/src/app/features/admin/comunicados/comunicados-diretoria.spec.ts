@@ -3,7 +3,8 @@ import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@a
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { botaoPorTexto, campoPorRotulo, digitar, estabilizar, texto } from '../../../../testing/ajudas';
-import { ComunicadosDiretoria } from './comunicados-diretoria';
+import { SalvarArquivo } from '../../../shared/util/documento';
+import { AVISO_DO_DOCUMENTO, ComunicadosDiretoria, DOCUMENTO_NAO_ENVIADO } from './comunicados-diretoria';
 
 const LISTA = '/api/v1/admin/comunicados?page=0&size=20';
 
@@ -283,3 +284,150 @@ describe('T-A10 comunicados da Diretoria (S8)', () => {
     expect(texto(el)).toContain('Comunicado 1');
   });
 });
+
+const PDF = '%PDF-1.4\n1 0 obj\n<< >>\nendobj\ntrailer\n<< >>\n%%EOF\n';
+
+async function escolherPdf(fixture: ComponentFixture<unknown>, el: HTMLElement, arquivo: File): Promise<void> {
+  const campo = el.querySelector<HTMLInputElement>('input[type="file"][aria-label="Escolher arquivo PDF"]')!;
+  Object.defineProperty(campo, 'files', { value: [arquivo], configurable: true });
+  campo.dispatchEvent(new Event('change'));
+  // A conferência lê o começo do arquivo, o que leva alguns ciclos.
+  for (let i = 0; i < 20; i++) {
+    await rodar(fixture);
+  }
+}
+
+describe('T-A10 documento em PDF do comunicado (F2-S6)', () => {
+  it('o formulário mostra o aviso; o aparelho recusa o que não é PDF e o que passa de 5 MB', async () => {
+    const { fixture, el } = await abrir();
+    botaoPorTexto(el, 'Novo comunicado').click();
+    await rodar(fixture);
+    expect(texto(el)).toContain('Documento em PDF (opcional)');
+    expect(texto(el)).toContain(AVISO_DO_DOCUMENTO);
+    const campo = el.querySelector<HTMLInputElement>('input[type="file"]')!;
+    expect(campo.getAttribute('aria-label')).toBe('Escolher arquivo PDF');
+    expect(campo.accept).toContain('application/pdf');
+
+    await escolherPdf(fixture, el, new File(['não sou PDF'], 'ata.pdf', { type: 'application/pdf' }));
+    expect(texto(el)).toContain('Esse arquivo não é um PDF. Escolha um arquivo PDF.');
+    expect(texto(el)).not.toContain('PDF escolhido');
+
+    const grande = new File([PDF], 'grande.pdf', { type: 'application/pdf' });
+    Object.defineProperty(grande, 'size', { value: 5_242_881 });
+    await escolherPdf(fixture, el, grande);
+    expect(texto(el)).toContain('O documento passa de 5 MB. Escolha um PDF menor.');
+
+    await escolherPdf(fixture, el, new File([PDF], 'ata.pdf', { type: 'application/pdf' }));
+    expect(texto(el)).toContain('PDF escolhido: ata.pdf (1 KB)');
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+    botaoPorTexto(el, 'Desfazer escolha').click();
+    await rodar(fixture);
+    expect(texto(el)).not.toContain('PDF escolhido');
+  });
+
+  it('publica o texto e depois envia o PDF; a lista mostra "Baixar documento (PDF, ...)"', async () => {
+    const { backend, fixture, el } = await abrir();
+    botaoPorTexto(el, 'Novo comunicado').click();
+    await rodar(fixture);
+    digitar(el, 'Título', 'Ata da assembleia');
+    digitar(el, 'Texto', 'Segue a ata.');
+    const arquivo = new File([PDF], 'ata.pdf', { type: 'application/pdf' });
+    await escolherPdf(fixture, el, arquivo);
+    submeter(el);
+    (await pedido(backend, '/api/v1/admin/comunicados', 'POST')).flush(item(9), { status: 201, statusText: 'Created' });
+    const envio = await pedido(backend, '/api/v1/admin/comunicados/9/documento', 'PUT');
+    expect(envio.request.body).toBe(arquivo);
+    expect(envio.request.headers.get('Content-Type')).toBe('application/pdf');
+    envio.flush(item(9, { documentoTamanhoBytes: 870_400 }));
+    (await pedido(backend, LISTA)).flush(pagina([item(9, { documentoTamanhoBytes: 870_400 })]));
+    await rodar(fixture);
+    expect(texto(el)).toContain('Comunicado publicado.');
+    expect(texto(el)).toContain('Baixar documento (PDF, 850 KB)');
+  });
+
+  it('se o PDF falha depois do texto, o formulário fica como edição e "Salvar" tenta de novo sem publicar outro', async () => {
+    const { backend, fixture, el } = await abrir();
+    botaoPorTexto(el, 'Novo comunicado').click();
+    await rodar(fixture);
+    digitar(el, 'Título', 'Ata');
+    digitar(el, 'Texto', 'Segue a ata.');
+    await escolherPdf(fixture, el, new File([PDF], 'ata.pdf', { type: 'application/pdf' }));
+    submeter(el);
+    (await pedido(backend, '/api/v1/admin/comunicados', 'POST')).flush(item(9), { status: 201, statusText: 'Created' });
+    (await pedido(backend, '/api/v1/admin/comunicados/9/documento', 'PUT')).error(new ProgressEvent('error'), {
+      status: 0,
+      statusText: 'Unknown Error',
+    });
+    (await pedido(backend, LISTA)).flush(pagina([item(9)]));
+    await rodar(fixture);
+    expect(texto(el)).toContain(DOCUMENTO_NAO_ENVIADO);
+    expect(texto(el)).toContain('Editar comunicado');
+    expect(texto(el)).toContain('PDF escolhido: ata.pdf');
+
+    submeter(el);
+    expect(backend.match((r) => r.method === 'POST')).toHaveLength(0);
+    (await pedido(backend, '/api/v1/admin/comunicados/9', 'PUT')).flush(item(9));
+    (await pedido(backend, '/api/v1/admin/comunicados/9/documento', 'PUT')).flush(item(9, { documentoTamanhoBytes: 100 }));
+    (await pedido(backend, LISTA)).flush(pagina([item(9, { documentoTamanhoBytes: 100 })]));
+    await rodar(fixture);
+    expect(texto(el)).toContain('Comunicado salvo.');
+  });
+
+  it('editar um comunicado com PDF mostra o tamanho; "Remover documento" tira ao salvar e "Manter documento" desfaz', async () => {
+    const { backend, fixture, el } = await abrir(pagina([item(1, { documentoTamanhoBytes: 1_258_291 })]));
+    botaoPorTexto(el, 'Editar').click();
+    await rodar(fixture);
+    expect(texto(el)).toContain('PDF anexado (1,2 MB)');
+    botaoPorTexto(el, 'Remover documento').click();
+    await rodar(fixture);
+    expect(texto(el)).toContain('O documento vai ser removido ao salvar.');
+    botaoPorTexto(el, 'Manter documento').click();
+    await rodar(fixture);
+    expect(texto(el)).toContain('PDF anexado (1,2 MB)');
+    botaoPorTexto(el, 'Remover documento').click();
+    await rodar(fixture);
+    submeter(el);
+    (await pedido(backend, '/api/v1/admin/comunicados/1', 'PUT')).flush(item(1, { documentoTamanhoBytes: 1_258_291 }));
+    (await pedido(backend, '/api/v1/admin/comunicados/1/documento', 'DELETE')).flush(item(1));
+    (await pedido(backend, LISTA)).flush(pagina([item(1)]));
+    await rodar(fixture);
+    expect(texto(el)).toContain('Comunicado salvo.');
+    expect(texto(el)).not.toContain('Baixar documento');
+  });
+
+  it('com PDF, passar para "Todo mundo" avisa que o documento também vai para a vitrine', async () => {
+    const { fixture, el } = await abrir(pagina([item(1, { documentoTamanhoBytes: 2048 })]));
+    botaoPorTexto(el, 'Editar').click();
+    await rodar(fixture);
+    marcarPublico(el);
+    submeter(el);
+    await rodar(fixture);
+    expect(texto(el)).toContain('Este comunicado e o PDF anexado vão passar a aparecer na vitrine');
+  });
+
+  it('"Baixar documento" entrega comunicado-{id}.pdf; vencido mostra que ninguém baixa; 404 vira mensagem', async () => {
+    const { backend, fixture, el } = await abrir(
+      pagina([item(1, { documentoTamanhoBytes: 2048 }), item(2, { situacao: 'VENCIDO', documentoTamanhoBytes: 2048 })]),
+    );
+    const salvar = vi.spyOn(TestBed.inject(SalvarArquivo), 'salvar').mockImplementation(() => undefined);
+    const itens = el.querySelectorAll<HTMLElement>('li.comunicado');
+    expect(texto(itens[1])).toContain('PDF anexado (2 KB). Ninguém baixa enquanto o comunicado estiver vencido.');
+    expect(texto(itens[1])).not.toContain('Baixar documento');
+
+    botaoPorTexto(itens[0], 'Baixar documento (PDF, 2 KB)').click();
+    const pdf = new Blob([PDF], { type: 'application/pdf' });
+    (await pedido(backend, '/api/v1/admin/comunicados/1/documento')).flush(pdf);
+    await rodar(fixture);
+    expect(salvar).toHaveBeenCalledWith(pdf, 'comunicado-1.pdf');
+
+    botaoPorTexto(itens[0], 'Baixar documento').click();
+    (await pedido(backend, '/api/v1/admin/comunicados/1/documento')).flush(new Blob(['{}']), {
+      status: 404,
+      statusText: 'Not Found',
+    });
+    await rodar(fixture);
+    expect(texto(el)).toContain('O documento não está mais disponível.');
+    expect(salvar).toHaveBeenCalledTimes(1);
+  });
+});
+

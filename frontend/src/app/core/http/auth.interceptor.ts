@@ -8,6 +8,13 @@ import { ConexaoService } from '../conexao.service';
 const TEMPO_LIMITE_MS = 20_000;
 
 /**
+ * Documento do mural (F2-S6, C-12): até 5 MB para subir ou baixar. Com 20 s, uma rede de feira lenta não terminaria;
+ * por isso essas rotas esperam até 2 minutos.
+ */
+const ROTA_DE_DOCUMENTO = /^\/api\/v1\/(admin|feirante|public)\/comunicados\/\d+\/documento$/;
+const TEMPO_LIMITE_DO_DOCUMENTO_MS = 120_000;
+
+/**
  * Rotas de login são públicas e nunca levam token. Com um token velho (ex.: logo depois de trocar
  * o PIN, que invalida os tokens antigos), o backend recusaria o pedido com 401 antes de olhar o login.
  */
@@ -34,7 +41,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       : req;
 
   return next(requisicao).pipe(
-    timeout(TEMPO_LIMITE_MS),
+    timeout(ROTA_DE_DOCUMENTO.test(req.url) ? TEMPO_LIMITE_DO_DOCUMENTO_MS : TEMPO_LIMITE_MS),
     catchError((erro: unknown) => {
       // Falha de rede ou tempo esgotado: o aparelho pode dizer "online" sem rede útil (seção 6.4).
       if ((erro instanceof HttpErrorResponse && erro.status === 0) || (erro instanceof Error && erro.name === 'TimeoutError')) {

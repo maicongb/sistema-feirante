@@ -5,6 +5,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.regex.Pattern;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,7 +17,8 @@ import org.springframework.web.filter.ShallowEtagHeaderFilter;
  * Leituras {@code GET /api/v1/public/**}: {@code ETag} (304 quando nada mudou) e
  * {@code Cache-Control: public, max-age=60} nas respostas de sucesso (Arquitetura 5.2). As fotos (F2-S3) ficam 1 dia
  * (C-4): o id muda a cada troca, e a foto de banca que sai da vitrine some no dia seguinte. Erros e a checagem de
- * conexão não ficam em cache.
+ * conexão não ficam em cache. O documento do mural (F2-S6) também não: retirar ou vencer o comunicado vale na hora
+ * (RN-ARQ-08), e o {@code no-store} faz o filtro de ETag deixá-lo passar.
  */
 @Configuration
 class CabecalhosPublicosConfig {
@@ -26,6 +28,7 @@ class CabecalhosPublicosConfig {
     static final String IMAGENS = "/api/v1/public/imagens/";
     static final String CACHE_DAS_LISTAS = "public, max-age=60";
     static final String CACHE_DAS_IMAGENS = "public, max-age=86400";
+    static final Pattern DOCUMENTO = Pattern.compile("^/api/v1/public/comunicados/[^/]+/documento$");
 
     @Bean
     FilterRegistrationBean<ShallowEtagHeaderFilter> etagDasLeiturasPublicas() {
@@ -55,8 +58,9 @@ class CabecalhosPublicosConfig {
         @Override
         protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
                 throws ServletException, IOException {
-            response.setHeader(HttpHeaders.CACHE_CONTROL,
-                    request.getRequestURI().startsWith(IMAGENS) ? CACHE_DAS_IMAGENS : CACHE_DAS_LISTAS);
+            String caminho = request.getRequestURI();
+            response.setHeader(HttpHeaders.CACHE_CONTROL, DOCUMENTO.matcher(caminho).matches() ? "no-store"
+                    : caminho.startsWith(IMAGENS) ? CACHE_DAS_IMAGENS : CACHE_DAS_LISTAS);
             chain.doFilter(request, response);
             if (response.getStatus() < 200 || response.getStatus() >= 300) {
                 response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");

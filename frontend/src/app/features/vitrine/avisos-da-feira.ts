@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { firstValueFrom } from 'rxjs';
 import { ApiService, ComunicadoPublico } from '../../core/http/api.service';
 import { Botao } from '../../shared/ui/botao';
+import { BotaoDocumento } from '../../shared/ui/botao-documento';
 import { formatarData, formatarDiaMes } from '../../shared/util/data';
 
 const MOSTRAR_INICIAL = 5;
@@ -10,11 +11,12 @@ const MOSTRAR_INICIAL = 5;
  * "Avisos da feira" na vitrine (S8, US-22): só os comunicados públicos vigentes, recolhidos, até 5 de cada vez.
  * Independente do resto da vitrine: se a chamada falhar ou não houver aviso, a seção simplesmente não aparece.
  * O texto é puro: escapado, com as quebras de linha, nunca como HTML.
+ * F2-S6: o aviso com PDF anexado ganha "Baixar documento"; o arquivo vem na hora, sem cache no aparelho (C-6, C-10).
  */
 @Component({
   selector: 'app-avisos-da-feira',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Botao],
+  imports: [Botao, BotaoDocumento],
   template: `
     @if (avisos().length) {
       <section class="avisos" aria-labelledby="titulo-avisos">
@@ -26,6 +28,9 @@ const MOSTRAR_INICIAL = 5;
               <p class="apoio">
                 Publicado em {{ diaMes(a.publicadoEm) }}@if (a.validoAte) { · Válido até {{ data(a.validoAte) }} }
               </p>
+              @if (a.documentoTamanhoBytes; as bytes) {
+                <app-botao-documento [comunicadoId]="a.id" [tamanhoBytes]="bytes" [pedir]="baixar" />
+              }
               @if (aberto(a.id)) {
                 <p class="texto" [id]="'aviso-' + a.id">{{ a.texto }}</p>
               }
@@ -95,6 +100,7 @@ export class AvisosDaFeira {
   protected readonly visiveis = computed(() => (this.todos() ? this.avisos() : this.avisos().slice(0, MOSTRAR_INICIAL)));
   protected readonly data = formatarData;
   protected readonly diaMes = formatarDiaMes;
+  protected readonly baixar = (id: number) => this.api.documentoPublico(id);
 
   constructor() {
     void this.carregar();

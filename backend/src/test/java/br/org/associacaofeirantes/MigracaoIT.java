@@ -23,14 +23,15 @@ class MigracaoIT extends IntegracaoBase {
     }
 
     @Test
-    void aplicaAsMigrations1a9() {
+    void aplicaAsMigrations1a10() {
         Integer sucesso = jdbc.queryForObject(
-                "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9')"
+                "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9',"
+                        + " '10')"
                         + " AND success",
                 Integer.class);
-        assertThat(sucesso).isEqualTo(9);
+        assertThat(sucesso).isEqualTo(10);
         assertThat(jdbc.queryForObject("SELECT max(version::int) FROM flyway_schema_history", Integer.class))
-                .isEqualTo(9);
+                .isEqualTo(10);
         assertThat(tabelas()).contains("usuario", "associado", "associado_status_hist", "setor", "box",
                 "box_vinculo", "feira_dia", "auditoria", "banca", "categoria", "produto",
                 "configuracao_associacao", "reserva", "reserva_item", "lancamento", "comunicado",
@@ -170,7 +171,7 @@ class MigracaoIT extends IntegracaoBase {
                 Integer.class);
         assertThat(total).isEqualTo(1);
         // A migration em si não insere nenhum usuário.
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(9);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(10);
     }
 
     /** F2-S4: comprovante só com prazo de apagar depois da baixa ou do cancelamento, e um por lançamento. */
@@ -216,5 +217,26 @@ class MigracaoIT extends IntegracaoBase {
         assertThatThrownBy(() -> jdbc.update("UPDATE associado SET foto_arquivo_id = ? WHERE id = ?",
                 java.util.UUID.randomUUID(), joao)).as("arquivo que não existe")
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    /** F2-S6: um arquivo serve ao documento de um comunicado só, e comunicado retirado não guarda documento. */
+    @Test
+    void migration10LigaODocumentoAoComunicado() {
+        long usuario = jdbc.queryForObject("SELECT id FROM usuario WHERE perfil = 'DIRETORIA'", Long.class);
+        java.util.UUID arquivo = java.util.UUID.randomUUID();
+        jdbc.update("INSERT INTO arquivo (id, finalidade, tipo_conteudo, tamanho_bytes, sha256, conteudo,"
+                + " enviado_por_usuario_id, criado_em) VALUES (?, 'DOCUMENTO_MURAL', 'application/pdf', 3, ?, ?, ?,"
+                + " now())", arquivo, "a".repeat(64), new byte[] {1, 2, 3}, usuario);
+        String inserir = "INSERT INTO comunicado (titulo, texto, visibilidade, publicado_em, autor_usuario_id,"
+                + " ativo, documento_arquivo_id) VALUES ('Ata', 'Texto', 'INTERNO', now(), ?, ?, ?)";
+        assertThatThrownBy(() -> jdbc.update(inserir, usuario, false, arquivo))
+                .as("retirado com documento").isInstanceOf(DataIntegrityViolationException.class);
+        jdbc.update(inserir, usuario, true, arquivo);
+        assertThatThrownBy(() -> jdbc.update(inserir, usuario, true, arquivo))
+                .as("o mesmo documento em dois comunicados").isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("DELETE FROM arquivo WHERE id = ?", arquivo))
+                .as("arquivo ainda usado").isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("UPDATE comunicado SET ativo = false WHERE documento_arquivo_id = ?",
+                arquivo)).as("retirar sem tirar o documento").isInstanceOf(DataIntegrityViolationException.class);
     }
 }

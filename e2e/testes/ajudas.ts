@@ -319,6 +319,20 @@ export async function retirarComunicado(api: APIRequestContext, id: number): Pro
   expect([204, 404], 'comunicado retirado pela API').toContain(r.status());
 }
 
+/** Um PDF pequeno e válido (começa com %PDF- e termina com %%EOF), como o servidor confere (F2-S6). */
+export function pdfDeTeste(texto = 'documento de teste'): Buffer {
+  return Buffer.from(`%PDF-1.4\n% ${texto}\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n`, 'latin1');
+}
+
+/** Anexa o PDF ao comunicado pela API da Diretoria (F2-S6). */
+export async function anexarDocumento(api: APIRequestContext, id: number, pdf: Buffer): Promise<void> {
+  const r = await api.put(`/api/v1/admin/comunicados/${id}/documento`, {
+    headers: { ...comToken(await tokenDaDiretoria(api)), 'Content-Type': 'application/pdf' },
+    data: pdf,
+  });
+  expect(r.status(), 'documento anexado pela API').toBe(200);
+}
+
 /** Id de um comunicado pelo título, na lista da Diretoria. */
 export async function idDoComunicado(api: APIRequestContext, titulo: string): Promise<number | null> {
   const r = await api.get('/api/v1/admin/comunicados?page=0&size=50', {

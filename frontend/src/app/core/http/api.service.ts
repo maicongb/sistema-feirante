@@ -4,6 +4,7 @@ import { Observable, map } from 'rxjs';
 
 const BASE = '/api/v1';
 const CABECALHO_JPEG = { 'Content-Type': 'image/jpeg' };
+const CABECALHO_PDF = { 'Content-Type': 'application/pdf' };
 
 /** Endereço público da foto (F2-S3): a miniatura (até 320 px) nas listas, a grande no topo da página da banca. */
 export function enderecoDaFoto(id: string, tamanho: 'miniatura' | 'grande' = 'miniatura'): string {
@@ -83,6 +84,8 @@ export interface ComunicadoDoFeirante {
   /** Último dia de validade (aaaa-mm-dd), ou ausente quando não vence. */
   validoAte?: string | null;
   lido: boolean;
+  /** Tamanho do PDF anexado (F2-S6); ausente quando não há documento ou ele não pode ser baixado agora. */
+  documentoTamanhoBytes?: number | null;
 }
 
 export interface ComunicadoPublico {
@@ -91,6 +94,8 @@ export interface ComunicadoPublico {
   texto: string;
   publicadoEm: string;
   validoAte?: string | null;
+  /** Tamanho do PDF anexado (F2-S6); ausente quando não há documento ou ele não pode ser baixado agora. */
+  documentoTamanhoBytes?: number | null;
 }
 
 export interface ComunicadoAdmin {
@@ -103,6 +108,8 @@ export interface ComunicadoAdmin {
   situacao: SituacaoComunicado;
   leituras: number;
   totalAssociados: number;
+  /** Tamanho do PDF anexado (F2-S6); ausente sem documento. Some ao retirar. */
+  documentoTamanhoBytes?: number | null;
 }
 
 export interface PedidoDeComunicado {
@@ -697,6 +704,28 @@ export class ApiService {
 
   retirarComunicado(id: number): Observable<void> {
     return this.http.delete<void>(`${BASE}/admin/comunicados/${id}`);
+  }
+
+  // ----- Documento do comunicado (F2-S6): só com conexão, fora da fila de escrita (DF-7); sempre como download -----
+
+  enviarDocumentoDoComunicado(id: number, pdf: Blob): Observable<ComunicadoAdmin> {
+    return this.http.put<ComunicadoAdmin>(`${BASE}/admin/comunicados/${id}/documento`, pdf, { headers: CABECALHO_PDF });
+  }
+
+  removerDocumentoDoComunicado(id: number): Observable<ComunicadoAdmin> {
+    return this.http.delete<ComunicadoAdmin>(`${BASE}/admin/comunicados/${id}/documento`);
+  }
+
+  documentoDaDiretoria(id: number): Observable<Blob> {
+    return this.http.get(`${BASE}/admin/comunicados/${id}/documento`, { responseType: 'blob' });
+  }
+
+  documentoDoFeirante(id: number): Observable<Blob> {
+    return this.http.get(`${BASE}/feirante/comunicados/${id}/documento`, { responseType: 'blob' });
+  }
+
+  documentoPublico(id: number): Observable<Blob> {
+    return this.http.get(`${BASE}/public/comunicados/${id}/documento`, { responseType: 'blob' });
   }
 
   diasDeFeira(): Observable<DiaDeFeira[]> {

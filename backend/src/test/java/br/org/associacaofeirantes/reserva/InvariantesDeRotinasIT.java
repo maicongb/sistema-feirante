@@ -31,7 +31,8 @@ class InvariantesDeRotinasIT extends IntegracaoBase {
         List<Map<String, Object>> linhas = jdbc.queryForList(consulta);
         assertThat(linhas).extracting(l -> l.get("invariante")).containsExactly(
                 "reservas_com_dado_pessoal_alem_de_30_dias", "reservas_abertas_com_prazo_vencido",
-                "comprovantes_alem_de_90_dias", "comprovantes_sem_lancamento", "fotos_de_associado_sem_associado");
+                "comprovantes_alem_de_90_dias", "comprovantes_sem_lancamento", "fotos_de_associado_sem_associado",
+                "documentos_do_mural_sem_comunicado");
         return linhas.stream().mapToLong(l -> ((Number) l.get("violacoes")).longValue()).sum();
     }
 
@@ -94,6 +95,23 @@ class InvariantesDeRotinasIT extends IntegracaoBase {
                     + " now())", id, "c".repeat(64), new byte[] {1, 2, 3}, usuario);
         }
         jdbc.update("UPDATE associado SET foto_arquivo_id = ? WHERE id = ?", emUso, associado);
+
+        assertThat(violacoes()).isEqualTo(1);
+    }
+
+    /** F2-S6: documento do mural solto, sem comunicado que o use, também acusa. O que está em uso não. */
+    @Test
+    void documentoDoMuralSoltoViolaAInvariante() throws Exception {
+        long usuario = jdbc.queryForObject("SELECT id FROM usuario WHERE perfil = 'DIRETORIA'", Long.class);
+        UUID emUso = UUID.randomUUID();
+        UUID solto = UUID.randomUUID();
+        for (UUID id : List.of(emUso, solto)) {
+            jdbc.update("INSERT INTO arquivo (id, finalidade, tipo_conteudo, tamanho_bytes, sha256, conteudo,"
+                    + " enviado_por_usuario_id, criado_em) VALUES (?, 'DOCUMENTO_MURAL', 'application/pdf', 3, ?, ?,"
+                    + " ?, now())", id, "d".repeat(64), new byte[] {1, 2, 3}, usuario);
+        }
+        jdbc.update("INSERT INTO comunicado (titulo, texto, visibilidade, publicado_em, autor_usuario_id,"
+                + " documento_arquivo_id) VALUES ('Ata', 'Texto', 'INTERNO', now(), ?, ?)", usuario, emUso);
 
         assertThat(violacoes()).isEqualTo(1);
     }

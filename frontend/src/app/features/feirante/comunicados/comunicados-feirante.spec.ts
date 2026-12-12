@@ -7,6 +7,7 @@ import { ConexaoService } from '../../../core/conexao.service';
 import { ComunicadoDoFeirante } from '../../../core/http/api.service';
 import { ArmazenamentoLocal, CHAVE_COMUNICADOS } from '../../../core/offline/armazenamento-local';
 import { FilaDeEnvio } from '../../../core/offline/fila-de-envio';
+import { SalvarArquivo } from '../../../shared/util/documento';
 import { botaoPorTexto, estabilizar, texto } from '../../../../testing/ajudas';
 import { Carteirinha } from '../carteirinha/carteirinha';
 import { Comunicados } from './comunicados';
@@ -212,6 +213,44 @@ describe('T-F10 comunicados do feirante (S8)', () => {
     await armazenamento.gravarDado(CHAVE_COMUNICADOS, { associadoId: 7, valor: [com(1)], gravadoEm: Date.now() });
     await fila.iniciar(8);
     expect(await armazenamento.lerDado(CHAVE_COMUNICADOS)).toBeNull();
+  });
+});
+
+describe('T-F10 documento do comunicado (F2-S6)', () => {
+  it('"Baixar documento (PDF, ...)" só no comunicado com PDF; baixa sem abrir o texto e sem marcar como lido', async () => {
+    const { el, backend, assentar, servico } = await abrirTela([com(2, { documentoTamanhoBytes: 1_258_291 }), com(1)]);
+    const salvar = vi.spyOn(TestBed.inject(SalvarArquivo), 'salvar').mockImplementation(() => undefined);
+    const itens = el.querySelectorAll<HTMLElement>('li.comunicado');
+    expect(texto(itens[0])).toContain('Baixar documento (PDF, 1,2 MB)');
+    expect(texto(itens[1])).not.toContain('Baixar documento');
+
+    botaoPorTexto(itens[0], 'Baixar documento').click();
+    const pdf = new Blob(['%PDF-1.4 %%EOF'], { type: 'application/pdf' });
+    const download = await pedido(backend, `${LISTA}/2/documento`);
+    expect(download.request.responseType).toBe('blob');
+    download.flush(pdf);
+    await assentar();
+    expect(salvar).toHaveBeenCalledWith(pdf, 'comunicado-2.pdf');
+    expect(texto(el)).not.toContain('Texto 2');
+    expect(servico.novos()).toBe(2);
+    expect(backend.match(leitura(2))).toEqual([]);
+  });
+
+  it('sem rede, avisa que baixar o documento precisa de internet e não pede nada', async () => {
+    const { el, backend, conexao, assentar } = await abrirTela([com(1, { documentoTamanhoBytes: 2048 })]);
+    conexao.online.set(false);
+    botaoPorTexto(el, 'Baixar documento').click();
+    await assentar();
+    expect(texto(el)).toContain('Sem conexão. Para baixar o documento é preciso internet.');
+    expect(backend.match(`${LISTA}/1/documento`)).toEqual([]);
+  });
+
+  it('documento que saiu (404) vira "O documento não está mais disponível."', async () => {
+    const { el, backend, assentar } = await abrirTela([com(1, { documentoTamanhoBytes: 2048 })]);
+    botaoPorTexto(el, 'Baixar documento').click();
+    (await pedido(backend, `${LISTA}/1/documento`)).flush(new Blob(['{}']), { status: 404, statusText: 'Not Found' });
+    await assentar();
+    expect(texto(el)).toContain('O documento não está mais disponível.');
   });
 });
 

@@ -22,6 +22,11 @@
 	request_body @envioDeFoto {
 		max_size 2MB
 	}
+	# Documento do mural (F2-S6): guarda externa de 10 MB; o nginx recusa acima de 5 MB com 413, igual ao servidor.
+	@envioDeDocumento path_regexp ^/api/v1/admin/comunicados/[0-9]+/documento$
+	request_body @envioDeDocumento {
+		max_size 10MB
+	}
 	# O Caddy sobrescreve o X-Forwarded-For que chega de fora com o IP real de quem conectou.
 	reverse_proxy web:80
 }

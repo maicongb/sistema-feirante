@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { AtualizadoEm } from '../../../shared/ui/atualizado-em';
+import { ApiService } from '../../../core/http/api.service';
 import { Botao } from '../../../shared/ui/botao';
+import { BotaoDocumento } from '../../../shared/ui/botao-documento';
 import { EstadoVazio } from '../../../shared/ui/estado-vazio';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
 import { SeloComunicado } from '../../../shared/ui/selo-comunicado';
@@ -11,11 +13,12 @@ import { ComunicadosFeirante } from './comunicados-feirante';
  * T-F10: o feirante lê os comunicados da associação (US-21). Expandir o cartão mostra o texto e marca como lido;
  * só ver a lista não marca. O texto é puro: aparece escapado, com as quebras de linha, nunca como HTML.
  * Sem rede, a lista vem do aparelho e a marca de leitura entra na fila.
+ * F2-S6: o PDF anexado é baixado na hora, sem abrir o texto e sem marcar como lido; nunca fica no aparelho.
  */
 @Component({
   selector: 'app-comunicados',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AtualizadoEm, Botao, EstadoVazio, FaixaAviso, SeloComunicado],
+  imports: [AtualizadoEm, Botao, BotaoDocumento, EstadoVazio, FaixaAviso, SeloComunicado],
   template: `
     <main class="tela">
       <h1 tabindex="-1">Comunicados</h1>
@@ -39,6 +42,9 @@ import { ComunicadosFeirante } from './comunicados-feirante';
                 <p class="apoio">
                   Publicado em {{ diaMes(c.publicadoEm) }}@if (c.validoAte) { · Válido até {{ data(c.validoAte) }} }
                 </p>
+                @if (c.documentoTamanhoBytes; as bytes) {
+                  <app-botao-documento [comunicadoId]="c.id" [tamanhoBytes]="bytes" [pedir]="baixar" />
+                }
                 @if (aberto(c.id)) {
                   <p class="texto" [id]="'texto-' + c.id">{{ c.texto }}</p>
                 }
@@ -100,7 +106,9 @@ import { ComunicadosFeirante } from './comunicados-feirante';
   `,
 })
 export class Comunicados {
+  private readonly api = inject(ApiService);
   protected readonly comunicados = inject(ComunicadosFeirante);
+  protected readonly baixar = (id: number) => this.api.documentoDoFeirante(id);
   protected readonly data = formatarData;
   protected readonly diaMes = formatarDiaMes;
   private readonly abertos = signal<ReadonlySet<number>>(new Set());

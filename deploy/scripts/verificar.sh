@@ -107,6 +107,14 @@ c=$(curl -s $inseguro -o /dev/null -w '%{http_code}' -X PUT "$base/api/v1/feiran
 rm -f "$grande"
 [ "$c" = "413" ] && ok "envio de foto acima de 1 MB recusado (413)" || falha "envio de foto acima de 1 MB respondeu $c, e não 413"
 
+# 8d. Envio de documento do mural (F2-S6): corpo acima de 5 MB é recusado com 413 antes de chegar à aplicação.
+grande=$(mktemp)
+head -c 6000000 /dev/zero > "$grande"
+c=$(curl -s $inseguro -o /dev/null -w '%{http_code}' -X PUT "$base/api/v1/admin/comunicados/1/documento" \
+  -H 'Content-Type: application/pdf' --data-binary "@$grande")
+rm -f "$grande"
+[ "$c" = "413" ] && ok "envio de documento acima de 5 MB recusado (413)" || falha "envio de documento acima de 5 MB respondeu $c, e não 413"
+
 # 8c. Tamanho dos arquivos no banco (R-F2-5): só informa. Rever onde guardar os arquivos (DF-5) acima de 2 GB.
 arquivos=$(psql_no_banco -tA -c "SELECT count(*) || ' arquivo(s), ' || pg_size_pretty(pg_total_relation_size('arquivo'))" 2>/dev/null | tr -d '\r')
 if [ -n "$arquivos" ]; then

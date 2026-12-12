@@ -1,5 +1,5 @@
--- Invariantes das rotinas da S5 (US-36, RNF-LGPD-02), desde a F2-S4 do comprovante (RN-ARQ-06) e, desde a F2-S5, da
--- foto da carteirinha (RN-ARQ-05), só leitura.
+-- Invariantes das rotinas da S5 (US-36, RNF-LGPD-02), desde a F2-S4 do comprovante (RN-ARQ-06), desde a F2-S5, da
+-- foto da carteirinha (RN-ARQ-05) e, desde a F2-S6, do documento do mural (RN-ARQ-08), só leitura.
 -- Cada linha é uma invariante com a quantidade de registros que a violam. Tudo zero = rotinas em dia.
 --
 -- Uso depois de restaurar um backup (deploy/restaurar.sh) ou em qualquer conferência manual:
@@ -27,4 +27,9 @@ UNION ALL
 SELECT 'fotos_de_associado_sem_associado', count(*)
 FROM arquivo a
 WHERE a.finalidade = 'FOTO_ASSOCIADO'
-  AND NOT EXISTS (SELECT 1 FROM associado s WHERE s.foto_arquivo_id = a.id);
+  AND NOT EXISTS (SELECT 1 FROM associado s WHERE s.foto_arquivo_id = a.id)
+UNION ALL
+SELECT 'documentos_do_mural_sem_comunicado', count(*)
+FROM arquivo a
+WHERE a.finalidade = 'DOCUMENTO_MURAL'
+  AND NOT EXISTS (SELECT 1 FROM comunicado c WHERE c.documento_arquivo_id = a.id);

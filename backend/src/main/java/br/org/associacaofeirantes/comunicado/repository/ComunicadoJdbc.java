@@ -10,6 +10,7 @@ import java.sql.Types;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -19,11 +20,13 @@ public class ComunicadoJdbc {
 
     private static final String VIGENTE = "c.ativo AND (c.valido_ate IS NULL OR :agora < c.valido_ate)";
 
+    /** F2-S6: o documento vem com o tamanho, lido da tabela {@code arquivo} sem trazer o conteúdo. */
     private static final String COLUNAS = "c.id, c.titulo, c.texto, c.visibilidade, c.publicado_em, c.valido_ate,"
-            + " c.ativo";
+            + " c.ativo, c.documento_arquivo_id,"
+            + " (SELECT a.tamanho_bytes FROM arquivo a WHERE a.id = c.documento_arquivo_id) AS documento_bytes";
 
     public record Linha(long id, String titulo, String texto, Visibilidade visibilidade, Instant publicadoEm,
-            Instant validoAte, boolean ativo, long leituras, boolean lido) {
+            Instant validoAte, boolean ativo, long leituras, boolean lido, UUID documentoId, Long documentoBytes) {
     }
 
     private final JdbcClient jdbc;
@@ -38,7 +41,8 @@ public class ComunicadoJdbc {
                 Visibilidade.valueOf(rs.getString("visibilidade")), rs.getTimestamp("publicado_em").toInstant(),
                 validoAte == null ? null : validoAte.toInstant(), rs.getBoolean("ativo"),
                 hasColumn(rs, "leituras") ? rs.getLong("leituras") : 0,
-                hasColumn(rs, "lido") && rs.getBoolean("lido"));
+                hasColumn(rs, "lido") && rs.getBoolean("lido"), rs.getObject("documento_arquivo_id", UUID.class),
+                rs.getObject("documento_bytes") == null ? null : rs.getLong("documento_bytes"));
     }
 
     private static boolean hasColumn(ResultSet rs, String nome) throws SQLException {
@@ -77,8 +81,36 @@ public class ComunicadoJdbc {
                 .param("id", id).update();
     }
 
+    /** Retirar tira o documento junto (C-3); quem chama apaga o arquivo depois. */
     public void retirar(long id) {
-        jdbc.sql("UPDATE comunicado SET ativo = false WHERE id = :id").param("id", id).update();
+        jdbc.sql("UPDATE comunicado SET ativo = false, documento_arquivo_id = NULL WHERE id = :id")
+                .param("id", id).update();
+    }
+
+    /**
+     * Trava a linha até o fim da transação: duas pessoas da Diretoria anexando ou retirando ao mesmo tempo esperam
+     * uma a outra, e nenhum arquivo fica solto.
+     */
+    public Optional<Linha> bloquear(long id) {
+        return jdbc.sql("SELECT " + COLUNAS + " FROM comunicado c WHERE c.id = :id FOR UPDATE OF c")
+                .param("id", id).query(ComunicadoJdbc::linha).optional();
+    }
+
+    /** F2-S6: troca a referência do documento; nulo tira. */
+    public void trocarDocumento(long id, UUID documento) {
+        jdbc.sql("UPDATE comunicado SET documento_arquivo_id = :documento WHERE id = :id")
+                .param("documento", documento, Types.OTHER).param("id", id).update();
+    }
+
+    /**
+     * O documento de um comunicado vigente. Com {@code soPublico}, só de comunicado público: o filtro de quem pode
+     * baixar está no SQL, como na lista pública.
+     */
+    public Optional<UUID> documentoVigente(long id, Instant agora, boolean soPublico) {
+        return jdbc.sql("SELECT c.documento_arquivo_id FROM comunicado c WHERE c.id = :id AND "
+                + "c.documento_arquivo_id IS NOT NULL AND " + VIGENTE
+                + (soPublico ? " AND c.visibilidade = 'PUBLICO'" : ""))
+                .param("id", id).param("agora", Timestamp.from(agora)).query(UUID.class).optional();
     }
 
     /** Lista da Diretoria, do mais recente ao mais antigo, com a contagem de leituras. Filtro nulo = todos. */
