@@ -4,11 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
+import javax.sql.DataSource;
+import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.MigrationVersion;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 
 /** Migrations aplicadas em banco limpo; o JPA em modo validate já provou o esquema ao subir o contexto. */
 class MigracaoIT extends IntegracaoBase {
+
+    @Autowired
+    private DataSource dataSource;
 
     private List<String> tabelas() {
         return jdbc.queryForList(
@@ -16,15 +23,53 @@ class MigracaoIT extends IntegracaoBase {
     }
 
     @Test
-    void aplicaAsMigrations1a5() {
+    void aplicaAsMigrations1a6() {
         Integer sucesso = jdbc.queryForObject(
-                "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5') AND success",
+                "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6') AND success",
                 Integer.class);
-        assertThat(sucesso).isEqualTo(5);
+        assertThat(sucesso).isEqualTo(6);
+        assertThat(jdbc.queryForObject("SELECT max(version::int) FROM flyway_schema_history", Integer.class))
+                .isEqualTo(6);
         assertThat(tabelas()).contains("usuario", "associado", "associado_status_hist", "setor", "box",
                 "box_vinculo", "feira_dia", "auditoria", "banca", "categoria", "produto",
                 "configuracao_associacao", "reserva", "reserva_item", "lancamento", "comunicado",
                 "comunicado_leitura");
+    }
+
+    /** F2-S1: a conta da Diretoria precisa de nome; o feirante continua sem nome em usuario (P-1). */
+    @Test
+    void migration6ExigeNomeSoDaDiretoria() throws Exception {
+        assertThat(jdbc.queryForObject("SELECT nome FROM usuario WHERE perfil = 'DIRETORIA'", String.class))
+                .isEqualTo("Diretoria");
+        String inserir = "INSERT INTO usuario (perfil, login, senha_hash, nome, criado_em, atualizado_em)"
+                + " VALUES ('%s', '%s', 'x', %s, now(), now())";
+        assertThatThrownBy(() -> jdbc.update(inserir.formatted("DIRETORIA", "sem-nome@teste.local", "NULL")))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update(inserir.formatted("DIRETORIA", "branco@teste.local", "'   '")))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        jdbc.update(inserir.formatted("FEIRANTE", "+5511987654321", "NULL"));
+        cadastrar("Maria", "11912345678", "483915");
+        assertThat(jdbc.queryForObject("SELECT nome FROM usuario WHERE login = '+5511912345678'", String.class))
+                .isNull();
+    }
+
+    /** F2-S1: num banco que já tem a conta inicial (instalação da Fase 1), a migration 6 dá a ela o nome padrão. */
+    @Test
+    void migration6DaNomeAContaQueJaExistia() {
+        String esquema = "fase1_existente";
+        jdbc.execute("DROP SCHEMA IF EXISTS " + esquema + " CASCADE");
+        try {
+            Flyway ate5 = Flyway.configure().dataSource(dataSource).schemas(esquema).createSchemas(true)
+                    .target(MigrationVersion.fromVersion("5")).load();
+            ate5.migrate();
+            jdbc.update("INSERT INTO " + esquema + ".usuario (perfil, login, senha_hash, criado_em, atualizado_em)"
+                    + " VALUES ('DIRETORIA', 'antiga@teste.local', 'x', now(), now())");
+            Flyway.configure().dataSource(dataSource).schemas(esquema).load().migrate();
+            assertThat(jdbc.queryForObject("SELECT nome FROM " + esquema + ".usuario", String.class))
+                    .isEqualTo("Diretoria");
+        } finally {
+            jdbc.execute("DROP SCHEMA IF EXISTS " + esquema + " CASCADE");
+        }
     }
 
     /** RN-VIT-05: seis categorias iniciais, nesta ordem. */
@@ -100,6 +145,6 @@ class MigracaoIT extends IntegracaoBase {
                 Integer.class);
         assertThat(total).isEqualTo(1);
         // A migration em si não insere nenhum usuário.
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(5);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(6);
     }
 }

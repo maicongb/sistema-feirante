@@ -21,13 +21,14 @@ class LoginDiretoriaIT extends IntegracaoBase {
     void entraComAContaInicialETokenDe8Horas() throws Exception {
         var r = postar("/api/v1/auth/diretoria/login", null,
                 json("email", EMAIL_DIRETORIA.toUpperCase(), "senha", SENHA_DIRETORIA))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.deveTrocarPin").doesNotExist());
+                .andExpect(status().isOk()).andExpect(jsonPath("$.deveTrocarPin").doesNotExist())
+                .andExpect(jsonPath("$.deveTrocarSenha").value(false));
         Instant expira = Instant.parse(lerCampo(r, "$.expiraEm"));
         assertThat(Duration.between(relogio.instant(), expira))
                 .isBetween(Duration.ofHours(8).minusMinutes(1), Duration.ofHours(8).plusMinutes(1));
         buscar("/api/v1/auth/me", lerCampo(r, "$.accessToken")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.perfil").value("DIRETORIA"))
-                .andExpect(jsonPath("$.nome").value(EMAIL_DIRETORIA));
+                .andExpect(jsonPath("$.nome").value("Diretoria"));
     }
 
     @Test

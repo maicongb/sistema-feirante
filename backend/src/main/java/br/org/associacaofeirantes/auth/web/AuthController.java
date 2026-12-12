@@ -2,7 +2,6 @@ package br.org.associacaofeirantes.auth.web;
 
 import br.org.associacaofeirantes.auth.domain.Perfil;
 import br.org.associacaofeirantes.auth.service.AuthService;
-import br.org.associacaofeirantes.auth.service.JwtService;
 import jakarta.validation.Valid;
 import java.time.Instant;
 import org.springframework.http.ResponseEntity;
@@ -28,7 +27,7 @@ class AuthController {
     record LoginFeiranteResposta(String accessToken, Instant expiraEm, boolean deveTrocarPin) {
     }
 
-    record LoginDiretoriaResposta(String accessToken, Instant expiraEm) {
+    record LoginDiretoriaResposta(String accessToken, Instant expiraEm, boolean deveTrocarSenha) {
     }
 
     record EuResposta(Perfil perfil, String nome, boolean deveTrocarPin) {
@@ -43,8 +42,16 @@ class AuthController {
 
     @PostMapping("/diretoria/login")
     LoginDiretoriaResposta loginDiretoria(@Valid @RequestBody LoginDiretoriaRequisicao r) {
-        JwtService.TokenEmitido token = auth.loginDiretoria(r.email(), r.senha());
-        return new LoginDiretoriaResposta(token.accessToken(), token.expiraEm());
+        AuthService.LoginDiretoria login = auth.loginDiretoria(r.email(), r.senha());
+        return new LoginDiretoriaResposta(login.token().accessToken(), login.token().expiraEm(),
+                login.deveTrocarSenha());
+    }
+
+    /** US-40: 204 e o token usado deixa de valer; o app entra de novo com a senha nova (P-5). */
+    @PutMapping("/senha")
+    ResponseEntity<Void> trocarSenha(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody TrocaDeSenhaRequisicao r) {
+        auth.trocarSenha(Long.parseLong(jwt.getSubject()), r.senhaAtual(), r.senhaNova());
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/pin")

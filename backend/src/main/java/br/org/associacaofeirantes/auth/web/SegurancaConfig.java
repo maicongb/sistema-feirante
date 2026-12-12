@@ -28,6 +28,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
@@ -104,6 +105,7 @@ class SegurancaConfig {
                         .requestMatchers(HttpMethod.POST, BASE + "/auth/feirante/login",
                                 BASE + "/auth/diretoria/login").permitAll()
                         .requestMatchers(HttpMethod.PUT, BASE + "/auth/pin").hasRole("FEIRANTE")
+                        .requestMatchers(HttpMethod.PUT, BASE + "/auth/senha").hasRole("DIRETORIA")
                         .requestMatchers(HttpMethod.GET, BASE + "/auth/me").hasAnyRole("FEIRANTE", "DIRETORIA")
                         .requestMatchers(HttpMethod.POST, BASE + "/public/bancas/*/reservas").permitAll()
                         .requestMatchers(HttpMethod.GET, BASE + "/public/feira", BASE + "/public/saude",
@@ -118,6 +120,7 @@ class SegurancaConfig {
                         .accessDeniedHandler(semPermissao))
                 .exceptionHandling(e -> e.authenticationEntryPoint(naoAutenticado)
                         .accessDeniedHandler(semPermissao))
+                .addFilterAfter(new TrocaPendenteFiltro(), BearerTokenAuthenticationFilter.class)
                 .addFilterBefore(LimitePorIpFilter.paraLogin(relogio, propriedades.limiteLoginPorMinuto(),
                         propriedades.seguranca().proxiesConfiaveis()), UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(LimitePorIpFilter.paraLeiturasPublicas(relogio, propriedades.limitePublicoPorMinuto(),

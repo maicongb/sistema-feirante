@@ -2,8 +2,10 @@ package br.org.associacaofeirantes.auth.service;
 
 import br.org.associacaofeirantes.auth.api.IdentidadeFeirante;
 import br.org.associacaofeirantes.auth.domain.Perfil;
+import br.org.associacaofeirantes.auth.domain.PoliticaDeSenha;
 import br.org.associacaofeirantes.auth.domain.Usuario;
 import br.org.associacaofeirantes.auth.repository.UsuarioRepository;
+import br.org.associacaofeirantes.shared.auditoria.AuditoriaService;
 import br.org.associacaofeirantes.shared.erro.BloqueioException;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
 import br.org.associacaofeirantes.shared.util.PoliticaDePin;
@@ -11,6 +13,7 @@ import br.org.associacaofeirantes.shared.util.Telefone;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Locale;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,20 +26,25 @@ public class AuthService {
     private final JwtService jwt;
     private final IdentidadeFeirante identidade;
     private final Clock relogio;
+    private final AuditoriaService auditoria;
     /** Hash descartável: login de telefone inexistente gasta o mesmo tempo de um login real. */
     private final String hashFalso;
 
     AuthService(UsuarioRepository usuarios, HashDeSegredo hasher, JwtService jwt, IdentidadeFeirante identidade,
-            Clock relogio) {
+            Clock relogio, AuditoriaService auditoria) {
         this.usuarios = usuarios;
         this.hasher = hasher;
         this.jwt = jwt;
         this.identidade = identidade;
         this.relogio = relogio;
+        this.auditoria = auditoria;
         this.hashFalso = hasher.hash("falso");
     }
 
     public record LoginFeirante(JwtService.TokenEmitido token, boolean deveTrocarPin) {
+    }
+
+    public record LoginDiretoria(JwtService.TokenEmitido token, boolean deveTrocarSenha) {
     }
 
     public record Eu(Perfil perfil, String nome, boolean deveTrocarPin) {
@@ -52,10 +60,42 @@ public class AuthService {
     }
 
     @Transactional(noRollbackFor = NegocioException.class)
-    public JwtService.TokenEmitido loginDiretoria(String email, String senha) {
+    public LoginDiretoria loginDiretoria(String email, String senha) {
         String login = email == null ? null : email.trim().toLowerCase(Locale.ROOT);
         Usuario u = autenticar(Perfil.DIRETORIA, login, senha, "E-mail ou senha inválidos");
-        return jwt.emitir(u, null);
+        return new LoginDiretoria(jwt.emitir(u, null), u.deveTrocarSenha());
+    }
+
+    /**
+     * US-40: a própria pessoa da Diretoria troca a senha. Todas as sessões dela caem (inclusive a atual: o app entra
+     * de novo com a senha nova, P-5) e a troca pendente acaba. Senha atual errada conta para o bloqueio.
+     */
+    @Transactional(noRollbackFor = NegocioException.class)
+    public void trocarSenha(long usuarioId, String senhaAtual, String senhaNova) {
+        Instant agora = relogio.instant();
+        Usuario u = usuarios.buscarParaAtualizarPorId(usuarioId).orElseThrow(AuthService::naoAutenticado);
+        if (u.perfil() != Perfil.DIRETORIA) {
+            throw new NegocioException(HttpStatus.FORBIDDEN, "ACESSO_NEGADO", "Você não pode fazer isso.");
+        }
+        if (u.estaBloqueado(agora)) {
+            throw new BloqueioException(u.bloqueadoAte(), agora);
+        }
+        if (!hasher.confere(senhaAtual, u.senhaHash())) {
+            u.registrarFalha(agora);
+            throw new NegocioException(HttpStatus.UNAUTHORIZED, "CREDENCIAIS_INVALIDAS", "Senha atual incorreta.");
+        }
+        PoliticaDeSenha.problema(senhaNova).ifPresent(m -> {
+            throw senhaFraca(m);
+        });
+        if (hasher.confere(senhaNova, u.senhaHash())) {
+            throw senhaFraca("A senha nova precisa ser diferente da atual.");
+        }
+        u.trocarSegredo(hasher.hash(senhaNova), false, agora);
+        auditoria.registrar("usuario", u.id(), "SENHA_TROCADA", u.id(), Map.of());
+    }
+
+    static NegocioException senhaFraca(String mensagem) {
+        return new NegocioException(HttpStatus.UNPROCESSABLE_CONTENT, "SENHA_FRACA", mensagem);
     }
 
     @Transactional(noRollbackFor = NegocioException.class)
@@ -81,7 +121,8 @@ public class AuthService {
     @Transactional(readOnly = true)
     public Eu eu(long usuarioId) {
         Usuario u = usuarios.findById(usuarioId).orElseThrow(AuthService::naoAutenticado);
-        String nome = u.perfil() == Perfil.DIRETORIA ? u.login() : identidade.nome(u.id()).orElse("");
+        String nome = u.perfil() == Perfil.DIRETORIA ? (u.nome() != null ? u.nome() : u.login())
+                : identidade.nome(u.id()).orElse("");
         return new Eu(u.perfil(), nome, u.deveTrocarSenha());
     }
 

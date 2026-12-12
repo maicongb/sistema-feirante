@@ -1,6 +1,7 @@
 package br.org.associacaofeirantes.auth.service;
 
 import br.org.associacaofeirantes.auth.domain.Perfil;
+import br.org.associacaofeirantes.auth.domain.PoliticaDeSenha;
 import br.org.associacaofeirantes.auth.domain.Usuario;
 import br.org.associacaofeirantes.auth.repository.UsuarioRepository;
 import br.org.associacaofeirantes.shared.config.FeiraProperties;
@@ -21,7 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class DiretoriaInicializador implements ApplicationRunner {
 
     private static final Logger LOG = LoggerFactory.getLogger(DiretoriaInicializador.class);
-    static final int SENHA_MINIMA = 10;
+    static final int SENHA_MINIMA = PoliticaDeSenha.MINIMO;
+    /** P-2: a conta inicial se chama "Diretoria"; a pessoa não muda o nome pela tela nesta fatia (P-6). */
+    static final String NOME_INICIAL = "Diretoria";
 
     private final UsuarioRepository usuarios;
     private final HashDeSegredo hasher;
@@ -41,7 +44,7 @@ public class DiretoriaInicializador implements ApplicationRunner {
         garantirContaInicial();
     }
 
-    /** Devolve true se criou a conta. Repetir é seguro. */
+    /** Devolve true se criou a conta. Repetir é seguro. Qualquer conta da Diretoria, ativa ou não, impede criar. */
     @Transactional
     public boolean garantirContaInicial() {
         if (usuarios.existsByPerfil(Perfil.DIRETORIA)) {
@@ -57,7 +60,8 @@ public class DiretoriaInicializador implements ApplicationRunner {
                     "A senha inicial da Diretoria precisa ter ao menos " + SENHA_MINIMA + " caracteres.");
         }
         String email = conta.email().trim().toLowerCase(Locale.ROOT);
-        usuarios.save(Usuario.novo(Perfil.DIRETORIA, email, hasher.hash(conta.senha()), false, relogio.instant()));
+        // Q-4: a conta inicial não é obrigada a trocar a senha; o manual e o gate de piloto pedem a troca.
+        usuarios.save(Usuario.daDiretoria(NOME_INICIAL, email, hasher.hash(conta.senha()), false, relogio.instant()));
         LOG.info("Conta inicial da Diretoria criada.");
         return true;
     }

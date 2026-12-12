@@ -13,9 +13,15 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
-/** Emite o JWT (HS256). Claims: sub, perfil, associadoId (feirante), ver, iat, exp. */
+/**
+ * Emite o JWT (HS256). Claims: sub, perfil, associadoId (feirante), ver, iat, exp e, só para a Diretoria com troca
+ * de senha pendente, {@code trc}. Como toda troca ou redefinição de senha muda {@code ver}, o {@code trc} de um token
+ * válido nunca fica desatualizado.
+ */
 @Service
 public class JwtService {
+
+    public static final String CLAIM_TROCA_PENDENTE = "trc";
 
     private final JwtEncoder codificador;
     private final Clock relogio;
@@ -42,6 +48,9 @@ public class JwtService {
                 .claim("ver", usuario.versaoToken())
                 .issuedAt(agora)
                 .expiresAt(expira);
+        if (usuario.perfil() == Perfil.DIRETORIA && usuario.deveTrocarSenha()) {
+            claims.claim(CLAIM_TROCA_PENDENTE, true);
+        }
         if (associadoId != null) {
             claims.claim("associadoId", associadoId);
         }

@@ -32,6 +32,10 @@ public class Usuario {
     @Column(nullable = false, length = 100)
     private String senhaHash;
 
+    /** Só a Diretoria tem nome aqui; o do feirante mora em {@code associado}. */
+    @Column(length = 120)
+    private String nome;
+
     private boolean deveTrocarSenha;
     private int tentativasFalhas;
     private Instant bloqueadoAte;
@@ -53,6 +57,14 @@ public class Usuario {
         u.ativo = true;
         u.criadoEm = agora;
         u.atualizadoEm = agora;
+        return u;
+    }
+
+    /** F2-S1: conta de uma pessoa da Diretoria, com nome e e-mail (já normalizado) como login. */
+    public static Usuario daDiretoria(String nome, String email, String senhaHash, boolean deveTrocarSenha,
+            Instant agora) {
+        Usuario u = novo(Perfil.DIRETORIA, email, senhaHash, deveTrocarSenha, agora);
+        u.nome = nome;
         return u;
     }
 
@@ -88,6 +100,22 @@ public class Usuario {
         atualizadoEm = agora;
     }
 
+    /** A pessoa perde o acesso: o login falha e o token aberto deixa de valer na próxima requisição. */
+    public void desativar(Instant agora) {
+        ativo = false;
+        versaoToken++;
+        atualizadoEm = agora;
+    }
+
+    /** Volta a entrar com a mesma senha, sem bloqueio herdado; tokens anteriores à desativação não voltam. */
+    public void reativar(Instant agora) {
+        ativo = true;
+        versaoToken++;
+        tentativasFalhas = 0;
+        bloqueadoAte = null;
+        atualizadoEm = agora;
+    }
+
     /** Só para o feirante, cujo login é o telefone. Não mexe em PIN, bloqueio nem tokens. */
     public void trocarLogin(String novoLogin, Instant agora) {
         login = novoLogin;
@@ -104,6 +132,14 @@ public class Usuario {
 
     public String login() {
         return login;
+    }
+
+    public String nome() {
+        return nome;
+    }
+
+    public Instant criadoEm() {
+        return criadoEm;
     }
 
     public String senhaHash() {
