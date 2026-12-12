@@ -199,4 +199,11 @@ Mensagem pronta do WhatsApp (C-6): **"Olá, {primeiro nome}! A Diretoria publico
 
 ## 12. Resultado do código
 
-(preenchido depois do CI da `main`)
+Integrada direto na `main` em 2026-12-12, a pedido do usuário ("Pode, direto na main"), no commit `e141e83` (código, testes e documentos). Sem migration.
+
+CI da `main` em `e141e83`: os cinco jobs verdes na primeira rodada (backend, frontend, e2e, imagens, operacao).
+- **backend:** 531 testes, nenhuma falha; `PainelDeLeituraIT` com 5 testes e `ArquiteturaTest` com 20.
+- **frontend:** 507 testes em 38 arquivos; `painel-de-leitura.spec.ts` com 7.
+- **e2e:** 170 passaram e 12 foram pulados de propósito (jornadas só de celular ou só de computador); os dois testes de `painel-de-leitura.spec.ts` passaram no celular, e o da Diretoria também no computador.
+
+Fica para o gate de piloto: o botão do WhatsApp num celular real (seção 3 de `docs/gate-de-piloto.md`). As escolhas C-1 a C-12 (seção 10) seguem a opção mais conservadora e ainda não foram revisadas pelo usuário. Com esta fatia, as 10 fatias da Fase 2 estão na `main` (marco M8).
