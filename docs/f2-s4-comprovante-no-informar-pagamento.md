@@ -8,7 +8,7 @@
 | Base | `docs/fase-2-plano.md` (v1.1, aprovado: seção 4.2 F2-S4, DF-9), `docs/prd.md` v2.0 (US-45, US-46, RN-ARQ-01 a 07, RN-MEN-07 e 08), `docs/architecture.md` v2.0 (tabela `arquivo`, seção 3.3 "Apagar comprovantes", seção LGPD), `docs/f2-s3-fotos-de-produto-e-banca.md` (módulo `arquivo`), `docs/s7-cobranca-feirante-e-inadimplencia.md` (informar pagamento, fila, cache), `docs/s5-expiracao-anonimizacao.md` (padrão das rotinas) |
 | Código lido | `main` em `e50254b`: `CobrancaDoFeirante`, `LancamentoService`, `CobrancaFeiranteController`, `CobrancaAdminController`, `RotinasDeCobranca`, `CicloDeVidaDaReserva`, `RotinasDeReserva`, `arquivo.api.*`, `ArquivosJdbc`, `FotoController`, `FeiraProperties`, `ArquiteturaTest`, `MigracaoIT`, `IntegracaoBase`, `CobrancaBase`, `deploy/verificar-lgpd.sql`, `frontend/nginx.conf`, `deploy/Caddyfile`; no frontend `api.service.ts`, `campo-foto.ts`, `mensalidades.ts`, `cobranca-feirante.ts`, `cobrancas.ts`, `ngsw-config.json` |
 | Decisões aplicadas | **DF-9**: comprovante opcional, só imagem (o print), apagado 90 dias depois da baixa ou do cancelamento. **DF-7**: o envio de arquivo fica fora da fila de escrita. **DF-5 (a)**: arquivo no PostgreSQL, na tabela `arquivo` da F2-S3 |
-| Estado | **Na `main`**, como o usuário pediu para esta fatia. As escolhas que o plano deixava em aberto foram feitas pela opção mais conservadora (seção 10.2, C-1 a C-9) e ficam registradas para a revisão do usuário |
+| Estado | **Na `main`** (`b31b222`, `52ade0d`, `e603744`, `037fb23`), como o usuário pediu para esta fatia. As escolhas que o plano deixava em aberto foram feitas pela opção mais conservadora (seção 10.2, C-1 a C-9) e ficam registradas para a revisão do usuário |
 | Convenção | **[Premissa]** = escolha de mecânica onde os documentos não decidem · **C-n** = escolha de produto feita por mim pela opção mais conservadora, a confirmar |
 
 ---
@@ -230,3 +230,27 @@ O campo de foto da F2-S3 ganha `textos` e `retrato` opcionais (prévia mais alta
 - `docs/fase-2-plano.md`: F2-S4 detalhada e na `main`.
 - `_bmad-output/initiative-sistema-feirante-fase-2`: arquivo do épico do comprovante.
 - Este documento: resultado do código (seção 12).
+
+---
+
+## 12. Resultado do código (2026-12-12)
+**Estado:** na `main`, direto como o usuário pediu para esta fatia: `b31b222` código e testes, `52ade0d` documentos, `e603744` ajuste de um teste de tela, `037fb23` correção da baixa.
+
+### 12.1 Números (CI da `main` em `037fb23`)
+| Medida | Antes (`e50254b`) | Depois |
+|---|---|---|
+| Testes do backend (`mvn verify`) | 407 | 419, todos passando |
+| Testes do frontend (`ng test`) | 436 | 443, todos passando |
+| E2E | — | +1 teste em `comprovante.spec.ts`, nos projetos celular e computador, passando |
+| JS inicial (gzip) | 85,4 KB | 85,5 KB (base 84 KB, máximo +2 KB); o campo e o visor do comprovante ficam nas rotas sob demanda |
+| Jobs `operacao` e `imagens` | passando | passando |
+
+Dois tropeços no caminho, já corrigidos na `main`: o teste de tela esperava "Informar pagamento" depois do envio, mas a tela da S7 troca o botão por "Enviar no WhatsApp de novo" (`e603744`); e dentro do `CASE` o PostgreSQL lia o prazo como texto, o que derrubava toda baixa e todo cancelamento com erro 500 (`037fb23`, o parâmetro agora vai com tipo explícito).
+
+O único teste do E2E que ainda falha é o da busca da vitrine ("maca" e "Maçã", `vitrine.spec.ts`), que já falhava na `main` antes desta fatia. Rodei o job de novo uma vez: na segunda rodada ele passou na nova tentativa, mas o CI marca o job como falho porque não aceita teste instável. A correção está na branch `claude/busca-vitrine-estavel`, pausada a pedido do usuário; esta fatia não mexe nela.
+
+### 12.2 Escolhas conservadoras ainda não revisadas pelo usuário
+C-1 a C-9 da seção 10.2 seguem como estão: enviar o print também marca "pagamento informado"; trocar e remover só em aberto; o estorno mantém o comprovante e para o prazo; um comprovante por cobrança; 90 dias fixos; a Diretoria vê depois da baixa até ser apagado; sem miniatura; sem auditoria de quem viu; o print reduzido como a foto (lado maior 1280 px).
+
+### 12.3 Diferenças em relação ao plano
+- A legibilidade de prints reais de bancos diferentes fica para o roteiro do gate de piloto (`docs/gate-de-piloto.md`), com celular de verdade.
