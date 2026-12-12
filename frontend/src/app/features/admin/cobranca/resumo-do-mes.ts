@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ConexaoService } from '../../../core/conexao.service';
 import { ApiService, FormaPagamento, ResumoDoMes, TotalDoMes } from '../../../core/http/api.service';
-import { paraErroApi } from '../../../core/http/erro-api';
+import { MENSAGEM_SEM_CONEXAO, paraErroApi } from '../../../core/http/erro-api';
 import { BadgeStatus } from '../../../shared/ui/badge-status';
 import { Botao } from '../../../shared/ui/botao';
 import { EstadoVazio } from '../../../shared/ui/estado-vazio';
@@ -12,7 +12,6 @@ import { competenciaAtual, formatarCompetencia, formatarData, somarMeses } from 
 import { formatarDinheiro } from '../../../shared/util/dinheiro';
 import { SalvarArquivo } from '../../../shared/util/documento';
 
-export const RESUMO_SEM_CONEXAO = 'Sem conexão. Para ver o resumo é preciso internet.';
 export const PLANILHA_SEM_CONEXAO = 'Sem conexão. Para baixar a planilha é preciso internet.';
 
 const FORMAS: Record<FormaPagamento, string> = {
@@ -29,7 +28,7 @@ export function nomeDaPlanilha(competencia: string): string {
 
 /**
  * T-A15 (F2-S7): resumo do mês da Diretoria (US-50) e planilha para o contador (US-51). Sem gráfico e sem contabilidade
- * (DF-13). Nada fica no aparelho: sem rede a tela avisa e não guarda cópia (C-12).
+ * (DF-13). Nada fica no aparelho: sem rede a tela mostra o aviso padrão (US-37) e não guarda cópia (C-12).
  */
 @Component({
   selector: 'app-resumo-do-mes',
@@ -43,7 +42,7 @@ export function nomeDaPlanilha(competencia: string): string {
         <label for="resumo-mes">Mês</label>
         <select id="resumo-mes" class="controle" [value]="competencia()" (change)="escolherMes($any($event.target).value)">
           @for (m of meses; track m) {
-            <option [value]="m">{{ rotuloMes(m) }}</option>
+            <option [value]="m" [selected]="m === competencia()">{{ rotuloMes(m) }}</option>
           }
         </select>
       </div>
@@ -256,7 +255,7 @@ export class ResumoDoMesTela implements OnInit {
     this.erroPlanilha.set(null);
     this.resumo.set(null);
     if (!this.conexao.online()) {
-      this.erro.set(RESUMO_SEM_CONEXAO);
+      this.erro.set(MENSAGEM_SEM_CONEXAO);
       return;
     }
     this.carregando.set(true);
@@ -267,8 +266,7 @@ export class ResumoDoMesTela implements OnInit {
       }
     } catch (e) {
       if (this.competencia() === mes) {
-        const erro = paraErroApi(e);
-        this.erro.set(erro.semConexao ? RESUMO_SEM_CONEXAO : erro.mensagem);
+        this.erro.set(paraErroApi(e).mensagem);
       }
     } finally {
       if (this.competencia() === mes) {

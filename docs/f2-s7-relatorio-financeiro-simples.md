@@ -152,7 +152,7 @@ Feirante recebe `403` e quem não entrou recebe `401`, como em todo o prefixo `/
 - **Totais (critério 1):** previsto = recebido + em aberto; recebido = soma das formas; vencido ⊂ em aberto; cancelado fora do previsto. Os totais do resumo batem, linha a linha, com a planilha do mesmo mês (soma por situação).
 - **Hoje:** "vencido" e "inadimplentes e suspensos" usam a data e a situação de hoje, na data da feira. Abrir o resumo de um mês antigo mostra como ele está **agora**, não como estava no fim daquele mês (C-3, C-4).
 - **Privacidade:** nem o resumo nem a planilha levam telefone. A planilha tem nomes e valores de associados: o download fica na auditoria, e a tela avisa "A planilha tem nomes e valores dos associados. Guarde e envie só para quem precisa, como o contador." (C-11).
-- **Sem rede:** o resumo e a planilha não ficam no aparelho. Sem conexão, a tela diz "Sem conexão. Para ver o resumo é preciso internet." ou "Sem conexão. Para baixar a planilha é preciso internet." (C-12).
+- **Sem rede:** o resumo e a planilha não ficam no aparelho. Sem conexão, a tela mostra o aviso padrão das telas de leitura, "Sem conexão. Tente novamente." (US-37, matriz offline), e o botão da planilha diz "Sem conexão. Para baixar a planilha é preciso internet." (C-12).
 
 ---
 

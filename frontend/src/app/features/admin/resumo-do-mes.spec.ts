@@ -167,7 +167,7 @@ describe('T-A15 resumo do mês (F2-S7)', () => {
     const fixture = TestBed.createComponent(ResumoDoMesTela);
     await rodar(fixture);
     backend.expectNone((r) => r.url === RESUMO);
-    expect(texto(fixture.nativeElement as HTMLElement)).toContain('Sem conexão. Para ver o resumo é preciso internet.');
+    expect(texto(fixture.nativeElement as HTMLElement)).toContain('Sem conexão. Tente novamente.');
   });
 
   it('Baixar planilha salva cobranca-AAAA-MM.csv e avisa sobre a privacidade', async () => {

@@ -46,6 +46,7 @@ const MATRIZ: Record<string, Tipo> = {
   'diretoria/feira': 'leitura',
   'diretoria/cobranca': 'leitura',
   'diretoria/cobranca/configuracao': 'leitura',
+  'diretoria/cobranca/resumo': 'leitura',
   'diretoria/comunicados': 'leitura',
   'diretoria/categorias': 'leitura',
   'diretoria/minha-conta': 'formulario',
