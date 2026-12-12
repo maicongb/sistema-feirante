@@ -33,7 +33,7 @@ Para testar o procedimento sem domínio, `FEIRA_DOMINIO=localhost` usa um certif
 
 ## 3. Backup
 
-`./scripts/backup.sh` grava `feira-<data>.dump` (`pg_dump -Fc`) em `FEIRA_BACKUP_DIR`, com soma SHA-256, permissão 600 (diretório 700), confere com `pg_restore --list` e apaga os mais velhos que `FEIRA_BACKUP_RETENCAO_DIAS` (14). Agende **04:30**, depois da anonimização das 03:30:
+`./scripts/backup.sh` grava `feira-<data>.dump` (`pg_dump -Fc`) em `FEIRA_BACKUP_DIR`, com soma SHA-256, permissão 600 (diretório 700), confere com `pg_restore --list` e apaga os mais velhos que `FEIRA_BACKUP_RETENCAO_DIAS` (14). Agende **04:30**, depois da anonimização das 03:30 e da rotina que apaga comprovantes vencidos às 03:45 (F2-S4, roda sozinha dentro do backend):
 
 ```
 30 4 * * *  cd /opt/feira/deploy && ./scripts/backup.sh >> /var/log/feira-backup.log 2>&1
@@ -42,7 +42,7 @@ Para testar o procedimento sem domínio, `FEIRA_DOMINIO=localhost` usa um certif
 
 - **Cópia fora do servidor:** defina `FEIRA_BACKUP_COPIA_COMANDO` com o comando que envia o arquivo (já criptografado) para outro lugar; ele recebe o caminho do `.dump` como `$1`. Sem cópia externa, um disco perdido leva os backups junto.
 - **Alertas:** defina `FEIRA_ALERTA_COMANDO` (e-mail, mensagem) com o comando que avisa a pessoa responsável; ele recebe o texto como `$1`. Sem definição, o alerta sai no log e no código de saída (`cron` já manda e-mail de saída com erro, se o servidor tiver correio).
-- Um backup guarda dados de clientes por até 14 dias além da regra de 30 dias. Isso está na política de privacidade do piloto (S9, seção 9.2).
+- Um backup guarda dados de clientes por até 14 dias além da regra de 30 dias. Isso está na política de privacidade do piloto (S9, seção 9.2). O mesmo vale para o print do comprovante (F2-S4): até 14 dias além dos 90.
 
 ## 4. Restaurar (e por que sempre por este script)
 
@@ -55,7 +55,7 @@ Para testar o procedimento sem domínio, `FEIRA_DOMINIO=localhost` usa um certif
 1. confere a soma SHA-256 e se o relógio do servidor e do banco diferem em menos de 5 minutos;
 2. **fecha o tráfego** (para `proxy`, `web` e `backend`);
 3. restaura (`pg_restore --clean --if-exists --no-owner`, numa transação);
-4. sobe **só o backend**, que ao iniciar expira reservas vencidas e anonimiza as de mais de 30 dias (sem migration: a rotina é idempotente);
+4. sobe **só o backend**, que ao iniciar expira reservas vencidas, anonimiza as de mais de 30 dias e apaga comprovantes além do prazo de 90 dias (sem migration: as rotinas são idempotentes);
 5. só abre o tráfego quando `deploy/verificar-lgpd.sql` devolve zero violações. Se passar de `FEIRA_RESTAURACAO_ESPERA_SEGUNDOS` (300), **o tráfego continua fechado** e o script sai com erro e alerta.
 
 Restaurar numa máquina de teste ou desenvolvimento também passa por aqui. Abrir o `.dump` direto, com `pg_restore`, traz o dado vencido.
@@ -65,7 +65,7 @@ Restaurar numa máquina de teste ou desenvolvimento também passa por aqui. Abri
 | O quê | Como | Quando alerta |
 |---|---|---|
 | Sistema no ar | Monitor externo em `GET https://<domínio>/api/v1/public/saude` a cada 5 min | Resposta diferente de 204 |
-| Rotinas em dia | `scripts/verificar-lgpd.sh` (diário, 04:45) | Reserva com dado pessoal além de 31 dias, ou reserva aberta com prazo vencido há mais de 1 h |
+| Rotinas em dia | `scripts/verificar-lgpd.sh` (diário, 04:45) | Reserva com dado pessoal além de 31 dias, reserva aberta com prazo vencido há mais de 1 h, comprovante além do prazo há mais de 1 dia, ou comprovante sem lançamento |
 | Backup feito | Saída do `backup.sh` | Qualquer falha, ou cópia externa que não completou |
 | Log sem dado pessoal | `scripts/verificar.sh` confere uma amostra | Telefone ou PIN no log do backend |
 

@@ -287,7 +287,7 @@ erDiagram
 |---|---|---|
 | `arquivo` | `id` uuid PK (não sequencial, para não ser adivinhado) · `finalidade` (`FOTO_PRODUTO`/`FOTO_BANCA`/`FOTO_ASSOCIADO`/`COMPROVANTE`/`DOCUMENTO_MURAL`/`PLANTA`) · `tipo_conteudo` (`image/jpeg` ou `application/pdf`) · `tamanho_bytes` · `sha256` · `conteudo` bytea · `miniatura` bytea null (até 320 px, só em imagem) · `enviado_por_usuario_id` FK · `criado_em` | `CHECK finalidade IN (...)` · `CHECK tipo_conteudo IN (...)` · `CHECK tamanho_bytes = octet_length(conteudo)` · imagem até 1 MB, PDF até 5 MB · miniatura só em JPEG, até 256 KB · `sha256` com 64 hex |
 
-Referências nas tabelas donas, cada uma com a migration da fatia que a usa: `produto.foto_arquivo_id` e `banca.foto_arquivo_id` (F2-S3), `lancamento.comprovante_arquivo_id` (F2-S4), `associado.foto_arquivo_id` (F2-S5), `comunicado.documento_arquivo_id` (F2-S6), e os campos `pix_nome_recebedor` e `pix_cidade` em `configuracao_associacao` (F2-S8). Trocar um arquivo grava um novo e apaga o antigo na mesma transação. **F2-S3:** `produto.foto_arquivo_id` e `banca.foto_arquivo_id` com FK para `arquivo` e índice único parcial (um arquivo serve a um dono só); remover o produto apaga a foto dele.
+Referências nas tabelas donas, cada uma com a migration da fatia que a usa: `produto.foto_arquivo_id` e `banca.foto_arquivo_id` (F2-S3), `lancamento.comprovante_arquivo_id` (F2-S4), `associado.foto_arquivo_id` (F2-S5), `comunicado.documento_arquivo_id` (F2-S6), e os campos `pix_nome_recebedor` e `pix_cidade` em `configuracao_associacao` (F2-S8). Trocar um arquivo grava um novo e apaga o antigo na mesma transação. **F2-S3:** `produto.foto_arquivo_id` e `banca.foto_arquivo_id` com FK para `arquivo` e índice único parcial (um arquivo serve a um dono só); remover o produto apaga a foto dele. **F2-S4:** `lancamento.comprovante_arquivo_id` (FK, índice único parcial) e `lancamento.comprovante_apagar_em` (quando a rotina apaga); o `CHECK` `ck_lancamento_comprovante` só aceita prazo com comprovante e fora de `EM_ABERTO`, e o exige nesse caso. O comprovante não tem miniatura.
 
 ### 3.3 Regras materializadas e jobs de dados
 
@@ -298,14 +298,14 @@ Referências nas tabelas donas, cada uma com a migration da fatia que a usa: `pr
 - A mesma coluna decide se a banca aceita **novas reservas** (RN-STA, PM-3).
 
 **Jobs agendados (`@Scheduled`, fuso `America/Sao_Paulo`)**
-> **S9, alerta das rotinas:** `deploy/verificar-lgpd.sql` (e `scripts/verificar-lgpd.sh`, diário às 04:45) acusa rotina parada: reserva com dado pessoal além de 31 dias ou reserva aberta com prazo vencido há mais de 1 hora. Provado por `InvariantesDeRotinasIT`. Sem migration e sem tabela de execução.
+> **S9, alerta das rotinas:** `deploy/verificar-lgpd.sql` (e `scripts/verificar-lgpd.sh`, diário às 04:45) acusa rotina parada: reserva com dado pessoal além de 31 dias ou reserva aberta com prazo vencido há mais de 1 hora. **F2-S4:** também comprovante além do prazo há mais de 1 dia e comprovante sem lançamento. Provado por `InvariantesDeRotinasIT`. Sem migration e sem tabela de execução.
 
 | Job | Quando | O que faz | Por que é seguro repetir |
 |---|---|---|---|
 | Expiração de reservas | a cada 5 min | `PENDENTE` com `fechamento_em` vencido vira `EXPIRADA`. `CONFIRMADA` vencida sem conclusão vira `ENCERRADA` | Atualização em massa condicionada ao estado atual |
 | Inadimplência e visibilidade | diário, 00:10 | Marca `ativo` → `inadimplente` quando há lançamento vencido, devolve a `ativo` quando não há, **nunca altera `suspenso`**, atualiza `inadimplente_desde` e recalcula `visivel_vitrine` de todos | Recalcula o estado correto a partir dos dados, não "incrementa" nada |
 | Anonimização LGPD | diário, 03:30 | Para `reserva` com `criado_em` há mais de **30 dias** e `anonimizado_em IS NULL`: zera `cliente_nome`, `cliente_telefone` e `observacao` e grava `anonimizado_em`. Processa em **lotes** (ex.: 500) | A condição `anonimizado_em IS NULL` impede reprocessar |
-| Apagar comprovantes (**Fase 2, F2-S4**) | diário, antes do backup | Apaga o comprovante de lançamentos com baixa ou cancelamento há mais de **90 dias** (RN-ARQ-06) e limpa a referência. Lotes, catch-up ao iniciar, alerta em `verificar-lgpd.sql` | A condição "tem comprovante" impede reprocessar |
+| Apagar comprovantes (**Fase 2, F2-S4**) | diário, 03:45 (antes do backup das 04:30) | Apaga o comprovante de lançamentos com `comprovante_apagar_em` vencido (baixa ou cancelamento há mais de **90 dias**, RN-ARQ-06) e limpa a referência. Estorno limpa o prazo. Lotes (`feira.rotinas.lote-anonimizacao`, `FOR UPDATE SKIP LOCKED`), catch-up ao iniciar, alerta em `verificar-lgpd.sql`. `ApagarComprovantes`, provado por `ApagarComprovantesIT` | A condição "tem comprovante" impede reprocessar |
 
 - **Recuperação:** ao iniciar a aplicação, os jobs rodam **uma vez** (catch-up). Se a máquina ficou desligada na hora agendada, nada se perde.
 - **Idempotência garante a segurança** de execução duplicada. Com uma única instância (AR-9), não há necessidade de ShedLock ou Quartz.
@@ -341,6 +341,7 @@ Referências nas tabelas donas, cada uma com a migration da fatia que a usa: `pr
 - **Fase 2:** as migrations continuam por ordem de chegada (D-1), a partir da `V6` (F2-S1). A ordem prevista está em `docs/fase-2-plano.md`, seção 4.3.
 - **F2-S1 (feita):** `V6__contas_da_diretoria.sql` adiciona `usuario.nome` (até 120 caracteres), dá o nome "Diretoria" à conta que já existia e cria o `CHECK` `ck_usuario_nome_diretoria` (conta da Diretoria precisa de nome; feirante não). Nenhuma tabela nova. O servidor também recusa `/admin/**` com 403 `TROCA_DE_SENHA_PENDENTE` enquanto a conta da Diretoria tem troca de senha pendente (claim `trc` no token, Q-1).
 - **F2-S3 (feita):** `V7__arquivos_e_fotos.sql` cria `arquivo` (com a miniatura) e as colunas `foto_arquivo_id` de `produto` e `banca`. O módulo `arquivo` expõe só `arquivo.api` (`Arquivos`, `Finalidade`, `CorpoDoEnvio`, `ErrosDeFoto`); a regravação (`RegravadorDeImagem`, Java ImageIO, sem biblioteca nova) e o JDBC ficam em `arquivo.service`, que ninguém de fora usa (`ArquiteturaTest`).
+- **F2-S4 (feita):** `V8__comprovante_do_lancamento.sql` adiciona `comprovante_arquivo_id` e `comprovante_apagar_em` ao `lancamento`, com o `CHECK` e os índices da seção 3.2. `Finalidade.COMPROVANTE` passa a ser usada; o comprovante é guardado sem miniatura. Detalhe em `docs/f2-s4-comprovante-no-informar-pagamento.md`.
 - A extensão `pg_trgm` exige permissão no banco. Se não for possível, o fallback é a busca por `LIKE` sem índice trigram, aceitável no volume do MVP (ADR-11).
 
 ### 3.6 Dimensionamento esperado
@@ -607,6 +608,8 @@ Base: **`/api/v1`**. JSON em UTF-8. Autenticação por `Authorization: Bearer <t
 | GET | `/feirante/lancamentos` | Feirante | Lançamentos do próprio associado com estado e `vencido` calculado | 200 |
 | GET | `/feirante/pagamento` | Feirante | `{chavePix, whatsappAssociacao}` | 200 |
 | POST | `/feirante/lancamentos/{id}/pagamento-informado` | Feirante | Marca "pagamento informado" e devolve `{informadoEm, whatsappAssociacao, mensagemSugerida}`. **Não dá baixa.** Idempotente | 200 · 404 |
+| PUT / DELETE / GET | `/feirante/lancamentos/{id}/comprovante` | Feirante | **F2-S4.** O corpo do PUT é o print (JPEG ou PNG, até 1 MB), regravado sem metadados; troca o anterior e marca "pagamento informado" se ainda não estava. Devolve `{comprovanteId, informadoEm}`. PUT e DELETE só em aberto. O GET devolve a imagem com `Cache-Control: no-store`. Só com conexão, fora da fila (DF-7) | 200 · 400 `FOTO_INVALIDA` · 404 · 409 · 413 `FOTO_GRANDE_DEMAIS` |
+| GET | `/admin/lancamentos/{id}/comprovante` | Diretoria | **F2-S4.** O print de qualquer lançamento, enquanto existir, com `no-store`. As listas de lançamentos trazem `comprovanteId`. Nenhuma rota pública entrega comprovante | 200 · 404 |
 
 O botão "Copiar chave Pix" é uma ação local do app sobre `chavePix`. Não há endpoint para copiar.
 

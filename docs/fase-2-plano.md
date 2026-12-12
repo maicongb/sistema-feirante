@@ -201,6 +201,7 @@ Os critérios abaixo são o "pronto quando" de alto nível. O documento de cada 
   2. O "Informar pagamento" continua funcionando sem anexo e sem rede, como na S7; o WhatsApp continua sendo aberto.
   3. O comprovante some depois do prazo (relógio de teste), e a baixa continua registrada.
   4. O aviso de privacidade diz para que serve e por quanto tempo fica.
+- **Detalhe (2026-12-12):** `docs/f2-s4-comprovante-no-informar-pagamento.md`, com as escolhas C-1 a C-9 feitas pela opção mais conservadora. Feita direto na `main`, a pedido do usuário.
 
 #### F2-S5 — Foto na carteirinha (US-07)
 - **Jornada:** na ficha do associado, a Diretoria tira ou escolhe a foto (DF-8). A carteirinha do feirante passa a mostrá-la, também sem internet, com "Atualizado em".

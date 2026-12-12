@@ -1,6 +1,6 @@
 # Manual da Diretoria (piloto)
 
-Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.2 (F2-S1: contas da Diretoria, seção 6; F2-S2: cartazes das bancas, seção 7).
+Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.3 (F2-S4: comprovante do pagamento, seção 8). Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
 
 ## 1. Instalar o app no celular
 
@@ -55,3 +55,12 @@ Quando o feirante muda a disponibilidade de um produto, confirma ou recusa uma r
 - **Banca fora da vitrine** (sem produto, suspensa ou com pendência além da tolerância): o cartaz pode ser impresso, mas a tela avisa que quem ler o QR vai ver "Banca não encontrada" até a banca voltar. O aviso não sai no papel.
 - **Imprima sempre pelo endereço oficial do sistema** (o domínio da associação). O QR leva para o endereço por onde o sistema foi aberto: impresso a partir de outro endereço, o QR leva para lá.
 - Para guardar os cartazes num arquivo, escolha **Salvar como PDF** na tela de impressão. Precisa de internet.
+
+## 8. Comprovante do pagamento
+
+O feirante pode anexar o print do pagamento a uma cobrança em aberto. É opcional: quem não manda print continua informando como antes.
+- Em **Cobrança**, a cobrança com print mostra o selo **Com comprovante**. Use o filtro **Pagamento informado** para ver quem avisou que pagou.
+- Ao tocar em **Dar baixa**, o print aparece ampliado no próprio diálogo. Confira valor, data e quem recebeu, e só então confirme a baixa. Se o print não bastar, peça pelo WhatsApp, como antes.
+- Depois da baixa ou do cancelamento, o print fica disponível por **90 dias** no botão **Ver comprovante** e depois é apagado sozinho. A baixa continua registrada.
+- Se a baixa for estornada, o print volta a ficar guardado sem prazo, até a próxima baixa ou o cancelamento.
+- Só o próprio feirante e a Diretoria veem o print. Ele pode ter dados bancários de quem pagou: não encaminhe para fora da associação.

@@ -1,6 +1,6 @@
 # Guia do Feirante
 
-Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.2 (F2-S3: fotos da banca e dos produtos, seções 4, 5 e 9). Versão 1.1: cartaz da banca.
+Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.3 (F2-S4: comprovante do pagamento, seções 7 e 9). Versão 1.2: F2-S3, fotos da banca e dos produtos, seções 4, 5 e 9. Versão 1.1: cartaz da banca.
 
 ## 1. Primeiro acesso
 
@@ -49,6 +49,8 @@ Um cliente reserva produtos da sua banca pela vitrine, sem cadastro. Você vê a
 Em **Carteirinha, Mensalidades** você vê o que está em aberto, vencido e pago.
 - A **Chave Pix** da associação aparece ali; toque para copiar.
 - Depois de pagar, toque em **Informar pagamento**: abre o WhatsApp com uma mensagem pronta para a Diretoria. **Quem dá a baixa é a Diretoria**, depois de conferir.
+- **Comprovante (opcional):** na cobrança em aberto, toque em **Anexar comprovante (opcional)**, depois em **Escolher print**, escolha o print do Pix e toque em **Enviar comprovante**. Aparece o selo **Comprovante enviado** e a cobrança já fica como **Pagamento informado**. Para mandar outro, **Ver ou trocar comprovante**; para tirar, **Remover comprovante**. Depois que a Diretoria dá a baixa, não dá mais para trocar.
+- Só você e a Diretoria veem o comprovante. Ele é apagado sozinho 90 dias depois da baixa ou do cancelamento.
 - Mensalidade vencida além da tolerância deixa a banca **fora da vitrine** até regularizar.
 
 ## 8. Comunicados
@@ -64,6 +66,7 @@ Se a internet cair:
 - **Atenção: o envio só acontece com o app aberto.** Se você fechar o app, as ações esperam no celular até você abrir de novo.
 - A tela **Pendências** (pela faixa: "N aguardando" ou "N ações falharam") mostra cada ação e o estado. Se alguma **Falhou**, toque em **Tentar de novo** ou **Descartar** (o app diz o que acontece se descartar).
 - Ao tocar em **Sair** com ação pendente, o app avisa que ela será perdida. Prefira esperar o envio.
+- **Fotos e comprovantes só sobem com internet.** O **Informar pagamento** funciona sem sinal; o print você manda depois, com conexão.
 - **Fotos só sobem com internet.** Se o sinal cair no envio, aparece **"Foto não enviada."** com **Tentar de novo**; a foto anterior continua na vitrine. A foto não fica guardada para enviar depois: se você sair da tela, escolha de novo.
 
 ## 10. Atualizar o app
