@@ -8,7 +8,7 @@
 | Base | `docs/fase-2-plano.md` (v1.1, aprovado: seção 4.2 F2-S3, DF-5, DF-7, R-F2-5), `docs/prd.md` v2.0 (US-43, US-44, RN-ARQ-01 a 08, RNF-SEG-09 e 10), `docs/architecture.md` v2.0 (princípio 4, tabela `arquivo`, AR-10, ADR-16), `docs/s3-banca-e-vitrine.md` |
 | Código lido | `main` em `cf38185`: `Banca`, `Produto`, `BancaService`, `BancaController`, `ProdutoController`, `CatalogoPublico`, `CatalogoPublicoJdbc`, `VitrineService`, `VitrineController`, `CabecalhosPublicosConfig`, `SegurancaConfig`, `LimitePorIpFilter`, `FeiraProperties`, `ReservaClienteService`, `ArquiteturaTest`, `MigracaoIT`, `IntegracaoBase`; no frontend `api.service.ts`, `auth.interceptor.ts`, `erro-api.ts`, `produto.ts`, `minha-banca.ts`, `vitrine.ts`, `banca-publica.ts`, `ngsw-config.json`; `frontend/nginx.conf`, `deploy/Caddyfile`, `deploy/testes/backup-restore.sh` |
 | Decisões aplicadas | **DF-5 (a)**: arquivos no PostgreSQL, em tabela própria. **DF-7**: foto fora da fila de escrita. **ADR-16** (substitui o ADR-12 "zero upload") |
-| Estado | **Em código direto na `main`**, como o usuário pediu para esta fatia. As escolhas que o plano deixava em aberto foram feitas pela opção mais conservadora (seção 10.2, C-1 a C-9) e ficam registradas para a revisão do usuário |
+| Estado | **Na `main`** (`0bbdc6d`, `edde4f3`), como o usuário pediu para esta fatia. As escolhas que o plano deixava em aberto foram feitas pela opção mais conservadora (seção 10.2, C-1 a C-9) e ficam registradas para a revisão do usuário |
 | Convenção | **[Premissa]** = escolha de mecânica onde os documentos não decidem · **C-n** = escolha de produto feita por mim pela opção mais conservadora, a confirmar |
 
 ---
@@ -248,6 +248,24 @@ O critério 4 do plano (LCP ≤ 3 s com 50 fotos em 4G lento) é coberto pela co
 
 ---
 
-## 12. Resultado do código
+## 12. Resultado do código (2026-12-12)
 
-*(preenchido depois do CI da `main`)*
+**Estado:** na `main` (`0bbdc6d` código e testes, `edde4f3` documentos), direto na `main` como o usuário pediu para esta fatia.
+
+### 12.1 Números (CI da `main`)
+| Medida | Antes (`cf38185`) | Depois |
+|---|---|---|
+| Testes do backend (`mvn verify`) | 388 | 407, todos passando |
+| Testes do frontend (`ng test`) | 411 | 436, todos passando |
+| E2E | — | +3 testes em `foto.spec.ts`, nos projetos celular e computador, todos passando; mais 2 telas na auditoria axe (testes de componente) |
+| JS inicial (gzip) | 85,4 KB | 85,4 KB (limite da base: 86,0 KB); o campo de foto fica nas rotas do feirante, carregadas sob demanda |
+| Job `operacao` | passando | passando, com os itens 8b (envio acima de 1 MB recebe 413) e 8c (fotos no banco) e a foto conferida depois do restore |
+
+O único teste do E2E que falhou foi o da busca da vitrine ("maca" e "Maçã", `vitrine.spec.ts`), que já falhava na `main` antes desta fatia. Rodei o job de novo uma vez: nessa segunda rodada ele passou na nova tentativa no celular, mas o CI marca o job como falho porque não aceita teste instável. A correção está na branch `claude/busca-vitrine-estavel`, pausada a pedido do usuário; esta fatia não mexe nela.
+
+### 12.2 Escolhas conservadoras ainda não revisadas pelo usuário
+C-1 a C-9 da seção 10.2 seguem como estão: só JPEG e PNG; envio de até 1 MB por foto (o celular reduz antes); miniatura de 320 px nas listas; cache de um dia; a foto do produto só entra depois de salvar o produto; remover o produto apaga a foto; sem recorte ou giro na tela; 600 imagens por minuto por IP; a foto aparece mesmo em produto indisponível.
+
+### 12.3 Diferenças em relação ao plano
+- O critério de LCP com 50 fotos na vitrine fica para o roteiro do gate de piloto (`docs/gate-de-piloto.md`), com celular de verdade.
+- A foto não entra na fila sem internet (DF-7): sem rede, a tela avisa "Foto não enviada." e oferece "Tentar de novo".
