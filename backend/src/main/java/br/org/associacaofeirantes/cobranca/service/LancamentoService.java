@@ -171,7 +171,7 @@ public class LancamentoService {
                 UPDATE lancamento
                 SET estado = 'PAGO', pago_em = :data, forma_pagamento = :forma, observacao = :obs,
                     baixa_usuario_id = :autor, atualizado_em = :agora,
-                    comprovante_apagar_em = CASE WHEN comprovante_arquivo_id IS NULL THEN NULL ELSE :apagar END
+                    comprovante_apagar_em = CASE WHEN comprovante_arquivo_id IS NULL THEN NULL ELSE CAST(:apagar AS timestamptz) END
                 WHERE id = :id
                 """)
                 .param("data", Date.valueOf(dataPagamento)).param("forma", forma.name()).param("obs", obs)
@@ -224,7 +224,7 @@ public class LancamentoService {
         jdbc.sql("""
                 UPDATE lancamento
                 SET estado = 'CANCELADO', atualizado_em = :agora,
-                    comprovante_apagar_em = CASE WHEN comprovante_arquivo_id IS NULL THEN NULL ELSE :apagar END
+                    comprovante_apagar_em = CASE WHEN comprovante_arquivo_id IS NULL THEN NULL ELSE CAST(:apagar AS timestamptz) END
                 WHERE id = :id
                 """).param("agora", Timestamp.from(relogio.instant())).param("apagar", apagarComprovanteEm())
                 .param("id", id).update();
