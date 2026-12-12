@@ -1,10 +1,16 @@
 # Guia da Associação (Diretoria)
 
-Como administrar o sistema da feira. Funciona no computador (recomendado) e no celular. Versão 1.2 (F2-S10: quem leu o comunicado, seção 5). Versão 1.1: F2-S6, documento em PDF no comunicado, seção 5.
+Como administrar o sistema da feira. Funciona no computador (recomendado) e no celular. Versão 1.3 (Fase 2 completa: contas da Diretoria e Minha conta, seção 1; cartaz da banca e foto na carteirinha, seção 3; comprovante na baixa e resumo do mês, seção 4). Versão 1.2: F2-S10, quem leu o comunicado, seção 5. Versão 1.1: F2-S6, documento em PDF no comunicado, seção 5.
 
 ## 1. Entrar
 
-Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), digite **e-mail** e **senha** e toque em **Entrar**. O menu tem: **Associados, Setores e boxes, Cobrança, Comunicados, Dias de feira, Categorias**.
+Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), digite **e-mail** e **senha** e toque em **Entrar**. O menu tem: **Associados, Setores e boxes, Cobrança, Comunicados, Dias de feira, Categorias, Contas**. No alto ficam **Minha conta** e **Sair**.
+
+**Contas da Diretoria:** uma conta por pessoa, com o próprio e-mail e a própria senha, para o sistema registrar quem fez cada coisa. Tenha pelo menos duas contas ativas: se alguém esquecer a senha, a outra pessoa redefine.
+- **Trocar a sua senha:** **Minha conta**, senha atual, a nova duas vezes e **Trocar senha** (pelo menos 10 caracteres). Quem instalou o sistema troca a senha da conta inicial no primeiro acesso.
+- **Criar a conta de outra pessoa:** **Contas**, **Nova conta**, nome e e-mail, com **Gerar senha** escolhido. A senha aparece **uma única vez**: entregue pessoalmente. No primeiro acesso, a pessoa precisa trocar a senha antes de usar o resto.
+- **Esqueceu a senha:** em **Contas**, **Redefinir senha**. **Saiu da Diretoria:** **Desativar** (o histórico fica; **Reativar** traz de volta). Ninguém desativa a própria conta nem a última ativa.
+- Passo a passo no `manual-diretoria.md`, seção 6.
 
 ## 2. Montar a feira (faça nesta ordem, uma vez)
 
@@ -26,6 +32,10 @@ Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), d
 - **Vincular box:** escolha um box livre. **Desvincular** libera o box; o histórico fica guardado.
 - **Redefinir PIN:** quando o feirante esquece o PIN ou a conta bloqueia. Gera um PIN novo (também mostrado uma vez) e derruba as sessões abertas dele.
 - Histórico de mudanças de status e atalho **Ver lançamentos**.
+- **Foto do associado** (logo abaixo de **Dados**, opcional): **Tirar ou escolher foto**, confira a prévia e **Salvar foto**. **Remover foto** tira. Ela aparece só na carteirinha dele e na ficha, nunca na vitrine nem no cartaz. Peça licença antes de fotografar. Passo a passo no `manual-diretoria.md`, seção 9.
+- **Cartaz da banca:** imprime o cartaz daquela banca, com o QR Code da página dela na vitrine.
+
+**Cartazes das bancas:** em **Associados**, **Cartazes das bancas** e **Imprimir** sai um cartaz por folha A4 (nome da banca, box, setor e QR Code). Só aparecem bancas que já existem: a banca nasce quando o feirante abre **Minha banca** pela primeira vez. Banca fora da vitrine imprime, mas o QR mostra "Banca não encontrada" até ela voltar. Imprima sempre pelo endereço oficial do sistema, porque o QR leva para o endereço por onde ele foi aberto. Passo a passo no `manual-diretoria.md`, seção 7.
 
 ## 4. Cobrança
 
@@ -34,6 +44,8 @@ Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), d
 - **Dar baixa:** quando o dinheiro chegou, informe a data e a forma de pagamento. **Estornar** desfaz a baixa. **Cancelar** cancela um lançamento.
 - **Nova taxa:** taxa avulsa para um associado.
 - **Pagamento informado:** lançamentos em que o feirante já avisou. Confira o Pix e dê a baixa.
+- **Comprovante:** se o feirante mandou o print, a cobrança mostra **Com comprovante** e o print aparece ampliado no diálogo de **Dar baixa**. Confira valor, data e quem recebeu antes de confirmar. Depois da baixa, ele fica 90 dias em **Ver comprovante** e é apagado sozinho. Não encaminhe o print para fora da associação. Passo a passo no `manual-diretoria.md`, seção 8.
+- **Resumo do mês:** previsto, recebido, em aberto e vencido do mês, o recebido por forma de pagamento e quem está inadimplente ou suspenso hoje. **Baixar planilha** gera o arquivo para o contador (tem nomes e valores: envie só para quem precisa). Um pagamento conta no mês da cobrança, não no dia em que foi pago. Passo a passo no `manual-diretoria.md`, seção 11.
 - **Inadimplência:** passou do vencimento, o associado fica inadimplente; depois da **tolerância** em dias, a banca sai da vitrine até regularizar (a baixa a traz de volta).
 
 ## 5. Comunicados
