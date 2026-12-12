@@ -20,10 +20,20 @@ import {
 const PIX = 'pix-e2e-s7@associacao.test';
 const WHATSAPP = '+5511911112222';
 
+/**
+ * Data de negócio no fuso da feira (America/Sao_Paulo), como o backend calcula "hoje". Usar o fuso da máquina
+ * (UTC na CI) fazia a baixa com data "de hoje" ser recusada como futura entre 21h e 0h de São Paulo.
+ */
 function dataIso(dias: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + dias);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const hoje = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  const d = new Date(`${hoje}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
 }
 
 const comoDiretoria = async (api: APIRequestContext) => ({ Authorization: `Bearer ${await tokenDaDiretoria(api)}` });
