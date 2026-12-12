@@ -239,4 +239,20 @@ Sem gráfico (DF-13). Os valores aparecem como texto (`R$ 1.234,50`), com quanti
 ---
 
 ## 12. Resultado do código
-Preenchido depois da integração na `main`.
+Na `main` em 12/12/2026, aprovada pelo dono direto na `main` só para esta fatia (sem PR). Sem migration.
+
+- `fa31752`: resumo do mês e planilha (servidor, tela T-A15, link em T-A9), `PlanilhaCsvTest`, `ResumoDoMesIT`
+  (9 testes), testes de tela, E2E nos dois aparelhos, manual da Diretoria 1.6, gate de piloto, arquitetura, PRD,
+  plano e épico.
+- `bbc05a1`: o seletor de mês marcava o primeiro mês da lista enquanto o resumo era do mês corrente; agora marca o
+  escolhido. A rota nova entrou na matriz offline (US-37), e a tela, sem rede, mostra o aviso padrão das telas de
+  leitura em vez de um texto próprio.
+
+CI da `main` em `bbc05a1`: servidor (452 testes), tela, operação e imagens verdes; E2E com 158 testes passando, os
+da fatia inclusos, e só as duas oscilações já conhecidas (busca da vitrine "maca"/"Maçã" e contagem de comunicados
+novos no celular), que passaram na repetição e reprovaram a rodada por `failOnFlakyTests`. A primeira rodada de
+`bbc05a1` também teve duas oscilações de tempo em testes antigos (`UltimaContaAtivaConcorrenteIT` e o print do
+comprovante no diálogo de baixa), que passaram ao rodar de novo os jobs uma vez. Cobrança, baixa, estorno e as
+fatias anteriores seguem passando.
+
+As escolhas C-1 a C-12 (seção 10.2) seguem as opções mais conservadoras e ainda não foram revistas pelo dono.
