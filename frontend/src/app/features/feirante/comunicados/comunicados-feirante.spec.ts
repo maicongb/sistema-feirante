@@ -200,8 +200,9 @@ describe('T-F10 comunicados do feirante (S8)', () => {
     const primeiro = servico.carregar();
     const segundo = servico.carregar();
     await folga();
-    expect(backend.match((r) => r.url === LISTA && r.method === 'GET').length).toBe(1);
-    (await pedido(backend, LISTA)).flush([com(1), com(2, { lido: true })]);
+    const pedidos = backend.match((r) => r.url === LISTA && r.method === 'GET');
+    expect(pedidos.length).toBe(1);
+    pedidos[0].flush([com(1), com(2, { lido: true })]);
     await Promise.all([primeiro, segundo]);
     expect(servico.novos()).toBe(1);
 
