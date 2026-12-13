@@ -158,7 +158,10 @@ test.describe('Cobrança por dia de feira (FI-S5)', () => {
 
       // O feirante vê o mesmo detalhe na tela de mensalidades.
       await entrarComoFeirante(page, associado.telefone.mascarado, associado.pin);
+      // Espera o login terminar antes de trocar de tela.
+      await expect(page).toHaveURL(/\/carteirinha$/);
       await page.goto('/mensalidades');
+      await expect(page.getByRole('heading', { name: 'Mensalidades', level: 1 })).toBeVisible();
       const minha = page.getByRole('listitem').filter({ hasText: `Mensalidade ${mes.rotulo}` });
       await expect(minha).toContainText(reais(esperado));
       await minha.getByText('Como a conta foi feita').click();
