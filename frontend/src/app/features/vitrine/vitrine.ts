@@ -205,7 +205,7 @@ interface Lista<T> {
                     <img class="miniatura" [src]="foto(b.fotoId)" alt="" width="56" height="56" loading="lazy" decoding="async" />
                   }
                   <a class="nome link" [routerLink]="['/bancas', b.id]">{{ b.nome }}</a>
-                  @for (box of b.boxes; track box.numero) {
+                  @for (box of b.boxes; track $index) {
                     <span class="apoio">Box {{ box.numero }} · {{ box.setor }}{{ box.local ? ' · ' + box.local : '' }}</span>
                   }
                 </li>

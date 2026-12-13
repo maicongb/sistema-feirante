@@ -66,8 +66,8 @@ interface FotoGuardada {
               <p class="apoio">Boxes: nenhum box vinculado</p>
             } @else {
               <ul class="boxes" [attr.aria-label]="c.boxes.length === 1 ? 'Box' : 'Boxes'">
-                @for (b of c.boxes; track b.numero) {
-                  <li><strong>Box {{ b.numero }}</strong> · {{ b.setor }}{{ b.local ? ' · ' + b.local : '' }}</li>
+                @for (b of c.boxes; track $index) {
+                  <li><strong>Box {{ b.numero }}</strong> · {{ b.setor }}{{ variosLugares() && b.local ? ' · ' + b.local : '' }}</li>
                 }
               </ul>
             }
@@ -187,6 +187,10 @@ export class Carteirinha {
   protected readonly foto = signal<string | null>(null);
   protected readonly telefone = formatarTelefoneGuardado;
   protected readonly confirmandoSaida = signal(false);
+  /** O lugar só aparece quando os boxes estão em mais de um lugar, para a carteirinha caber na tela. */
+  protected readonly variosLugares = computed(
+    () => new Set((this.dados()?.boxes ?? []).map((b) => b.local ?? '')).size > 1,
+  );
 
   protected readonly textoPendencias = computed(() => {
     const n = this.fila.acoes().length;

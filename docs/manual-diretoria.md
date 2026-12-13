@@ -140,5 +140,5 @@ Quando a feira muda de lugar, muda também o box e o setor de cada feirante. Por
 - **Criar no lugar certo:** escolha o lugar primeiro e depois crie o setor e os boxes. O setor fica no lugar em que foi criado, e o box fica no lugar do seu setor.
 - **Mesmo número em outro lugar:** o box 12 de Samambaia e o box 12 do Estádio são boxes diferentes. No mesmo lugar, o número não se repete, e o nome do setor também não.
 - **Trocar o box de setor:** em **Alterar**, só aparecem os setores do mesmo lugar. Um box não muda de lugar: para outro lugar, crie um box novo lá.
-- **Feirante em vários lugares:** na ficha do associado, **Vincular box** mostra os boxes livres separados por lugar. Vincule um box em cada lugar onde ele vai. A carteirinha, a vitrine e o cartaz mostram "Box 12 · Setor B · Samambaia".
+- **Feirante em vários lugares:** na ficha do associado, **Vincular box** mostra os boxes livres separados por lugar. Vincule um box em cada lugar onde ele vai. A vitrine e o cartaz mostram "Box 12 · Setor B · Samambaia". A carteirinha mostra o lugar quando o feirante tem boxes em mais de um lugar.
 - **Cobrança:** nada muda por enquanto. Na cobrança mensal por box, cada box conta, como antes: quem tem um box em cada um de 4 lugares paga 4 boxes. Para cobrar uma taxa só, deixe o valor dos boxes extras em zero (botão **Valor** do box).

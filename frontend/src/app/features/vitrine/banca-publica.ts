@@ -36,7 +36,7 @@ import { momentoDoCarimbo } from './recente';
         @if (b.descricao) {
           <p>{{ b.descricao }}</p>
         }
-        @for (box of b.boxes; track box.numero) {
+        @for (box of b.boxes; track $index) {
           <p class="box"><strong>Box {{ box.numero }}</strong> · {{ box.setor }}{{ box.local ? ' · ' + box.local : '' }}</p>
         }
         @if (b.aceitaReserva) {

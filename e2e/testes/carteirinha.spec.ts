@@ -31,10 +31,10 @@ test.describe('Carteirinha com box e setor (US-06, critério 3 da S2)', () => {
     const lista = page.getByRole('list', { name: 'Boxes' });
     await expect(lista.getByRole('listitem')).toHaveCount(2);
     await expect(lista.getByRole('listitem').filter({ hasText: `Box ${box1.numero}` })).toHaveText(
-      `Box ${box1.numero} · ${hortifruti.nome} · ${hortifruti.local}`,
+      `Box ${box1.numero} · ${hortifruti.nome}`,
     );
     await expect(lista.getByRole('listitem').filter({ hasText: `Box ${box2.numero}` })).toHaveText(
-      `Box ${box2.numero} · ${alimentos.nome} · ${alimentos.local}`,
+      `Box ${box2.numero} · ${alimentos.nome}`,
     );
     await expect(page.getByText('Boxes: nenhum box vinculado')).toHaveCount(0);
 
@@ -50,11 +50,11 @@ test.describe('Carteirinha com box e setor (US-06, critério 3 da S2)', () => {
       headers: { Authorization: `Bearer ${await tokenDoFeirante(request, associado.telefone, associado.pin)}` },
     });
     expect(r.status()).toBe(200);
-    const corpo = (await r.json()) as { boxes: { numero: string; setor: string }[] };
+    const corpo = (await r.json()) as { boxes: { numero: string; setor: string; local?: string }[] };
     expect(corpo.boxes).toEqual(
       expect.arrayContaining([
-        { numero: box1.numero, setor: hortifruti.nome },
-        { numero: box2.numero, setor: alimentos.nome },
+        { numero: box1.numero, setor: hortifruti.nome, local: hortifruti.local },
+        { numero: box2.numero, setor: alimentos.nome, local: alimentos.local },
       ]),
     );
     expect(corpo.boxes).toHaveLength(2);
@@ -68,7 +68,7 @@ test.describe('Carteirinha com box e setor (US-06, critério 3 da S2)', () => {
 
     await entrarComoFeirante(page, associado.telefone.mascarado, associado.pin);
     await expect(page.getByRole('list', { name: 'Box', exact: true }).getByRole('listitem')).toHaveText(
-      `Box ${box.numero} · ${setor.nome} · ${setor.local}`,
+      `Box ${box.numero} · ${setor.nome}`,
     );
 
     const token = await tokenDaDiretoria(request);

@@ -52,7 +52,7 @@ const detalhe = (extra: Record<string, unknown> = {}) => ({
 });
 const boxLivre = { id: 3, numero: '12', setorId: 1, setor: 'Hortifrúti' };
 
-async function abrirDetalhe(backend: HttpTestingController, associado = detalhe(), livres = [boxLivre], historico: unknown[] = []) {
+async function abrirDetalhe(backend: HttpTestingController, associado = detalhe(), livres: object[] = [boxLivre], historico: unknown[] = []) {
   const fixture = TestBed.createComponent(DetalheAssociado);
   fixture.componentRef.setInput('id', '7');
   await estabilizar(fixture);

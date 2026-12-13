@@ -324,6 +324,15 @@ describe('T-F3 carteirinha', () => {
     expect(itens).toEqual(['Box 12 · Setor B · Samambaia', 'Box 3 · Setor A · Estádio']);
   });
 
+  it('FI-S2: com todos os boxes no mesmo lugar, o lugar não aparece (a carteirinha cabe na tela)', async () => {
+    const { el } = await abrir('ativo', [
+      { numero: '12', setor: 'Setor B', local: 'Samambaia' },
+      { numero: '13', setor: 'Setor B', local: 'Samambaia' },
+    ]);
+    const itens = Array.from(el.querySelectorAll('.boxes li')).map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
+    expect(itens).toEqual(['Box 12 · Setor B', 'Box 13 · Setor B']);
+  });
+
   it.each([
     ['inadimplente', 'INADIMPLENTE'],
     ['suspenso', 'SUSPENSO'],
