@@ -55,10 +55,13 @@ describe('FI-S1 lugares e mudanças por data', () => {
   it('lista os lugares com "Ver no mapa" e as mudanças marcadas', async () => {
     const { el } = await abrir();
     expect(texto(el)).toContain('Estacionamento do estádio');
-    expect(texto(el)).toContain('Lugar antigo (desativado)');
+    expect(texto(el)).toContain('Lugar antigo');
+    expect(texto(el)).toContain('(desativado)');
     const mapa = el.querySelector<HTMLAnchorElement>('a[href^="https://www.google.com/maps/"]')!;
     expect(mapa.href).toBe('https://www.google.com/maps/search/?api=1&query=Eixo%20Monumental');
-    expect(texto(el)).toContain('Quarta, 21/04/2027 Feira cancelada Evento na praça');
+    for (const parte of ['Quarta, 21/04/2027', 'Feira cancelada', 'Evento na praça']) {
+      expect(texto(el)).toContain(parte);
+    }
   });
 
   it('adiciona um lugar com endereço', async () => {

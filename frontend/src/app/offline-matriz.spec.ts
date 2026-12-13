@@ -45,6 +45,7 @@ const MATRIZ: Record<string, Tipo> = {
   'diretoria/associados/:id': 'leitura',
   'diretoria/setores': 'leitura',
   'diretoria/feira': 'leitura',
+  'diretoria/lugares': 'leitura', // FI-S1: lugares e mudanças por data
   'diretoria/cobranca': 'leitura',
   'diretoria/cobranca/configuracao': 'leitura',
   'diretoria/cobranca/resumo': 'leitura',
