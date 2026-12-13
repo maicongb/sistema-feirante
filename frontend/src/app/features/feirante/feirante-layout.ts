@@ -55,7 +55,8 @@ import { FaixaCobranca } from './mensalidades/faixa-cobranca';
       gap: 2px;
       align-items: center;
       justify-content: center;
-      min-height: 64px;
+      /* 56 px com ícone e rótulo: a carteirinha com foto e dois boxes ainda cabe em 360x640 sem rolar. */
+      min-height: var(--feira-botao-principal);
       padding: 0 var(--feira-espaco-1);
       color: var(--feira-texto-2);
       font-size: var(--feira-fonte-apoio);

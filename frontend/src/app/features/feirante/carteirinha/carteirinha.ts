@@ -141,7 +141,7 @@ interface FotoGuardada {
       display: grid;
       gap: var(--feira-espaco-2);
       justify-items: start;
-      padding: var(--feira-espaco-3);
+      padding: var(--feira-espaco-2) var(--feira-espaco-3) var(--feira-espaco-3);
     }
     .identidade {
       display: flex;
@@ -202,6 +202,7 @@ interface FotoGuardada {
       border-top: 1px dashed var(--feira-superficie-borda);
       list-style: none;
       font-size: var(--feira-fonte-corpo);
+      line-height: 1.3;
       overflow-wrap: anywhere;
     }
     .boxes strong {
