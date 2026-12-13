@@ -1,6 +1,6 @@
 # Guia do Feirante
 
-Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.7 (feira itinerante, FI-S3: seus dias na feira na carteirinha, seção 3). Versão 1.6: F2-S8, Pix com valor, seção 7. Versão 1.5: F2-S6, documento no comunicado, seções 8 e 9. Versão 1.4: F2-S5, foto na carteirinha, seções 3 e 11. Versão 1.3: F2-S4, comprovante do pagamento, seções 7 e 9. Versão 1.2: F2-S3, fotos da banca e dos produtos, seções 4, 5 e 9. Versão 1.1: cartaz da banca.
+Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.8 (feira itinerante, FI-S4: reservas com o lugar da feira, seção 6). Versão 1.7: FI-S3, seus dias na feira na carteirinha, seção 3. Versão 1.6: F2-S8, Pix com valor, seção 7. Versão 1.5: F2-S6, documento no comunicado, seções 8 e 9. Versão 1.4: F2-S5, foto na carteirinha, seções 3 e 11. Versão 1.3: F2-S4, comprovante do pagamento, seções 7 e 9. Versão 1.2: F2-S3, fotos da banca e dos produtos, seções 4, 5 e 9. Versão 1.1: cartaz da banca.
 
 ## 1. Primeiro acesso
 
@@ -44,6 +44,8 @@ Um cliente reserva produtos da sua banca pela vitrine, sem cadastro. Você vê a
 - **Recusar:** o app pergunta antes. O cliente **não é avisado sozinho**: depois de recusar, você pode avisá-lo pelo WhatsApp.
 - **Marcar como retirada:** quando o cliente buscar na banca (ele mostra o código).
 - Se a feira fechar sem você responder, a reserva **expira** sozinha ("Esta reserva expirou: a feira fechou sem resposta").
+- **Dia e lugar:** a reserva é para a próxima data em que a sua banca vai, e mostra o lugar. A mensagem de confirmação no WhatsApp já diz ao cliente onde retirar.
+- **Feira cancelada ou data sem ir:** se a Diretoria cancelar a feira da data ou marcar que você não vai, a reserva mostra o aviso "Avise o cliente". Fale com ele pelo WhatsApp.
 - **Privacidade:** o nome e o telefone do cliente somem sozinhos **30 dias** depois da reserva.
 - **O cliente acompanha pelo link:** depois de reservar, o cliente recebe um link com o código e vê ali se você confirmou, recusou ou se a reserva foi retirada. A página não avisa sozinha: ele precisa abrir o link de novo. Avisar pelo WhatsApp continua sendo um jeito mais rápido.
 

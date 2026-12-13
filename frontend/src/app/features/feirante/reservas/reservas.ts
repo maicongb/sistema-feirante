@@ -14,6 +14,7 @@ import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
 import { SeloFila } from '../../../shared/ui/selo-fila';
 import { SeloReserva } from '../../../shared/ui/selo-reserva';
 import { formatarData } from '../../../shared/util/data';
+import { AVISO_DA_RESERVA } from './aviso-da-reserva';
 
 type Filtro = 'pendentes' | 'confirmadas' | 'todas';
 
@@ -54,7 +55,13 @@ type Filtro = 'pendentes' | 'confirmadas' | 'todas';
                 <a class="principal" [routerLink]="['/reservas', r.id]">
                   <span class="horario">{{ formatarData(r.diaFeira) }} às {{ r.retiradaHorario }}</span>
                   <span class="cliente">{{ r.clienteNome ?? 'Dados apagados' }} · {{ r.codigo }}</span>
+                  @if (r.local) {
+                    <span class="apoio">{{ r.local.nome }}</span>
+                  }
                   <span class="apoio">{{ resumo(r) }}</span>
+                  @if (r.aviso) {
+                    <span class="aviso">{{ avisos[r.aviso] }}</span>
+                  }
                 </a>
                 <div class="selos">
                   <app-selo-reserva [estado]="fila.estadoDaReserva(r)" />
@@ -83,6 +90,10 @@ type Filtro = 'pendentes' | 'confirmadas' | 'todas';
     </main>
   `,
   styles: `
+    .aviso {
+      color: var(--feira-erro);
+      font-weight: 700;
+    }
     .filtros {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -145,6 +156,7 @@ export class Reservas {
   private readonly sessoes = inject(SessaoService);
   protected readonly fila = inject(FilaDeEnvio);
   protected readonly formatarData = formatarData;
+  protected readonly avisos = AVISO_DA_RESERVA;
 
   protected readonly filtros: { valor: Filtro; texto: string }[] = [
     { valor: 'pendentes', texto: 'Pendentes' },

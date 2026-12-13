@@ -10,6 +10,7 @@ import { FaixaAviso } from '../../shared/ui/faixa-aviso';
 import { FaixaConexao } from '../../shared/ui/faixa-conexao';
 import { SeloReserva } from '../../shared/ui/selo-reserva';
 import { formatarData, formatarDataHora } from '../../shared/util/data';
+import { linkDoMapa } from '../../shared/util/mapa';
 
 /** Espera máxima pela resposta antes de mostrar a cópia guardada (F2-S9, P-2). */
 export const TEMPO_LIMITE_ACOMPANHAMENTO_MS = 8_000;
@@ -101,6 +102,9 @@ function limparCopiasVencidas(agora: Date): void {
         @if (erro(); as mensagem) {
           <app-faixa-aviso [variante]="semConexao() ? 'offline' : 'erro'">{{ mensagem }}</app-faixa-aviso>
         }
+        @if (r.feiraCancelada) {
+          <app-faixa-aviso variante="erro">A feira deste dia foi cancelada. Fale com a banca para combinar a retirada.</app-faixa-aviso>
+        }
         <p class="codigo" aria-label="Código da reserva">{{ r.codigo }}</p>
         <div class="situacao">
           <app-selo-reserva [estado]="r.estado" />
@@ -111,6 +115,15 @@ function limparCopiasVencidas(agora: Date): void {
           <dd>{{ r.banca.nome }}</dd>
           <dt>Retirada</dt>
           <dd>{{ formatarData(r.diaFeira) }} às {{ r.retiradaHorario }}</dd>
+          @if (r.local; as l) {
+            <dt>Onde</dt>
+            <dd>
+              {{ l.nome }}{{ l.endereco ? ', ' + l.endereco : '' }}
+              @if (l.endereco; as endereco) {
+                <a class="mapa" [href]="mapa(endereco)" target="_blank" rel="noopener">Ver no mapa <span class="oculto">({{ l.nome }})</span></a>
+              }
+            </dd>
+          }
           <dt>Itens</dt>
           @for (i of r.itens; track $index) {
             <dd>{{ i.quantidade }} de {{ i.nome }}</dd>
@@ -157,6 +170,11 @@ function limparCopiasVencidas(agora: Date): void {
     </main>
   `,
   styles: `
+    .mapa {
+      display: inline-block;
+      color: var(--feira-primaria);
+      font-weight: 700;
+    }
     .voltar {
       display: inline-flex;
       align-items: center;
@@ -230,6 +248,7 @@ export class AcompanharReserva {
   });
   protected readonly formatarData = formatarData;
   protected readonly formatarDataHora = formatarDataHora;
+  protected readonly mapa = linkDoMapa;
 
   constructor() {
     effect(() => {

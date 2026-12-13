@@ -92,6 +92,27 @@ describe('T-C4 acompanhar a reserva', () => {
     expect(botaoPorTexto(el, 'Ver a banca').getAttribute('href')).toBe('/bancas/5');
   });
 
+  it('FI-S4: mostra onde retirar com o mapa e avisa quando a feira do dia foi cancelada', async () => {
+    const { el, backend, assentar } = await abrir();
+    (await pedido(backend)).flush(
+      reserva('CONFIRMADA', { local: { nome: 'Estacionamento de Samambaia', endereco: 'QS 1, Samambaia' }, feiraCancelada: true }),
+    );
+    await assentar();
+    expect(texto(el)).toContain('Estacionamento de Samambaia, QS 1, Samambaia');
+    expect(el.querySelector('a[href^="https://www.google.com/maps/"]')?.getAttribute('href')).toBe(
+      'https://www.google.com/maps/search/?api=1&query=QS%201%2C%20Samambaia',
+    );
+    expect(texto(el)).toContain('A feira deste dia foi cancelada.');
+  });
+
+  it('FI-S4: reserva antiga sem lugar segue como antes', async () => {
+    const { el, backend, assentar } = await abrir();
+    (await pedido(backend)).flush(reserva('PENDENTE'));
+    await assentar();
+    expect(Array.from(el.querySelectorAll('dt')).map((d) => d.textContent?.trim())).toEqual(['Banca', 'Retirada', 'Itens']);
+    expect(texto(el)).not.toContain('cancelada');
+  });
+
   it('código em minúsculas no link pede em maiúsculas', async () => {
     const { el, backend, assentar } = await abrir(' r7k2m9xp ');
     (await pedido(backend)).flush(reserva());

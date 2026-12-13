@@ -65,9 +65,50 @@ public class FeiraService implements ProximoDiaDeFeira {
     public record ProximaFeira(LocalDate data, FeiraDia dia, Long localId) {
     }
 
-    /** {@code mudancas}: as dos próximos dias, para a vitrine avisar. */
+    /**
+     * {@code mudancas}: as dos próximos dias, para a vitrine avisar. {@code datas}: as datas com feira dos próximos
+     * 7 dias, para a vitrine filtrar as bancas (FI-S4).
+     */
     public record Publica(List<FeiraDia> diasAtivos, Optional<ProximaFeira> proxima, Map<Long, LocalFeira> lugares,
-            List<FeiraDataExcecao> mudancas) {
+            List<FeiraDataExcecao> mudancas, List<DataDeFeira> datas) {
+    }
+
+    /** Quantos dias à frente a vitrine oferece para escolher a data (FI-S4). */
+    static final int DIAS_DE_DATAS_NA_VITRINE = 7;
+
+    /** Uma data que tem feira: o dia da semana, o lugar onde ela acontece e se é fora do lugar de costume. */
+    public record DataDeFeira(LocalDate data, FeiraDia dia, Long localId, boolean outroLugar) {
+    }
+
+    /**
+     * Tudo o que as contas de data precisam, lido uma vez: os dias ativos, as mudanças dos próximos dias (por data),
+     * os lugares e o momento da leitura.
+     */
+    record Calendario(List<FeiraDia> ativos, Map<LocalDate, FeiraDataExcecao> mudancas, Map<Long, LocalFeira> lugares,
+            LocalDateTime agora) {
+
+        /** As datas com feira a partir de agora, nos próximos {@code dias} dias. */
+        List<DataDeFeira> datas(int dias) {
+            return FeiraService.datas(ativos, mudancas, agora, dias);
+        }
+
+        /** A data como a reserva e a vitrine usam: horários do dia e o lugar com endereço. */
+        Dia dia(DataDeFeira d) {
+            LocalFeira lugar = d.localId() == null ? null : lugares.get(d.localId());
+            return new Dia(d.data(), d.dia().abertura(), d.dia().fechamento(), lugar == null ? null : lugar.nome(),
+                    lugar == null ? null : lugar.endereco());
+        }
+
+        /** A feira dessa data, se tem: dia ativo naquele dia da semana e não cancelada. */
+        Optional<DataDeFeira> naData(LocalDate data) {
+            FeiraDataExcecao mudanca = mudancas.get(data);
+            if (mudanca != null && mudanca.cancelada()) {
+                return Optional.empty();
+            }
+            return ativos.stream().filter(d -> d.diaDaSemana() == data.getDayOfWeek()).findFirst()
+                    .map(d -> new DataDeFeira(data, d, mudanca != null ? mudanca.localId() : d.localId(),
+                            mudanca != null));
+        }
     }
 
     @Transactional(readOnly = true)
@@ -164,20 +205,27 @@ public class FeiraService implements ProximoDiaDeFeira {
     /** O que o público vê: só os dias ativos (US-10), a próxima feira, os lugares e as mudanças por data. */
     @Transactional(readOnly = true)
     public Publica publica() {
+        Calendario c = calendario();
+        // Só mudança de data que ainda tem feira naquele dia da semana interessa ao público.
+        List<FeiraDataExcecao> visiveis = c.mudancas().values().stream()
+                .filter(m -> c.ativos().stream().anyMatch(d -> d.diaDaSemana() == m.data().getDayOfWeek()))
+                .sorted(java.util.Comparator.comparing(FeiraDataExcecao::data))
+                .toList();
+        return new Publica(c.ativos(), proxima(c.ativos(), c.mudancas(), c.agora()), c.lugares(), visiveis,
+                c.datas(DIAS_DE_DATAS_NA_VITRINE));
+    }
+
+    /** Lê os dias ativos, as mudanças dos próximos dias e os lugares. Quem chama abre a transação. */
+    Calendario calendario() {
         List<FeiraDia> ativos = dias.findAllByOrderByDiaSemanaAsc().stream().filter(FeiraDia::ativo).toList();
         LocalDateTime agora = LocalDateTime.now(relogio);
         LocalDate hoje = agora.toLocalDate();
-        List<FeiraDataExcecao> mudancas = excecoes.findAllByDataBetweenOrderByDataAsc(hoje,
-                hoje.plusDays(DIAS_DE_MUDANCAS_NA_VITRINE));
-        Map<LocalDate, FeiraDataExcecao> porData = mudancas.stream()
+        Map<LocalDate, FeiraDataExcecao> porData = excecoes.findAllByDataBetweenOrderByDataAsc(hoje,
+                hoje.plusDays(DIAS_DE_MUDANCAS_NA_VITRINE)).stream()
                 .collect(Collectors.toMap(FeiraDataExcecao::data, Function.identity()));
         Map<Long, LocalFeira> todosOsLugares = lugares.findAll().stream()
                 .collect(Collectors.toMap(LocalFeira::id, Function.identity()));
-        // Só mudança de data que ainda tem feira naquele dia da semana interessa ao público.
-        List<FeiraDataExcecao> visiveis = mudancas.stream()
-                .filter(m -> ativos.stream().anyMatch(d -> d.diaDaSemana() == m.data().getDayOfWeek()))
-                .toList();
-        return new Publica(ativos, proxima(ativos, porData, agora), todosOsLugares, visiveis);
+        return new Calendario(ativos, porData, todosOsLugares, agora);
     }
 
     @Override
@@ -189,6 +237,30 @@ public class FeiraService implements ProximoDiaDeFeira {
             return new Dia(f.data(), f.dia().abertura(), f.dia().fechamento(), lugar == null ? null : lugar.nome(),
                     lugar == null ? null : lugar.endereco());
         });
+    }
+
+    /**
+     * Função pura: as datas com feira de hoje até {@code dias} dias à frente (sem incluir o último). Hoje só conta
+     * se o horário de fechamento ainda não passou; data cancelada fica de fora (DD-1).
+     */
+    static List<DataDeFeira> datas(List<FeiraDia> ativos, Map<LocalDate, FeiraDataExcecao> mudancas,
+            LocalDateTime agora, int dias) {
+        List<DataDeFeira> resultado = new ArrayList<>();
+        for (int i = 0; i < dias; i++) {
+            LocalDate data = agora.toLocalDate().plusDays(i);
+            for (FeiraDia d : ativos) {
+                if (d.diaDaSemana() == data.getDayOfWeek()
+                        && (i > 0 || agora.toLocalTime().isBefore(d.fechamento()))) {
+                    FeiraDataExcecao mudanca = mudancas.get(data);
+                    if (mudanca != null && mudanca.cancelada()) {
+                        continue;
+                    }
+                    resultado.add(new DataDeFeira(data, d, mudanca != null ? mudanca.localId() : d.localId(),
+                            mudanca != null));
+                }
+            }
+        }
+        return resultado;
     }
 
     /** Sem mudanças por data (atalho para o teste). */

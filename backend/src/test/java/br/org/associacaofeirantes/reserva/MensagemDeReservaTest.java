@@ -23,6 +23,19 @@ class MensagemDeReservaTest {
     }
 
     @Test
+    void confirmacaoDizOndeRetirarQuandoAReservaTemLugar() {
+        String texto = MensagemDeReserva.para(EstadoReserva.CONFIRMADA, "Joana", "Frutas do Zé", "R7K2M9XP",
+                LocalDate.of(2027, 4, 15), "12:00", List.of(new Item("tomate", "2 kg")),
+                "Estacionamento de Samambaia", "QS 1, Samambaia");
+        assertThat(texto).isEqualTo("Olá, Joana! Sua reserva R7K2M9XP na banca Frutas do Zé foi confirmada para "
+                + "quinta-feira, 15/04, às 12:00: 2 kg de tomate. Pode retirar na banca. "
+                + "Local: Estacionamento de Samambaia, QS 1, Samambaia.");
+        assertThat(MensagemDeReserva.para(EstadoReserva.CONFIRMADA, "Joana", "B", "R7K2M9XP",
+                LocalDate.of(2027, 4, 15), "12:00", ITENS, "Praça do Riacho Fundo", null))
+                .endsWith("Pode retirar na banca. Local: Praça do Riacho Fundo.");
+    }
+
+    @Test
     void recusaAgradeceSemListarItens() {
         String texto = MensagemDeReserva.para(EstadoReserva.RECUSADA, "Maria", "Frutas do Zé", "R7K2M9XP",
                 LocalDate.of(2026, 12, 12), "09:30", ITENS);

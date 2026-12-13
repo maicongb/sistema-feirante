@@ -1,5 +1,6 @@
 package br.org.associacaofeirantes.reserva.service;
 
+import br.org.associacaofeirantes.associacao.api.AgendaDasBancas;
 import br.org.associacaofeirantes.feirante.api.BancaParaReserva;
 import br.org.associacaofeirantes.reserva.domain.AcaoDoFeirante;
 import br.org.associacaofeirantes.reserva.domain.EstadoReserva;
@@ -27,11 +28,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class ReservaFeiranteService {
 
     private final BancaParaReserva bancas;
+    private final AgendaDasBancas agenda;
     private final JdbcClient jdbc;
     private final Clock relogio;
 
-    ReservaFeiranteService(BancaParaReserva bancas, JdbcClient jdbc, Clock relogio) {
+    ReservaFeiranteService(BancaParaReserva bancas, AgendaDasBancas agenda, JdbcClient jdbc, Clock relogio) {
         this.bancas = bancas;
+        this.agenda = agenda;
         this.jdbc = jdbc;
         this.relogio = relogio;
     }
@@ -39,10 +42,14 @@ public class ReservaFeiranteService {
     public record Item(String nome, String quantidade) {
     }
 
-    /** Telefone e nome ficam nulos depois da anonimização (S5). */
+    /**
+     * Telefone e nome ficam nulos depois da anonimização (S5). {@code local}: onde retirar, nulo nas reservas antigas
+     * (FI-S4). {@code aviso}: {@code FEIRA_CANCELADA} quando a feira daquela data foi cancelada depois, ou
+     * {@code NAO_VAI} quando a Diretoria marcou que a banca não vai nela; o feirante avisa o cliente (DI-2).
+     */
     public record Reserva(long id, String codigo, String estado, LocalDate diaFeira, String retiradaHorario,
             String clienteNome, String clienteTelefone, String observacao, List<Item> itens, Instant criadoEm,
-            Instant fechamentoEm, String mensagemSugerida) {
+            Instant fechamentoEm, String mensagemSugerida, ReservaClienteService.Lugar local, String aviso) {
     }
 
     @Transactional(readOnly = true)
@@ -54,7 +61,7 @@ public class ReservaFeiranteService {
         String filtroEstado = estado == null || estado.isBlank() ? null : estadoValido(estado).name();
         List<Linha> linhas = jdbc.sql("""
                 SELECT id, codigo, estado, dia_feira, retirada_horario, cliente_nome, cliente_telefone, observacao,
-                       criado_em, fechamento_em
+                       criado_em, fechamento_em, local_nome, local_endereco
                 FROM reserva
                 WHERE banca_id = :banca
                   AND (CAST(:estado AS varchar) IS NULL OR estado = :estado)
@@ -64,14 +71,15 @@ public class ReservaFeiranteService {
                 .param("banca", banca.get().id()).param("estado", filtroEstado).param("dia", diaFeira)
                 .query(ReservaFeiranteService::linha).list();
         Map<Long, List<Item>> itens = itensDe(linhas.stream().map(Linha::id).toList());
-        return linhas.stream().map(l -> montar(l, itens.getOrDefault(l.id(), List.of()), banca.get().nome()))
-                .toList();
+        Map<LocalDate, String> avisos = new HashMap<>();
+        return linhas.stream().map(l -> montar(l, itens.getOrDefault(l.id(), List.of()), banca.get().nome(),
+                avisos.computeIfAbsent(l.dia(), d -> aviso(associadoId, d)))).toList();
     }
 
     @Transactional(readOnly = true)
     public Reserva detalhe(long associadoId, long id) {
         var banca = bancas.doAssociado(associadoId).orElseThrow(ReservaFeiranteService::naoEncontrada);
-        return montarDe(id, banca.id(), banca.nome(), false);
+        return montarDe(id, associadoId, banca.id(), banca.nome());
     }
 
     @Transactional
@@ -88,7 +96,7 @@ public class ReservaFeiranteService {
         Instant agora = relogio.instant();
 
         if (estado == acao.destino()) {
-            return montarDe(id, banca.id(), banca.nome(), false);
+            return montarDe(id, associadoId, banca.id(), banca.nome());
         }
         if (estado != acao.origem()) {
             throw incompativel(estado, acao);
@@ -104,18 +112,30 @@ public class ReservaFeiranteService {
                 """)
                 .param("novo", acao.destino().name()).param("agora", Timestamp.from(agora))
                 .param("responde", acao != AcaoDoFeirante.CONCLUIR).param("id", id).update();
-        return montarDe(id, banca.id(), banca.nome(), false);
+        return montarDe(id, associadoId, banca.id(), banca.nome());
     }
 
-    private Reserva montarDe(long id, long bancaId, String bancaNome, boolean ignorado) {
+    /** Só reserva que ainda pode ser retirada ganha aviso; data passada não interessa mais. */
+    private String aviso(long associadoId, LocalDate dia) {
+        if (dia.isBefore(LocalDate.now(relogio))) {
+            return null;
+        }
+        if (agenda.cancelada(dia)) {
+            return "FEIRA_CANCELADA";
+        }
+        return agenda.naoVai(associadoId, dia) ? "NAO_VAI" : null;
+    }
+
+    private Reserva montarDe(long id, long associadoId, long bancaId, String bancaNome) {
         Linha linha = jdbc.sql("""
                 SELECT id, codigo, estado, dia_feira, retirada_horario, cliente_nome, cliente_telefone, observacao,
-                       criado_em, fechamento_em
+                       criado_em, fechamento_em, local_nome, local_endereco
                 FROM reserva WHERE id = :id AND banca_id = :banca
                 """)
                 .param("id", id).param("banca", bancaId).query(ReservaFeiranteService::linha).optional()
                 .orElseThrow(ReservaFeiranteService::naoEncontrada);
-        return montar(linha, itensDe(List.of(id)).getOrDefault(id, List.of()), bancaNome);
+        return montar(linha, itensDe(List.of(id)).getOrDefault(id, List.of()), bancaNome,
+                aviso(associadoId, linha.dia()));
     }
 
     private Map<Long, List<Item>> itensDe(List<Long> ids) {
@@ -134,23 +154,27 @@ public class ReservaFeiranteService {
     }
 
     private record Linha(long id, String codigo, EstadoReserva estado, LocalDate dia, LocalTime retirada, String nome,
-            String telefone, String observacao, Instant criadoEm, Instant fechamentoEm) {
+            String telefone, String observacao, Instant criadoEm, Instant fechamentoEm, String localNome,
+            String localEndereco) {
     }
 
     private static Linha linha(java.sql.ResultSet rs, int i) throws java.sql.SQLException {
         return new Linha(rs.getLong("id"), rs.getString("codigo").trim(), EstadoReserva.valueOf(rs.getString("estado")),
                 rs.getObject("dia_feira", LocalDate.class), rs.getObject("retirada_horario", LocalTime.class),
                 rs.getString("cliente_nome"), rs.getString("cliente_telefone"), rs.getString("observacao"),
-                rs.getTimestamp("criado_em").toInstant(), rs.getTimestamp("fechamento_em").toInstant());
+                rs.getTimestamp("criado_em").toInstant(), rs.getTimestamp("fechamento_em").toInstant(),
+                rs.getString("local_nome"), rs.getString("local_endereco"));
     }
 
-    private static Reserva montar(Linha l, List<Item> itens, String bancaNome) {
+    private static Reserva montar(Linha l, List<Item> itens, String bancaNome, String aviso) {
         String horario = l.retirada().format(ReservaClienteService.HORA);
         String mensagem = l.telefone() == null ? null
                 : MensagemDeReserva.para(l.estado(), l.nome(), bancaNome, l.codigo(), l.dia(), horario,
-                        itens.stream().map(i -> new MensagemDeReserva.Item(i.nome(), i.quantidade())).toList());
+                        itens.stream().map(i -> new MensagemDeReserva.Item(i.nome(), i.quantidade())).toList(),
+                        l.localNome(), l.localEndereco());
         return new Reserva(l.id(), l.codigo(), l.estado().name(), l.dia(), horario, l.nome(), l.telefone(),
-                l.observacao(), itens, l.criadoEm(), l.fechamentoEm(), mensagem);
+                l.observacao(), itens, l.criadoEm(), l.fechamentoEm(), mensagem,
+                ReservaClienteService.Lugar.de(l.localNome(), l.localEndereco()), aviso);
     }
 
     private static EstadoReserva estadoValido(String texto) {

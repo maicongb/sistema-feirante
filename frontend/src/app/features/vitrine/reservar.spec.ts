@@ -91,6 +91,26 @@ describe('T-C3 reservar', () => {
     expect(texto(el)).toContain('Eles são apagados em 30 dias.');
   });
 
+  it('FI-S4: usa a próxima data da banca com o lugar e mostra onde retirar depois de reservar', async () => {
+    const samambaia = { nome: 'Estacionamento de Samambaia', endereco: 'QS 1, Samambaia' };
+    const { el, backend, assentar } = await abrir({
+      ...BANCA,
+      proximaData: { data: '2027-04-15', diaSemana: 4, abertura: '07:00', fechamento: '13:00', local: samambaia },
+    });
+    expect(texto(el)).toContain('Quinta, 15/04/2027, das 07:00 às 13:00, Estacionamento de Samambaia');
+    expect(texto(el)).not.toContain('Sábado, 12/12/2026');
+    expect(texto(el)).toContain('A feira funciona das 07:00 às 13:00.');
+    preencher(el);
+    enviar(el);
+    const req = await pedido(backend, URL_RESERVA, 'POST');
+    req.flush({ ...CRIADA, diaFeira: '2027-04-15', local: samambaia }, { status: 201, statusText: 'Created' });
+    await assentar();
+    expect(texto(el)).toContain('Estacionamento de Samambaia, QS 1, Samambaia');
+    expect(el.querySelector('a[href^="https://www.google.com/maps/"]')?.getAttribute('href')).toBe(
+      'https://www.google.com/maps/search/?api=1&query=QS%201%2C%20Samambaia',
+    );
+  });
+
   it('banca que não aceita reserva explica em vez de mostrar o formulário', async () => {
     const { el } = await abrir({ ...BANCA, aceitaReserva: false });
     expect(texto(el)).toContain('Esta banca não está aceitando reservas agora');

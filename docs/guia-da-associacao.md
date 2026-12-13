@@ -1,6 +1,6 @@
 # Guia da Associação (Diretoria)
 
-Como administrar o sistema da feira. Funciona no computador (recomendado) e no celular. Versão 1.6 (feira itinerante, FI-S3: dias na feira de cada associado, seção 3). Versão 1.5: FI-S2, setores e boxes de cada lugar, seção 2. Versão 1.4: FI-S1, lugares da feira e mudanças por data, seção 2. Versão 1.3 (Fase 2 completa: contas da Diretoria e Minha conta, seção 1; cartaz da banca e foto na carteirinha, seção 3; comprovante na baixa e resumo do mês, seção 4). Versão 1.2: F2-S10, quem leu o comunicado, seção 5. Versão 1.1: F2-S6, documento em PDF no comunicado, seção 5.
+Como administrar o sistema da feira. Funciona no computador (recomendado) e no celular. Versão 1.7 (feira itinerante, FI-S4: vitrine e reservas por dia, seção 2). Versão 1.6: FI-S3, dias na feira de cada associado, seção 3. Versão 1.5: FI-S2, setores e boxes de cada lugar, seção 2. Versão 1.4: FI-S1, lugares da feira e mudanças por data, seção 2. Versão 1.3 (Fase 2 completa: contas da Diretoria e Minha conta, seção 1; cartaz da banca e foto na carteirinha, seção 3; comprovante na baixa e resumo do mês, seção 4). Versão 1.2: F2-S10, quem leu o comunicado, seção 5. Versão 1.1: F2-S6, documento em PDF no comunicado, seção 5.
 
 ## 1. Entrar
 
@@ -15,7 +15,7 @@ Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), d
 ## 2. Montar a feira (faça nesta ordem, uma vez)
 
 1. **Setores e boxes:** escolha o **Lugar** no alto, crie os setores ("Nome do novo setor") e depois os boxes, cada um dentro de um setor. Cada lugar tem os seus setores e boxes, e o mesmo número de box pode existir em outro lugar. Setor só sai se não tiver boxes. É aqui também que você pode definir um **valor próprio para um box** (zero isenta o box; vale para as próximas mensalidades).
-2. **Lugares e dias de feira:** em **Lugares**, cadastre os lugares onde a feira acontece (nome e, se quiser, endereço para o **Ver no mapa**). Depois, em **Dias de feira**, marque os dias, os horários de **Abre** e **Fecha** e o **Lugar** de cada dia, e toque em **Salvar dias de feira**. O fechamento precisa ser depois da abertura. Quando uma data for cancelada ou mudar de lugar, marque em **Lugares**, **Nova mudança** (passo a passo no `manual-diretoria.md`, seção 14).
+2. **Lugares e dias de feira:** em **Lugares**, cadastre os lugares onde a feira acontece (nome e, se quiser, endereço para o **Ver no mapa**). Depois, em **Dias de feira**, marque os dias, os horários de **Abre** e **Fecha** e o **Lugar** de cada dia, e toque em **Salvar dias de feira**. O fechamento precisa ser depois da abertura. Quando uma data for cancelada ou mudar de lugar, marque em **Lugares**, **Nova mudança** (passo a passo no `manual-diretoria.md`, seção 14). Ao cancelar, a mensagem diz quantas reservas a data tinha; o feirante e o cliente veem o aviso (seção 17 do manual).
 3. **Categorias:** as categorias dos produtos (hortifrúti etc.). Dá para criar, renomear e remover; categoria em uso não sai.
 4. **Cobrança, Configuração de cobrança:** valor padrão por box, dia do vencimento (1 a 28), tolerância em dias, **chave Pix** e **WhatsApp** da associação, **nome do recebedor** e **cidade** (ligam o Pix com valor para o feirante; veja a seção 12 do manual da Diretoria), e o limite de reservas pendentes por telefone e banca.
 

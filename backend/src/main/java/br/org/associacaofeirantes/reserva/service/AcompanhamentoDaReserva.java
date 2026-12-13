@@ -1,5 +1,6 @@
 package br.org.associacaofeirantes.reserva.service;
 
+import br.org.associacaofeirantes.associacao.api.AgendaDasBancas;
 import br.org.associacaofeirantes.feirante.api.BancaParaReserva;
 import br.org.associacaofeirantes.reserva.domain.CodigoDeReserva;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
@@ -23,11 +24,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class AcompanhamentoDaReserva {
 
     private final BancaParaReserva bancas;
+    private final AgendaDasBancas agenda;
     private final JdbcClient jdbc;
     private final Clock relogio;
 
-    AcompanhamentoDaReserva(BancaParaReserva bancas, JdbcClient jdbc, Clock relogio) {
+    AcompanhamentoDaReserva(BancaParaReserva bancas, AgendaDasBancas agenda, JdbcClient jdbc, Clock relogio) {
         this.bancas = bancas;
+        this.agenda = agenda;
         this.jdbc = jdbc;
         this.relogio = relogio;
     }
@@ -38,13 +41,17 @@ public class AcompanhamentoDaReserva {
     public record Item(String nome, String quantidade) {
     }
 
-    /** O que o cliente vê. Nunca ganha nome, telefone, observação nem o id interno da reserva. */
+    /**
+     * O que o cliente vê. Nunca ganha nome, telefone, observação nem o id interno da reserva. {@code local}: onde
+     * retirar, nulo nas reservas antigas (FI-S4). {@code feiraCancelada}: a feira daquela data foi cancelada depois
+     * da reserva (DI-2).
+     */
     public record Situacao(String codigo, String estado, Banca banca, LocalDate diaFeira, String retiradaHorario,
-            List<Item> itens, Instant disponivelAte) {
+            List<Item> itens, Instant disponivelAte, ReservaClienteService.Lugar local, boolean feiraCancelada) {
     }
 
     private record Linha(long id, String codigo, String estado, long bancaId, LocalDate diaFeira,
-            LocalTime retirada, Instant criadoEm) {
+            LocalTime retirada, Instant criadoEm, String localNome, String localEndereco) {
     }
 
     @Transactional(readOnly = true)
@@ -52,7 +59,8 @@ public class AcompanhamentoDaReserva {
         String codigo = CodigoDeReserva.normalizar(texto).orElseThrow(AcompanhamentoDaReserva::naoEncontrada);
         Instant agora = relogio.instant();
         Linha linha = jdbc.sql("""
-                SELECT id, codigo, estado, banca_id, dia_feira, retirada_horario, criado_em
+                SELECT id, codigo, estado, banca_id, dia_feira, retirada_horario, criado_em, local_nome,
+                       local_endereco
                 FROM reserva
                 WHERE codigo = :codigo AND anonimizado_em IS NULL AND criado_em > :limite
                 """)
@@ -60,7 +68,8 @@ public class AcompanhamentoDaReserva {
                 .param("limite", Timestamp.from(agora.minus(CicloDeVidaDaReserva.RETENCAO)))
                 .query((rs, i) -> new Linha(rs.getLong("id"), rs.getString("codigo").trim(), rs.getString("estado"),
                         rs.getLong("banca_id"), rs.getObject("dia_feira", LocalDate.class),
-                        rs.getObject("retirada_horario", LocalTime.class), rs.getTimestamp("criado_em").toInstant()))
+                        rs.getObject("retirada_horario", LocalTime.class), rs.getTimestamp("criado_em").toInstant(),
+                        rs.getString("local_nome"), rs.getString("local_endereco")))
                 .optional().orElseThrow(AcompanhamentoDaReserva::naoEncontrada);
         BancaParaReserva.Banca banca = bancas.porId(linha.bancaId())
                 .orElseThrow(AcompanhamentoDaReserva::naoEncontrada);
@@ -70,7 +79,9 @@ public class AcompanhamentoDaReserva {
                 .query((rs, i) -> new Item(rs.getString("nome_produto"), rs.getString("quantidade"))).list();
         return new Situacao(linha.codigo(), linha.estado(), new Banca(banca.id(), banca.nome()), linha.diaFeira(),
                 linha.retirada().format(ReservaClienteService.HORA), itens,
-                linha.criadoEm().plus(CicloDeVidaDaReserva.RETENCAO));
+                linha.criadoEm().plus(CicloDeVidaDaReserva.RETENCAO),
+                ReservaClienteService.Lugar.de(linha.localNome(), linha.localEndereco()),
+                !linha.diaFeira().isBefore(LocalDate.now(relogio)) && agenda.cancelada(linha.diaFeira()));
     }
 
     private static NegocioException naoEncontrada() {

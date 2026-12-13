@@ -8,8 +8,12 @@ import br.org.associacaofeirantes.shared.util.Pagina;
 import br.org.associacaofeirantes.vitrine.service.VitrineService;
 import br.org.associacaofeirantes.vitrine.service.VitrineService.BancaCompleta;
 import br.org.associacaofeirantes.vitrine.service.VitrineService.BancaResumo;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,6 +24,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/public")
 class VitrineController {
+
+    private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
 
     private final VitrineService servico;
 
@@ -48,11 +54,41 @@ class VitrineController {
         }
     }
 
+    /** Onde fica o lugar: o endereço pode faltar (a tela monta o link do mapa a partir dele). */
+    record LocalResposta(String nome, String endereco) {
+        static LocalResposta de(String nome, String endereco) {
+            return nome == null ? null : new LocalResposta(nome, endereco);
+        }
+    }
+
+    /** Um dia da banca na semana (FI-S4): o lugar de costume e os boxes dela lá. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record OndeResposta(int diaSemana, LocalResposta local, List<BoxResposta> boxes, LocalDate desde,
+            LocalDate ate) {
+        static OndeResposta de(VitrineService.Onde o) {
+            return new OndeResposta(o.dia().diaSemana(), LocalResposta.de(o.dia().localNome(), o.dia().localEndereco()),
+                    BoxResposta.de(o.boxes()), o.dia().desde(), o.dia().ate());
+        }
+    }
+
+    /** A próxima data da banca na feira, com o lugar e os horários. */
+    record ProximaDataResposta(LocalDate data, int diaSemana, String abertura, String fechamento,
+            LocalResposta local) {
+    }
+
+    /** {@code proximaData} não vem quando a banca não tem feira aberta pela frente. */
     record BancaResposta(long id, String nome, String descricao, List<BoxResposta> boxes, String whatsappComercial,
-            List<ProdutoDaBancaResposta> produtos, boolean aceitaReserva, UUID fotoId) {
+            List<ProdutoDaBancaResposta> produtos, boolean aceitaReserva, UUID fotoId, List<OndeResposta> onde,
+            ProximaDataResposta proximaData) {
         static BancaResposta de(BancaCompleta b) {
+            ProximaDataResposta proxima = b.proximaData()
+                    .map(d -> new ProximaDataResposta(d.data(), d.data().getDayOfWeek().getValue(),
+                            d.abertura().format(HORA), d.fechamento().format(HORA),
+                            LocalResposta.de(d.localNome(), d.localEndereco())))
+                    .orElse(null);
             return new BancaResposta(b.id(), b.nome(), b.descricao(), BoxResposta.de(b.boxes()), b.whatsappComercial(),
-                    b.produtos().stream().map(ProdutoDaBancaResposta::de).toList(), b.aceitaReserva(), b.fotoId());
+                    b.produtos().stream().map(ProdutoDaBancaResposta::de).toList(), b.aceitaReserva(), b.fotoId(),
+                    b.onde().stream().map(OndeResposta::de).toList(), proxima);
         }
     }
 
@@ -76,11 +112,13 @@ class VitrineController {
                 .toList();
     }
 
+    /** {@code data} (FI-S4): só as bancas que estão na feira nessa data. */
     @GetMapping("/bancas")
     Pagina<BancaResumoResposta> bancas(@RequestParam(required = false) String q,
-            @RequestParam(required = false) Long categoriaId, @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return servico.bancas(q, categoriaId, page, size).mapear(BancaResumoResposta::de);
+            @RequestParam(required = false) Long categoriaId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return servico.bancas(q, categoriaId, data, page, size).mapear(BancaResumoResposta::de);
     }
 
     @GetMapping("/bancas/{id}")
@@ -90,8 +128,9 @@ class VitrineController {
 
     @GetMapping("/produtos")
     Pagina<ProdutoResposta> produtos(@RequestParam(required = false) String q,
-            @RequestParam(required = false) Long categoriaId, @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return servico.produtos(q, categoriaId, page, size).mapear(ProdutoResposta::de);
+            @RequestParam(required = false) Long categoriaId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return servico.produtos(q, categoriaId, data, page, size).mapear(ProdutoResposta::de);
     }
 }

@@ -11,11 +11,14 @@ import { FaixaAviso } from '../../shared/ui/faixa-aviso';
 import { FaixaConexao } from '../../shared/ui/faixa-conexao';
 import { Icone } from '../../shared/ui/icone';
 import { SeloDisponibilidade } from '../../shared/ui/selo-disponibilidade';
+import { formatarData, nomeDoDia } from '../../shared/util/data';
+import { linkDoMapa } from '../../shared/util/mapa';
 import { momentoDoCarimbo } from './recente';
 
 /**
  * T-C2: página pública da banca (US-25). "Falar no WhatsApp" só aparece quando a banca tem número.
  * Banca oculta ou inexistente: "Banca não encontrada", sem dizer por quê.
+ * FI-S4: "Onde encontrar" lista os dias da banca com o lugar, o box de cada lugar e o mapa.
  */
 @Component({
   selector: 'app-banca-publica',
@@ -36,8 +39,39 @@ import { momentoDoCarimbo } from './recente';
         @if (b.descricao) {
           <p>{{ b.descricao }}</p>
         }
-        @for (box of b.boxes; track $index) {
-          <p class="box"><strong>Box {{ box.numero }}</strong> · {{ box.setor }}{{ box.local ? ' · ' + box.local : '' }}</p>
+        @if (b.onde?.length) {
+          <section class="secao" aria-labelledby="titulo-onde">
+            <h2 id="titulo-onde">Onde encontrar</h2>
+            @if (b.proximaData; as p) {
+              <p class="proxima">
+                <strong>Próxima feira da banca:</strong> {{ nomeDoDia(p.diaSemana) }}, {{ formatarData(p.data) }}, das {{ p.abertura }} às
+                {{ p.fechamento }}{{ p.local ? ', ' + p.local.nome : '' }}
+              </p>
+            }
+            <ul class="itens">
+              @for (o of b.onde; track o.diaSemana) {
+                <li class="item">
+                  <span class="nome">{{ nomeDoDia(o.diaSemana) }}{{ o.local ? ': ' + o.local.nome : '' }}</span>
+                  @for (box of o.boxes; track $index) {
+                    <span class="apoio">Box {{ box.numero }} · {{ box.setor }}</span>
+                  }
+                  @if (o.desde) {
+                    <span class="apoio">A partir de {{ formatarData(o.desde) }}</span>
+                  }
+                  @if (o.ate) {
+                    <span class="apoio">Até {{ formatarData(o.ate) }}</span>
+                  }
+                  @if (o.local?.endereco; as endereco) {
+                    <a class="mapa" [href]="mapa(endereco)" target="_blank" rel="noopener">Ver no mapa <span class="oculto">({{ o.local!.nome }})</span></a>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        } @else {
+          @for (box of b.boxes; track $index) {
+            <p class="box"><strong>Box {{ box.numero }}</strong> · {{ box.setor }}{{ box.local ? ' · ' + box.local : '' }}</p>
+          }
         }
         @if (b.aceitaReserva) {
           <a appBotao [routerLink]="['/bancas', b.id, 'reservar']">Reservar produtos</a>
@@ -89,8 +123,16 @@ import { momentoDoCarimbo } from './recente';
     h1 {
       overflow-wrap: anywhere;
     }
-    .box {
+    .box,
+    .proxima {
       font-size: var(--feira-fonte-corpo);
+    }
+    .mapa {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--feira-alvo);
+      color: var(--feira-primaria);
+      font-weight: 700;
     }
     .secao {
       display: grid;
@@ -156,6 +198,9 @@ export class BancaPublica {
 
   /** Endereço público da foto (F2-S3): a grande só no topo, a miniatura na lista. */
   protected readonly foto = enderecoDaFoto;
+  protected readonly mapa = linkDoMapa;
+  protected readonly nomeDoDia = nomeDoDia;
+  protected readonly formatarData = formatarData;
 
   protected readonly banca = signal<DadosDaBanca | null>(null);
   protected readonly naoEncontrada = signal(false);

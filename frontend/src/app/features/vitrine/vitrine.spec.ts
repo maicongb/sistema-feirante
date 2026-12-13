@@ -110,7 +110,7 @@ describe('T-C1 vitrine', () => {
     await assentar(fixture);
     expect(texto(el)).toContain('Nada encontrado');
     botaoPorTexto(el, 'Limpar busca').click();
-    expect(navegar).toHaveBeenCalledWith([], { queryParams: { q: null, categoria: null }, replaceUrl: true });
+    expect(navegar).toHaveBeenCalledWith([], { queryParams: { q: null, categoria: null, data: null }, replaceUrl: true });
   });
 
   it('busca com uma letra avisa e não chama a API', async () => {
@@ -130,7 +130,7 @@ describe('T-C1 vitrine', () => {
     backend.expectOne('/api/v1/public/bancas?page=0&size=20').flush(pagina([BANCA]));
     await assentar(fixture);
     botaoPorTexto(el, 'Queijos').click();
-    expect(navegar).toHaveBeenCalledWith([], { queryParams: { q: null, categoria: 2 }, replaceUrl: true });
+    expect(navegar).toHaveBeenCalledWith([], { queryParams: { q: null, categoria: 2, data: null }, replaceUrl: true });
   });
 
   it('resposta atrasada de uma busca anterior não apaga o resultado da busca nova', async () => {
@@ -392,5 +392,73 @@ describe('T-C1 vitrine: avisos da feira (S8)', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(texto(el)).not.toContain('Avisos da feira');
     expect(texto(el)).toContain('Banca da Maria');
+  });
+});
+
+describe('FI-S4 vitrine e banca por dia', () => {
+  const SAMAMBAIA = { nome: 'Estacionamento de Samambaia', endereco: 'QS 1, Samambaia' };
+  const FEIRA_COM_DATAS = {
+    ...FEIRA,
+    datas: [
+      { data: '2027-04-14', diaSemana: 3, abertura: '07:00', fechamento: '13:00', local: { nome: 'Praça do Riacho Fundo' } },
+      { data: '2027-04-15', diaSemana: 4, abertura: '07:00', fechamento: '13:00', local: SAMAMBAIA },
+    ],
+  };
+
+  it('mostra "Todas as bancas" e um botão por data com o lugar; escolher a data vai para o endereço', async () => {
+    const { backend, fixture, el, navegar } = await abrir({}, [], FEIRA_COM_DATAS);
+    backend.expectOne('/api/v1/public/bancas?page=0&size=20').flush(pagina([BANCA]));
+    await assentar(fixture);
+    const grupo = el.querySelector('[aria-label="Dia da feira"]')!;
+    const botoes = Array.from(grupo.querySelectorAll('button')).map((b) => b.textContent?.trim());
+    expect(botoes).toEqual(['Todas as bancas', 'Qua 14/04 · Praça do Riacho Fundo', 'Qui 15/04 · Estacionamento de Samambaia']);
+    expect(botaoPorTexto(el, 'Todas as bancas').getAttribute('aria-pressed')).toBe('true');
+    botaoPorTexto(el, 'Qui 15/04 · Estacionamento de Samambaia').click();
+    expect(navegar).toHaveBeenCalledWith([], { queryParams: { q: null, categoria: null, data: '2027-04-15' }, replaceUrl: true });
+  });
+
+  it('com a data no endereço pede só as bancas daquela data e, sem nenhuma, oferece ver todas', async () => {
+    const { backend, fixture, el, navegar } = await abrir({ data: '2027-04-15' }, [], FEIRA_COM_DATAS);
+    backend.expectOne('/api/v1/public/bancas?page=0&size=20&data=2027-04-15').flush(pagina([]));
+    await assentar(fixture);
+    expect(botaoPorTexto(el, 'Qui 15/04 · Estacionamento de Samambaia').getAttribute('aria-pressed')).toBe('true');
+    expect(texto(el)).toContain('Nenhuma banca nesta data');
+    botaoPorTexto(el, 'Ver todas as bancas').click();
+    expect(navegar).toHaveBeenCalledWith([], { queryParams: { q: null, categoria: null, data: null }, replaceUrl: true });
+  });
+
+  it('data inválida no endereço é ignorada', async () => {
+    const { backend } = await abrir({ data: 'amanha' }, [], FEIRA_COM_DATAS);
+    backend.expectOne('/api/v1/public/bancas?page=0&size=20');
+  });
+
+  it('página da banca: "Onde encontrar" com os dias, o box de cada lugar, a próxima data e o mapa', async () => {
+    const ctx = preparar();
+    const fixture = TestBed.createComponent(BancaPublica);
+    fixture.componentRef.setInput('id', '5');
+    await assentar(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    ctx.backend.expectOne('/api/v1/public/bancas/5').flush({
+      ...BANCA,
+      aceitaReserva: true,
+      produtos: [],
+      onde: [
+        { diaSemana: 3, local: { nome: 'Praça do Riacho Fundo' }, boxes: [] },
+        { diaSemana: 4, local: SAMAMBAIA, boxes: [{ numero: '12', setor: 'Hortifrúti' }], desde: '2027-04-15' },
+      ],
+      proximaData: { data: '2027-04-14', diaSemana: 3, abertura: '07:00', fechamento: '13:00', local: { nome: 'Praça do Riacho Fundo' } },
+    });
+    await assentar(fixture);
+    expect(el.querySelector('#titulo-onde')?.textContent).toContain('Onde encontrar');
+    expect(texto(el)).toContain('Próxima feira da banca: Quarta, 14/04/2027, das 07:00 às 13:00, Praça do Riacho Fundo');
+    expect(texto(el)).toContain('Quinta: Estacionamento de Samambaia');
+    expect(texto(el)).toContain('Box 12 · Hortifrúti');
+    expect(texto(el)).toContain('A partir de 15/04/2027');
+    const mapas = Array.from(el.querySelectorAll<HTMLAnchorElement>('a[href^="https://www.google.com/maps/"]'));
+    expect(mapas.map((a) => a.getAttribute('href'))).toEqual([
+      'https://www.google.com/maps/search/?api=1&query=QS%201%2C%20Samambaia',
+    ]);
+    // A lista antiga de boxes só aparece para a banca sem dias marcados.
+    expect(el.querySelectorAll('.box').length).toBe(0);
   });
 });

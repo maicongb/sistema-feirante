@@ -1,5 +1,6 @@
 package br.org.associacaofeirantes.reserva.service;
 
+import br.org.associacaofeirantes.associacao.api.AgendaDasBancas;
 import br.org.associacaofeirantes.associacao.api.DiretorioPublico;
 import br.org.associacaofeirantes.associacao.api.ProximoDiaDeFeira;
 import br.org.associacaofeirantes.feirante.api.CatalogoPublico;
@@ -46,15 +47,15 @@ public class ReservaClienteService {
 
     private final DiretorioPublico diretorio;
     private final CatalogoPublico catalogo;
-    private final ProximoDiaDeFeira feira;
+    private final AgendaDasBancas agenda;
     private final JdbcClient jdbc;
     private final Clock relogio;
 
-    ReservaClienteService(DiretorioPublico diretorio, CatalogoPublico catalogo, ProximoDiaDeFeira feira,
+    ReservaClienteService(DiretorioPublico diretorio, CatalogoPublico catalogo, AgendaDasBancas agenda,
             JdbcClient jdbc, Clock relogio) {
         this.diretorio = diretorio;
         this.catalogo = catalogo;
-        this.feira = feira;
+        this.agenda = agenda;
         this.jdbc = jdbc;
         this.relogio = relogio;
     }
@@ -84,8 +85,16 @@ public class ReservaClienteService {
     public record ItemCriado(String nome, String quantidade) {
     }
 
+    /** Onde retirar (FI-S4): o lugar da feira naquela data. O endereço pode faltar. */
+    public record Lugar(String nome, String endereco) {
+        static Lugar de(String nome, String endereco) {
+            return nome == null ? null : new Lugar(nome, endereco);
+        }
+    }
+
+    /** {@code local}: nulo nas reservas feitas antes da feira itinerante. */
     public record Criada(String codigo, String estado, LocalDate diaFeira, String retiradaHorario,
-            List<ItemCriado> itens, String whatsappBanca, boolean repetida) {
+            List<ItemCriado> itens, String whatsappBanca, boolean repetida, Lugar local) {
     }
 
     @Transactional
@@ -112,7 +121,8 @@ public class ReservaClienteService {
             return carregar((Long) existente.get()[0], banca, true);
         }
 
-        ProximoDiaDeFeira.Dia dia = feira.proximo().orElseThrow(() -> new NegocioException(
+        // FI-S4 (DI-9): a reserva vai para a próxima data da banca, com o horário e o lugar daquela data.
+        ProximoDiaDeFeira.Dia dia = agenda.proximaData(banca.associadoId()).orElseThrow(() -> new NegocioException(
                 HttpStatus.UNPROCESSABLE_CONTENT, "SEM_DIA_DE_FEIRA",
                 "A feira não tem dia de funcionamento aberto agora. Tente mais tarde."));
         if (pedido.retirada().isBefore(dia.abertura()) || pedido.retirada().isAfter(dia.fechamento())) {
@@ -152,9 +162,9 @@ public class ReservaClienteService {
         long id = jdbc.sql("""
                 INSERT INTO reserva (codigo, banca_id, dia_feira, retirada_horario, fechamento_em, estado,
                     cliente_nome, cliente_telefone, observacao, chave_idempotencia, hash_requisicao,
-                    criado_em, atualizado_em)
+                    criado_em, atualizado_em, local_nome, local_endereco)
                 VALUES (:codigo, :banca, :dia, :retirada, :fechamento, :estado, :nome, :telefone, :obs, :chave,
-                    :hash, :agora, :agora)
+                    :hash, :agora, :agora, :localNome, :localEndereco)
                 RETURNING id
                 """)
                 .param("codigo", codigo).param("banca", bancaId).param("dia", dia.data())
@@ -162,6 +172,7 @@ public class ReservaClienteService {
                 .param("estado", EstadoReserva.PENDENTE.name()).param("nome", pedido.clienteNome())
                 .param("telefone", pedido.clienteTelefone()).param("obs", pedido.observacao())
                 .param("chave", chave).param("hash", hash).param("agora", Timestamp.from(agora))
+                .param("localNome", dia.localNome()).param("localEndereco", dia.localEndereco())
                 .query(Long.class).single();
 
         int ordem = 0;
@@ -178,25 +189,31 @@ public class ReservaClienteService {
     }
 
     private Criada carregar(long id, BancaDetalhada banca, boolean repetida) {
-        var linha = jdbc.sql("SELECT codigo, estado, dia_feira, retirada_horario FROM reserva WHERE id = :id")
+        var linha = jdbc.sql("""
+                SELECT codigo, estado, dia_feira, retirada_horario, local_nome, local_endereco
+                FROM reserva WHERE id = :id
+                """)
                 .param("id", id)
                 .query((rs, i) -> new Object[] {rs.getString("codigo").trim(), rs.getString("estado"),
-                        rs.getObject("dia_feira", LocalDate.class), rs.getObject("retirada_horario", LocalTime.class)})
+                        rs.getObject("dia_feira", LocalDate.class), rs.getObject("retirada_horario", LocalTime.class),
+                        Lugar.de(rs.getString("local_nome"), rs.getString("local_endereco"))})
                 .single();
         List<ItemCriado> itens = jdbc.sql(
                         "SELECT nome_produto, quantidade FROM reserva_item WHERE reserva_id = :id ORDER BY ordem")
                 .param("id", id)
                 .query((rs, i) -> new ItemCriado(rs.getString("nome_produto"), rs.getString("quantidade"))).list();
         return new Criada((String) linha[0], (String) linha[1], (LocalDate) linha[2],
-                ((LocalTime) linha[3]).format(HORA), itens, banca.whatsappComercial(), repetida);
+                ((LocalTime) linha[3]).format(HORA), itens, banca.whatsappComercial(), repetida, (Lugar) linha[4]);
     }
 
     /** Campo isca preenchido: responde como se tivesse criado, sem gravar nada (Arquitetura 4.4). */
     private Criada falsaParaRobo(BancaDetalhada banca, Pedido pedido) {
-        LocalDate dia = feira.proximo().map(ProximoDiaDeFeira.Dia::data).orElse(LocalDate.now(relogio));
+        var proxima = agenda.proximaData(banca.associadoId());
+        LocalDate dia = proxima.map(ProximoDiaDeFeira.Dia::data).orElse(LocalDate.now(relogio));
+        Lugar lugar = proxima.map(d -> Lugar.de(d.localNome(), d.localEndereco())).orElse(null);
         List<ItemCriado> itens = pedido.itens().stream().map(i -> new ItemCriado("Item", i.quantidade())).toList();
         return new Criada(CodigoDeReserva.novo(), EstadoReserva.PENDENTE.name(), dia, pedido.retirada().format(HORA),
-                itens, banca.whatsappComercial(), false);
+                itens, banca.whatsappComercial(), false, lugar);
     }
 
     private static void validarItens(Pedido pedido) {

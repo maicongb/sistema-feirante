@@ -83,4 +83,27 @@ class FeiraServiceTest {
         assertThat(FeiraService.proxima(List.of(SABADO), canceladas, LocalDateTime.of(2026, 12, 12, 8, 0)))
                 .isEmpty();
     }
+
+    /**
+     * FI-S4: as datas da vitrine nos próximos 7 dias. Sábado 12/12 depois do fechamento fica de fora; a quarta 16/12
+     * cancelada também; a quarta 23/12 já passa dos 7 dias; o sábado 19/12 entra em outro lugar.
+     */
+    @Test
+    void datasDosProximosSeteDiasSemAsCanceladasEComOLugarDaMudanca() {
+        LocalDate quarta = LocalDate.of(2026, 12, 16);
+        LocalDate sabado = LocalDate.of(2026, 12, 19);
+        Map<LocalDate, FeiraDataExcecao> mudancas = Map.of(
+                quarta, FeiraDataExcecao.nova(quarta, TipoExcecao.CANCELADA, null, null, 1, Instant.EPOCH),
+                sabado, FeiraDataExcecao.nova(sabado, TipoExcecao.OUTRO_LOCAL, 20L, null, 1, Instant.EPOCH));
+        var datas = FeiraService.datas(List.of(QUARTA, SABADO), mudancas, LocalDateTime.of(2026, 12, 12, 13, 0), 7);
+        assertThat(datas).extracting(FeiraService.DataDeFeira::data).containsExactly(sabado);
+        assertThat(datas.get(0).localId()).isEqualTo(20L);
+        assertThat(datas.get(0).outroLugar()).isTrue();
+
+        var antesDeFechar = FeiraService.datas(List.of(QUARTA, SABADO), Map.of(),
+                LocalDateTime.of(2026, 12, 12, 8, 0), 7);
+        assertThat(antesDeFechar).extracting(FeiraService.DataDeFeira::data)
+                .containsExactly(LocalDate.of(2026, 12, 12), quarta);
+        assertThat(antesDeFechar.get(0).outroLugar()).isFalse();
+    }
 }

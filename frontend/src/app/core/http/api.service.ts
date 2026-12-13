@@ -503,11 +503,35 @@ export interface ProdutoDaBanca {
   fotoId?: string | null;
 }
 
+/** Um dia da banca na semana (FI-S4): o lugar de costume e os boxes dela lá. */
+export interface OndeEncontrar {
+  diaSemana: number;
+  local?: LocalPublico;
+  boxes: BoxPublico[];
+  /** Só quando o dia começa a valer depois de hoje. */
+  desde?: string;
+  /** Quando o dia tem data para acabar. */
+  ate?: string;
+}
+
+/** A próxima data da banca na feira (FI-S4), com o lugar daquela data. */
+export interface ProximaDataDaBanca {
+  data: string;
+  diaSemana: number;
+  abertura: string;
+  fechamento: string;
+  local?: LocalPublico;
+}
+
 export interface BancaPublica extends BancaResumo {
   whatsappComercial?: string;
   produtos: ProdutoDaBanca[];
-  /** Há dia de feira aberto e produto disponível: o botão "Reservar" é oferecido (US-31). */
+  /** Há data da banca na feira e produto disponível: o botão "Reservar" é oferecido (US-31). */
   aceitaReserva: boolean;
+  /** FI-S4: os dias da banca com o lugar; vazio quando ela não tem dia marcado. */
+  onde?: OndeEncontrar[];
+  /** FI-S4: ausente quando a banca não tem feira aberta pela frente. */
+  proximaData?: ProximaDataDaBanca;
 }
 
 // ----- Reservas (S4) -----
@@ -539,6 +563,8 @@ export interface ReservaCriada {
   retiradaHorario: string;
   itens: ItemDaReserva[];
   whatsappBanca?: string;
+  /** FI-S4: onde retirar (o lugar da feira naquela data). */
+  local?: LocalPublico;
 }
 
 /**
@@ -553,6 +579,10 @@ export interface AcompanhamentoDaReserva {
   retiradaHorario: string;
   itens: ItemDaReserva[];
   disponivelAte: string;
+  /** FI-S4: onde retirar; ausente nas reservas antigas. */
+  local?: LocalPublico;
+  /** FI-S4 (DI-2): a feira daquela data foi cancelada depois da reserva. */
+  feiraCancelada?: boolean;
 }
 
 /** Nome e telefone ficam ausentes depois da anonimização (S5). */
@@ -570,6 +600,17 @@ export interface ReservaDoFeirante {
   fechamentoEm: string;
   /** Texto pronto para avisar o cliente pelo WhatsApp (só em reserva confirmada ou recusada). */
   mensagemSugerida?: string;
+  /** FI-S4: onde retirar; ausente nas reservas antigas. */
+  local?: LocalPublico;
+  /** FI-S4 (DI-2): a feira daquela data foi cancelada, ou a banca não vai nela. O feirante avisa o cliente. */
+  aviso?: 'FEIRA_CANCELADA' | 'NAO_VAI';
+}
+
+/** Quantas reservas em aberto uma data tem (FI-S4, DI-2), para a Diretoria ver antes de cancelar. */
+export interface ReservasDaData {
+  data: string;
+  pendentes: number;
+  confirmadas: number;
 }
 
 export interface ProdutoPublico {
@@ -587,6 +628,16 @@ export interface FeiraPublica {
   proximaFeira?: { data: string; diaSemana: number; abertura: string; fechamento: string; local?: LocalPublico };
   /** FI-S1: mudanças dos próximos dias (data cancelada ou em outro lugar). */
   mudancas?: { data: string; diaSemana: number; tipo: TipoMudanca; local?: LocalPublico }[];
+  /** FI-S4: as datas com feira dos próximos 7 dias, para escolher na vitrine. */
+  datas?: DataDaFeira[];
+}
+
+export interface DataDaFeira {
+  data: string;
+  diaSemana: number;
+  abertura: string;
+  fechamento: string;
+  local?: LocalPublico;
 }
 
 /** Leitura pública com o momento em que o servidor a gerou (cabeçalho Date), que vem junto do cache offline. */
@@ -598,6 +649,8 @@ export interface Leitura<T> {
 export interface FiltroVitrine {
   q?: string;
   categoriaId?: number;
+  /** FI-S4: só as bancas que estão na feira nessa data ("AAAA-MM-DD"). */
+  data?: string;
   page?: number;
   size?: number;
 }
@@ -615,6 +668,9 @@ function parametros(f: FiltroVitrine): HttpParams {
   }
   if (f.categoriaId) {
     p = p.set('categoriaId', f.categoriaId);
+  }
+  if (f.data) {
+    p = p.set('data', f.data);
   }
   return p;
 }
@@ -1139,6 +1195,11 @@ export class ApiService {
   /** Acompanhamento da reserva pelo código (F2-S9). Sem cache no caminho: a resposta muda quando o feirante responde. */
   acompanharReserva(codigo: string): Observable<AcompanhamentoDaReserva> {
     return this.http.get<AcompanhamentoDaReserva>(`${BASE}/public/reservas/${encodeURIComponent(codigo)}`);
+  }
+
+  /** Quantas reservas em aberto a data tem (FI-S4), para a Diretoria ver antes de cancelar a feira. */
+  reservasDaData(data: string): Observable<ReservasDaData> {
+    return this.http.get<ReservasDaData>(`${BASE}/admin/reservas/contagem`, { params: { data } });
   }
 
   banca(id: number): Observable<Leitura<BancaPublica>> {

@@ -1,6 +1,6 @@
 # Manual da Diretoria (piloto)
 
-Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.11 (FI-S3, dias na feira de cada associado e datas sem ir, seção 16). Versão 1.10: FI-S2, setores e boxes de cada lugar, seção 15. Versão 1.9: FI-S1, feira itinerante: lugares da feira e mudanças por data, seção 14. Versão 1.8: F2-S10, quem leu o comunicado, seção 13. Versão 1.7: F2-S8, Pix com valor, seção 12. Versão 1.6: F2-S7, resumo do mês e planilha, seção 11. Versão 1.5: F2-S6, documentos no mural, seção 10. Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
+Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.12 (FI-S4, vitrine e reservas por dia, com o lugar, seção 17). Versão 1.11: FI-S3, dias na feira de cada associado e datas sem ir, seção 16. Versão 1.10: FI-S2, setores e boxes de cada lugar, seção 15. Versão 1.9: FI-S1, feira itinerante: lugares da feira e mudanças por data, seção 14. Versão 1.8: F2-S10, quem leu o comunicado, seção 13. Versão 1.7: F2-S8, Pix com valor, seção 12. Versão 1.6: F2-S7, resumo do mês e planilha, seção 11. Versão 1.5: F2-S6, documentos no mural, seção 10. Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
 
 ## 1. Instalar o app no celular
 
@@ -152,4 +152,14 @@ Nem todo feirante vai a todos os dias. Na ficha do associado, a seção **Dias n
 - **Tirar um dia:** toque em **Encerrar** ao lado do dia e informe **Até**, o último dia em que ele vai. O dia sai da carteirinha depois dessa data, e o período fica guardado em **Dias encerrados**. Para ele voltar, marque o dia de novo com uma data depois do fim.
 - **Mudança no meio do mês:** marque o dia novo com **A partir de** na data em que ele começa. Ex.: a Maria vai às quintas e, a partir de 19/04, também às segundas: marque **Segunda** a partir de 19/04.
 - **Associado novo:** ao cadastrar e vincular o box, marque também os dias dele. Sem dias marcados, a ficha avisa "Sem dias marcados".
-- **Não vai numa data:** quando o feirante avisa que não vai, em **Não vai nestas datas** escolha a **Data em que não vai** e toque em **Adicionar data**. Só dá para marcar hoje ou datas futuras em que ele vai. Para desfazer, toque em **Tirar** ao lado da data. A falta continua paga: a data só sai da vitrine e das reservas daquele dia (quando a vitrine por dia chegar).
+- **Não vai numa data:** quando o feirante avisa que não vai, em **Não vai nestas datas** escolha a **Data em que não vai** e toque em **Adicionar data**. Só dá para marcar hoje ou datas futuras em que ele vai. Para desfazer, toque em **Tirar** ao lado da data. A falta continua paga: a banca só sai da vitrine daquela data, e as reservas novas vão para a data seguinte dela.
+
+## 17. Vitrine e reservas por dia
+
+A vitrine e as reservas seguem os dias de cada banca e o lugar de cada data.
+
+- **Na vitrine:** o cliente escolhe a data, como "Qui 15/04 · Samambaia", e vê só as bancas que vão naquele dia, com o box daquele lugar. **Todas as bancas** continua sendo o padrão. Se a feira da data for em outro lugar, a banca aparece sem box.
+- **Na página da banca:** **Onde encontrar** mostra cada dia da banca, com o lugar, o box e o **Ver no mapa**, e a próxima feira dela.
+- **Reserva:** vai para a próxima data em que a banca vai, pulando as datas sem ir e as feiras canceladas. A reserva guarda o lugar, e a confirmação no WhatsApp diz onde retirar ("Local: Estacionamento de Samambaia, QS 1").
+- **Banca sem dias marcados:** aparece em todas as datas e reserva para a próxima feira, como antes.
+- **Feira cancelada com reservas:** ao marcar a data como cancelada, a mensagem diz quantas reservas aquela data tinha. Nada muda nelas sozinho: o feirante vê o aviso em cada reserva para avisar o cliente, e o cliente vê "A feira deste dia foi cancelada" no link da reserva.

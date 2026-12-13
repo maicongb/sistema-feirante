@@ -27,6 +27,7 @@ import { EstadoVazio } from '../../shared/ui/estado-vazio';
 import { FaixaAviso } from '../../shared/ui/faixa-aviso';
 import { FaixaConexao } from '../../shared/ui/faixa-conexao';
 import { Icone } from '../../shared/ui/icone';
+import { linkDoMapa } from '../../shared/util/mapa';
 import { formatarData, nomeDoDia } from '../../shared/util/data';
 import { focarPrimeiroErro } from '../../shared/util/foco';
 import { telefoneValido } from '../../shared/util/telefone';
@@ -74,6 +75,15 @@ function novaChave(): string {
         <dl class="dados">
           <dt>Retirada</dt>
           <dd>{{ formatarData(r.diaFeira) }} às {{ r.retiradaHorario }}</dd>
+          @if (r.local; as l) {
+            <dt>Onde</dt>
+            <dd>
+              {{ l.nome }}{{ l.endereco ? ', ' + l.endereco : '' }}
+              @if (l.endereco; as endereco) {
+                <a class="mapa" [href]="mapa(endereco)" target="_blank" rel="noopener">Ver no mapa <span class="oculto">({{ l.nome }})</span></a>
+              }
+            </dd>
+          }
           <dt>Itens</dt>
           @for (i of r.itens; track $index) {
             <dd>{{ i.quantidade }} de {{ i.nome }}</dd>
@@ -183,6 +193,11 @@ function novaChave(): string {
     </main>
   `,
   styles: `
+    .mapa {
+      display: inline-block;
+      color: var(--feira-primaria);
+      font-weight: 700;
+    }
     .voltar {
       display: inline-flex;
       align-items: center;
@@ -312,15 +327,23 @@ export class Reservar {
     () => this.banca()?.produtos.filter((p) => p.disponivel) ?? [],
   );
 
+  /** FI-S4 (DI-9): a reserva vai para a próxima data da banca; sem ela, a próxima feira (como antes). */
+  private readonly proxima = computed(() => this.banca()?.proximaData ?? this.feira()?.proximaFeira ?? null);
+
   protected readonly quando = computed(() => {
-    const p = this.feira()?.proximaFeira;
-    return p ? `${nomeDoDia(p.diaSemana)}, ${formatarData(p.data)}, das ${p.abertura} às ${p.fechamento}` : null;
+    const p = this.proxima();
+    if (!p) {
+      return null;
+    }
+    const lugar = p.local ? `, ${p.local.nome}` : '';
+    return `${nomeDoDia(p.diaSemana)}, ${formatarData(p.data)}, das ${p.abertura} às ${p.fechamento}${lugar}`;
   });
 
   protected readonly dicaDoHorario = computed(() => {
-    const p = this.feira()?.proximaFeira;
+    const p = this.proxima();
     return p ? `A feira funciona das ${p.abertura} às ${p.fechamento}.` : null;
   });
+  protected readonly mapa = linkDoMapa;
 
   protected readonly linkWhatsapp = computed(() => {
     const r = this.resultado();

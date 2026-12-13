@@ -125,7 +125,7 @@ Dar à associação um sistema simples, usável no celular e tolerante a 4G inst
 | RN-VIT-04 | Produtos `indisponível` aparecem **marcados** e **não podem ser reservados**. **[Premissa PM]** |
 | RN-VIT-05 | Categorias vêm de uma lista gerida pela Diretoria. **[Premissa PM]** Lista inicial: alimentos, hortifrúti, cosméticos, roupas, utilidades, outros. |
 | RN-VIT-06 | Busca por texto (produto, banca) e filtro por categoria, ignorando maiúsculas e acentos. |
-| RN-VIT-07 | A vitrine mostra os dias e horários vigentes da feira e os comunicados públicos. |
+| RN-VIT-07 | A vitrine mostra os dias e horários vigentes da feira e os comunicados públicos. **Feira itinerante (FI-S4):** o cliente escolhe uma das datas dos próximos 7 dias e vê só as bancas que vão nela, com o box do lugar da data; a página da banca mostra onde encontrar em cada dia. |
 | RN-VIT-08 | ~~Zero upload no MVP~~ **Fase 2:** cada produto e cada banca podem ter **uma foto** (US-43, US-44, RN-ARQ). A foto do associado **nunca** aparece na vitrine. |
 
 ### 2.7 Reservas e contato (RN-RES)
@@ -133,7 +133,7 @@ Dar à associação um sistema simples, usável no celular e tolerante a 4G inst
 |---|---|
 | RN-RES-01 | O cliente reserva **sem cadastro**, informando nome, telefone/WhatsApp e horário estimado de retirada. |
 | RN-RES-02 | A reserva é feita **para uma banca**, com itens escolhidos entre os produtos `disponível`, mais uma observação opcional. **[Premissa PM]** Quantidade livre por item, sem controle de estoque. |
-| RN-RES-03 | A reserva se refere ao **próximo dia de feira** aberto. O horário de retirada deve estar dentro do horário de funcionamento desse dia. |
+| RN-RES-03 | A reserva se refere ao **próximo dia de feira** aberto. O horário de retirada deve estar dentro do horário de funcionamento desse dia. **Feira itinerante (FI-S4):** a reserva vai para a próxima data **da banca** (seus dias, sem as datas em que não vai e sem feiras canceladas); banca sem dias marcados segue a próxima feira. A reserva guarda o lugar da data, e a confirmação e o acompanhamento dizem onde retirar. |
 | RN-RES-04 | Estados: `pendente`, `confirmada`, `recusada`, `expirada`, `concluída`, `encerrada`. |
 | RN-RES-05 | O feirante **confirma ou recusa**. Depois, pode **avisar o cliente pelo WhatsApp** (mensagem pré-preenchida). Não há página de acompanhamento nem notificação automática no MVP. **[Premissa PM]** **Fase 2:** o cliente acompanha a reserva por um link com código (US-49, feito na F2-S9, `docs/f2-s9-acompanhamento-da-reserva.md`); continua sem notificação automática. |
 | RN-RES-06 | **Expiração automática:** ao fim do dia de feira, reservas `pendente` viram `expirada`, e as `confirmada` não marcadas como `concluída` viram `encerrada`. |

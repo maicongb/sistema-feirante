@@ -230,6 +230,26 @@ describe('T-F8 reserva', () => {
     expect(texto(el)).not.toContain('Marcar como retirada');
   });
 
+  it('FI-S4: lista e detalhe mostram o lugar e o aviso de feira cancelada ou de data sem ir', async () => {
+    const lugar = { nome: 'Estacionamento de Samambaia', endereco: 'QS 1, Samambaia' };
+    const lista = await abrir(Reservas);
+    (await pedido(lista.backend, '/api/v1/feirante/reservas')).flush([
+      reserva(1, { local: lugar, aviso: 'FEIRA_CANCELADA' }),
+      reserva(2, { clienteNome: 'Pedro', aviso: 'NAO_VAI' }),
+    ]);
+    await lista.assentar();
+    expect(texto(lista.el)).toContain('Estacionamento de Samambaia');
+    expect(texto(lista.el)).toContain('A feira deste dia foi cancelada. Avise o cliente.');
+    expect(texto(lista.el)).toContain('Você não vai nesta data. Avise o cliente.');
+    TestBed.resetTestingModule();
+
+    const detalhe = await abrir(Reserva, { id: '1' });
+    (await pedido(detalhe.backend, '/api/v1/feirante/reservas/1')).flush(reserva(1, { local: lugar, aviso: 'FEIRA_CANCELADA' }));
+    await detalhe.assentar();
+    expect(texto(detalhe.el)).toContain('Estacionamento de Samambaia, QS 1, Samambaia');
+    expect(texto(detalhe.el)).toContain('A feira deste dia foi cancelada. Avise o cliente.');
+  });
+
   it('reserva de outra banca ou inexistente: "Reserva não encontrada"', async () => {
     const { backend, el, assentar } = await abrir(Reserva, { id: '9' });
     (await pedido(backend, '/api/v1/feirante/reservas/9')).flush(

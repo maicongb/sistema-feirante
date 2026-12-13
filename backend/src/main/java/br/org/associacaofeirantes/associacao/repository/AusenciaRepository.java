@@ -10,4 +10,6 @@ public interface AusenciaRepository extends JpaRepository<Ausencia, Long> {
     List<Ausencia> findAllByAssociadoIdAndDataGreaterThanEqualOrderByDataAsc(Long associadoId, LocalDate desde);
 
     boolean existsByAssociadoIdAndData(Long associadoId, LocalDate data);
+
+    List<Ausencia> findAllByData(LocalDate data);
 }

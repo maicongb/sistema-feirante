@@ -64,9 +64,17 @@ class FeiraController {
         }
     }
 
+    /** Uma data com feira nos próximos dias, para a vitrine filtrar as bancas (FI-S4). */
+    record DataPublica(LocalDate data, int diaSemana, String abertura, String fechamento, LocalPublico local) {
+        static DataPublica de(FeiraService.DataDeFeira d, Map<Long, LocalFeira> lugares) {
+            return new DataPublica(d.data(), d.dia().diaSemana(), d.dia().abertura().format(HORA),
+                    d.dia().fechamento().format(HORA), LocalPublico.de(d.localId(), lugares));
+        }
+    }
+
     /** {@code proximaFeira} não vem quando nenhum dia está ativo. */
     record FeiraPublicaResposta(List<DiaPublico> dias, ProximaFeiraResposta proximaFeira,
-            List<MudancaPublica> mudancas) {
+            List<MudancaPublica> mudancas, List<DataPublica> datas) {
     }
 
     @GetMapping("/api/v1/admin/feira/dias")
@@ -88,6 +96,7 @@ class FeiraController {
                         f.dia().fechamento().format(HORA), LocalPublico.de(f.localId(), lugares)))
                 .orElse(null);
         return new FeiraPublicaResposta(p.diasAtivos().stream().map(d -> DiaPublico.de(d, lugares)).toList(), proxima,
-                p.mudancas().stream().map(m -> MudancaPublica.de(m, lugares)).toList());
+                p.mudancas().stream().map(m -> MudancaPublica.de(m, lugares)).toList(),
+                p.datas().stream().map(d -> DataPublica.de(d, lugares)).toList());
     }
 }

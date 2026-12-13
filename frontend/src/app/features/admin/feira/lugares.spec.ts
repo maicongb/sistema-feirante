@@ -139,6 +139,22 @@ describe('FI-S1 lugares e mudanças por data', () => {
     expect(texto(el)).toContain('Não há feira neste dia da semana.');
   });
 
+  it('FI-S4: cancelar uma data diz quantas reservas ela tinha', async () => {
+    const { el, backend, recarregar } = await abrir();
+    digitar(el, 'Data', '2099-04-23');
+    submeterForm(el, 'Marcar mudança');
+    const req = await pedido(backend, MUDANCAS, 'POST');
+    expect(req.request.body).toEqual({ data: '2099-04-23', tipo: 'CANCELADA' });
+    req.flush({ id: 11, data: '2099-04-23', diaSemana: 4, tipo: 'CANCELADA' });
+    const contagem = await pedido(backend, '/api/v1/admin/reservas/contagem');
+    expect(contagem.request.params.get('data')).toBe('2099-04-23');
+    contagem.flush({ data: '2099-04-23', pendentes: 2, confirmadas: 1 });
+    await recarregar();
+    expect(texto(el)).toContain(
+      'Feira de 23/04/2099 marcada como cancelada. Esta data tinha 3 reservas: o feirante e o cliente veem o aviso de feira cancelada.',
+    );
+  });
+
   it('apagar uma mudança pede confirmação', async () => {
     const { el, backend, assentar, recarregar } = await abrir();
     botaoPorTexto(el, 'Apagar mudança de Quarta, 21/04/2027').click();

@@ -23,15 +23,15 @@ class MigracaoIT extends IntegracaoBase {
     }
 
     @Test
-    void aplicaAsMigrations1a14() {
+    void aplicaAsMigrations1a15() {
         Integer sucesso = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9',"
-                        + " '10', '11', '12', '13', '14')"
+                        + " '10', '11', '12', '13', '14', '15')"
                         + " AND success",
                 Integer.class);
-        assertThat(sucesso).isEqualTo(14);
+        assertThat(sucesso).isEqualTo(15);
         assertThat(jdbc.queryForObject("SELECT max(version::int) FROM flyway_schema_history", Integer.class))
-                .isEqualTo(14);
+                .isEqualTo(15);
         assertThat(tabelas()).contains("usuario", "associado", "associado_status_hist", "setor", "box",
                 "box_vinculo", "feira_dia", "auditoria", "banca", "categoria", "produto",
                 "configuracao_associacao", "reserva", "reserva_item", "lancamento", "comunicado",
@@ -72,6 +72,15 @@ class MigracaoIT extends IntegracaoBase {
                 setorPadrao, samambaia)).isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> jdbc.update("INSERT INTO box (numero, setor_id, local_id) VALUES ('12', ?, ?)",
                 setorPadrao, padrao)).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    /** FI-S4: a reserva guarda o lugar de retirada; as reservas antigas ficam sem lugar (colunas opcionais). */
+    @Test
+    void migration15GuardaOLugarDaReserva() {
+        assertThat(jdbc.queryForList("""
+                SELECT column_name FROM information_schema.columns
+                WHERE table_name = 'reserva' AND column_name IN ('local_nome', 'local_endereco') AND is_nullable = 'YES'
+                """, String.class)).containsExactlyInAnyOrder("local_nome", "local_endereco");
     }
 
     /** FI-S3: um dia aberto por associado e dia da semana, período coerente e uma falta por data. */
@@ -245,7 +254,7 @@ class MigracaoIT extends IntegracaoBase {
                 Integer.class);
         assertThat(total).isEqualTo(1);
         // A migration em si não insere nenhum usuário.
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(14);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(15);
     }
 
     /** F2-S4: comprovante só com prazo de apagar depois da baixa ou do cancelamento, e um por lançamento. */

@@ -6,6 +6,7 @@ import { ConexaoService } from '../../core/conexao.service';
 import {
   ApiService,
   BancaResumo,
+  DataDaFeira,
   enderecoDaFoto,
   Categoria,
   FeiraPublica,
@@ -40,6 +41,7 @@ interface Lista<T> {
  * T-C1: vitrine pública (US-23, US-24). Sem filtro, mostra as bancas; com busca ou categoria, os produtos
  * e as bancas que combinam. A busca e a categoria ficam no endereço (`?q=`, `?categoria=`), para voltar da
  * página da banca sem perder o filtro. Lida do cache do Service Worker quando não há rede.
+ * FI-S4: a data da feira também (`?data=`); sem data, "Todas as bancas", para quem chega pelo QR ou por um link.
  */
 @Component({
   selector: 'app-vitrine',
@@ -122,6 +124,17 @@ interface Lista<T> {
         <button appBotao variante="secundario" type="submit"><app-icone nome="busca" /> Buscar</button>
       </form>
 
+      @if (datas().length) {
+        <div class="categorias" role="group" aria-label="Dia da feira">
+          <button type="button" class="filtro" [attr.aria-pressed]="!dataEscolhida()" (click)="escolherData(null)">Todas as bancas</button>
+          @for (d of datas(); track d.data) {
+            <button type="button" class="filtro" [attr.aria-pressed]="dataEscolhida() === d.data" (click)="escolherData(d.data)">
+              {{ rotuloDaData(d) }}
+            </button>
+          }
+        </div>
+      }
+
       @if (categorias().length) {
         <div class="categorias" role="group" aria-label="Categorias">
           <button type="button" class="filtro" [attr.aria-pressed]="!categoriaId()" (click)="filtrar(null)">Todas</button>
@@ -188,6 +201,10 @@ interface Lista<T> {
         @if (bancas(); as lista) {
           @if (lista.itens.length) {
             <ng-container [ngTemplateOutlet]="listaDeBancas" />
+          } @else if (dataEscolhida()) {
+            <app-estado-vazio texto="Nenhuma banca nesta data">
+              <button appBotao variante="secundario" type="button" (click)="escolherData(null)">Ver todas as bancas</button>
+            </app-estado-vazio>
           } @else {
             <app-estado-vazio texto="Nenhuma banca na vitrine ainda" />
           }
@@ -343,6 +360,7 @@ export class Vitrine {
   /** Parâmetros do endereço (`withComponentInputBinding`). */
   readonly q = input<string>();
   readonly categoria = input<string>();
+  readonly data = input<string>();
 
   protected readonly feira = signal<FeiraPublica | null>(null);
   protected readonly categorias = signal<Categoria[]>([]);
@@ -360,6 +378,19 @@ export class Vitrine {
 
   protected readonly termo = computed(() => (this.q() ?? '').trim());
   protected readonly categoriaId = computed(() => Number(this.categoria()) || null);
+  /** Só vale uma data no formato da API; qualquer outra coisa no endereço vira "Todas as bancas". */
+  protected readonly dataEscolhida = computed(() => {
+    const d = this.data() ?? '';
+    return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null;
+  });
+  protected readonly datas = computed<DataDaFeira[]>(() => {
+    const datas = this.feira()?.datas ?? [];
+    const escolhida = this.dataEscolhida();
+    // Uma data que saiu da lista (passou ou foi cancelada) continua no botão enquanto está escolhida.
+    return escolhida && !datas.some((d) => d.data === escolhida) && this.feira()
+      ? [...datas, { data: escolhida, diaSemana: diaDaSemana(escolhida), abertura: '', fechamento: '' }]
+      : datas;
+  });
   protected readonly filtrando = computed(() => !!this.termo() || this.categoriaId() !== null);
   protected readonly nadaEncontrado = computed(
     () => this.produtos()?.total === 0 && this.bancas()?.total === 0,
@@ -374,6 +405,7 @@ export class Vitrine {
     effect(() => {
       const termo = this.termo();
       this.categoriaId();
+      this.dataEscolhida();
       untracked(() => {
         this.texto.set(termo);
         void this.carregar();
@@ -386,7 +418,7 @@ export class Vitrine {
     this.erro.set(null);
     this.semConexao.set(false);
     this.carregando.set(true);
-    const filtro = { q: this.termo() || undefined, categoriaId: this.categoriaId() ?? undefined, size: TAMANHO };
+    const filtro = this.filtroAtual();
     try {
       const [bancas, produtos] = await Promise.all([
         firstValueFrom(this.api.bancas(filtro)),
@@ -422,17 +454,27 @@ export class Vitrine {
       return;
     }
     this.erroBusca.set(null);
-    this.navegar(termo || null, this.categoriaId());
+    this.navegar(termo || null, this.categoriaId(), this.dataEscolhida());
   }
 
   protected filtrar(categoriaId: number | null): void {
-    this.navegar(this.termo() || null, categoriaId);
+    this.navegar(this.termo() || null, categoriaId, this.dataEscolhida());
+  }
+
+  protected escolherData(data: string | null): void {
+    this.navegar(this.termo() || null, this.categoriaId(), data);
+  }
+
+  /** "Qui 15/04 · Samambaia". */
+  protected rotuloDaData(d: DataDaFeira): string {
+    const dia = `${nomeDoDia(d.diaSemana).slice(0, 3)} ${this.dataCurta(d.data)}`;
+    return d.local ? `${dia} · ${d.local.nome}` : dia;
   }
 
   protected limpar(): void {
     this.texto.set('');
     this.erroBusca.set(null);
-    this.navegar(null, null);
+    this.navegar(null, null, this.dataEscolhida());
   }
 
   protected async verMaisBancas(): Promise<void> {
@@ -459,13 +501,22 @@ export class Vitrine {
     });
   }
 
+  private filtroAtual(): { q?: string; categoriaId?: number; data?: string; size: number } {
+    return {
+      q: this.termo() || undefined,
+      categoriaId: this.categoriaId() ?? undefined,
+      data: this.dataEscolhida() ?? undefined,
+      size: TAMANHO,
+    };
+  }
+
   private async mais(
-    buscar: (filtro: { q?: string; categoriaId?: number; size: number }) => Promise<() => void>,
+    buscar: (filtro: { q?: string; categoriaId?: number; data?: string; size: number }) => Promise<() => void>,
   ): Promise<void> {
     const busca = this.ultimaBusca;
     this.carregandoMais.set(true);
     try {
-      const aplicar = await buscar({ q: this.termo() || undefined, categoriaId: this.categoriaId() ?? undefined, size: TAMANHO });
+      const aplicar = await buscar(this.filtroAtual());
       if (busca === this.ultimaBusca) {
         aplicar();
       }
@@ -494,9 +545,16 @@ export class Vitrine {
     }
   }
 
-  private navegar(q: string | null, categoria: number | null): void {
-    void this.router.navigate([], { queryParams: { q, categoria }, replaceUrl: true });
+  private navegar(q: string | null, categoria: number | null, data: string | null): void {
+    void this.router.navigate([], { queryParams: { q, categoria, data }, replaceUrl: true });
   }
+}
+
+/** Dia da semana ISO (1 = segunda) de "2026-12-11", sem passar pelo fuso do aparelho. */
+function diaDaSemana(iso: string): number {
+  const [ano, mes, dia] = iso.split('-').map(Number);
+  const domingoZero = new Date(Date.UTC(ano, mes - 1, dia)).getUTCDay();
+  return domingoZero === 0 ? 7 : domingoZero;
 }
 
 function lista<T>(p: Pagina<T>): Lista<T> {

@@ -17,6 +17,7 @@ import { SeloFila } from '../../../shared/ui/selo-fila';
 import { SeloReserva } from '../../../shared/ui/selo-reserva';
 import { formatarData } from '../../../shared/util/data';
 import { apenasDigitos, formatarTelefoneGuardado } from '../../../shared/util/telefone';
+import { AVISO_DA_RESERVA } from './aviso-da-reserva';
 
 /**
  * T-F8: uma reserva da banca (US-32 e US-34). Confirmar, recusar e marcar como retirada passam pela fila de
@@ -46,9 +47,16 @@ import { apenasDigitos, formatarTelefoneGuardado } from '../../../shared/util/te
             }
           }
         </div>
+        @if (r.aviso) {
+          <app-faixa-aviso variante="erro">{{ avisos[r.aviso] }}</app-faixa-aviso>
+        }
         <dl class="dados">
           <dt>Retirada</dt>
           <dd>{{ formatarData(r.diaFeira) }} às {{ r.retiradaHorario }}</dd>
+          @if (r.local; as l) {
+            <dt>Onde</dt>
+            <dd>{{ l.nome }}{{ l.endereco ? ', ' + l.endereco : '' }}</dd>
+          }
           <dt>Cliente</dt>
           <dd>{{ r.clienteNome ?? 'Dados apagados (30 dias)' }}</dd>
           @if (r.clienteTelefone) {
@@ -176,6 +184,7 @@ export class Reserva {
   private readonly sessoes = inject(SessaoService);
   protected readonly fila = inject(FilaDeEnvio);
   protected readonly formatarData = formatarData;
+  protected readonly avisos = AVISO_DA_RESERVA;
 
   /** Parâmetro da rota (`withComponentInputBinding`). */
   readonly id = input.required<string>();

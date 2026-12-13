@@ -21,12 +21,23 @@ public final class MensagemDeReserva {
     /** Nulo quando não há o que avisar (reserva ainda pendente, concluída, expirada ou encerrada). */
     public static String para(EstadoReserva estado, String clienteNome, String banca, String codigo, LocalDate dia,
             String horario, List<Item> itens) {
+        return para(estado, clienteNome, banca, codigo, dia, horario, itens, null, null);
+    }
+
+    /**
+     * Com o lugar da feira naquela data (FI-S4): a confirmação termina dizendo onde retirar. Reserva antiga, sem
+     * lugar, fica com o texto de antes.
+     */
+    public static String para(EstadoReserva estado, String clienteNome, String banca, String codigo, LocalDate dia,
+            String horario, List<Item> itens, String localNome, String localEndereco) {
         if (estado == EstadoReserva.CONFIRMADA) {
             String lista = itens.stream().map(i -> i.quantidade() + " de " + i.nome())
                     .collect(Collectors.joining(", "));
+            String lugar = localNome == null ? ""
+                    : " Local: " + localNome + (localEndereco == null ? "" : ", " + localEndereco) + ".";
             return "Olá, " + primeiroNome(clienteNome) + "! Sua reserva " + codigo + " na banca " + banca
                     + " foi confirmada para " + DIA.format(dia) + ", às " + horario + ": " + lista
-                    + ". Pode retirar na banca.";
+                    + ". Pode retirar na banca." + lugar;
         }
         if (estado == EstadoReserva.RECUSADA) {
             return "Olá, " + primeiroNome(clienteNome) + "! Infelizmente não conseguimos atender sua reserva "

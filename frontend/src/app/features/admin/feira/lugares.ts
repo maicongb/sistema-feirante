@@ -400,9 +400,10 @@ export class Lugares implements OnInit {
       this.data.set('');
       this.motivo.set('');
       this.lugarDaMudanca.set('');
-      return tipo === 'CANCELADA'
-        ? `Feira de ${formatarData(data)} marcada como cancelada.`
-        : `Feira de ${formatarData(data)} marcada em outro lugar.`;
+      if (tipo !== 'CANCELADA') {
+        return `Feira de ${formatarData(data)} marcada em outro lugar.`;
+      }
+      return `Feira de ${formatarData(data)} marcada como cancelada.${await this.reservasAfetadas(data)}`;
     }, (mensagem, campos) => {
       if (campos?.['data']) {
         this.erroData.set(campos['data']);
@@ -412,6 +413,24 @@ export class Lugares implements OnInit {
         this.erroMudanca.set(mensagem);
       }
     });
+  }
+
+  /**
+   * FI-S4 (DI-2): quantas reservas a data cancelada já tinha. Nada muda nelas sozinho: o feirante vê o aviso na
+   * reserva e o cliente vê no acompanhamento. Se a contagem falhar, a mensagem sai sem ela.
+   */
+  private async reservasAfetadas(data: string): Promise<string> {
+    try {
+      const c = await firstValueFrom(this.api.reservasDaData(data));
+      const total = c.pendentes + c.confirmadas;
+      if (total === 0) {
+        return '';
+      }
+      const quantas = total === 1 ? '1 reserva' : `${total} reservas`;
+      return ` Esta data tinha ${quantas}: o feirante e o cliente veem o aviso de feira cancelada.`;
+    } catch {
+      return '';
+    }
   }
 
   protected pedirRemocao(m: MudancaDeData): void {

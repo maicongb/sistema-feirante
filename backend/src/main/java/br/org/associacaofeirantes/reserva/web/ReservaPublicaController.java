@@ -61,8 +61,9 @@ class ReservaPublicaController {
         }
     }
 
+    /** {@code local}: onde retirar (FI-S4); não vem nas reservas antigas. */
     record ReservaResposta(String codigo, String estado, LocalDate diaFeira, String retiradaHorario,
-            List<ItemResposta> itens, String whatsappBanca) {
+            List<ItemResposta> itens, String whatsappBanca, ReservaClienteService.Lugar local) {
     }
 
     @PostMapping("/{bancaId}/reservas")
@@ -82,7 +83,7 @@ class ReservaPublicaController {
             b.header("Idempotent-Replayed", "true");
         }
         return b.body(new ReservaResposta(c.codigo(), c.estado(), c.diaFeira(), c.retiradaHorario(),
-                c.itens().stream().map(ItemResposta::de).toList(), c.whatsappBanca()));
+                c.itens().stream().map(ItemResposta::de).toList(), c.whatsappBanca(), c.local()));
     }
 
     private static UUID chaveValida(String chave) {
