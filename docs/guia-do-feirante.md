@@ -1,12 +1,18 @@
 # Guia do Feirante
 
-Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.11 (visual novo com as cores do cartaz da feira; no menu, **Minha banca** passa a se chamar **Banca**, seção 2; as fotos das telas ainda são do visual antigo). Versão 1.10 (feira itinerante completa: lugar do box na carteirinha e no cartaz, sua banca na vitrine por dia, seções 3 e 4). Versão 1.9: FI-S5, como a mensalidade foi calculada, seção 7. Versão 1.8: FI-S4, reservas com o lugar da feira, seção 6. Versão 1.7: FI-S3, seus dias na feira na carteirinha, seção 3. Versão 1.6: F2-S8, Pix com valor, seção 7. Versão 1.5: F2-S6, documento no comunicado, seções 8 e 9. Versão 1.4: F2-S5, foto na carteirinha, seções 3 e 11. Versão 1.3: F2-S4, comprovante do pagamento, seções 7 e 9. Versão 1.2: F2-S3, fotos da banca e dos produtos, seções 4, 5 e 9. Versão 1.1: cartaz da banca.
+Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.12 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.11 (visual novo com as cores do cartaz da feira; no menu, **Minha banca** passa a se chamar **Banca**, seção 2). Versão 1.10 (feira itinerante completa: lugar do box na carteirinha e no cartaz, sua banca na vitrine por dia, seções 3 e 4). Versão 1.9: FI-S5, como a mensalidade foi calculada, seção 7. Versão 1.8: FI-S4, reservas com o lugar da feira, seção 6. Versão 1.7: FI-S3, seus dias na feira na carteirinha, seção 3. Versão 1.6: F2-S8, Pix com valor, seção 7. Versão 1.5: F2-S6, documento no comunicado, seções 8 e 9. Versão 1.4: F2-S5, foto na carteirinha, seções 3 e 11. Versão 1.3: F2-S4, comprovante do pagamento, seções 7 e 9. Versão 1.2: F2-S3, fotos da banca e dos produtos, seções 4, 5 e 9. Versão 1.1: cartaz da banca.
 
 ## 1. Primeiro acesso
 
 1. Abra o endereço do app que a associação passou e toque em **Instalar** (Android) para ter o ícone na tela inicial. No iPhone: botão de compartilhar, depois **Adicionar à Tela de Início**.
 2. Na tela de entrada, digite seu **telefone** e o **PIN** que a Diretoria entregou, e toque em **Entrar**.
+
+   <img src="imagens/guias/feirante-entrar.png" alt="Tela Entrar com telefone e PIN" width="216" height="384">
+
 3. No primeiro acesso o app pede para **trocar o PIN**: digite o PIN atual, o novo e repita o novo. Escolha um PIN que só você saiba.
+
+   <img src="imagens/guias/feirante-trocar-pin.png" alt="Tela Troque seu PIN" width="216" height="384">
+
 4. Pronto. Você cai na **Carteirinha**.
 
 Esqueceu o PIN ou errou muitas vezes e a conta bloqueou? Fale com a Diretoria: ela gera um PIN novo para você.
@@ -19,6 +25,8 @@ Embaixo da tela há quatro áreas, cada uma com um desenho: **Reservas**, **Prod
 
 Mostra seu nome, seu status na associação, o box (ou os boxes) em que você está e os **dias da semana em que você vai à feira**, com o lugar de cada dia (ex.: "Quinta · Estacionamento de Samambaia"). Se você tem box em mais de um lugar, cada box mostra o lugar dele (ex.: "Box 12 · Setor B · Samambaia"), porque o box e o setor mudam de um lugar para outro. Se você avisou que não vai numa data, ela aparece em "Não vai em". Quem marca os dias e as datas é a Diretoria: para mudar, fale com ela. Funciona **sem internet**: aparece com "Atualizado em" e a data da última vez que foi atualizada. Aqui também ficam o botão **Mensalidades** e o botão **Sair**.
 
+<img src="imagens/guias/feirante-carteirinha.png" alt="Carteirinha com foto, boxes e dias na feira" width="216" height="457">
+
 Se a Diretoria colocou sua **foto**, ela aparece ao lado do seu nome, também sem internet. Quem coloca, troca ou tira a foto é só a Diretoria: para mudar, fale com ela. A foto não aparece na vitrine. Quando a Diretoria troca a foto, a nova aparece na próxima vez que você abrir a carteirinha com internet.
 
 ## 4. Minha banca
@@ -26,35 +34,66 @@ Se a Diretoria colocou sua **foto**, ela aparece ao lado do seu nome, também se
 É a sua página na vitrine, que os clientes veem.
 - Escreva o **nome da banca** (aparece na vitrine), uma **descrição** e o **WhatsApp da banca**, se quiser (os dois últimos são opcionais).
 - Toque em **Salvar**.
+
+  <img src="imagens/guias/feirante-minha-banca.png" alt="Tela Minha banca" width="216" height="628">
+
 - **Foto da banca:** em **Foto da banca**, toque em **Escolher foto**, tire a foto ou escolha da galeria, confira a prévia e toque em **Salvar foto**. Ela aparece no topo da sua página e ao lado do nome da banca na vitrine. O app diminui a foto antes de enviar, para gastar pouco 4G, e tira a localização que o celular grava nela. Para trocar, escolha outra; para tirar, **Remover foto**. Precisa de internet.
 - **Cartaz da banca:** toque em **Cartaz da banca** e depois em **Imprimir**. Sai uma folha com o nome da banca, o box e o setor de cada lugar (com o nome do lugar) e um QR Code. Quem aponta a câmera do celular para o QR abre a sua página na vitrine e pode reservar. Para guardar o arquivo em vez de imprimir, escolha **Salvar como PDF** na tela de impressão. Precisa de internet.
+
+  <img src="imagens/guias/feirante-cartaz.png" alt="Cartaz da banca com o QR Code" width="216" height="600">
+
 - **Na vitrine, por dia:** o cliente escolhe a data da feira e vê só as bancas que vão naquela data. A sua aparece nos dias em que você vai (os da Carteirinha; sem dias marcados, aparece em todas as datas), e some nas datas em que você avisou que não vai ou que a feira foi cancelada. Na sua página, **Onde encontrar** mostra seus dias, o lugar de cada um, o box daquele lugar e o botão **Ver no mapa**.
+
+  <img src="imagens/guias/cliente-vitrine-por-data.png" alt="Vitrine com uma data escolhida e as bancas daquele dia" width="216" height="600">
+
 - Se a tela avisar que a banca não aparece na vitrine, quem ler o QR vai ver "Banca não encontrada" até a banca voltar. O motivo está em **Minha banca**.
 
 ## 5. Produtos
 
 - **Novo produto:** nome, categoria, descrição curta e preço (descrição e preço são opcionais; o preço é só informação, ex.: "R$ 5,00/kg"). Toque em **Salvar**.
 - **Disponível ou indisponível:** na lista, um toque no botão do produto troca entre **Disponível** e **Indisponível**. É o que você mais vai usar no dia da feira: acabou o tomate, marque indisponível e a vitrine mostra na hora.
+
+  <img src="imagens/guias/feirante-produtos.png" alt="Lista de produtos com Disponível e Indisponível" width="216" height="442">
+
 - Para mudar ou tirar um produto, toque no nome dele: **Salvar** ou **Remover produto**.
 - **Foto do produto:** abra o produto já salvo e use **Foto do produto** do mesmo jeito que a foto da banca (**Escolher foto**, **Salvar foto**, **Remover foto**). Produto novo: salve primeiro, depois abra de novo para pôr a foto. A foto aparece pequena ao lado do produto na vitrine. Remover o produto apaga a foto dele.
+
+  <img src="imagens/guias/feirante-produto.png" alt="Tela de um produto com a foto" width="216" height="653">
 
 ## 6. Reservas
 
 Um cliente reserva produtos da sua banca pela vitrine, sem cadastro. Você vê a reserva em **Reservas**, com um código.
+
+<img src="imagens/guias/cliente-reservar.png" alt="O cliente reservando pela vitrine" width="216" height="735">
+
 - **Confirmar:** você vai separar os produtos.
+
+  <img src="imagens/guias/feirante-reservas.png" alt="Lista de reservas pendentes" width="216" height="384">
+
 - **Recusar:** o app pergunta antes. O cliente **não é avisado sozinho**: depois de recusar, você pode avisá-lo pelo WhatsApp.
 - **Marcar como retirada:** quando o cliente buscar na banca (ele mostra o código).
+
+  <img src="imagens/guias/feirante-reserva.png" alt="Uma reserva com Confirmar e Recusar" width="216" height="505">
+
 - Se a feira fechar sem você responder, a reserva **expira** sozinha ("Esta reserva expirou: a feira fechou sem resposta").
 - **Dia e lugar:** a reserva é para a próxima data em que a sua banca vai, e mostra o lugar. A mensagem de confirmação no WhatsApp já diz ao cliente onde retirar.
 - **Feira cancelada ou data sem ir:** se a Diretoria cancelar a feira da data ou marcar que você não vai, a reserva mostra o aviso "Avise o cliente". Fale com ele pelo WhatsApp.
 - **Privacidade:** o nome e o telefone do cliente somem sozinhos **30 dias** depois da reserva.
 - **O cliente acompanha pelo link:** depois de reservar, o cliente recebe um link com o código e vê ali se você confirmou, recusou ou se a reserva foi retirada. A página não avisa sozinha: ele precisa abrir o link de novo. Avisar pelo WhatsApp continua sendo um jeito mais rápido.
 
+  <img src="imagens/guias/cliente-acompanhar-reserva.png" alt="O que o cliente vê no link da reserva" width="216" height="508">
+
 ## 7. Mensalidades
 
 Em **Carteirinha, Mensalidades** você vê o que está em aberto, vencido e pago.
 - A **Chave Pix** da associação aparece ali; toque para copiar.
+
+  <img src="imagens/guias/feirante-mensalidades.png" alt="Tela Mensalidades" width="216" height="749">
+
 - **Como a conta foi feita:** toque para ver o cálculo da mensalidade. Na cobrança por dia de feira aparecem as datas de cada dia, por exemplo "Quintas · Samambaia (01, 08, 15, 22, 29/04): 5 × R$ 32,50", as feiras canceladas (não cobradas) e o arredondamento. Faltar numa data não tira a data da conta. Dúvida no valor? Fale com a Diretoria.
+
+  <img src="imagens/guias/feirante-mensalidade-conta.png" alt="Mensalidade aberta em Como a conta foi feita" width="197" height="444">
+
 - **Pix com valor:** em cada cobrança em aberto pode aparecer **Copiar Pix com valor**. Toque, abra o app do banco, escolha **Pix Copia e Cola** e cole: o valor já vem preenchido, é só conferir e pagar. Se o celular não deixar copiar, o código aparece na tela; toque e segure para copiar. Copiar não avisa a Diretoria: depois de pagar, continue tocando em **Informar pagamento**.
 - Depois de pagar, toque em **Informar pagamento**: abre o WhatsApp com uma mensagem pronta para a Diretoria. **Quem dá a baixa é a Diretoria**, depois de conferir.
 - **Comprovante (opcional):** na cobrança em aberto, toque em **Anexar comprovante (opcional)**, depois em **Escolher print**, escolha o print do Pix e toque em **Enviar comprovante**. Aparece o selo **Comprovante enviado** e a cobrança já fica como **Pagamento informado**. Para mandar outro, **Ver ou trocar comprovante**; para tirar, **Remover comprovante**. Depois que a Diretoria dá a baixa, não dá mais para trocar.
@@ -65,6 +104,8 @@ Em **Carteirinha, Mensalidades** você vê o que está em aberto, vencido e pago
 
 Avisos da associação aparecem numa faixa no alto ("Ler comunicados"). Toque, leia, e eles ficam marcados como lidos.
 
+<img src="imagens/guias/feirante-comunicados.png" alt="Tela Comunicados" width="216" height="384">
+
 Alguns comunicados trazem um documento em PDF, como a ata ou o regulamento. Toque em **Baixar documento (PDF, 850 KB)**: o arquivo vai para os downloads do celular e abre no leitor de PDF dele. Baixar não marca o comunicado como lido. Se o comunicado foi retirado ou venceu, aparece **"O documento não está mais disponível."**
 
 ## 9. Sem sinal? Tudo bem
@@ -72,9 +113,15 @@ Alguns comunicados trazem um documento em PDF, como a ata ou o regulamento. Toqu
 Se a internet cair:
 - A faixa no alto avisa **"Sem conexão. Você vê dados salvos."**
 - Você ainda pode trocar disponibilidade, responder reservas, informar pagamento e marcar comunicado como lido. Cada ação fica como **Pendente de envio**.
+
+  <img src="imagens/guias/feirante-sem-conexao.png" alt="Sem conexão: produto Pendente de envio" width="216" height="384">
+
 - Quando o sinal voltar, o app envia sozinho e mostra **Enviado**.
 - **Atenção: o envio só acontece com o app aberto.** Se você fechar o app, as ações esperam no celular até você abrir de novo.
 - A tela **Pendências** (pela faixa: "N aguardando" ou "N ações falharam") mostra cada ação e o estado. Se alguma **Falhou**, toque em **Tentar de novo** ou **Descartar** (o app diz o que acontece se descartar).
+
+  <img src="imagens/guias/feirante-pendencias.png" alt="Tela Pendências" width="216" height="384">
+
 - Ao tocar em **Sair** com ação pendente, o app avisa que ela será perdida. Prefira esperar o envio.
 - **Para baixar o documento de um comunicado é preciso internet.** Sem sinal, o app avisa e não baixa nada; o PDF não fica guardado no celular.
 - **Fotos e comprovantes só sobem com internet.** O **Informar pagamento** funciona sem sinal; o print você manda depois, com conexão.

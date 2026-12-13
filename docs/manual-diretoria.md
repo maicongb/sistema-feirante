@@ -1,6 +1,6 @@
 # Manual da Diretoria (piloto)
 
-Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.14 (feira itinerante completa: o lugar de cada box no cartaz, seção 7). Versão 1.13: FI-S5, cobrança por dia de feira e conta detalhada, seção 18. Versão 1.12: FI-S4, vitrine e reservas por dia, com o lugar, seção 17. Versão 1.11: FI-S3, dias na feira de cada associado e datas sem ir, seção 16. Versão 1.10: FI-S2, setores e boxes de cada lugar, seção 15. Versão 1.9: FI-S1, feira itinerante: lugares da feira e mudanças por data, seção 14. Versão 1.8: F2-S10, quem leu o comunicado, seção 13. Versão 1.7: F2-S8, Pix com valor, seção 12. Versão 1.6: F2-S7, resumo do mês e planilha, seção 11. Versão 1.5: F2-S6, documentos no mural, seção 10. Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
+Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.15 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.14 (feira itinerante completa: o lugar de cada box no cartaz, seção 7). Versão 1.13: FI-S5, cobrança por dia de feira e conta detalhada, seção 18. Versão 1.12: FI-S4, vitrine e reservas por dia, com o lugar, seção 17. Versão 1.11: FI-S3, dias na feira de cada associado e datas sem ir, seção 16. Versão 1.10: FI-S2, setores e boxes de cada lugar, seção 15. Versão 1.9: FI-S1, feira itinerante: lugares da feira e mudanças por data, seção 14. Versão 1.8: F2-S10, quem leu o comunicado, seção 13. Versão 1.7: F2-S8, Pix com valor, seção 12. Versão 1.6: F2-S7, resumo do mês e planilha, seção 11. Versão 1.5: F2-S6, documentos no mural, seção 10. Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
 
 ## 1. Instalar o app no celular
 
@@ -15,6 +15,8 @@ Quando a Diretoria publica uma atualização, quem está com o app aberto vê a 
 ## 3. Pendências: ações feitas sem internet
 
 Quando o feirante muda a disponibilidade de um produto, confirma ou recusa uma reserva, avisa um pagamento ou marca um comunicado como lido **sem sinal**, o app guarda a ação e envia quando a conexão volta. A faixa no alto diz "N aguardando" e leva à tela **Pendências**.
+
+<img src="imagens/guias/feirante-pendencias.png" alt="Tela Pendências no celular do feirante" width="216" height="384">
 
 - **O envio só acontece com o app aberto.** Se o feirante fechar o app, as ações esperam no celular até ele abrir de novo.
 - Cada ação mostra o que é e o estado: **Pendente de envio** (vai tentar de novo sozinha) ou **Falhou** (com o motivo, por exemplo "Esta reserva expirou").
@@ -34,6 +36,9 @@ Quando o feirante muda a disponibilidade de um produto, confirma ou recusa uma r
 
 1. Abra o app instalado, entre como feirante e abra **Produtos**.
 2. No Chrome do celular, ligue o **modo avião** por 1 minuto, mude 3 produtos para indisponível e veja "3 aguardando" na faixa.
+
+   <img src="imagens/guias/feirante-sem-conexao.png" alt="Sem conexão: ação aguardando envio" width="216" height="384">
+
 3. Desligue o modo avião e espere até 1 minuto: os produtos devem aparecer como **Enviado** e a faixa some.
 4. Repita ligando e desligando a rede a cada 20 segundos. Anote qualquer ação que fique em **Falhou** sem motivo claro.
 5. Abra **Carteirinha** sem sinal: deve aparecer com "Atualizado em".
@@ -43,7 +48,13 @@ Quando o feirante muda a disponibilidade de um produto, confirma ou recusa uma r
 - **Uma conta por pessoa.** Cada pessoa da Diretoria entra com o próprio e-mail e a própria senha. Assim o sistema registra quem fez cada coisa. Não empreste a sua senha.
 - **Tenha pelo menos duas contas ativas.** Se uma pessoa esquecer a senha, a outra redefine. Com uma conta só, quem esquece a senha fica sem acesso e só a ajuda técnica resolve (`docs/operacao.md`, seção 9).
 - **Trocar a sua senha:** toque em **Minha conta**, no alto da tela. Digite a senha atual, a nova duas vezes e toque em **Trocar senha**. A senha precisa ter pelo menos 10 caracteres; uma frase curta, como "feira de domingo cedo", é uma boa senha. Quem instalou o sistema deve trocar a senha da conta inicial no primeiro acesso.
+
+  <img src="imagens/guias/diretoria-minha-conta.png" alt="Tela Minha conta" width="614" height="460">
+
 - **Criar a conta de outra pessoa:** **Contas**, **Nova conta**. Informe nome e e-mail. Deixe **Gerar senha** escolhido: o sistema mostra a senha **uma única vez**. Passe a senha pessoalmente; o sistema não envia para ninguém. No primeiro acesso, a pessoa é levada a **Minha conta** e só usa o resto do sistema depois de trocar a senha.
+
+  <img src="imagens/guias/diretoria-contas.png" alt="Tela Contas da Diretoria" width="614" height="460">
+
 - **Alguém esqueceu a senha:** em **Contas**, toque em **Redefinir senha** na conta da pessoa. A senha antiga para de valer na hora, a pessoa sai do sistema, e a senha nova aparece uma única vez, como na criação.
 - **Alguém saiu da Diretoria:** em **Contas**, toque em **Desativar**. A pessoa perde o acesso na hora, mesmo se estiver com o sistema aberto. O histórico do que ela fez continua. Se ela voltar, toque em **Reativar**: a senha continua a mesma.
 - **O que o sistema não deixa fazer:** ninguém desativa a própria conta, e a última conta ativa não pode ser desativada. Trocar o e-mail de uma conta também não é possível: crie uma conta nova e desative a antiga.
@@ -51,6 +62,9 @@ Quando o feirante muda a disponibilidade de um produto, confirma ou recusa uma r
 ## 7. Cartazes das bancas
 
 - **Todas as bancas de uma vez:** em **Associados**, toque em **Cartazes das bancas** e depois em **Imprimir**. Sai um cartaz por folha A4, com o nome da banca, o box e o setor (de cada lugar, com o nome do lugar) e o QR Code da página da banca na vitrine.
+
+  <img src="imagens/guias/diretoria-cartazes.png" alt="Cartazes das bancas" width="614" height="460">
+
 - **Uma banca só:** abra a ficha do associado e toque em **Cartaz da banca**.
 - **Só aparecem bancas que já existem.** A banca nasce quando o feirante abre **Minha banca** no app pela primeira vez. Antes disso, a ficha mostra que o cartaz ainda não existe.
 - **Banca fora da vitrine** (sem produto, suspensa ou com pendência além da tolerância): o cartaz pode ser impresso, mas a tela avisa que quem ler o QR vai ver "Banca não encontrada" até a banca voltar. O aviso não sai no papel.
@@ -62,6 +76,9 @@ Quando o feirante muda a disponibilidade de um produto, confirma ou recusa uma r
 O feirante pode anexar o print do pagamento a uma cobrança em aberto. É opcional: quem não manda print continua informando como antes.
 - Em **Cobrança**, a cobrança com print mostra o selo **Com comprovante**. Use o filtro **Pagamento informado** para ver quem avisou que pagou.
 - Ao tocar em **Dar baixa**, o print aparece ampliado no próprio diálogo. Confira valor, data e quem recebeu, e só então confirme a baixa. Se o print não bastar, peça pelo WhatsApp, como antes.
+
+  <img src="imagens/guias/diretoria-dar-baixa.png" alt="Dar baixa com o comprovante ampliado" width="614" height="779">
+
 - Depois da baixa ou do cancelamento, o print fica disponível por **90 dias** no botão **Ver comprovante** e depois é apagado sozinho. A baixa continua registrada.
 - Se a baixa for estornada, o print volta a ficar guardado sem prazo, até a próxima baixa ou o cancelamento.
 - Só o próprio feirante e a Diretoria veem o print. Ele pode ter dados bancários de quem pagou: não encaminhe para fora da associação.
@@ -71,6 +88,9 @@ O feirante pode anexar o print do pagamento a uma cobrança em aberto. É opcion
 A foto ajuda a reconhecer o associado na feira. É opcional, e só a Diretoria coloca, troca ou tira.
 - Abra **Associados**, toque no associado e vá até **Foto do associado** (logo abaixo de **Dados**).
 - Toque em **Tirar ou escolher foto**. No celular, dá para usar a câmera na hora ou uma foto da galeria. Confira a prévia e toque em **Salvar foto**. Precisa de internet.
+
+  <img src="imagens/guias/diretoria-ficha-foto.png" alt="Foto do associado na ficha" width="160" height="292">
+
 - Para trocar, faça o mesmo com outra foto: a antiga é apagada. Para tirar, toque em **Remover foto**.
 - A foto aparece só na carteirinha do próprio associado e na ficha dele. Nunca aparece na vitrine nem nos cartazes.
 - O feirante vê a foto nova na próxima vez que abrir a carteirinha com internet. Sem internet, ele vê a última que o celular guardou. Ao sair do app, a foto é apagada do celular dele.
@@ -84,6 +104,9 @@ Dá para anexar um PDF a um comunicado, como a ata da assembleia ou o regulament
 - Um documento por comunicado. Para trocar, escolha outro PDF e salve: o antigo é apagado. Para tirar, toque em **Remover documento** e salve (**Manter documento** desfaz antes de salvar).
 - Se o texto foi salvo e o PDF não subiu (sinal fraco), aparece **"O comunicado foi salvo, mas o documento não foi enviado."** Toque em **Salvar** de novo: o comunicado não é publicado duas vezes.
 - Quem pode ler o comunicado baixa o PDF pelo botão **Baixar documento**: num comunicado **Só associados**, os associados; num **Todo mundo**, qualquer pessoa na vitrine. Não anexe documento com dado pessoal (CPF, endereço, telefone) em comunicado para todo mundo.
+
+  <img src="imagens/guias/diretoria-comunicados.png" alt="Comunicados com Baixar documento" width="614" height="460">
+
 - Ao **Retirar** o comunicado, o PDF é apagado na hora. Num comunicado **Vencido**, o PDF fica guardado, mas ninguém baixa, nem a Diretoria; se você estender a validade, ele volta.
 - O arquivo baixado se chama `comunicado-` e o número do comunicado. O PDF não fica guardado no celular de ninguém: para baixar de novo, é preciso internet.
 
@@ -91,6 +114,9 @@ Dá para anexar um PDF a um comunicado, como a ata da assembleia ou o regulament
 
 Mostra quanto a feira esperava receber num mês, quanto entrou e quanto falta. Sem gráfico e sem contabilidade.
 - Em **Cobrança**, toque em **Resumo do mês**. A tela abre no mês de hoje; para ver outro, escolha em **Mês** (até 12 meses atrás).
+
+  <img src="imagens/guias/diretoria-resumo-do-mes.png" alt="Resumo do mês" width="614" height="744">
+
 - **O que conta no mês:** as mensalidades daquele mês e as taxas que vencem nele. Um pagamento feito em outro mês conta no mês da cobrança, não no dia em que foi pago.
 - **Previsto** é o recebido mais o em aberto. **Dos quais vencido** é a parte do em aberto que já passou do vencimento, olhando para hoje. **Cancelados** aparecem à parte e não entram no previsto.
 - **Recebido por forma de pagamento** soma as baixas de Pix, dinheiro, boleto e outro. Um estorno tira o valor do recebido e devolve para o em aberto.
@@ -105,6 +131,9 @@ O feirante copia, em cada cobrança em aberto, um Pix que já vem com o valor. N
 - Em **Cobrança**, **Configuração**, na parte **Pagamento**, preencha **Nome do recebedor (como no banco)** (até 25 letras) e **Cidade do recebedor** (até 15 letras). Use o nome como aparece no banco da associação. Acentos podem ser digitados; no código eles vão sem acento.
 - A chave precisa estar num formato do Pix: chave aleatória, e-mail, CPF, CNPJ ou celular com **+55** na frente (por exemplo +55 61 98765-4321). Um celular sem o +55 não liga o Pix com valor, porque pode ser confundido com CPF.
 - Depois de salvar, a linha **Pix com valor** diz se está ligado e como a chave vai no código, ou o que falta.
+
+  <img src="imagens/guias/diretoria-configuracao-pagamento.png" alt="Configuração: Pagamento e Pix com valor" width="336" height="427">
+
 - Copiar o Pix **não** informa o pagamento nem dá baixa. O feirante continua tocando em **Informar pagamento**, e a Diretoria continua conferindo no extrato e dando a baixa. O código traz o identificador do lançamento (por exemplo `LANC123`), que alguns bancos mostram no extrato.
 - Cobrança vencida continua com o valor original no código. Juros e multa ficam de fora.
 - Antes de avisar os feirantes, teste com um pagamento pequeno em pelo menos dois apps de banco (está no gate de piloto).
@@ -113,6 +142,9 @@ O feirante copia, em cada cobrança em aberto, um Pix que já vem com o valor. N
 
 Num comunicado **Só associados**, a lista mostra "Lido por N de M associados". Para ver quem ainda não abriu e chamar essas pessoas:
 - Em **Comunicados**, no comunicado, toque em **Ver quem não leu**. Aparecem o número de leituras, os nomes de quem ainda não abriu (por ordem alfabética) e o telefone de cada um. **Fechar a leitura** esconde a lista. Precisa de internet.
+
+  <img src="imagens/guias/diretoria-quem-nao-leu.png" alt="Quem ainda não leu o comunicado" width="614" height="660">
+
 - **Chamar no WhatsApp** abre o seu WhatsApp com uma mensagem pronta para aquela pessoa, com o título do comunicado. Confira e envie você mesmo: o sistema não manda nada e não guarda quem foi chamado. O botão aparece até para telefone fixo; se o número não tiver WhatsApp, o próprio WhatsApp avisa.
 - "Lido" quer dizer que a pessoa **abriu** o comunicado no app, não que entendeu ou concordou. Quem abriu sem internet só aparece como lido quando o celular volta a se conectar. Para atualizar a lista, toque em **Atualizar**.
 - O total (M) conta todos os associados cadastrados, inclusive suspensos e quem entrou depois da publicação.
@@ -124,9 +156,18 @@ A feira pode acontecer cada dia num lugar (por exemplo, segunda no estacionament
 
 - **Primeiro passo:** o sistema começa com um lugar chamado "Local da feira", já ligado a todos os dias que existiam. Em **Lugares**, toque em **Editar** e troque pelo nome do lugar de verdade.
 - **Cadastrar os lugares:** no menu, **Lugares**. Em **Novo lugar**, escreva o nome e, se quiser, o endereço, e toque em **Adicionar lugar**. Com o endereço, a vitrine mostra o botão **Ver no mapa**, que abre o mapa no celular de quem toca. Confira o endereço tocando em **Ver no mapa** na própria lista.
+
+  <img src="imagens/guias/diretoria-lugares.png" alt="Tela Lugares" width="595" height="592">
+
 - **Lugar de cada dia:** em **Dias de feira**, cada dia marcado tem o campo **Lugar**. Escolha e toque em **Salvar dias de feira**. Um dia novo começa no primeiro lugar da lista; troque se precisar.
+
+  <img src="imagens/guias/diretoria-dias-de-feira.png" alt="Tela Dias de feira com o lugar de cada dia" width="614" height="839">
+
 - **Feira cancelada numa data** (chuva forte, evento no local): em **Lugares**, **Nova mudança**, escolha a **Data**, marque **Feira cancelada** e toque em **Marcar mudança**. A vitrine mostra "não tem feira" nessa data, e a próxima feira passa a ser a seguinte. Na cobrança por dia, feira cancelada não é cobrada (seção 18).
 - **Feira em outro lugar numa data:** mesma coisa, marcando **Feira em outro lugar** e escolhendo o **Lugar desta data**. Se o lugar ainda não existe, cadastre antes. Nas outras semanas, o dia volta ao lugar de costume sozinho.
+
+  <img src="imagens/guias/diretoria-mudancas.png" alt="Mudanças por data" width="595" height="482">
+
 - O **Motivo** é opcional e só a Diretoria vê. A vitrine mostra as mudanças dos próximos 60 dias.
 - Só dá para marcar hoje ou datas futuras, e só em dia da semana que tem feira. Uma mudança por data: para trocar, **Apagar** a que existe e marcar de novo.
 - **Desativar** tira o lugar das escolhas. Um lugar que é de costume de algum dia, ou que está numa mudança marcada, não pode ser desativado: troque o lugar antes.
@@ -137,15 +178,23 @@ A feira pode acontecer cada dia num lugar (por exemplo, segunda no estacionament
 Quando a feira muda de lugar, muda também o box e o setor de cada feirante. Por isso cada lugar tem os seus setores e boxes.
 
 - **Escolher o lugar:** em **Setores e boxes**, o campo **Lugar** fica no alto. A tela mostra só os setores e boxes do lugar escolhido. Quem tinha setores e boxes antes dos lugares encontra todos no primeiro lugar (o antigo "Local da feira").
+
+  <img src="imagens/guias/diretoria-setores-e-boxes.png" alt="Setores e boxes com o lugar escolhido" width="614" height="839">
+
 - **Criar no lugar certo:** escolha o lugar primeiro e depois crie o setor e os boxes. O setor fica no lugar em que foi criado, e o box fica no lugar do seu setor.
 - **Mesmo número em outro lugar:** o box 12 de Samambaia e o box 12 do Estádio são boxes diferentes. No mesmo lugar, o número não se repete, e o nome do setor também não.
 - **Trocar o box de setor:** em **Alterar**, só aparecem os setores do mesmo lugar. Um box não muda de lugar: para outro lugar, crie um box novo lá.
 - **Feirante em vários lugares:** na ficha do associado, **Vincular box** mostra os boxes livres separados por lugar. Vincule um box em cada lugar onde ele vai. A vitrine e o cartaz mostram "Box 12 · Setor B · Samambaia". A carteirinha mostra o lugar quando o feirante tem boxes em mais de um lugar.
+
+  <img src="imagens/guias/diretoria-ficha-boxes.png" alt="Boxes de lugares diferentes na ficha" width="595" height="235">
+
 - **Cobrança:** na cobrança mensal por box, cada box conta, como antes: quem tem um box em cada um de 4 lugares paga 4 boxes. Para cobrar uma taxa só, deixe o valor dos boxes extras em zero (botão **Valor** do box).
 
 ## 16. Dias na feira de cada associado
 
 Nem todo feirante vai a todos os dias. Na ficha do associado, a seção **Dias na feira** diz em quais dias da semana a banca dele vai. Só a Diretoria marca e desmarca; o feirante vê os dias na carteirinha.
+
+<img src="imagens/guias/diretoria-ficha-dias.png" alt="Dias na feira na ficha do associado" width="595" height="563">
 
 - **Quem já estava no sistema:** quem tinha box quando a feira passou a ter dias da banca ficou marcado em todos os dias de feira, desde o dia 1º daquele mês. Desmarque os dias em que ele não vai.
 - **Marcar um dia:** em **Dia da semana**, escolha o dia (aparece com o lugar de costume, como "Quinta · Estacionamento de Samambaia"). Em **A partir de**, deixe hoje ou escolha outra data. Toque em **Marcar dia**. Um dia já marcado não aparece de novo na escolha.
@@ -159,14 +208,25 @@ Nem todo feirante vai a todos os dias. Na ficha do associado, a seção **Dias n
 A vitrine e as reservas seguem os dias de cada banca e o lugar de cada data.
 
 - **Na vitrine:** o cliente escolhe a data, como "Qui 15/04 · Samambaia", e vê só as bancas que vão naquele dia, com o box daquele lugar. **Todas as bancas** continua sendo o padrão. Se a feira da data for em outro lugar, a banca aparece sem box.
+
+  <img src="imagens/guias/cliente-vitrine-por-data.png" alt="Vitrine com uma data escolhida" width="216" height="600">
+
 - **Na página da banca:** **Onde encontrar** mostra cada dia da banca, com o lugar, o box e o **Ver no mapa**, e a próxima feira dela.
+
+  <img src="imagens/guias/cliente-banca.png" alt="Página da banca com Onde encontrar" width="216" height="780">
+
 - **Reserva:** vai para a próxima data em que a banca vai, pulando as datas sem ir e as feiras canceladas. A reserva guarda o lugar, e a confirmação no WhatsApp diz onde retirar ("Local: Estacionamento de Samambaia, QS 1").
+
+  <img src="imagens/guias/cliente-reservar.png" alt="Reservar com a data e o lugar da retirada" width="216" height="735">
+
 - **Banca sem dias marcados:** aparece em todas as datas e reserva para a próxima feira, como antes.
 - **Feira cancelada com reservas:** ao marcar a data como cancelada, a mensagem diz quantas reservas aquela data tinha. Nada muda nelas sozinho: o feirante vê o aviso em cada reserva para avisar o cliente, e o cliente vê "A feira deste dia foi cancelada" no link da reserva.
 
 ## 18. Cobrança por dia de feira
 
 A mensalidade pode ser calculada de três jeitos. Escolha em **Cobrança**, **Configuração de cobrança**, em **Como a mensalidade é calculada?**, e toque em **Salvar configuração**. A troca vale para as próximas mensalidades geradas; as já geradas não mudam.
+
+<img src="imagens/guias/diretoria-configuracao-mensalidade.png" alt="Como a mensalidade é calculada" width="336" height="490">
 
 - **Mensal por box:** como antes. Cada box do associado conta o seu valor (ou o **Valor padrão por box**).
 - **Por dia de feira:** informe o **Valor por feira (R$)**. Cada associado paga as datas do mês em que a banca dele estava marcada (seção 16). Ex.: a Maria vai às quintas; em abril de 2027 são 5 quintas: 5 × R$ 32,50 = R$ 162,50, que vira R$ 162,00 com o arredondamento.
@@ -175,5 +235,10 @@ A mensalidade pode ser calculada de três jeitos. Escolha em **Cobrança**, **Co
 - **O que conta:** feira cancelada não conta. "Não vai nesta data" conta (a falta é paga). Quem começou ou parou no meio do mês paga só as datas em que estava marcado. Associado com todos os boxes em zero continua isento.
 - **Quem fica de fora:** associado sem nenhuma data marcada no mês não recebe mensalidade. A prévia mostra quantos ("sem feira no mês").
 - **Gerar:** em **Cobranças**, **Gerar mensalidades**. A prévia diz a regra em uso e o total. Cada mensalidade tem **Como a conta foi feita**, com as datas de cada dia, as feiras canceladas e o arredondamento. O feirante vê o mesmo na tela de mensalidades.
+
+  <img src="imagens/guias/diretoria-gerar-mensalidades.png" alt="Gerar mensalidades com a prévia" width="288" height="312">
+
+  <img src="imagens/guias/diretoria-como-a-conta.png" alt="Como a conta foi feita" width="595" height="204">
+
 - **Cancelou uma data depois de gerar:** ao marcar a data como cancelada em **Lugares**, a mensagem diz quantas mensalidades daquele mês estão em aberto e quais já foram pagas. As em aberto você cancela em **Cobranças** e gera de novo: a nova conta já tira a data. As pagas você acerta com o feirante (por exemplo, com desconto no mês seguinte). Nada muda sozinho.
 - **Mudar dias ou lugares depois de gerar:** vale o mesmo. A mensalidade gerada guarda a conta do dia em que foi gerada.

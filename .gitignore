@@ -6,3 +6,4 @@ deploy/.env
 *.log
 .idea/
 .vscode/
+e2e/telas-dos-guias/.dados-de-exemplo.json

@@ -7,7 +7,8 @@
     "stack:descer": "docker compose -p feira-e2e -f ../deploy/docker-compose.yml -f compose.e2e.yml --env-file .env.e2e down -v",
     "test": "playwright test",
     "relatorio": "playwright show-report",
-    "desempenho": "playwright test -c playwright.desempenho.config.ts"
+    "desempenho": "playwright test -c playwright.desempenho.config.ts",
+    "telas-dos-guias": "playwright test -c telas-dos-guias/playwright.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
