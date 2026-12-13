@@ -82,7 +82,17 @@ test.describe('Acompanhamento da reserva pelo cliente (F2-S9)', () => {
     expect(r.headers()['cache-control']).toContain('no-store');
     const corpo = (await r.json()) as Record<string, unknown>;
     expect(Object.keys(corpo).sort()).toEqual(
-      ['banca', 'codigo', 'diaFeira', 'disponivelAte', 'estado', 'itens', 'retiradaHorario'].sort(),
+      [
+        'banca',
+        'codigo',
+        'diaFeira',
+        'disponivelAte',
+        'estado',
+        'feiraCancelada',
+        'itens',
+        'local',
+        'retiradaHorario',
+      ].sort(),
     );
     expect(JSON.stringify(corpo)).not.toContain('Joana');
     expect(JSON.stringify(corpo)).not.toContain(reserva.telefone.digitos.slice(-8));

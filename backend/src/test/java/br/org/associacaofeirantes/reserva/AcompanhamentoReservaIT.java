@@ -79,7 +79,8 @@ class AcompanhamentoReservaIT extends IntegracaoBase {
         Map<String, Object> json = JsonPath.read(corpo, "$");
         // Pronto 1: só estes campos. Um campo novo precisa passar por aqui de propósito.
         assertThat(json.keySet()).containsExactlyInAnyOrder("codigo", "estado", "banca", "diaFeira",
-                "retiradaHorario", "itens", "disponivelAte");
+                "retiradaHorario", "itens", "disponivelAte", "local",
+                "feiraCancelada");
         Map<String, Object> dadosDaBanca = JsonPath.read(corpo, "$.banca");
         assertThat(dadosDaBanca.keySet()).containsExactlyInAnyOrder("id", "nome");
         List<Map<String, Object>> itens = JsonPath.read(corpo, "$.itens");

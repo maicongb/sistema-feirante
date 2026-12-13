@@ -95,7 +95,7 @@ class FeiraServiceTest {
         Map<LocalDate, FeiraDataExcecao> mudancas = Map.of(
                 quarta, FeiraDataExcecao.nova(quarta, TipoExcecao.CANCELADA, null, null, 1, Instant.EPOCH),
                 sabado, FeiraDataExcecao.nova(sabado, TipoExcecao.OUTRO_LOCAL, 20L, null, 1, Instant.EPOCH));
-        var datas = FeiraService.datas(List.of(QUARTA, SABADO), mudancas, LocalDateTime.of(2026, 12, 12, 13, 0), 7);
+        var datas = FeiraService.datas(List.of(QUARTA, SABADO), mudancas, LocalDateTime.of(2026, 12, 12, 13, 0), 8);
         assertThat(datas).extracting(FeiraService.DataDeFeira::data).containsExactly(sabado);
         assertThat(datas.get(0).localId()).isEqualTo(20L);
         assertThat(datas.get(0).outroLugar()).isTrue();
