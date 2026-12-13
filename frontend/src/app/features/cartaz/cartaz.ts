@@ -61,7 +61,7 @@ export function desenharQr(texto: string, margem = MARGEM_QR): DesenhoQr {
     <article class="cartaz" [attr.aria-label]="'Cartaz da banca ' + cartaz().nome">
       <p class="nome">{{ cartaz().nome }}</p>
       @for (box of cartaz().boxes; track $index) {
-        <p class="box"><strong>Box {{ box.numero }}</strong> · {{ box.setor }}</p>
+        <p class="box"><strong>Box {{ box.numero }}</strong> · {{ box.setor }}{{ box.local ? ' · ' + box.local : '' }}</p>
       }
       <svg
         class="qr"

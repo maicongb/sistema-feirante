@@ -27,9 +27,10 @@ class VitrineController {
         this.servico = servico;
     }
 
-    record BoxResposta(String numero, String setor) {
+    record BoxResposta(String numero, String setor, String local) {
         static List<BoxResposta> de(List<BoxPublico> boxes) {
-            return boxes == null ? List.of() : boxes.stream().map(b -> new BoxResposta(b.numero(), b.setor())).toList();
+            return boxes == null ? List.of()
+                    : boxes.stream().map(b -> new BoxResposta(b.numero(), b.setor(), b.local())).toList();
         }
     }
 

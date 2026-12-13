@@ -204,6 +204,26 @@ class GeracaoMensalidadesIT extends CobrancaBase {
         assertThat(contar("lancamento")).isEqualTo(12);
     }
 
+    /** FI-S2, pronto 4: com box em dois lugares, "mensal por box" soma os dois, como antes (DI-5). */
+    @Test
+    void boxEmDoisLugaresComMesmoNumeroSomaOsDois() throws Exception {
+        configurar("130.00", 10);
+        String token = tokenDiretoria();
+        long samambaia = Long.parseLong(lerCampo(postar(ADMIN + "/lugares", token, json("nome", "Samambaia")), "$.id"));
+        long estadio = Long.parseLong(lerCampo(postar(ADMIN + "/lugares", token, json("nome", "Estádio")), "$.id"));
+        long setorSamambaia = Long.parseLong(lerCampo(postar(ADMIN + "/setores", token,
+                "{\"nome\":\"Setor B\",\"localId\":" + samambaia + "}"), "$.id"));
+        long setorEstadio = Long.parseLong(lerCampo(postar(ADMIN + "/setores", token,
+                "{\"nome\":\"Setor B\",\"localId\":" + estadio + "}"), "$.id"));
+        long maria = cadastrar("Maria", "11987654321", "483915");
+        vincular(token, criarBox(token, "12", setorSamambaia), maria).andExpect(status().isCreated());
+        vincular(token, criarBox(token, "12", setorEstadio), maria).andExpect(status().isCreated());
+
+        gerar(competenciaAtual()).andExpect(status().isOk()).andExpect(jsonPath("$.criadas").value(1));
+
+        assertThat(valor(maria)).isEqualByComparingTo("260.00");
+    }
+
     private BigDecimal valor(long associado) {
         return jdbc.queryForObject("SELECT valor FROM lancamento WHERE associado_id = ?", BigDecimal.class,
                 associado);

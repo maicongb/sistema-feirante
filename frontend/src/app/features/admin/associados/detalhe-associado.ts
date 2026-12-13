@@ -138,7 +138,7 @@ const TEXTOS_DA_FOTO_DO_ASSOCIADO: TextosDoCampoFoto = {
             <ul class="lista">
               @for (b of a.boxes; track b.id) {
                 <li>
-                  <span><strong>Box {{ b.numero }}</strong> · {{ b.setor }} <span class="apoio">desde {{ data(b.desde) }}</span></span>
+                  <span><strong>Box {{ b.numero }}</strong> · {{ b.setor }}{{ b.local ? ' · ' + b.local : '' }} <span class="apoio">desde {{ data(b.desde) }}</span></span>
                   <button appBotao variante="secundario" type="button" (click)="desvincularSelecionado.set(b)">
                     Desvincular <span class="oculto">box {{ b.numero }}</span>
                   </button>
@@ -164,8 +164,19 @@ const TEXTOS_DA_FOTO_DO_ASSOCIADO: TextosDoCampoFoto = {
                     [attr.aria-describedby]="erroVinculo() ? 'box-livre-erro' : null"
                   >
                     <option value="">Escolha o box</option>
-                    @for (b of lista; track b.id) {
-                      <option [value]="b.id">Box {{ b.numero }} · {{ b.setor }}</option>
+                    @let grupos = porLugar(lista);
+                    @if (grupos.length > 1) {
+                      @for (g of grupos; track g.local) {
+                        <optgroup [label]="g.local">
+                          @for (b of g.boxes; track b.id) {
+                            <option [value]="b.id">Box {{ b.numero }} · {{ b.setor }} · {{ b.local }}</option>
+                          }
+                        </optgroup>
+                      }
+                    } @else {
+                      @for (b of lista; track b.id) {
+                        <option [value]="b.id">Box {{ b.numero }} · {{ b.setor }}{{ b.local ? ' · ' + b.local : '' }}</option>
+                      }
                     }
                   </select>
                   @if (erroVinculo(); as mensagem) {
@@ -330,6 +341,21 @@ export class DetalheAssociado implements OnInit {
   protected readonly associado = signal<AssociadoDetalhe | null>(null);
   protected readonly historico = signal<MudancaDeStatus[]>([]);
   protected readonly livres = signal<Box[] | null>(null);
+
+  /** FI-S2: os boxes livres agrupados por lugar, na ordem em que chegam (lugar, setor, número). */
+  protected porLugar(lista: Box[]): { local: string; boxes: Box[] }[] {
+    const grupos: { local: string; boxes: Box[] }[] = [];
+    for (const b of lista) {
+      const local = b.local ?? '';
+      const grupo = grupos.find((g) => g.local === local);
+      if (grupo) {
+        grupo.boxes.push(b);
+      } else {
+        grupos.push({ local, boxes: [b] });
+      }
+    }
+    return grupos;
+  }
   protected readonly erro = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
 

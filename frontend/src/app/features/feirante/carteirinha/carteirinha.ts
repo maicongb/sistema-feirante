@@ -67,7 +67,7 @@ interface FotoGuardada {
             } @else {
               <ul class="boxes" [attr.aria-label]="c.boxes.length === 1 ? 'Box' : 'Boxes'">
                 @for (b of c.boxes; track b.numero) {
-                  <li><strong>Box {{ b.numero }}</strong> · {{ b.setor }}</li>
+                  <li><strong>Box {{ b.numero }}</strong> · {{ b.setor }}{{ b.local ? ' · ' + b.local : '' }}</li>
                 }
               </ul>
             }

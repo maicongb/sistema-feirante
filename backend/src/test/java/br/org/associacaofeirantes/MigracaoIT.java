@@ -23,15 +23,15 @@ class MigracaoIT extends IntegracaoBase {
     }
 
     @Test
-    void aplicaAsMigrations1a12() {
+    void aplicaAsMigrations1a13() {
         Integer sucesso = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9',"
-                        + " '10', '11', '12')"
+                        + " '10', '11', '12', '13')"
                         + " AND success",
                 Integer.class);
-        assertThat(sucesso).isEqualTo(12);
+        assertThat(sucesso).isEqualTo(13);
         assertThat(jdbc.queryForObject("SELECT max(version::int) FROM flyway_schema_history", Integer.class))
-                .isEqualTo(12);
+                .isEqualTo(13);
         assertThat(tabelas()).contains("usuario", "associado", "associado_status_hist", "setor", "box",
                 "box_vinculo", "feira_dia", "auditoria", "banca", "categoria", "produto",
                 "configuracao_associacao", "reserva", "reserva_item", "lancamento", "comunicado",
@@ -51,6 +51,27 @@ class MigracaoIT extends IntegracaoBase {
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> jdbc.update("INSERT INTO local_feira (nome) VALUES ('  ')"))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    /** FI-S2: setor e box têm lugar; o box fica no lugar do setor; nome e número são únicos por lugar. */
+    @Test
+    void migration13PoeSetorEBoxNoLugar() {
+        long padrao = jdbc.queryForObject("SELECT min(id) FROM local_feira", Long.class);
+        jdbc.update("INSERT INTO local_feira (nome) VALUES ('Samambaia')");
+        long samambaia = jdbc.queryForObject("SELECT id FROM local_feira WHERE nome = 'Samambaia'", Long.class);
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO setor (nome) VALUES ('Sem lugar')"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        jdbc.update("INSERT INTO setor (nome, local_id) VALUES ('Setor B', ?), ('Setor B', ?)", padrao, samambaia);
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO setor (nome, local_id) VALUES ('Setor B', ?)", padrao))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        long setorPadrao = jdbc.queryForObject("SELECT id FROM setor WHERE local_id = ?", Long.class, padrao);
+        long setorSamambaia = jdbc.queryForObject("SELECT id FROM setor WHERE local_id = ?", Long.class, samambaia);
+        jdbc.update("INSERT INTO box (numero, setor_id, local_id) VALUES ('12', ?, ?), ('12', ?, ?)",
+                setorPadrao, padrao, setorSamambaia, samambaia);
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO box (numero, setor_id, local_id) VALUES ('13', ?, ?)",
+                setorPadrao, samambaia)).isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO box (numero, setor_id, local_id) VALUES ('12', ?, ?)",
+                setorPadrao, padrao)).isInstanceOf(DataIntegrityViolationException.class);
     }
 
     /** F2-S8: nome do recebedor e cidade do Pix são opcionais, mas nunca em branco. */
@@ -202,7 +223,7 @@ class MigracaoIT extends IntegracaoBase {
                 Integer.class);
         assertThat(total).isEqualTo(1);
         // A migration em si não insere nenhum usuário.
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(12);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(13);
     }
 
     /** F2-S4: comprovante só com prazo de apagar depois da baixa ou do cancelamento, e um por lançamento. */

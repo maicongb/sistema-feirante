@@ -119,7 +119,7 @@ export async function semRolagemLateral(page: Page): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------------------------
-// S2: setores, boxes e vínculos. Número de box e nome de setor são únicos na feira inteira, então
+// S2: setores, boxes e vínculos. Número de box e nome de setor são únicos em cada lugar da feira (FI-S2), e
 // cada teste cria os seus com valores aleatórios (os testes rodam em paralelo no mesmo banco).
 
 /** Número de box com 6 dígitos: nenhum é prefixo de outro, então "Box N" acha só o box do teste. */
@@ -138,6 +138,8 @@ function comToken(token: string): { Authorization: string } {
 export interface SetorDeTeste {
   id: number;
   nome: string;
+  /** O lugar da feira do setor (FI-S2). */
+  local: string;
 }
 
 export interface BoxDeTeste {
@@ -146,14 +148,19 @@ export interface BoxDeTeste {
   setor: SetorDeTeste;
 }
 
-export async function criarSetor(api: APIRequestContext, nome = novoNomeDeSetor()): Promise<SetorDeTeste> {
+/** Sem `localId`, o setor vai para o primeiro lugar ativo (FI-S2). */
+export async function criarSetor(
+  api: APIRequestContext,
+  nome = novoNomeDeSetor(),
+  localId?: number,
+): Promise<SetorDeTeste> {
   const r = await api.post('/api/v1/admin/setores', {
     headers: comToken(await tokenDaDiretoria(api)),
-    data: { nome },
+    data: localId ? { nome, localId } : { nome },
   });
   expect(r.status(), 'cadastro do setor pela API').toBe(201);
-  const { id } = (await r.json()) as { id: number };
-  return { id, nome };
+  const { id, local } = (await r.json()) as { id: number; local: string };
+  return { id, nome, local };
 }
 
 export async function criarBox(

@@ -206,7 +206,7 @@ interface Lista<T> {
                   }
                   <a class="nome link" [routerLink]="['/bancas', b.id]">{{ b.nome }}</a>
                   @for (box of b.boxes; track box.numero) {
-                    <span class="apoio">Box {{ box.numero }} · {{ box.setor }}</span>
+                    <span class="apoio">Box {{ box.numero }} · {{ box.setor }}{{ box.local ? ' · ' + box.local : '' }}</span>
                   }
                 </li>
               }

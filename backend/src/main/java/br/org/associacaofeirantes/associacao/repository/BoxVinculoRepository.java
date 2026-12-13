@@ -15,25 +15,25 @@ public interface BoxVinculoRepository extends JpaRepository<BoxVinculo, Long> {
 
     /** Boxes vigentes do associado, na ordem da feira: setor e depois número. */
     @Query("""
-            select v from BoxVinculo v join fetch v.box b join fetch b.setor s
+            select v from BoxVinculo v join fetch v.box b join fetch b.setor s join fetch s.local l
             where v.associado.id = :associadoId and v.fim is null
-            order by s.ordem, s.nome, b.numero
+            order by l.nome, s.ordem, s.nome, b.numero
             """)
     List<BoxVinculo> vigentesDoAssociado(@Param("associadoId") Long associadoId);
 
     /** Boxes vigentes dos associados pedidos, na ordem da feira (cartaz da banca, F2-S2). */
     @Query("""
-            select v from BoxVinculo v join fetch v.associado a join fetch v.box b join fetch b.setor s
+            select v from BoxVinculo v join fetch v.associado a join fetch v.box b join fetch b.setor s join fetch s.local l
             where v.fim is null and a.id in :ids
-            order by s.ordem, s.nome, b.numero
+            order by l.nome, s.ordem, s.nome, b.numero
             """)
     List<BoxVinculo> vigentesDosAssociados(@Param("ids") Collection<Long> ids);
 
     /** Boxes vigentes de quem aparece na vitrine, na ordem da feira. */
     @Query("""
-            select v from BoxVinculo v join fetch v.associado a join fetch v.box b join fetch b.setor s
+            select v from BoxVinculo v join fetch v.associado a join fetch v.box b join fetch b.setor s join fetch s.local l
             where v.fim is null and a.visivelVitrine = true
-            order by s.ordem, s.nome, b.numero
+            order by l.nome, s.ordem, s.nome, b.numero
             """)
     List<BoxVinculo> vigentesDeVisiveisNaVitrine();
 

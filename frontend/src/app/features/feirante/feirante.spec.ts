@@ -279,7 +279,7 @@ describe('T-F2 trocar PIN', () => {
 });
 
 describe('T-F3 carteirinha', () => {
-  async function abrir(status: 'ativo' | 'inadimplente' | 'suspenso', boxes: { numero: string; setor: string }[] = []) {
+  async function abrir(status: 'ativo' | 'inadimplente' | 'suspenso', boxes: { numero: string; setor: string; local?: string }[] = []) {
     const ctx = preparar();
     const fixture = TestBed.createComponent(Carteirinha);
     await estabilizar(fixture);
@@ -313,6 +313,15 @@ describe('T-F3 carteirinha', () => {
     expect(itens).toEqual(['Box 12 · Hortifrúti', 'Box 13 · Hortifrúti']);
     expect(texto(el)).not.toContain('nenhum box vinculado');
     expect(el.querySelectorAll('main > *').length).toBeLessThanOrEqual(3);
+  });
+
+  it('FI-S2: com box em dois lugares, cada box diz o seu lugar', async () => {
+    const { el } = await abrir('ativo', [
+      { numero: '12', setor: 'Setor B', local: 'Samambaia' },
+      { numero: '3', setor: 'Setor A', local: 'Estádio' },
+    ]);
+    const itens = Array.from(el.querySelectorAll('.boxes li')).map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
+    expect(itens).toEqual(['Box 12 · Setor B · Samambaia', 'Box 3 · Setor A · Estádio']);
   });
 
   it.each([

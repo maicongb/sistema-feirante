@@ -201,6 +201,22 @@ describe('T-A4 ficha do associado (S2)', () => {
     await rodar(fixture);
     expect(texto(fixture.nativeElement)).toContain('Associado não encontrado.');
   });
+
+  it('FI-S2: mostra o lugar de cada box e agrupa os livres por lugar', async () => {
+    const backend = preparar();
+    const { el } = await abrirDetalhe(
+      backend,
+      detalhe({ boxes: [{ id: 3, numero: '12', setor: 'Setor B', local: 'Samambaia', desde: '2026-12-01' }] }),
+      [
+        { ...boxLivre, id: 4, numero: '3', setor: 'Setor A', local: 'Estádio' },
+        { ...boxLivre, id: 5, numero: '12', setor: 'Setor B', local: 'Samambaia' },
+      ],
+    );
+    expect(texto(el)).toContain('Box 12 · Setor B · Samambaia');
+    const grupos = Array.from(el.querySelectorAll<HTMLOptGroupElement>('#box-livre optgroup')).map((g) => g.label);
+    expect(grupos).toEqual(['Estádio', 'Samambaia']);
+    expect(el.querySelector('#box-livre optgroup option')!.textContent?.trim()).toBe('Box 3 · Setor A · Estádio');
+  });
 });
 
 describe('T-A4 foto do associado (F2-S5, US-07)', () => {
@@ -283,26 +299,33 @@ describe('T-A4 foto do associado (F2-S5, US-07)', () => {
 
 describe('T-A5 setores e boxes (S2)', () => {
   const setores = [
-    { id: 1, nome: 'Hortifrúti', ordem: 0 },
-    { id: 2, nome: 'Artesanato', ordem: 1 },
+    { id: 1, nome: 'Hortifrúti', ordem: 0, localId: 1, local: 'Local da feira' },
+    { id: 2, nome: 'Artesanato', ordem: 1, localId: 1, local: 'Local da feira' },
   ];
   const boxes = [
-    { id: 3, numero: '12', setorId: 1, setor: 'Hortifrúti', titular: { id: 7, nome: 'Maria Feirante' } },
-    { id: 4, numero: '13', setorId: 1, setor: 'Hortifrúti' },
+    { id: 3, numero: '12', setorId: 1, setor: 'Hortifrúti', localId: 1, local: 'Local da feira', titular: { id: 7, nome: 'Maria Feirante' } },
+    { id: 4, numero: '13', setorId: 1, setor: 'Hortifrúti', localId: 1, local: 'Local da feira' },
   ];
 
-  async function abrir(backend: HttpTestingController, s: unknown[] = setores, b: unknown[] = boxes) {
+  const lugares = [{ id: 1, nome: 'Local da feira', ativo: true }];
+
+  async function abrir(
+    backend: HttpTestingController,
+    s: unknown[] = setores,
+    b: unknown[] = boxes,
+    l: unknown[] = lugares,
+  ) {
     const fixture = TestBed.createComponent(SetoresEBoxes);
     await estabilizar(fixture);
-    backend.expectOne(`${ADMIN}/setores`).flush(s);
-    backend.expectOne(`${ADMIN}/boxes`).flush(b);
+    recarregar(backend, s, b, l);
     await rodar(fixture);
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }
 
-  function recarregar(backend: HttpTestingController, s: unknown[] = setores, b: unknown[] = boxes) {
+  function recarregar(backend: HttpTestingController, s: unknown[] = setores, b: unknown[] = boxes, l: unknown[] = lugares) {
     backend.expectOne(`${ADMIN}/setores`).flush(s);
     backend.expectOne(`${ADMIN}/boxes`).flush(b);
+    backend.expectOne(`${ADMIN}/lugares`).flush(l);
   }
 
   it('S6: mostra o valor de cada box, altera e volta ao valor padrão', async () => {
@@ -310,7 +333,7 @@ describe('T-A5 setores e boxes (S2)', () => {
     const { fixture, el } = await abrir(backend, setores, [
       { ...boxes[0], valorIndividual: 80 },
       { ...boxes[1], valorIndividual: 0 },
-      { id: 5, numero: '14', setorId: 1, setor: 'Hortifrúti' },
+      { id: 5, numero: '14', setorId: 1, setor: 'Hortifrúti', localId: 1, local: 'Local da feira' },
     ]);
     expect(texto(el)).toContain('R$ 80,00');
     expect(texto(el)).toContain('Isento');
@@ -367,10 +390,10 @@ describe('T-A5 setores e boxes (S2)', () => {
     digitar(el, 'Nome do novo setor', ' Peixes ');
     submeter(el.querySelector('form')!);
     const req = backend.expectOne(`${ADMIN}/setores`);
-    expect(req.request.body).toEqual({ nome: 'Peixes' });
-    req.flush({ id: 5, nome: 'Peixes', ordem: 2 }, { status: 201, statusText: 'Created' });
+    expect(req.request.body).toEqual({ nome: 'Peixes', localId: 1 });
+    req.flush({ id: 5, nome: 'Peixes', ordem: 2, localId: 1, local: 'Local da feira' }, { status: 201, statusText: 'Created' });
     await rodar(fixture);
-    recarregar(backend, [...setores, { id: 5, nome: 'Peixes', ordem: 2 }]);
+    recarregar(backend, [...setores, { id: 5, nome: 'Peixes', ordem: 2, localId: 1, local: 'Local da feira' }]);
     await rodar(fixture);
     expect(texto(el)).toContain('Setor Peixes adicionado.');
 
@@ -413,9 +436,9 @@ describe('T-A5 setores e boxes (S2)', () => {
     submeter(form);
     const req = backend.expectOne((r) => r.method === 'POST' && r.url === `${ADMIN}/boxes`);
     expect(req.request.body).toEqual({ numero: '20', setorId: 2 });
-    req.flush({ id: 9, numero: '20', setorId: 2, setor: 'Artesanato' }, { status: 201, statusText: 'Created' });
+    req.flush({ id: 9, numero: '20', setorId: 2, setor: 'Artesanato', localId: 1, local: 'Local da feira' }, { status: 201, statusText: 'Created' });
     await rodar(fixture);
-    recarregar(backend, setores, [...boxes, { id: 9, numero: '20', setorId: 2, setor: 'Artesanato' }]);
+    recarregar(backend, setores, [...boxes, { id: 9, numero: '20', setorId: 2, setor: 'Artesanato', localId: 1, local: 'Local da feira' }]);
     await rodar(fixture);
     expect(texto(el)).toContain('Box 20 adicionado.');
     expect(texto(el)).toContain('ArtesanatoBox 20 · Livre');
@@ -431,11 +454,42 @@ describe('T-A5 setores e boxes (S2)', () => {
     const req = backend.expectOne(`${ADMIN}/boxes/4`);
     expect(req.request.method).toBe('PUT');
     expect(req.request.body).toEqual({ numero: '13A', setorId: 1 });
-    req.flush({ id: 4, numero: '13A', setorId: 1, setor: 'Hortifrúti' });
+    req.flush({ id: 4, numero: '13A', setorId: 1, setor: 'Hortifrúti', localId: 1, local: 'Local da feira' });
     await rodar(fixture);
     recarregar(backend);
     await rodar(fixture);
     expect(texto(el)).toContain('Box 13A salvo.');
+  });
+
+  it('FI-S2: escolhe o lugar no alto e vê só os setores e boxes dele', async () => {
+    const backend = preparar();
+    const samambaia = { localId: 2, local: 'Samambaia' };
+    const { fixture, el } = await abrir(
+      backend,
+      [...setores, { id: 6, nome: 'Setor B', ordem: 0, ...samambaia }],
+      [...boxes, { id: 8, numero: '12', setorId: 6, setor: 'Setor B', ...samambaia }],
+      [
+        { id: 1, nome: 'Local da feira', ativo: true },
+        { id: 2, nome: 'Samambaia', ativo: true },
+        { id: 3, nome: 'Lugar sem setor', ativo: false },
+      ],
+    );
+    const opcoes = Array.from(el.querySelectorAll<HTMLOptionElement>('#lugar-dos-setores option')).map((o) => o.textContent?.trim());
+    expect(opcoes).toEqual(['Local da feira', 'Samambaia']);
+    expect(texto(el)).toContain('Hortifrúti');
+    expect(texto(el)).not.toContain('Setor B');
+
+    escolher(el, 'lugar-dos-setores', '2');
+    await rodar(fixture);
+    expect(texto(el)).toContain('Setor B');
+    expect(texto(el)).not.toContain('Hortifrúti');
+    const setoresDoBox = Array.from(el.querySelectorAll<HTMLOptionElement>('#setor-do-box option')).map((o) => o.textContent?.trim());
+    expect(setoresDoBox).toEqual(['Escolha o setor', 'Setor B']);
+
+    digitar(el, 'Nome do novo setor', 'Setor C');
+    submeter(el.querySelector('form')!);
+    const req = backend.expectOne((r) => r.method === 'POST' && r.url === `${ADMIN}/setores`);
+    expect(req.request.body).toEqual({ nome: 'Setor C', localId: 2 });
   });
 });
 

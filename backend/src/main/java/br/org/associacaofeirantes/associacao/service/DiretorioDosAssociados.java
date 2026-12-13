@@ -57,7 +57,7 @@ class DiretorioDosAssociados implements DadosDoAssociado, DiretorioPublico, Boxe
         for (BoxVinculo v : vinculos.vigentesDosAssociados(associadoIds)) {
             List<BoxPublico> boxes = resultado.get(v.associado().id());
             if (boxes != null) {
-                boxes.add(new BoxPublico(v.box().numero(), v.box().setor().nome()));
+                boxes.add(new BoxPublico(v.box().numero(), v.box().setor().nome(), v.box().setor().local().nome()));
             }
         }
         return resultado;
@@ -100,7 +100,7 @@ class DiretorioDosAssociados implements DadosDoAssociado, DiretorioPublico, Boxe
         for (BoxVinculo v : vinculos.vigentesDeVisiveisNaVitrine()) {
             List<BoxPublico> boxes = resultado.get(v.associado().id());
             if (boxes != null) {
-                boxes.add(new BoxPublico(v.box().numero(), v.box().setor().nome()));
+                boxes.add(new BoxPublico(v.box().numero(), v.box().setor().nome(), v.box().setor().local().nome()));
             }
         }
         return resultado;

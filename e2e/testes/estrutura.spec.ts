@@ -85,13 +85,13 @@ test.describe('Setores e boxes (US-08)', () => {
 
     await page.getByLabel('Nome do novo setor').fill(setor.nome.toUpperCase());
     await page.getByRole('button', { name: 'Adicionar setor' }).click();
-    await expect(page.getByText('Já existe um setor com esse nome.')).toBeVisible();
+    await expect(page.getByText('Já existe um setor com esse nome neste lugar.')).toBeVisible();
     await expect(page.getByLabel('Nome do novo setor')).toHaveAttribute('aria-invalid', 'true');
 
     await page.getByLabel('Número do novo box').fill(box.numero);
     await page.getByLabel('Setor do box').selectOption({ label: setor.nome });
     await page.getByRole('button', { name: 'Adicionar box' }).click();
-    await expect(page.getByText('Já existe um box com esse número.')).toBeVisible();
+    await expect(page.getByText('Já existe um box com esse número neste lugar.')).toBeVisible();
     await expect(itemDoBox(page, box.numero)).toHaveCount(1);
     await semRolagemLateral(page);
 

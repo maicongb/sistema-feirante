@@ -5,6 +5,7 @@ import {
   criarSetor,
   entrarComoDiretoria,
   entrarComoFeirante,
+  novoNome,
   novoNomeDeSetor,
   semRolagemLateral,
   tokenDaDiretoria,
@@ -30,10 +31,10 @@ test.describe('Carteirinha com box e setor (US-06, critério 3 da S2)', () => {
     const lista = page.getByRole('list', { name: 'Boxes' });
     await expect(lista.getByRole('listitem')).toHaveCount(2);
     await expect(lista.getByRole('listitem').filter({ hasText: `Box ${box1.numero}` })).toHaveText(
-      `Box ${box1.numero} · ${hortifruti.nome}`,
+      `Box ${box1.numero} · ${hortifruti.nome} · ${hortifruti.local}`,
     );
     await expect(lista.getByRole('listitem').filter({ hasText: `Box ${box2.numero}` })).toHaveText(
-      `Box ${box2.numero} · ${alimentos.nome}`,
+      `Box ${box2.numero} · ${alimentos.nome} · ${alimentos.local}`,
     );
     await expect(page.getByText('Boxes: nenhum box vinculado')).toHaveCount(0);
 
@@ -67,7 +68,7 @@ test.describe('Carteirinha com box e setor (US-06, critério 3 da S2)', () => {
 
     await entrarComoFeirante(page, associado.telefone.mascarado, associado.pin);
     await expect(page.getByRole('list', { name: 'Box', exact: true }).getByRole('listitem')).toHaveText(
-      `Box ${box.numero} · ${setor.nome}`,
+      `Box ${box.numero} · ${setor.nome} · ${setor.local}`,
     );
 
     const token = await tokenDaDiretoria(request);
@@ -97,5 +98,50 @@ test.describe('Carteirinha com box e setor (US-06, critério 3 da S2)', () => {
     await expect(badge).toHaveText('SUSPENSO');
     await expect(badge).toHaveAttribute('data-status', 'suspenso');
     await semRolagemLateral(page);
+  });
+});
+
+test.describe('Setores e boxes por lugar (FI-S2)', () => {
+  test('a Diretoria cria o mesmo número de box em outro lugar, e a feirante vê cada box com o lugar', async ({
+    page,
+    request,
+  }) => {
+    const headers = { Authorization: `Bearer ${await tokenDaDiretoria(request)}` };
+    const lugar = novoNome('Samambaia');
+    const r = await request.post('/api/v1/admin/lugares', { headers, data: { nome: lugar } });
+    expect(r.status(), 'cadastro do lugar pela API').toBe(201);
+    const { id: lugarId } = (await r.json()) as { id: number };
+
+    const noPadrao = await criarSetor(request);
+    const box = await criarBox(request, noPadrao);
+    const setorNoLugar = novoNomeDeSetor('Setor B');
+
+    await entrarComoDiretoria(page);
+    await page.goto('/diretoria/setores');
+    await page.getByLabel('Lugar', { exact: true }).selectOption({ label: lugar });
+    await expect(page.getByText(noPadrao.nome, { exact: true })).toHaveCount(0);
+    await page.getByLabel('Nome do novo setor').fill(setorNoLugar);
+    await page.getByRole('button', { name: 'Adicionar setor' }).click();
+    await expect(page.getByText(`Setor ${setorNoLugar} adicionado.`)).toBeVisible();
+    await page.getByLabel('Número do novo box').fill(box.numero);
+    await page.getByLabel('Setor do box').selectOption({ label: setorNoLugar });
+    await page.getByRole('button', { name: 'Adicionar box' }).click();
+    await expect(page.getByText(`Box ${box.numero} adicionado.`)).toBeVisible();
+    await semRolagemLateral(page);
+
+    const doLugar = (await (await request.get(`/api/v1/admin/boxes?localId=${lugarId}`, { headers })).json()) as {
+      id: number;
+      numero: string;
+    }[];
+    const outro = doLugar.find((b) => b.numero === box.numero)!;
+    const associado = await criarAssociadoComPinTrocado(request);
+    await vincularBox(request, box, associado.id);
+    await vincularBox(request, { id: outro.id, numero: box.numero, setor: { id: 0, nome: setorNoLugar, local: lugar } }, associado.id);
+
+    await entrarComoFeirante(page, associado.telefone.mascarado, associado.pin);
+    const itens = page.getByRole('list', { name: 'Boxes' }).getByRole('listitem');
+    await expect(itens).toHaveCount(2);
+    await expect(itens.filter({ hasText: lugar })).toHaveText(`Box ${box.numero} · ${setorNoLugar} · ${lugar}`);
+    await expect(itens.filter({ hasText: noPadrao.nome })).toHaveText(`Box ${box.numero} · ${noPadrao.nome} · ${noPadrao.local}`);
   });
 });

@@ -37,7 +37,7 @@ import { momentoDoCarimbo } from './recente';
           <p>{{ b.descricao }}</p>
         }
         @for (box of b.boxes; track box.numero) {
-          <p class="box"><strong>Box {{ box.numero }}</strong> · {{ box.setor }}</p>
+          <p class="box"><strong>Box {{ box.numero }}</strong> · {{ box.setor }}{{ box.local ? ' · ' + box.local : '' }}</p>
         }
         @if (b.aceitaReserva) {
           <a appBotao [routerLink]="['/bancas', b.id, 'reservar']">Reservar produtos</a>

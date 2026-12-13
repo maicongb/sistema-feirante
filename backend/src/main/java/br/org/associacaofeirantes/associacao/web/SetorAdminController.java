@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -35,23 +36,25 @@ class SetorAdminController {
             @NotBlank(message = "Informe o nome do setor.") @Size(max = 80, message = "Use até 80 letras.")
             String nome,
             @Min(value = 0, message = "Use um número de 0 a 999.") @Max(value = 999, message = "Use um número de 0 a 999.")
-            Integer ordem) {
+            Integer ordem,
+            /** Só vale na criação: sem ele, o primeiro lugar ativo (FI-S2). */
+            Long localId) {
     }
 
-    record SetorResposta(Long id, String nome, int ordem) {
+    record SetorResposta(Long id, String nome, int ordem, Long localId, String local) {
         static SetorResposta de(Setor s) {
-            return new SetorResposta(s.id(), s.nome(), s.ordem());
+            return new SetorResposta(s.id(), s.nome(), s.ordem(), s.local().id(), s.local().nome());
         }
     }
 
     @GetMapping
-    List<SetorResposta> listar() {
-        return servico.listarSetores().stream().map(SetorResposta::de).toList();
+    List<SetorResposta> listar(@RequestParam(required = false) Long localId) {
+        return servico.listarSetores(localId).stream().map(SetorResposta::de).toList();
     }
 
     @PostMapping
     ResponseEntity<SetorResposta> criar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody SetorRequisicao r) {
-        Setor s = servico.criarSetor(r.nome(), r.ordem(), Long.parseLong(jwt.getSubject()));
+        Setor s = servico.criarSetor(r.nome(), r.ordem(), r.localId(), Long.parseLong(jwt.getSubject()));
         return ResponseEntity.status(HttpStatus.CREATED).body(SetorResposta.de(s));
     }
 

@@ -84,7 +84,7 @@ Dar à associação um sistema simples, usável no celular e tolerante a 4G inst
 ### 2.3 Boxes e setores (RN-BOX)
 | ID | Regra |
 |---|---|
-| RN-BOX-01 | Boxes têm **número único** e pertencem a um **setor**. A Diretoria gerencia setores e boxes. |
+| RN-BOX-01 | Boxes têm **número único no lugar da feira** e pertencem a um **setor**, que pertence a um **lugar** (FI-S2). O nome do setor também é único no lugar. O box fica no lugar do seu setor e não muda de lugar. A Diretoria gerencia setores e boxes. |
 | RN-BOX-02 | O vínculo box–associado é **fixo** (sem rodízio diário). Um box tem **no máximo um associado** vinculado por vez. |
 | RN-BOX-03 | Para trocar o associado de um box, a Diretoria **desvincula** e vincula de novo. O histórico de vínculo é preservado. |
 | RN-BOX-04 | Um box sem associado não aparece na vitrine. |

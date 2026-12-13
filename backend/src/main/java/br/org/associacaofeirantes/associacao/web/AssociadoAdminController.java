@@ -83,7 +83,7 @@ class AssociadoAdminController {
             @Size(max = 300, message = "Use até 300 letras.") String motivo) {
     }
 
-    record BoxDoAssociado(Long id, String numero, String setor, LocalDate desde) {
+    record BoxDoAssociado(Long id, String numero, String setor, String local, LocalDate desde) {
     }
 
     record AssociadoDetalhe(Long id, String nome, String telefone, String status, Instant criadoEm,
@@ -186,7 +186,8 @@ class AssociadoAdminController {
     private AssociadoDetalhe detalhe(AssociadoService.ComBoxes c) {
         Associado a = c.associado();
         List<BoxDoAssociado> boxes = c.boxes().stream()
-                .map(v -> new BoxDoAssociado(v.box().id(), v.box().numero(), v.box().setor().nome(), v.inicio()))
+                .map(v -> new BoxDoAssociado(v.box().id(), v.box().numero(), v.box().setor().nome(),
+                        v.box().setor().local().nome(), v.inicio()))
                 .toList();
         var resumo = servico.resumoFinanceiro(a.id());
         return new AssociadoDetalhe(a.id(), a.nome(), a.telefone(), a.status().valor(), a.criadoEm(),

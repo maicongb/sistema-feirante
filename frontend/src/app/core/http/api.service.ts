@@ -48,7 +48,8 @@ export interface Carteirinha {
   nome: string;
   telefone: string;
   status: StatusAssociado;
-  boxes: { numero: string; setor: string }[];
+  /** `local`: o lugar da feira do box (FI-S2). */
+  boxes: { numero: string; setor: string; local?: string }[];
   atualizadoEm: string;
   /** Foto da carteirinha (F2-S5, US-07); ausente sem foto. Nunca tem endereço público. */
   fotoId?: string | null;
@@ -151,6 +152,8 @@ export interface BoxDoAssociado {
   id: number;
   numero: string;
   setor: string;
+  /** O lugar da feira do box (FI-S2). */
+  local?: string;
   /** Data (aaaa-mm-dd) em que o vínculo começou. */
   desde: string;
 }
@@ -177,6 +180,9 @@ export interface Setor {
   id: number;
   nome: string;
   ordem: number;
+  /** O lugar da feira do setor (FI-S2). Não muda depois de criado. */
+  localId: number;
+  local: string;
 }
 
 export interface Box {
@@ -184,6 +190,9 @@ export interface Box {
   numero: string;
   setorId: number;
   setor: string;
+  /** Sempre o lugar do setor (FI-S2): o box não muda de lugar. */
+  localId: number;
+  local: string;
   /** Ausente quando o box usa o valor padrão da cobrança; 0 isenta. */
   valorIndividual?: number;
   /** Só vem quando o box está vinculado. */
@@ -437,6 +446,8 @@ export interface Categoria {
 export interface BoxPublico {
   numero: string;
   setor: string;
+  /** O lugar da feira do box (FI-S2). */
+  local?: string;
 }
 
 export interface BancaResumo {
@@ -672,8 +683,9 @@ export class ApiService {
     return this.http.get<Setor[]>(`${BASE}/admin/setores`);
   }
 
-  criarSetor(nome: string): Observable<Setor> {
-    return this.http.post<Setor>(`${BASE}/admin/setores`, { nome });
+  /** Sem `localId`, o setor vai para o primeiro lugar ativo (FI-S2). */
+  criarSetor(nome: string, localId?: number): Observable<Setor> {
+    return this.http.post<Setor>(`${BASE}/admin/setores`, localId ? { nome, localId } : { nome });
   }
 
   editarSetor(id: number, nome: string, ordem: number): Observable<Setor> {

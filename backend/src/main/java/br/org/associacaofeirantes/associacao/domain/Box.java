@@ -11,7 +11,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 
-/** Box numerado de um setor (RN-BOX-01). {@code valorIndividual} nulo usa o valor padrão da cobrança (US-12). */
+/** Box numerado de um setor (RN-BOX-01), no lugar do setor (FI-S2). {@code valorIndividual} nulo usa o valor padrão da cobrança (US-12). */
 @Entity
 @Table(name = "box")
 public class Box {
@@ -27,6 +27,10 @@ public class Box {
     @JoinColumn(name = "setor_id")
     private Setor setor;
 
+    /** Sempre o lugar do setor (chave composta na V13): o box não muda de lugar. */
+    @Column(name = "local_id", nullable = false, updatable = false)
+    private Long localId;
+
     private BigDecimal valorIndividual;
 
     private boolean ativo;
@@ -38,11 +42,16 @@ public class Box {
         Box b = new Box();
         b.numero = numero;
         b.setor = setor;
+        b.localId = setor.local().id();
         b.ativo = true;
         return b;
     }
 
+    /** O setor novo tem de ser do mesmo lugar ({@link #localId()}); quem chama confere antes. */
     public void alterar(String numero, Setor setor) {
+        if (!setor.local().id().equals(localId)) {
+            throw new IllegalArgumentException("O box não muda de lugar.");
+        }
         this.numero = numero;
         this.setor = setor;
     }
@@ -65,6 +74,10 @@ public class Box {
 
     public Setor setor() {
         return setor;
+    }
+
+    public Long localId() {
+        return localId;
     }
 
     public boolean ativo() {

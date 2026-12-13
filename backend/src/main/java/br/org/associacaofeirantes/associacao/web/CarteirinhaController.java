@@ -29,8 +29,8 @@ class CarteirinhaController {
         this.fotos = fotos;
     }
 
-    /** Boxes vinculados hoje, na ordem da feira (setor e número). Mesmo contrato da S1. */
-    record BoxResposta(String numero, String setor) {
+    /** Boxes vinculados hoje, na ordem da feira (lugar, setor e número). {@code local} chegou na FI-S2. */
+    record BoxResposta(String numero, String setor, String local) {
     }
 
     record CarteirinhaResposta(String nome, String telefone, String status, List<BoxResposta> boxes,
@@ -41,7 +41,7 @@ class CarteirinhaController {
     CarteirinhaResposta carteirinha(@AuthenticationPrincipal Jwt jwt) {
         AssociadoService.ComBoxes c = servico.carteirinha(associadoDoToken(jwt));
         List<BoxResposta> boxes = c.boxes().stream()
-                .map(v -> new BoxResposta(v.box().numero(), v.box().setor().nome())).toList();
+                .map(v -> new BoxResposta(v.box().numero(), v.box().setor().nome(), v.box().setor().local().nome())).toList();
         return new CarteirinhaResposta(c.associado().nome(), c.associado().telefone(),
                 c.associado().status().valor(), boxes, servico.relogio().instant(), c.associado().fotoArquivoId());
     }

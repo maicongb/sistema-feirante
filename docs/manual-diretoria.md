@@ -1,6 +1,6 @@
 # Manual da Diretoria (piloto)
 
-Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.9 (FI-S1, feira itinerante: lugares da feira e mudanças por data, seção 14). Versão 1.8: F2-S10, quem leu o comunicado, seção 13. Versão 1.7: F2-S8, Pix com valor, seção 12. Versão 1.6: F2-S7, resumo do mês e planilha, seção 11. Versão 1.5: F2-S6, documentos no mural, seção 10. Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
+Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.10 (FI-S2, setores e boxes de cada lugar, seção 15). Versão 1.9: FI-S1, feira itinerante: lugares da feira e mudanças por data, seção 14. Versão 1.8: F2-S10, quem leu o comunicado, seção 13. Versão 1.7: F2-S8, Pix com valor, seção 12. Versão 1.6: F2-S7, resumo do mês e planilha, seção 11. Versão 1.5: F2-S6, documentos no mural, seção 10. Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
 
 ## 1. Instalar o app no celular
 
@@ -131,3 +131,14 @@ A feira pode acontecer cada dia num lugar (por exemplo, segunda no estacionament
 - Só dá para marcar hoje ou datas futuras, e só em dia da semana que tem feira. Uma mudança por data: para trocar, **Apagar** a que existe e marcar de novo.
 - **Desativar** tira o lugar das escolhas. Um lugar que é de costume de algum dia, ou que está numa mudança marcada, não pode ser desativado: troque o lugar antes.
 - Avise os feirantes e os clientes também pelo grupo de sempre: o sistema mostra a mudança, mas não manda mensagem para ninguém.
+
+## 15. Setores e boxes de cada lugar
+
+Quando a feira muda de lugar, muda também o box e o setor de cada feirante. Por isso cada lugar tem os seus setores e boxes.
+
+- **Escolher o lugar:** em **Setores e boxes**, o campo **Lugar** fica no alto. A tela mostra só os setores e boxes do lugar escolhido. Quem tinha setores e boxes antes dos lugares encontra todos no primeiro lugar (o antigo "Local da feira").
+- **Criar no lugar certo:** escolha o lugar primeiro e depois crie o setor e os boxes. O setor fica no lugar em que foi criado, e o box fica no lugar do seu setor.
+- **Mesmo número em outro lugar:** o box 12 de Samambaia e o box 12 do Estádio são boxes diferentes. No mesmo lugar, o número não se repete, e o nome do setor também não.
+- **Trocar o box de setor:** em **Alterar**, só aparecem os setores do mesmo lugar. Um box não muda de lugar: para outro lugar, crie um box novo lá.
+- **Feirante em vários lugares:** na ficha do associado, **Vincular box** mostra os boxes livres separados por lugar. Vincule um box em cada lugar onde ele vai. A carteirinha, a vitrine e o cartaz mostram "Box 12 · Setor B · Samambaia".
+- **Cobrança:** nada muda por enquanto. Na cobrança mensal por box, cada box conta, como antes: quem tem um box em cada um de 4 lugares paga 4 boxes. Para cobrar uma taxa só, deixe o valor dos boxes extras em zero (botão **Valor** do box).

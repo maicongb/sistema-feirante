@@ -150,7 +150,7 @@ test.describe('Ficha do associado (US-02, US-09)', () => {
       await criarBox(request, setor),
       await criarBox(request, setor),
     ];
-    const rotulo = (n: string) => `Box ${n} · ${setor.nome}`;
+    const rotulo = (n: string) => `Box ${n} · ${setor.nome} · ${setor.local}`;
 
     await entrarComoDiretoria(page);
     await abrirFicha(page, associado.id, associado.nome);

@@ -81,11 +81,11 @@ class SetoresEBoxesIT extends IntegracaoBase {
         criarBox(token, "A-01", hortifruti);
         long outro = criarBox(token, "B-01", carnes);
 
-        // O número é único na feira toda, não só dentro do setor (RN-BOX-01).
+        // O número é único no lugar todo, não só dentro do setor (RN-BOX-01, FI-S2).
         postar("/api/v1/admin/boxes", token, "{\"numero\":\"a-01\",\"setorId\":" + carnes + "}")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.codigo").value("BOX_JA_CADASTRADO"))
-                .andExpect(jsonPath("$.detail").value("Já existe um box com esse número."));
+                .andExpect(jsonPath("$.detail").value("Já existe um box com esse número neste lugar."));
         colocar("/api/v1/admin/boxes/" + outro, token, "{\"numero\":\"A-01\",\"setorId\":" + carnes + "}")
                 .andExpect(status().isConflict());
         colocar("/api/v1/admin/boxes/" + outro, token, "{\"numero\":\"B-02\",\"setorId\":" + hortifruti + "}")

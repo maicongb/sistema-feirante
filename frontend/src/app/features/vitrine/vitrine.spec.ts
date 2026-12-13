@@ -30,7 +30,7 @@ const CATEGORIAS = [
   { id: 1, nome: 'Hortifrúti' },
   { id: 2, nome: 'Queijos' },
 ];
-const BANCA = { id: 5, nome: 'Banca da Maria', boxes: [{ numero: '12', setor: 'Hortifrúti' }] };
+const BANCA = { id: 5, nome: 'Banca da Maria', boxes: [{ numero: '12', setor: 'Hortifrúti', local: 'Samambaia' }] };
 const pagina = <T>(content: T[], totalElements = content.length) => ({ content, page: 0, size: 20, totalElements });
 
 async function abrir(entradas: Record<string, string> = {}, avisos: unknown[] = [], feira: object = FEIRA) {
@@ -80,7 +80,7 @@ describe('T-C1 vitrine', () => {
     backend.expectOne('/api/v1/public/bancas?page=0&size=20').flush(pagina([BANCA]));
     await assentar(fixture);
     expect(texto(el)).toContain('Próxima feira: Sábado, 12/12, das 06:00 às 12:00');
-    expect(texto(el)).toContain('Box 12 · Hortifrúti');
+    expect(texto(el)).toContain('Box 12 · Hortifrúti · Samambaia');
     expect(el.querySelector('a[href="/bancas/5"]')?.textContent?.trim()).toBe('Banca da Maria');
     expect(el.querySelector('[aria-pressed="true"]')?.textContent?.trim()).toBe('Todas');
     expect(texto(el)).toContain('Sou feirante');

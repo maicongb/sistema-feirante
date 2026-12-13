@@ -52,20 +52,21 @@ class BoxAdminController {
     }
 
     /** {@code titular} só vem quando o box está vinculado. */
-    record BoxResposta(Long id, String numero, Long setorId, String setor, BigDecimal valorIndividual,
-            TitularResposta titular) {
+    record BoxResposta(Long id, String numero, Long setorId, String setor, Long localId, String local,
+            BigDecimal valorIndividual, TitularResposta titular) {
         static BoxResposta de(SetorBoxService.BoxComTitular b) {
             TitularResposta titular = b.titular() == null ? null
                     : new TitularResposta(b.titular().id(), b.titular().nome());
             return new BoxResposta(b.box().id(), b.box().numero(), b.box().setor().id(), b.box().setor().nome(),
-                    b.box().valorIndividual(), titular);
+                    b.box().localId(), b.box().setor().local().nome(), b.box().valorIndividual(), titular);
         }
     }
 
-    /** {@code livres=true} devolve só os boxes sem titular (para a tela de vincular). */
+    /** {@code livres=true} devolve só os boxes sem titular (para a tela de vincular); {@code localId}, só os do lugar. */
     @GetMapping
-    List<BoxResposta> listar(@RequestParam(defaultValue = "false") boolean livres) {
-        return servico.listarBoxes().stream()
+    List<BoxResposta> listar(@RequestParam(defaultValue = "false") boolean livres,
+            @RequestParam(required = false) Long localId) {
+        return servico.listarBoxes(localId).stream()
                 .filter(b -> !livres || b.titular() == null)
                 .map(BoxResposta::de).toList();
     }

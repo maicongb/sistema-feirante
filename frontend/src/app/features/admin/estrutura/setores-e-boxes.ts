@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { ApiService, Box, Setor } from '../../../core/http/api.service';
+import { ApiService, Box, LugarDaFeira, Setor } from '../../../core/http/api.service';
 import { paraErroApi } from '../../../core/http/erro-api';
 import { Botao } from '../../../shared/ui/botao';
 import { Campo } from '../../../shared/ui/campo';
@@ -16,7 +16,10 @@ interface GrupoDeBoxes {
   boxes: Box[];
 }
 
-/** T-A5 (S2): setores e boxes numerados (US-08). Vincular a associado fica na ficha do associado (US-09). */
+/**
+ * T-A5 (S2): setores e boxes numerados (US-08). Vincular a associado fica na ficha do associado (US-09).
+ * FI-S2: cada lugar da feira tem os seus setores e boxes; a Diretoria escolhe o lugar no alto da tela.
+ */
 @Component({
   selector: 'app-setores-e-boxes',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,6 +35,18 @@ interface GrupoDeBoxes {
         <button appBotao variante="secundario" type="button" (click)="carregar()">Tentar de novo</button>
       }
 
+      @if (lugares().length > 0) {
+        <div class="campo lugar">
+          <label for="lugar-dos-setores">Lugar</label>
+          <select id="lugar-dos-setores" class="controle" [value]="lugarId()" (change)="escolherLugar($any($event.target).value)">
+            @for (l of lugaresParaEscolher(); track l.id) {
+              <option [value]="l.id">{{ l.nome }}{{ l.ativo ? '' : ' (desativado)' }}</option>
+            }
+          </select>
+          <p class="apoio">Cada lugar tem os seus setores e boxes. O mesmo número de box pode existir em outro lugar.</p>
+        </div>
+      }
+
       <section aria-labelledby="sec-setores">
         <h2 id="sec-setores">Setores</h2>
         <form (submit)="criarSetor($event)" novalidate>
@@ -40,11 +55,11 @@ interface GrupoDeBoxes {
             Adicionar setor
           </button>
         </form>
-        @if (setores().length === 0 && carregado()) {
+        @if (setoresDoLugar().length === 0 && carregado()) {
           <p class="apoio">Nenhum setor cadastrado. Comece pelos setores: todo box pertence a um.</p>
         } @else {
           <ul class="lista">
-            @for (s of setores(); track s.id) {
+            @for (s of setoresDoLugar(); track s.id) {
               <li>
                 @if (editandoSetor()?.id === s.id) {
                   <form class="edicao" (submit)="salvarSetor($event, s)" novalidate>
@@ -73,7 +88,7 @@ interface GrupoDeBoxes {
 
       <section aria-labelledby="sec-boxes">
         <h2 id="sec-boxes">Boxes</h2>
-        @if (setores().length > 0) {
+        @if (setoresDoLugar().length > 0) {
           <form (submit)="salvarBox($event)" novalidate>
             <app-campo
               [rotulo]="editandoBox() ? 'Número do box ' + editandoBox()!.numero : 'Número do novo box'"
@@ -93,7 +108,7 @@ interface GrupoDeBoxes {
                 [attr.aria-describedby]="erroSetorDoBox() ? 'setor-do-box-erro' : null"
               >
                 <option value="">Escolha o setor</option>
-                @for (s of setores(); track s.id) {
+                @for (s of setoresDoLugar(); track s.id) {
                   <option [value]="s.id">{{ s.nome }}</option>
                 }
               </select>
@@ -111,7 +126,7 @@ interface GrupoDeBoxes {
             </div>
           </form>
         }
-        @if (boxes().length === 0 && carregado()) {
+        @if (boxesDoLugar().length === 0 && carregado()) {
           <app-estado-vazio texto="Nenhum box cadastrado" />
         }
         @for (g of grupos(); track g.setor.id) {
@@ -181,6 +196,12 @@ interface GrupoDeBoxes {
       border-radius: var(--feira-raio);
       background: var(--feira-superficie);
     }
+    .lugar {
+      max-width: 480px;
+    }
+    .lugar .apoio {
+      margin: 0;
+    }
     h3 {
       margin: var(--feira-espaco-2) 0 0;
       font-size: var(--feira-fonte-corpo);
@@ -240,6 +261,9 @@ export class SetoresEBoxes implements OnInit {
 
   protected readonly setores = signal<Setor[]>([]);
   protected readonly boxes = signal<Box[]>([]);
+  protected readonly lugares = signal<LugarDaFeira[]>([]);
+  /** O lugar escolhido no alto da tela; nulo antes de carregar. */
+  protected readonly lugarId = signal<number | null>(null);
   protected readonly carregado = signal(false);
   protected readonly erro = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
@@ -263,8 +287,15 @@ export class SetoresEBoxes implements OnInit {
   protected readonly erroNumero = signal<string | null>(null);
   protected readonly erroSetorDoBox = signal<string | null>(null);
 
+  /** Lugares ativos e os desativados que ainda têm setores, para a Diretoria ver o que ficou neles. */
+  protected readonly lugaresParaEscolher = computed(() =>
+    this.lugares().filter((l) => l.ativo || this.setores().some((s) => s.localId === l.id)),
+  );
+  protected readonly setoresDoLugar = computed(() => this.setores().filter((s) => s.localId === this.lugarId()));
+  protected readonly boxesDoLugar = computed(() => this.boxes().filter((b) => b.localId === this.lugarId()));
+
   protected readonly grupos = computed<GrupoDeBoxes[]>(() =>
-    this.setores()
+    this.setoresDoLugar()
       .map((setor) => ({ setor, boxes: this.boxes().filter((b) => b.setorId === setor.id) }))
       .filter((g) => g.boxes.length > 0),
   );
@@ -281,13 +312,32 @@ export class SetoresEBoxes implements OnInit {
   protected async carregar(): Promise<void> {
     this.erro.set(null);
     try {
-      const [setores, boxes] = await Promise.all([firstValueFrom(this.api.setores()), firstValueFrom(this.api.boxes())]);
+      const [setores, boxes, lugares] = await Promise.all([
+        firstValueFrom(this.api.setores()),
+        firstValueFrom(this.api.boxes()),
+        firstValueFrom(this.api.lugares()),
+      ]);
       this.setores.set(setores);
       this.boxes.set(boxes);
+      this.lugares.set(lugares);
+      const atual = this.lugarId();
+      if (atual === null || !this.lugaresParaEscolher().some((l) => l.id === atual)) {
+        // O mesmo lugar que o servidor usa quando o setor chega sem lugar: o ativo cadastrado primeiro.
+        const ativos = this.lugaresParaEscolher().filter((l) => l.ativo).sort((x, y) => x.id - y.id);
+        const primeiro = ativos[0] ?? this.lugaresParaEscolher()[0];
+        this.lugarId.set(primeiro?.id ?? null);
+      }
       this.carregado.set(true);
     } catch (e) {
       this.erro.set(paraErroApi(e).mensagem);
     }
+  }
+
+  protected escolherLugar(valor: string): void {
+    this.lugarId.set(Number(valor));
+    this.aviso.set(null);
+    this.editandoSetor.set(null);
+    this.cancelarBox();
   }
 
   protected async criarSetor(evento: Event): Promise<void> {
@@ -299,7 +349,7 @@ export class SetoresEBoxes implements OnInit {
       return;
     }
     await this.executar(async () => {
-      await firstValueFrom(this.api.criarSetor(nome));
+      await firstValueFrom(this.api.criarSetor(nome, this.lugarId() ?? undefined));
       this.nomeSetor.set('');
       return `Setor ${nome} adicionado.`;
     }, (mensagem) => this.erroSetor.set(mensagem));

@@ -245,10 +245,15 @@ describe('acessibilidade (axe)', () => {
   it('T-A5 setores e boxes (S2)', async () =>
     expect(
       await auditar(SetoresEBoxes, (b) => {
-        b.expectOne('/api/v1/admin/setores').flush([{ id: 1, nome: 'Hortifrúti', ordem: 0 }]);
+        const local = { localId: 1, local: 'Samambaia' };
+        b.expectOne('/api/v1/admin/setores').flush([{ id: 1, nome: 'Hortifrúti', ordem: 0, ...local }]);
         b.expectOne('/api/v1/admin/boxes').flush([
-          { id: 3, numero: '12', setorId: 1, setor: 'Hortifrúti', titular: { id: 1, nome: 'Ana' } },
-          { id: 4, numero: '13', setorId: 1, setor: 'Hortifrúti' },
+          { id: 3, numero: '12', setorId: 1, setor: 'Hortifrúti', ...local, titular: { id: 1, nome: 'Ana' } },
+          { id: 4, numero: '13', setorId: 1, setor: 'Hortifrúti', ...local },
+        ]);
+        b.expectOne('/api/v1/admin/lugares').flush([
+          { id: 1, nome: 'Samambaia', ativo: true },
+          { id: 2, nome: 'Estádio', ativo: true },
         ]);
       }),
     ).toEqual([]));

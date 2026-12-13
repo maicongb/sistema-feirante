@@ -3,10 +3,12 @@ package br.org.associacaofeirantes.associacao.service;
 import br.org.associacaofeirantes.associacao.domain.Associado;
 import br.org.associacaofeirantes.associacao.domain.Box;
 import br.org.associacaofeirantes.associacao.domain.BoxVinculo;
+import br.org.associacaofeirantes.associacao.domain.LocalFeira;
 import br.org.associacaofeirantes.associacao.domain.Setor;
 import br.org.associacaofeirantes.associacao.repository.AssociadoRepository;
 import br.org.associacaofeirantes.associacao.repository.BoxRepository;
 import br.org.associacaofeirantes.associacao.repository.BoxVinculoRepository;
+import br.org.associacaofeirantes.associacao.repository.LocalFeiraRepository;
 import br.org.associacaofeirantes.associacao.repository.SetorRepository;
 import br.org.associacaofeirantes.shared.auditoria.AuditoriaService;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
@@ -20,7 +22,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Setores, boxes e o vínculo box–associado (US-08, US-09, RN-BOX). */
+/** Setores, boxes e o vínculo box–associado (US-08, US-09, RN-BOX), cada setor e box dentro de um lugar (FI-S2). */
 @Service
 public class SetorBoxService {
 
@@ -28,15 +30,17 @@ public class SetorBoxService {
     private final BoxRepository boxes;
     private final BoxVinculoRepository vinculos;
     private final AssociadoRepository associados;
+    private final LocalFeiraRepository lugares;
     private final AuditoriaService auditoria;
     private final Clock relogio;
 
     SetorBoxService(SetorRepository setores, BoxRepository boxes, BoxVinculoRepository vinculos,
-            AssociadoRepository associados, AuditoriaService auditoria, Clock relogio) {
+            AssociadoRepository associados, LocalFeiraRepository lugares, AuditoriaService auditoria, Clock relogio) {
         this.setores = setores;
         this.boxes = boxes;
         this.vinculos = vinculos;
         this.associados = associados;
+        this.lugares = lugares;
         this.auditoria = auditoria;
         this.relogio = relogio;
     }
@@ -47,27 +51,43 @@ public class SetorBoxService {
 
     // ----- Setores -----
 
+    /** Sem {@code localId}, os setores de todos os lugares; com ele, só os daquele lugar. */
     @Transactional(readOnly = true)
-    public List<Setor> listarSetores() {
-        return setores.listarEmOrdem();
+    public List<Setor> listarSetores(Long localId) {
+        return localId == null ? setores.listarEmOrdem() : setores.listarDoLugar(localId);
     }
 
+    /**
+     * Cria o setor no lugar pedido. Sem {@code localId}, vai para o primeiro lugar ativo, para não quebrar quem
+     * já usava a tela antes dos lugares (FI-S2).
+     */
     @Transactional
-    public Setor criarSetor(String nome, Integer ordem, long autorUsuarioId) {
+    public Setor criarSetor(String nome, Integer ordem, Long localId, long autorUsuarioId) {
         String nomeLimpo = nome.trim();
-        if (setores.existsByNomeIgnoreCase(nomeLimpo)) {
+        LocalFeira local = lugarDoNovoSetor(localId);
+        if (setores.existsByLocalIdAndNomeIgnoreCase(local.id(), nomeLimpo)) {
             throw setorRepetido();
         }
-        Setor setor = setores.saveAndFlush(Setor.novo(nomeLimpo, ordem == null ? 0 : ordem));
-        auditoria.registrar("setor", setor.id(), "SETOR_CRIADO", autorUsuarioId, Map.of());
+        Setor setor = setores.saveAndFlush(Setor.novo(nomeLimpo, ordem == null ? 0 : ordem, local));
+        auditoria.registrar("setor", setor.id(), "SETOR_CRIADO", autorUsuarioId, Map.of("localId", local.id()));
         return setor;
+    }
+
+    private LocalFeira lugarDoNovoSetor(Long localId) {
+        if (localId == null) {
+            return lugares.findFirstByAtivoTrueOrderByIdAsc()
+                    .orElseThrow(() -> new NegocioException(HttpStatus.CONFLICT, "SEM_LUGAR",
+                            "Cadastre um lugar da feira antes de criar setores."));
+        }
+        return lugares.findById(localId).filter(LocalFeira::ativo)
+                .orElseThrow(() -> NegocioException.campoInvalido("localId", "Escolha um lugar ativo."));
     }
 
     @Transactional
     public Setor editarSetor(long setorId, String nome, Integer ordem, long autorUsuarioId) {
         Setor setor = buscarSetor(setorId);
         String nomeLimpo = nome.trim();
-        if (setores.existsByNomeIgnoreCaseAndIdNot(nomeLimpo, setor.id())) {
+        if (setores.existsByLocalIdAndNomeIgnoreCaseAndIdNot(setor.local().id(), nomeLimpo, setor.id())) {
             throw setorRepetido();
         }
         setor.alterar(nomeLimpo, ordem == null ? setor.ordem() : ordem);
@@ -91,11 +111,13 @@ public class SetorBoxService {
 
     // ----- Boxes -----
 
+    /** Sem {@code localId}, os boxes de todos os lugares; com ele, só os daquele lugar. */
     @Transactional(readOnly = true)
-    public List<BoxComTitular> listarBoxes() {
+    public List<BoxComTitular> listarBoxes(Long localId) {
         Map<Long, Associado> titulares = vinculos.todosVigentes().stream()
                 .collect(Collectors.toMap(v -> v.box().id(), BoxVinculo::associado, (a, b) -> a));
         return boxes.listarEmOrdem().stream()
+                .filter(b -> localId == null || localId.equals(b.localId()))
                 .map(b -> new BoxComTitular(b, titulares.get(b.id())))
                 .toList();
     }
@@ -104,20 +126,26 @@ public class SetorBoxService {
     public BoxComTitular criarBox(String numero, long setorId, long autorUsuarioId) {
         String numeroLimpo = numero.trim();
         Setor setor = buscarSetor(setorId);
-        if (boxes.existsByNumeroIgnoreCase(numeroLimpo)) {
+        if (boxes.existsByLocalIdAndNumeroIgnoreCase(setor.local().id(), numeroLimpo)) {
             throw boxRepetido();
         }
         Box box = boxes.saveAndFlush(Box.novo(numeroLimpo, setor));
-        auditoria.registrar("box", box.id(), "BOX_CRIADO", autorUsuarioId, Map.of("setorId", setor.id()));
+        auditoria.registrar("box", box.id(), "BOX_CRIADO", autorUsuarioId,
+                Map.of("setorId", setor.id(), "localId", box.localId()));
         return new BoxComTitular(box, null);
     }
 
+    /** O box pode trocar de setor dentro do mesmo lugar; de lugar, não (FI-S2). */
     @Transactional
     public BoxComTitular editarBox(long boxId, String numero, long setorId, long autorUsuarioId) {
         Box box = buscarBox(boxId);
         String numeroLimpo = numero.trim();
         Setor setor = buscarSetor(setorId);
-        if (boxes.existsByNumeroIgnoreCaseAndIdNot(numeroLimpo, box.id())) {
+        if (!setor.local().id().equals(box.localId())) {
+            throw NegocioException.campoInvalido("setorId",
+                    "Escolha um setor deste mesmo lugar. O box não muda de lugar.");
+        }
+        if (boxes.existsByLocalIdAndNumeroIgnoreCaseAndIdNot(box.localId(), numeroLimpo, box.id())) {
             throw boxRepetido();
         }
         box.alterar(numeroLimpo, setor);
@@ -185,18 +213,18 @@ public class SetorBoxService {
     }
 
     private Setor buscarSetor(long setorId) {
-        return setores.findById(setorId).orElseThrow(() -> NegocioException.naoEncontrado("Setor não encontrado."));
+        return setores.buscar(setorId).orElseThrow(() -> NegocioException.naoEncontrado("Setor não encontrado."));
     }
 
     private Box buscarBox(long boxId) {
-        return boxes.findById(boxId).orElseThrow(() -> NegocioException.naoEncontrado("Box não encontrado."));
+        return boxes.buscarParaAtualizar(boxId).orElseThrow(() -> NegocioException.naoEncontrado("Box não encontrado."));
     }
 
     private static NegocioException setorRepetido() {
-        return new NegocioException(HttpStatus.CONFLICT, "SETOR_JA_CADASTRADO", "Já existe um setor com esse nome.");
+        return new NegocioException(HttpStatus.CONFLICT, "SETOR_JA_CADASTRADO", "Já existe um setor com esse nome neste lugar.");
     }
 
     private static NegocioException boxRepetido() {
-        return new NegocioException(HttpStatus.CONFLICT, "BOX_JA_CADASTRADO", "Já existe um box com esse número.");
+        return new NegocioException(HttpStatus.CONFLICT, "BOX_JA_CADASTRADO", "Já existe um box com esse número neste lugar.");
     }
 }
