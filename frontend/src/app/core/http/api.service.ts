@@ -53,6 +53,13 @@ export interface Carteirinha {
   atualizadoEm: string;
   /** Foto da carteirinha (F2-S5, US-07); ausente sem foto. Nunca tem endereço público. */
   fotoId?: string | null;
+  /**
+   * FI-S3: dias da semana em que ele vai, com o lugar de costume. `desde` só vem se o dia ainda vai começar;
+   * `ate`, se o dia tem fim. Ausentes numa carteirinha guardada antes da FI-S3.
+   */
+  dias?: { diaSemana: number; local?: string; desde?: string; ate?: string }[];
+  /** FI-S3: as próximas datas em que ele não vai (até 3). */
+  ausencias?: string[];
 }
 
 export interface AssociadoResumo {
@@ -360,6 +367,25 @@ export interface DiaDeFeira {
   fechamento: string;
   ativo: boolean;
   localId?: number;
+}
+
+/** FI-S3: um dia da semana em que o associado vai, com início, fim e o lugar de costume daquele dia. */
+export interface DiaDaBanca {
+  id: number;
+  diaSemana: number;
+  inicio: string;
+  fim?: string;
+  /** Falso quando a feira deixou de ter esse dia da semana. */
+  diaAtivo: boolean;
+  localId?: number;
+  local?: string;
+}
+
+/** FI-S3: data em que o associado não vai ("não vai nesta data"). */
+export interface AusenciaDoAssociado {
+  id: number;
+  data: string;
+  diaSemana: number;
 }
 
 /** FI-S1: lugar onde a feira acontece num dia. O endereço é opcional; o link do mapa sai dele. */
@@ -876,6 +902,32 @@ export class ApiService {
 
   salvarDiasDeFeira(dias: DiaDeFeira[]): Observable<DiaDeFeira[]> {
     return this.http.put<DiaDeFeira[]>(`${BASE}/admin/feira/dias`, dias);
+  }
+
+  // ----- Dias da banca e "não vai nesta data" (FI-S3) -----
+
+  diasDaBanca(associadoId: number): Observable<DiaDaBanca[]> {
+    return this.http.get<DiaDaBanca[]>(`${BASE}/admin/associados/${associadoId}/participacoes`);
+  }
+
+  marcarDiaDaBanca(associadoId: number, diaSemana: number, inicio: string): Observable<DiaDaBanca> {
+    return this.http.post<DiaDaBanca>(`${BASE}/admin/associados/${associadoId}/participacoes`, { diaSemana, inicio });
+  }
+
+  encerrarDiaDaBanca(associadoId: number, id: number, fim: string): Observable<DiaDaBanca> {
+    return this.http.put<DiaDaBanca>(`${BASE}/admin/associados/${associadoId}/participacoes/${id}/fim`, { fim });
+  }
+
+  ausencias(associadoId: number): Observable<AusenciaDoAssociado[]> {
+    return this.http.get<AusenciaDoAssociado[]>(`${BASE}/admin/associados/${associadoId}/ausencias`);
+  }
+
+  marcarAusencia(associadoId: number, data: string): Observable<AusenciaDoAssociado> {
+    return this.http.post<AusenciaDoAssociado>(`${BASE}/admin/associados/${associadoId}/ausencias`, { data });
+  }
+
+  apagarAusencia(associadoId: number, id: number): Observable<void> {
+    return this.http.delete<void>(`${BASE}/admin/associados/${associadoId}/ausencias/${id}`);
   }
 
   // ----- Lugares da feira itinerante (FI-S1) -----

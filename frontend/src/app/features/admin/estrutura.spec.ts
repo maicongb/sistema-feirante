@@ -7,6 +7,8 @@ import { botaoPorTexto, campoPorRotulo, digitar, estabilizar, texto } from '../.
 import { ConexaoService } from '../../core/conexao.service';
 import { ReduzirFoto } from '../../shared/util/reduzir-foto';
 import { AVISO_DA_FOTO_DO_ASSOCIADO, DetalheAssociado } from './associados/detalhe-associado';
+import { DiasNaFeira } from './associados/dias-na-feira';
+import { hojeIso } from '../../shared/util/data';
 import { SetoresEBoxes } from './estrutura/setores-e-boxes';
 import { DiasDeFeira } from './feira/dias-de-feira';
 
@@ -586,5 +588,133 @@ describe('T-A6 dias de feira (S2)', () => {
     expect(texto(el)).toContain('O fechamento precisa ser depois da abertura.');
     expect(el.querySelector('#fechamento-6')!.getAttribute('aria-invalid')).toBe('true');
     backend.expectNone(`${ADMIN}/feira/dias`);
+  });
+});
+
+describe('FI-S3 dias na feira, na ficha do associado', () => {
+  const DIAS_DA_FEIRA = [
+    { diaSemana: 1, abertura: '07:00', fechamento: '13:00', ativo: true, localId: 2 },
+    { diaSemana: 4, abertura: '07:00', fechamento: '13:00', ativo: true, localId: 1 },
+    { diaSemana: 6, abertura: '07:00', fechamento: '13:00', ativo: false, localId: 1 },
+  ];
+  const LUGARES_DA_FEIRA = [
+    { id: 1, nome: 'Samambaia', ativo: true },
+    { id: 2, nome: 'Estádio', ativo: true },
+  ];
+  const QUINTA = { id: 5, diaSemana: 4, inicio: '2026-12-01', diaAtivo: true, localId: 1, local: 'Samambaia' };
+
+  async function abrir(backend: HttpTestingController, dias: unknown[] = [], ausencias: unknown[] = []) {
+    const fixture = TestBed.createComponent(DiasNaFeira);
+    fixture.componentRef.setInput('associadoId', 7);
+    await estabilizar(fixture);
+    backend.expectOne(`${ADMIN}/associados/7/participacoes`).flush(dias);
+    backend.expectOne(`${ADMIN}/associados/7/ausencias`).flush(ausencias);
+    backend.expectOne(`${ADMIN}/feira/dias`).flush(DIAS_DA_FEIRA);
+    backend.expectOne(`${ADMIN}/lugares`).flush(LUGARES_DA_FEIRA);
+    await rodar(fixture);
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('sem dias marcados avisa e marca um dia a partir de hoje, com o lugar de costume na escolha', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    expect(texto(el)).toContain('Sem dias marcados.');
+    const opcoes = Array.from(el.querySelectorAll<HTMLOptionElement>('#dia-da-banca option')).map((o) =>
+      o.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(opcoes).toEqual(['Escolha o dia', 'Segunda · Estádio', 'Quinta · Samambaia']);
+    expect(campoPorRotulo(el, 'A partir de').value).toBe(hojeIso());
+
+    submeter(botaoPorTexto(el, 'Marcar dia').closest('form')!);
+    await rodar(fixture);
+    expect(texto(el)).toContain('Escolha o dia.');
+
+    escolher(el, 'dia-da-banca', '4');
+    submeter(botaoPorTexto(el, 'Marcar dia').closest('form')!);
+    const req = backend.expectOne(`${ADMIN}/associados/7/participacoes`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ diaSemana: 4, inicio: hojeIso() });
+    req.flush({ ...QUINTA, inicio: hojeIso() });
+    await rodar(fixture);
+    backend.expectOne(`${ADMIN}/associados/7/participacoes`).flush([{ ...QUINTA, inicio: hojeIso() }]);
+    await rodar(fixture);
+    expect(texto(el)).toContain('Dia marcado: Quinta');
+    expect(texto(el)).not.toContain('Sem dias marcados.');
+    expect(Array.from(el.querySelectorAll('#dia-da-banca option')).map((o) => o.textContent?.trim())).toEqual([
+      'Escolha o dia',
+      'Segunda · Estádio',
+    ]);
+  });
+
+  it('o dia já marcado mostra o erro do servidor no campo', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    escolher(el, 'dia-da-banca', '1');
+    submeter(botaoPorTexto(el, 'Marcar dia').closest('form')!);
+    backend.expectOne(`${ADMIN}/associados/7/participacoes`).flush(
+      { codigo: 'DIA_JA_MARCADO', detail: 'Este dia já está marcado para o associado.' },
+      { status: 409, statusText: 'x' },
+    );
+    await rodar(fixture);
+    expect(el.querySelector('#dia-da-banca')!.getAttribute('aria-invalid')).toBe('true');
+    expect(texto(el)).toContain('Este dia já está marcado para o associado.');
+  });
+
+  it('encerra um dia com a data "até" e guarda o encerrado no histórico', async () => {
+    const backend = preparar();
+    const antigo = { id: 2, diaSemana: 1, inicio: '2020-01-06', fim: '2020-06-29', diaAtivo: true, localId: 2, local: 'Estádio' };
+    const { fixture, el } = await abrir(backend, [antigo, QUINTA]);
+    expect(texto(el)).toContain('Quinta');
+    expect(texto(el)).toContain('desde 01/12/2026');
+    expect(texto(el)).toContain('Dias encerrados (1)');
+    botaoPorTexto(el, 'Encerrar').click();
+    await rodar(fixture);
+    const dialogo = el.querySelector<HTMLElement>('[role="dialog"]')!;
+    expect(texto(dialogo)).toContain('Encerrar Quinta?');
+    expect(campoPorRotulo(dialogo, 'Até').value).toBe(hojeIso());
+    digitar(dialogo, 'Até', '2099-04-29');
+    botaoPorTexto(dialogo, 'Encerrar').click();
+    const req = backend.expectOne(`${ADMIN}/associados/7/participacoes/5/fim`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ fim: '2099-04-29' });
+    req.flush({ ...QUINTA, fim: '2099-04-29' });
+    await rodar(fixture);
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
+    expect(texto(el)).toContain('O último dia é 29/04/2099.');
+    expect(texto(el)).toContain('até 29/04/2099');
+  });
+
+  it('marca e tira uma data em que ele não vai', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend, [QUINTA], [{ id: 9, data: '2099-04-23', diaSemana: 4 }]);
+    expect(texto(el)).toContain('Quinta, 23/04/2099');
+
+    digitar(el, 'Data em que não vai', '2099-04-24');
+    submeter(botaoPorTexto(el, 'Adicionar data').closest('form')!);
+    const req = backend.expectOne(`${ADMIN}/associados/7/ausencias`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ data: '2099-04-24' });
+    req.flush({ campos: { data: 'O associado não vai à feira nesta data.' } }, { status: 400, statusText: 'x' });
+    await rodar(fixture);
+    expect(campoPorRotulo(el, 'Data em que não vai').getAttribute('aria-invalid')).toBe('true');
+    expect(texto(el)).toContain('O associado não vai à feira nesta data.');
+
+    botaoPorTexto(el, 'Tirar').click();
+    const apagar = backend.expectOne(`${ADMIN}/associados/7/ausencias/9`);
+    expect(apagar.request.method).toBe('DELETE');
+    apagar.flush(null);
+    await rodar(fixture);
+    expect(texto(el)).not.toContain('Quinta, 23/04/2099');
+    expect(texto(el)).toContain('A data 23/04/2099 foi tirada');
+  });
+
+  it('data passada é recusada antes de ir ao servidor', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend, [QUINTA]);
+    digitar(el, 'Data em que não vai', '2020-01-02');
+    submeter(botaoPorTexto(el, 'Adicionar data').closest('form')!);
+    await rodar(fixture);
+    backend.expectNone(`${ADMIN}/associados/7/ausencias`);
+    expect(texto(el)).toContain('Escolha hoje ou uma data futura.');
   });
 });

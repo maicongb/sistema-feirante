@@ -279,7 +279,11 @@ describe('T-F2 trocar PIN', () => {
 });
 
 describe('T-F3 carteirinha', () => {
-  async function abrir(status: 'ativo' | 'inadimplente' | 'suspenso', boxes: { numero: string; setor: string; local?: string }[] = []) {
+  async function abrir(
+    status: 'ativo' | 'inadimplente' | 'suspenso',
+    boxes: { numero: string; setor: string; local?: string }[] = [],
+    extra: Record<string, unknown> = {},
+  ) {
     const ctx = preparar();
     const fixture = TestBed.createComponent(Carteirinha);
     await estabilizar(fixture);
@@ -289,6 +293,7 @@ describe('T-F3 carteirinha', () => {
       status,
       boxes,
       atualizadoEm: new Date().toISOString(),
+      ...extra,
     });
     await estabilizar(fixture);
     return { ...ctx, fixture, el: fixture.nativeElement as HTMLElement };
@@ -322,6 +327,31 @@ describe('T-F3 carteirinha', () => {
     ]);
     const itens = Array.from(el.querySelectorAll('.boxes li')).map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
     expect(itens).toEqual(['Box 12 · Setor B · Samambaia', 'Box 3 · Setor A · Estádio']);
+  });
+
+  it('FI-S3: mostra os dias na feira com o lugar e as próximas datas em que não vai', async () => {
+    const { el } = await abrir('ativo', [{ numero: '12', setor: 'Setor B' }], {
+      dias: [
+        { diaSemana: 4, local: 'Estacionamento de Samambaia' },
+        { diaSemana: 1, local: 'Estádio', desde: '2027-04-19' },
+        { diaSemana: 3, local: 'Praça do Riacho Fundo', ate: '2027-04-28' },
+      ],
+      ausencias: ['2027-04-22', '2027-05-06'],
+    });
+    const lista = el.querySelector('ul[aria-label="Seus dias na feira"]')!;
+    const itens = Array.from(lista.querySelectorAll('li')).map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
+    expect(itens).toEqual([
+      'Quinta · Estacionamento de Samambaia',
+      'Segunda · Estádio, a partir de 19/04/2027',
+      'Quarta · Praça do Riacho Fundo, até 28/04/2027',
+    ]);
+    expect(texto(el)).toContain('Não vai em: 22/04/2027, 06/05/2027');
+  });
+
+  it('FI-S3: sem dias marcados (ou carteirinha guardada antes), não mostra dias nem datas', async () => {
+    const { el } = await abrir('ativo', [], { dias: [], ausencias: [] });
+    expect(el.querySelector('ul[aria-label="Seus dias na feira"]')).toBeNull();
+    expect(texto(el)).not.toContain('Não vai em');
   });
 
   it('FI-S2: com todos os boxes no mesmo lugar, o lugar não aparece (a carteirinha cabe na tela)', async () => {

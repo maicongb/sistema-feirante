@@ -22,6 +22,7 @@ import { formatarDinheiro } from '../../../shared/util/dinheiro';
 import { focarPrimeiroErro } from '../../../shared/util/foco';
 import { formatarTelefoneGuardado, telefoneValido } from '../../../shared/util/telefone';
 import { DialogoConfirmacao } from '../../../shared/ui/dialogo-confirmacao';
+import { DiasNaFeira } from './dias-na-feira';
 
 const ROTULO_STATUS: Record<StatusAssociado, string> = {
   ativo: 'ATIVO',
@@ -42,12 +43,23 @@ const TEXTOS_DA_FOTO_DO_ASSOCIADO: TextosDoCampoFoto = {
 
 /**
  * T-A4 (S2): ficha do associado. Edita dados, põe a foto da carteirinha (F2-S5), suspende e reativa (com histórico)
- * e cuida dos boxes.
+ * e cuida dos boxes e dos dias na feira (FI-S3).
  */
 @Component({
   selector: 'app-detalhe-associado',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BadgeStatus, Botao, Campo, CampoFoto, CampoTelefone, DialogoConfirmacao, FaixaAviso, RouterLink, SeloInformado],
+  imports: [
+    BadgeStatus,
+    Botao,
+    Campo,
+    CampoFoto,
+    CampoTelefone,
+    DialogoConfirmacao,
+    DiasNaFeira,
+    FaixaAviso,
+    RouterLink,
+    SeloInformado,
+  ],
   template: `
     <main class="tela tela--larga">
       <a routerLink="/diretoria/associados" class="voltar">Voltar para associados</a>
@@ -190,6 +202,8 @@ const TEXTOS_DA_FOTO_DO_ASSOCIADO: TextosDoCampoFoto = {
             }
           }
         </section>
+
+        <app-dias-na-feira [associadoId]="a.id" />
 
         <section aria-labelledby="sec-historico">
           <h2 id="sec-historico">Histórico de status</h2>

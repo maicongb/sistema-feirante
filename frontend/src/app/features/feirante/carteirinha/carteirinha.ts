@@ -20,6 +20,7 @@ import { ComunicadosFeirante } from '../comunicados/comunicados-feirante';
 import { CobrancaFeirante } from '../mensalidades/cobranca-feirante';
 import { Icone } from '../../../shared/ui/icone';
 import { lerComoDataUrl } from '../../../shared/util/reduzir-foto';
+import { formatarData, nomeDoDia } from '../../../shared/util/data';
 import { formatarTelefoneGuardado } from '../../../shared/util/telefone';
 
 /** A miniatura da foto (F2-S5) guardada no aparelho, com o id dela para saber se ainda é a atual. */
@@ -70,6 +71,18 @@ interface FotoGuardada {
                   <li><strong>Box {{ b.numero }}</strong> · {{ b.setor }}{{ variosLugares() && b.local ? ' · ' + b.local : '' }}</li>
                 }
               </ul>
+            }
+            @let dias = c.dias ?? [];
+            @if (dias.length > 0) {
+              <ul class="dias" aria-label="Seus dias na feira">
+                @for (d of dias; track d.diaSemana) {
+                  <li>{{ descreverDia(d) }}</li>
+                }
+              </ul>
+            }
+            @let semIr = c.ausencias ?? [];
+            @if (semIr.length > 0) {
+              <p class="apoio">Não vai em: {{ datasSemIr(semIr) }}</p>
             }
           </div>
         </app-cartao>
@@ -167,6 +180,14 @@ interface FotoGuardada {
       font-size: var(--feira-fonte-secao);
       overflow-wrap: anywhere;
     }
+    .dias {
+      display: grid;
+      gap: var(--feira-espaco-1);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      overflow-wrap: anywhere;
+    }
   `,
 })
 export class Carteirinha {
@@ -187,6 +208,18 @@ export class Carteirinha {
   protected readonly foto = signal<string | null>(null);
   protected readonly telefone = formatarTelefoneGuardado;
   protected readonly confirmandoSaida = signal(false);
+
+  /** FI-S3: "Quinta · Estacionamento de Samambaia", com "a partir de" ou "até" quando houver. */
+  protected descreverDia(d: NonNullable<DadosCarteirinha['dias']>[number]): string {
+    const partes = [nomeDoDia(d.diaSemana), d.local].filter(Boolean).join(' · ');
+    const desde = d.desde ? `, a partir de ${formatarData(d.desde)}` : '';
+    const ate = d.ate ? `, até ${formatarData(d.ate)}` : '';
+    return partes + desde + ate;
+  }
+
+  protected datasSemIr(datas: string[]): string {
+    return datas.map(formatarData).join(', ');
+  }
   /** O lugar só aparece quando os boxes estão em mais de um lugar, para a carteirinha caber na tela. */
   protected readonly variosLugares = computed(
     () => new Set((this.dados()?.boxes ?? []).map((b) => b.local ?? '')).size > 1,

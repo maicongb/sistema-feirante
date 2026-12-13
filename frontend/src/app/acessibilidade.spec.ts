@@ -9,6 +9,7 @@ import { FluxoAssociado } from './features/admin/associados/fluxo-associado';
 import { ListaAssociados } from './features/admin/associados/lista-associados';
 import { NovoAssociado } from './features/admin/associados/novo-associado';
 import { DetalheAssociado } from './features/admin/associados/detalhe-associado';
+import { DiasNaFeira } from './features/admin/associados/dias-na-feira';
 import { PinGerado } from './features/admin/associados/pin-gerado';
 import { Contas } from './features/admin/contas/contas';
 import { FluxoContas } from './features/admin/contas/fluxo-contas';
@@ -241,6 +242,21 @@ describe('acessibilidade (axe)', () => {
         ]);
         b.expectOne('/api/v1/admin/boxes?livres=true').flush([{ id: 4, numero: '13', setorId: 1, setor: 'Hortifrúti' }]);
       }, { id: '1' }),
+    ).toEqual([]));
+  it('FI-S3 dias na feira, na ficha do associado', async () =>
+    expect(
+      await auditar(DiasNaFeira, (b) => {
+        b.expectOne('/api/v1/admin/associados/1/participacoes').flush([
+          { id: 2, diaSemana: 1, inicio: '2020-01-06', fim: '2020-06-29', diaAtivo: true, localId: 1, local: 'Samambaia' },
+          { id: 5, diaSemana: 4, inicio: '2026-12-01', diaAtivo: true, localId: 1, local: 'Samambaia' },
+        ]);
+        b.expectOne('/api/v1/admin/associados/1/ausencias').flush([{ id: 9, data: '2099-04-23', diaSemana: 4 }]);
+        b.expectOne('/api/v1/admin/feira/dias').flush([
+          { diaSemana: 1, abertura: '07:00', fechamento: '13:00', ativo: true, localId: 1 },
+          { diaSemana: 4, abertura: '07:00', fechamento: '13:00', ativo: true, localId: 1 },
+        ]);
+        b.expectOne('/api/v1/admin/lugares').flush([{ id: 1, nome: 'Samambaia', ativo: true }]);
+      }, { associadoId: 1 }),
     ).toEqual([]));
   it('T-A5 setores e boxes (S2)', async () =>
     expect(

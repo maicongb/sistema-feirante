@@ -85,6 +85,8 @@ Dar à associação um sistema simples, usável no celular e tolerante a 4G inst
 | ID | Regra |
 |---|---|
 | RN-BOX-01 | Boxes têm **número único no lugar da feira** e pertencem a um **setor**, que pertence a um **lugar** (FI-S2). O nome do setor também é único no lugar. O box fica no lugar do seu setor e não muda de lugar. A Diretoria gerencia setores e boxes. |
+| RN-PAR-01 | **Dias da banca (FI-S3):** cada associado tem os dias da semana em que vai à feira, cada um com data de início e, se houver, de fim (último dia em que vai). Só a Diretoria marca e encerra; encerrar guarda o histórico. Um dia não fica marcado duas vezes ao mesmo tempo. |
+| RN-PAR-02 | **Não vai nesta data (FI-S3):** a Diretoria marca as datas em que o associado avisou que não vai, só de hoje em diante e só em datas em que ele vai. A falta continua paga. |
 | RN-BOX-02 | O vínculo box–associado é **fixo** (sem rodízio diário). Um box tem **no máximo um associado** vinculado por vez. |
 | RN-BOX-03 | Para trocar o associado de um box, a Diretoria **desvincula** e vincula de novo. O histórico de vínculo é preservado. |
 | RN-BOX-04 | Um box sem associado não aparece na vitrine. |

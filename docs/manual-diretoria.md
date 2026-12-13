@@ -1,6 +1,6 @@
 # Manual da Diretoria (piloto)
 
-Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.10 (FI-S2, setores e boxes de cada lugar, seção 15). Versão 1.9: FI-S1, feira itinerante: lugares da feira e mudanças por data, seção 14. Versão 1.8: F2-S10, quem leu o comunicado, seção 13. Versão 1.7: F2-S8, Pix com valor, seção 12. Versão 1.6: F2-S7, resumo do mês e planilha, seção 11. Versão 1.5: F2-S6, documentos no mural, seção 10. Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
+Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.11 (FI-S3, dias na feira de cada associado e datas sem ir, seção 16). Versão 1.10: FI-S2, setores e boxes de cada lugar, seção 15. Versão 1.9: FI-S1, feira itinerante: lugares da feira e mudanças por data, seção 14. Versão 1.8: F2-S10, quem leu o comunicado, seção 13. Versão 1.7: F2-S8, Pix com valor, seção 12. Versão 1.6: F2-S7, resumo do mês e planilha, seção 11. Versão 1.5: F2-S6, documentos no mural, seção 10. Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
 
 ## 1. Instalar o app no celular
 
@@ -142,3 +142,14 @@ Quando a feira muda de lugar, muda também o box e o setor de cada feirante. Por
 - **Trocar o box de setor:** em **Alterar**, só aparecem os setores do mesmo lugar. Um box não muda de lugar: para outro lugar, crie um box novo lá.
 - **Feirante em vários lugares:** na ficha do associado, **Vincular box** mostra os boxes livres separados por lugar. Vincule um box em cada lugar onde ele vai. A vitrine e o cartaz mostram "Box 12 · Setor B · Samambaia". A carteirinha mostra o lugar quando o feirante tem boxes em mais de um lugar.
 - **Cobrança:** nada muda por enquanto. Na cobrança mensal por box, cada box conta, como antes: quem tem um box em cada um de 4 lugares paga 4 boxes. Para cobrar uma taxa só, deixe o valor dos boxes extras em zero (botão **Valor** do box).
+
+## 16. Dias na feira de cada associado
+
+Nem todo feirante vai a todos os dias. Na ficha do associado, a seção **Dias na feira** diz em quais dias da semana a banca dele vai. Só a Diretoria marca e desmarca; o feirante vê os dias na carteirinha.
+
+- **Quem já estava no sistema:** quem tinha box quando a feira passou a ter dias da banca ficou marcado em todos os dias de feira, desde o dia 1º daquele mês. Desmarque os dias em que ele não vai.
+- **Marcar um dia:** em **Dia da semana**, escolha o dia (aparece com o lugar de costume, como "Quinta · Estacionamento de Samambaia"). Em **A partir de**, deixe hoje ou escolha outra data. Toque em **Marcar dia**. Um dia já marcado não aparece de novo na escolha.
+- **Tirar um dia:** toque em **Encerrar** ao lado do dia e informe **Até**, o último dia em que ele vai. O dia sai da carteirinha depois dessa data, e o período fica guardado em **Dias encerrados**. Para ele voltar, marque o dia de novo com uma data depois do fim.
+- **Mudança no meio do mês:** marque o dia novo com **A partir de** na data em que ele começa. Ex.: a Maria vai às quintas e, a partir de 19/04, também às segundas: marque **Segunda** a partir de 19/04.
+- **Associado novo:** ao cadastrar e vincular o box, marque também os dias dele. Sem dias marcados, a ficha avisa "Sem dias marcados".
+- **Não vai numa data:** quando o feirante avisa que não vai, em **Não vai nestas datas** escolha a **Data em que não vai** e toque em **Adicionar data**. Só dá para marcar hoje ou datas futuras em que ele vai. Para desfazer, toque em **Tirar** ao lado da data. A falta continua paga: a data só sai da vitrine e das reservas daquele dia (quando a vitrine por dia chegar).

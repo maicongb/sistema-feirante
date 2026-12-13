@@ -1,6 +1,6 @@
 # Guia da Associação (Diretoria)
 
-Como administrar o sistema da feira. Funciona no computador (recomendado) e no celular. Versão 1.5 (feira itinerante, FI-S2: setores e boxes de cada lugar, seção 2). Versão 1.4: FI-S1, lugares da feira e mudanças por data, seção 2. Versão 1.3 (Fase 2 completa: contas da Diretoria e Minha conta, seção 1; cartaz da banca e foto na carteirinha, seção 3; comprovante na baixa e resumo do mês, seção 4). Versão 1.2: F2-S10, quem leu o comunicado, seção 5. Versão 1.1: F2-S6, documento em PDF no comunicado, seção 5.
+Como administrar o sistema da feira. Funciona no computador (recomendado) e no celular. Versão 1.6 (feira itinerante, FI-S3: dias na feira de cada associado, seção 3). Versão 1.5: FI-S2, setores e boxes de cada lugar, seção 2. Versão 1.4: FI-S1, lugares da feira e mudanças por data, seção 2. Versão 1.3 (Fase 2 completa: contas da Diretoria e Minha conta, seção 1; cartaz da banca e foto na carteirinha, seção 3; comprovante na baixa e resumo do mês, seção 4). Versão 1.2: F2-S10, quem leu o comunicado, seção 5. Versão 1.1: F2-S6, documento em PDF no comunicado, seção 5.
 
 ## 1. Entrar
 
@@ -30,6 +30,7 @@ Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), d
 - **Salvar dados:** altera nome e telefone (o telefone novo passa a ser o login).
 - **Suspender associado** (com motivo opcional) e **Reativar associado**. Suspenso some da vitrine e não recebe reservas.
 - **Vincular box:** escolha um box livre. **Desvincular** libera o box; o histórico fica guardado.
+- **Dias na feira:** marque em quais dias da semana a banca vai (**Dia da semana**, **A partir de** e **Marcar dia**) e, quando ele avisar, as datas em que não vai (**Adicionar data**). **Encerrar** tira um dia guardando o histórico. Passo a passo no `manual-diretoria.md`, seção 16.
 - **Redefinir PIN:** quando o feirante esquece o PIN ou a conta bloqueia. Gera um PIN novo (também mostrado uma vez) e derruba as sessões abertas dele.
 - Histórico de mudanças de status e atalho **Ver lançamentos**.
 - **Foto do associado** (logo abaixo de **Dados**, opcional): **Tirar ou escolher foto**, confira a prévia e **Salvar foto**. **Remover foto** tira. Ela aparece só na carteirinha dele e na ficha, nunca na vitrine nem no cartaz. Peça licença antes de fotografar. Passo a passo no `manual-diretoria.md`, seção 9.

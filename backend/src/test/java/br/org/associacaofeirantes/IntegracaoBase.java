@@ -68,7 +68,7 @@ public abstract class IntegracaoBase {
             categoriasDaMigration = jdbc.queryForList("SELECT nome, ordem, ativa FROM categoria ORDER BY id");
         }
         jdbc.execute("TRUNCATE arquivo, auditoria, comunicado_leitura, comunicado, lancamento, reserva_item, reserva, produto, banca, categoria, box_vinculo, box, setor, feira_dia,"
-                + " feira_data_excecao, local_feira,"
+                + " feira_data_excecao, local_feira, participacao, ausencia,"
                 + " associado_status_hist, associado, usuario RESTART IDENTITY CASCADE");
         jdbc.update("UPDATE configuracao_associacao SET valor_padrao_box = NULL, dia_vencimento = NULL,"
                 + " tolerancia_dias = 15, chave_pix = NULL, whatsapp_associacao = NULL,"

@@ -23,19 +23,19 @@ class MigracaoIT extends IntegracaoBase {
     }
 
     @Test
-    void aplicaAsMigrations1a13() {
+    void aplicaAsMigrations1a14() {
         Integer sucesso = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9',"
-                        + " '10', '11', '12', '13')"
+                        + " '10', '11', '12', '13', '14')"
                         + " AND success",
                 Integer.class);
-        assertThat(sucesso).isEqualTo(13);
+        assertThat(sucesso).isEqualTo(14);
         assertThat(jdbc.queryForObject("SELECT max(version::int) FROM flyway_schema_history", Integer.class))
-                .isEqualTo(13);
+                .isEqualTo(14);
         assertThat(tabelas()).contains("usuario", "associado", "associado_status_hist", "setor", "box",
                 "box_vinculo", "feira_dia", "auditoria", "banca", "categoria", "produto",
                 "configuracao_associacao", "reserva", "reserva_item", "lancamento", "comunicado",
-                "comunicado_leitura", "arquivo", "local_feira", "feira_data_excecao");
+                "comunicado_leitura", "arquivo", "local_feira", "feira_data_excecao", "participacao", "ausencia");
     }
 
     /** FI-S1: dia de feira sempre tem lugar, e a mudança por data é coerente com o tipo. */
@@ -72,6 +72,28 @@ class MigracaoIT extends IntegracaoBase {
                 setorPadrao, samambaia)).isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> jdbc.update("INSERT INTO box (numero, setor_id, local_id) VALUES ('12', ?, ?)",
                 setorPadrao, padrao)).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    /** FI-S3: um dia aberto por associado e dia da semana, período coerente e uma falta por data. */
+    @Test
+    void migration14GuardaDiasDaBancaEFaltas() throws Exception {
+        long maria = cadastrar("Maria", "11987654321", "483915");
+        jdbc.update("INSERT INTO participacao (associado_id, dia_semana, inicio) VALUES (?, 4, DATE '2027-04-01')", maria);
+        assertThatThrownBy(() -> jdbc.update(
+                "INSERT INTO participacao (associado_id, dia_semana, inicio) VALUES (?, 4, DATE '2027-05-01')", maria))
+                .as("dois períodos abertos no mesmo dia").isInstanceOf(DataIntegrityViolationException.class);
+        jdbc.update("INSERT INTO participacao (associado_id, dia_semana, inicio, fim)"
+                + " VALUES (?, 4, DATE '2027-01-01', DATE '2027-02-01')", maria);
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO participacao (associado_id, dia_semana, inicio, fim)"
+                + " VALUES (?, 1, DATE '2027-04-01', DATE '2027-03-01')", maria))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update(
+                "INSERT INTO participacao (associado_id, dia_semana, inicio) VALUES (?, 8, DATE '2027-04-01')", maria))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        jdbc.update("INSERT INTO ausencia (associado_id, data, criado_em) VALUES (?, DATE '2027-04-22', now())", maria);
+        assertThatThrownBy(() -> jdbc.update(
+                "INSERT INTO ausencia (associado_id, data, criado_em) VALUES (?, DATE '2027-04-22', now())", maria))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     /** F2-S8: nome do recebedor e cidade do Pix são opcionais, mas nunca em branco. */

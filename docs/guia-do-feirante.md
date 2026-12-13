@@ -1,6 +1,6 @@
 # Guia do Feirante
 
-Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.6 (F2-S8: Pix com valor, seção 7). Versão 1.5: F2-S6, documento no comunicado, seções 8 e 9. Versão 1.4: F2-S5, foto na carteirinha, seções 3 e 11. Versão 1.3: F2-S4, comprovante do pagamento, seções 7 e 9. Versão 1.2: F2-S3, fotos da banca e dos produtos, seções 4, 5 e 9. Versão 1.1: cartaz da banca.
+Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.7 (feira itinerante, FI-S3: seus dias na feira na carteirinha, seção 3). Versão 1.6: F2-S8, Pix com valor, seção 7. Versão 1.5: F2-S6, documento no comunicado, seções 8 e 9. Versão 1.4: F2-S5, foto na carteirinha, seções 3 e 11. Versão 1.3: F2-S4, comprovante do pagamento, seções 7 e 9. Versão 1.2: F2-S3, fotos da banca e dos produtos, seções 4, 5 e 9. Versão 1.1: cartaz da banca.
 
 ## 1. Primeiro acesso
 
@@ -17,7 +17,7 @@ Embaixo da tela há quatro áreas: **Reservas**, **Produtos**, **Minha banca** e
 
 ## 3. Carteirinha
 
-Mostra seu nome, seu status na associação e o box (ou os boxes) em que você está. Funciona **sem internet**: aparece com "Atualizado em" e a data da última vez que foi atualizada. Aqui também ficam o botão **Mensalidades** e o botão **Sair**.
+Mostra seu nome, seu status na associação, o box (ou os boxes) em que você está e os **dias da semana em que você vai à feira**, com o lugar de cada dia (ex.: "Quinta · Estacionamento de Samambaia"). Se você avisou que não vai numa data, ela aparece em "Não vai em". Quem marca os dias e as datas é a Diretoria: para mudar, fale com ela. Funciona **sem internet**: aparece com "Atualizado em" e a data da última vez que foi atualizada. Aqui também ficam o botão **Mensalidades** e o botão **Sair**.
 
 Se a Diretoria colocou sua **foto**, ela aparece ao lado do seu nome, também sem internet. Quem coloca, troca ou tira a foto é só a Diretoria: para mudar, fale com ela. A foto não aparece na vitrine. Quando a Diretoria troca a foto, a nova aparece na próxima vez que você abrir a carteirinha com internet.
 
