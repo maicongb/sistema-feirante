@@ -1,6 +1,6 @@
 # Manual da Diretoria (piloto)
 
-Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.13 (FI-S5, cobrança por dia de feira e conta detalhada, seção 18). Versão 1.12: FI-S4, vitrine e reservas por dia, com o lugar, seção 17. Versão 1.11: FI-S3, dias na feira de cada associado e datas sem ir, seção 16. Versão 1.10: FI-S2, setores e boxes de cada lugar, seção 15. Versão 1.9: FI-S1, feira itinerante: lugares da feira e mudanças por data, seção 14. Versão 1.8: F2-S10, quem leu o comunicado, seção 13. Versão 1.7: F2-S8, Pix com valor, seção 12. Versão 1.6: F2-S7, resumo do mês e planilha, seção 11. Versão 1.5: F2-S6, documentos no mural, seção 10. Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
+Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.14 (feira itinerante completa: o lugar de cada box no cartaz, seção 7). Versão 1.13: FI-S5, cobrança por dia de feira e conta detalhada, seção 18. Versão 1.12: FI-S4, vitrine e reservas por dia, com o lugar, seção 17. Versão 1.11: FI-S3, dias na feira de cada associado e datas sem ir, seção 16. Versão 1.10: FI-S2, setores e boxes de cada lugar, seção 15. Versão 1.9: FI-S1, feira itinerante: lugares da feira e mudanças por data, seção 14. Versão 1.8: F2-S10, quem leu o comunicado, seção 13. Versão 1.7: F2-S8, Pix com valor, seção 12. Versão 1.6: F2-S7, resumo do mês e planilha, seção 11. Versão 1.5: F2-S6, documentos no mural, seção 10. Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
 
 ## 1. Instalar o app no celular
 
@@ -50,7 +50,7 @@ Quando o feirante muda a disponibilidade de um produto, confirma ou recusa uma r
 
 ## 7. Cartazes das bancas
 
-- **Todas as bancas de uma vez:** em **Associados**, toque em **Cartazes das bancas** e depois em **Imprimir**. Sai um cartaz por folha A4, com o nome da banca, o box, o setor e o QR Code da página da banca na vitrine.
+- **Todas as bancas de uma vez:** em **Associados**, toque em **Cartazes das bancas** e depois em **Imprimir**. Sai um cartaz por folha A4, com o nome da banca, o box e o setor (de cada lugar, com o nome do lugar) e o QR Code da página da banca na vitrine.
 - **Uma banca só:** abra a ficha do associado e toque em **Cartaz da banca**.
 - **Só aparecem bancas que já existem.** A banca nasce quando o feirante abre **Minha banca** no app pela primeira vez. Antes disso, a ficha mostra que o cartaz ainda não existe.
 - **Banca fora da vitrine** (sem produto, suspensa ou com pendência além da tolerância): o cartaz pode ser impresso, mas a tela avisa que quem ler o QR vai ver "Banca não encontrada" até a banca voltar. O aviso não sai no papel.

@@ -1,6 +1,6 @@
 # Guia da Associação (Diretoria)
 
-Como administrar o sistema da feira. Funciona no computador (recomendado) e no celular. Versão 1.8 (feira itinerante, FI-S5: cobrança por dia de feira, seções 2 e 4). Versão 1.7: FI-S4, vitrine e reservas por dia, seção 2. Versão 1.6: FI-S3, dias na feira de cada associado, seção 3. Versão 1.5: FI-S2, setores e boxes de cada lugar, seção 2. Versão 1.4: FI-S1, lugares da feira e mudanças por data, seção 2. Versão 1.3 (Fase 2 completa: contas da Diretoria e Minha conta, seção 1; cartaz da banca e foto na carteirinha, seção 3; comprovante na baixa e resumo do mês, seção 4). Versão 1.2: F2-S10, quem leu o comunicado, seção 5. Versão 1.1: F2-S6, documento em PDF no comunicado, seção 5.
+Como administrar o sistema da feira. Funciona no computador (recomendado) e no celular. Versão 1.9 (feira itinerante completa: ordem da montagem com os lugares primeiro e o primeiro passo de renomear "Local da feira", seção 2; box por lugar e dias do associado novo, seção 3; vitrine e reservas por data, seção 6). Versão 1.8: FI-S5, cobrança por dia de feira, seções 2 e 4. Versão 1.7: FI-S4, vitrine e reservas por dia, seção 2. Versão 1.6: FI-S3, dias na feira de cada associado, seção 3. Versão 1.5: FI-S2, setores e boxes de cada lugar, seção 2. Versão 1.4: FI-S1, lugares da feira e mudanças por data, seção 2. Versão 1.3 (Fase 2 completa: contas da Diretoria e Minha conta, seção 1; cartaz da banca e foto na carteirinha, seção 3; comprovante na baixa e resumo do mês, seção 4). Versão 1.2: F2-S10, quem leu o comunicado, seção 5. Versão 1.1: F2-S6, documento em PDF no comunicado, seção 5.
 
 ## 1. Entrar
 
@@ -14,8 +14,8 @@ Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), d
 
 ## 2. Montar a feira (faça nesta ordem, uma vez)
 
-1. **Setores e boxes:** escolha o **Lugar** no alto, crie os setores ("Nome do novo setor") e depois os boxes, cada um dentro de um setor. Cada lugar tem os seus setores e boxes, e o mesmo número de box pode existir em outro lugar. Setor só sai se não tiver boxes. É aqui também que você pode definir um **valor próprio para um box** (zero isenta o box; vale para as próximas mensalidades).
-2. **Lugares e dias de feira:** em **Lugares**, cadastre os lugares onde a feira acontece (nome e, se quiser, endereço para o **Ver no mapa**). Depois, em **Dias de feira**, marque os dias, os horários de **Abre** e **Fecha** e o **Lugar** de cada dia, e toque em **Salvar dias de feira**. O fechamento precisa ser depois da abertura. Quando uma data for cancelada ou mudar de lugar, marque em **Lugares**, **Nova mudança** (passo a passo no `manual-diretoria.md`, seção 14). Ao cancelar, a mensagem diz quantas reservas a data tinha; o feirante e o cliente veem o aviso (seção 17 do manual).
+1. **Lugares e dias de feira:** **primeiro passo:** o sistema começa com um lugar chamado "Local da feira", já ligado a todos os dias de feira e com os setores e boxes que já existiam. Toque em **Editar** e troque pelo nome do lugar de verdade. Depois, em **Lugares**, cadastre os outros lugares onde a feira acontece (nome e, se quiser, endereço para o **Ver no mapa**). Depois, em **Dias de feira**, marque os dias, os horários de **Abre** e **Fecha** e o **Lugar** de cada dia, e toque em **Salvar dias de feira**. O fechamento precisa ser depois da abertura. Quando uma data for cancelada ou mudar de lugar, marque em **Lugares**, **Nova mudança** (passo a passo no `manual-diretoria.md`, seção 14). Ao cancelar, a mensagem diz quantas reservas a data tinha; o feirante e o cliente veem o aviso (seção 17 do manual).
+2. **Setores e boxes:** escolha o **Lugar** no alto, crie os setores ("Nome do novo setor") e depois os boxes, cada um dentro de um setor. Cada lugar tem os seus setores e boxes, e o mesmo número de box pode existir em outro lugar. Setor só sai se não tiver boxes. É aqui também que você pode definir um **valor próprio para um box** (zero isenta o box; vale para as próximas mensalidades).
 3. **Categorias:** as categorias dos produtos (hortifrúti etc.). Dá para criar, renomear e remover; categoria em uso não sai.
 4. **Cobrança, Configuração de cobrança:** a regra da mensalidade (**Mensal por box**, **Por dia de feira** ou **Por dia e por lugar**; veja a seção 4), o valor padrão por box ou o valor por feira, dia do vencimento (1 a 28), tolerância em dias, **chave Pix** e **WhatsApp** da associação, **nome do recebedor** e **cidade** (ligam o Pix com valor para o feirante; veja a seção 12 do manual da Diretoria), e o limite de reservas pendentes por telefone e banca.
 
@@ -29,14 +29,14 @@ Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), d
 **Ficha do associado** (toque na linha):
 - **Salvar dados:** altera nome e telefone (o telefone novo passa a ser o login).
 - **Suspender associado** (com motivo opcional) e **Reativar associado**. Suspenso some da vitrine e não recebe reservas.
-- **Vincular box:** escolha um box livre. **Desvincular** libera o box; o histórico fica guardado.
-- **Dias na feira:** marque em quais dias da semana a banca vai (**Dia da semana**, **A partir de** e **Marcar dia**) e, quando ele avisar, as datas em que não vai (**Adicionar data**). **Encerrar** tira um dia guardando o histórico. Passo a passo no `manual-diretoria.md`, seção 16.
+- **Vincular box:** escolha um box livre. A lista separa os boxes por lugar; quem vai a mais de um lugar recebe um box em cada um. **Desvincular** libera o box; o histórico fica guardado.
+- **Dias na feira:** marque em quais dias da semana a banca vai (**Dia da semana**, **A partir de** e **Marcar dia**) e, quando ele avisar, as datas em que não vai (**Adicionar data**). **Encerrar** tira um dia guardando o histórico. Passo a passo no `manual-diretoria.md`, seção 16. **Associado novo começa sem dias marcados:** marque os dias dele. Sem dias, a banca aparece em todas as datas da vitrine e, na cobrança por dia, fica sem mensalidade ("sem feira no mês").
 - **Redefinir PIN:** quando o feirante esquece o PIN ou a conta bloqueia. Gera um PIN novo (também mostrado uma vez) e derruba as sessões abertas dele.
 - Histórico de mudanças de status e atalho **Ver lançamentos**.
 - **Foto do associado** (logo abaixo de **Dados**, opcional): **Tirar ou escolher foto**, confira a prévia e **Salvar foto**. **Remover foto** tira. Ela aparece só na carteirinha dele e na ficha, nunca na vitrine nem no cartaz. Peça licença antes de fotografar. Passo a passo no `manual-diretoria.md`, seção 9.
 - **Cartaz da banca:** imprime o cartaz daquela banca, com o QR Code da página dela na vitrine.
 
-**Cartazes das bancas:** em **Associados**, **Cartazes das bancas** e **Imprimir** sai um cartaz por folha A4 (nome da banca, box, setor e QR Code). Só aparecem bancas que já existem: a banca nasce quando o feirante abre **Minha banca** pela primeira vez. Banca fora da vitrine imprime, mas o QR mostra "Banca não encontrada" até ela voltar. Imprima sempre pelo endereço oficial do sistema, porque o QR leva para o endereço por onde ele foi aberto. Passo a passo no `manual-diretoria.md`, seção 7.
+**Cartazes das bancas:** em **Associados**, **Cartazes das bancas** e **Imprimir** sai um cartaz por folha A4 (nome da banca, box e setor de cada lugar e QR Code). Só aparecem bancas que já existem: a banca nasce quando o feirante abre **Minha banca** pela primeira vez. Banca fora da vitrine imprime, mas o QR mostra "Banca não encontrada" até ela voltar. Imprima sempre pelo endereço oficial do sistema, porque o QR leva para o endereço por onde ele foi aberto. Passo a passo no `manual-diretoria.md`, seção 7.
 
 ## 4. Cobrança
 
@@ -64,10 +64,12 @@ Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), d
 - Nome, telefone e observação do cliente são **apagados após 30 dias** (LGPD). Itens, estado e datas ficam.
 - O cliente acompanha a reserva pelo **link com o código** que aparece depois de reservar (`/reserva/CODIGO`). A página mostra o estado, a banca, os itens e o horário, nunca o nome nem o telefone, e funciona por 30 dias. Ninguém recebe aviso automático: o feirante continua podendo avisar pelo WhatsApp.
 - Inadimplência e visibilidade da vitrine são reavaliadas todo dia.
+- **Vitrine por data:** o cliente escolhe a data da feira e vê as bancas que vão naquela data, com o lugar e o **Ver no mapa**. A reserva vai para a próxima data em que a banca vai. Feira cancelada e data em que o feirante não vai tiram a banca daquela data, e as reservas já feitas mostram o aviso para o feirante e para o cliente (`manual-diretoria.md`, seção 17).
 
 ## 7. Boas práticas
 
 - Entregue o PIN pessoalmente e peça ao feirante que o troque no primeiro acesso.
 - Gere as mensalidades no início do mês e dê a baixa assim que conferir o Pix.
+- Marque as mudanças de lugar e os cancelamentos em **Lugares** assim que souber, e as datas em que o feirante não vai na ficha dele: a vitrine e as reservas seguem essas marcações. Na cobrança por dia, faça isso antes de gerar as mensalidades do mês.
 - A Diretoria trabalha **com conexão**: as ações dela não ficam em fila offline.
 - Instalação, atualização e uso sem sinal: `docs/manual-diretoria.md`. Servidor, backup e restauração: `docs/operacao.md`.
