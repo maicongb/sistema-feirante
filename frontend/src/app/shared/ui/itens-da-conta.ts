@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { ItemDaConta } from '../../core/http/api.service';
 
 /**
- * FI-S5: como a mensalidade foi calculada, linha a linha (feiras do mês, datas canceladas, arredondamento ou boxes).
+ * FI-S5: como a mensalidade foi calculada, linha a linha (feiras do mês, datas canceladas ou boxes;
+ * mensalidades antigas podem ter a linha do arredondamento).
  * Fica fechado até a pessoa pedir, para a lista continuar curta no celular. Sem itens (mensalidades geradas antes
  * da FI-S5 e taxas avulsas), não mostra nada.
  */

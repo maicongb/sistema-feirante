@@ -5,7 +5,7 @@
 | Versão | 1.0 (**aprovado para construir** em 2026-12-13: "Após o planejamento pode executar o planejamento" e "Direto na main") |
 | Data | 2026-12-13 |
 | Pedido | Em 2026-12-12 o usuário contou que a feira é **itinerante**: cada dia da semana acontece num lugar do DF (segunda no estacionamento do estádio em Brasília, terça no estacionamento do metrô da Ceilândia, quarta na praça do Riacho Fundo, quinta no estacionamento de Samambaia…), os lugares se repetem toda semana mas podem mudar; não há setores por tipo de produto; nem todo feirante vai a todos os dias (Maria só na quinta, João em todas, José em 3), todos da mesma associação; ele paga R$ 130 em mês de 4 semanas e R$ 162 em mês de 5, e outras administrações cobram por dia de feira ou uma taxa por mês |
-| Decisões dele | 2026-12-13 (seção 2): feira cancelada não paga; falta paga; a Diretoria marca os dias; mudança no meio do mês é da Diretoria e paga proporcional; arredonda; setor e box mudam conforme o lugar |
+| Decisões dele | 2026-12-13 (seção 2): feira cancelada não paga; falta paga; a Diretoria marca os dias; mudança no meio do mês é da Diretoria e paga proporcional; arredonda (revista em 2026-12-13: **valor exato, sem arredondar**, DD-5); setor e box mudam conforme o lugar |
 | Código lido | `main` em `7c2b5ad`: `V1` (`setor`, `box`, `box_vinculo`, `feira_dia`), `V3` (`reserva`), `V4` (`lancamento`, configuração de cobrança), `V11`; `FeiraService` e `ProximoDiaDeFeira`; `DiretorioDosAssociados` (`DiretorioPublico`, `BoxesParaCobranca`); `GeracaoMensalidades` e `CalculoMensalidade`; `ReservaClienteService`; `MensagemDeReserva`; `VitrineService`; E2E `ajudas.ts` (`abrirFeiraTodoDia`, `criarSetor`, `criarBox`), `cobranca-diretoria.spec.ts` |
 | Documentos lidos | `AGENTS.md`, `docs/prd.md` (RN-BOX, RN-DIA, RN-MEN, RN-RES, RN-VIT, PM-4), `docs/s2-estrutura-da-feira.md`, `docs/s4-reserva.md`, `docs/s6-cobranca-diretoria.md`, `docs/fase-2-plano.md`, `docs/plano-contador-de-vendas.md` (branch `claude/plano-contador-de-vendas`), guias e manual |
 | Natureza | Descoberta, impacto na arquitetura e fatiamento num documento só, como o plano da Fase 2. As decisões que ainda estão abertas seguem a minha recomendação mais conservadora (pedido dele, 2026-12-13) e ficam registradas na seção 8 |
@@ -25,7 +25,7 @@
   4. **FI-S4 Vitrine e reserva por dia e lugar:** a vitrine filtra as bancas por data; a reserva vai para a próxima data em que a banca está na feira; a reserva, o WhatsApp e a página de acompanhamento dizem onde retirar.
   5. **FI-S5 Regra de cobrança:** a associação escolhe entre **mensal por box** (como hoje), **por dia de feira** (a regra dele) ou **por dia e por lugar**. A cobrança continua uma por mês, agora com a conta detalhada.
 - **Migração:** quem usa o sistema hoje não percebe nada até a Diretoria mudar algo: um lugar "Local da feira" recebe todos os dias, setores e boxes; cada associado com box passa a ir a todos os dias ativos; a regra de cobrança continua "mensal por box".
-- **Conta do mês dele:** com R$ 32,50 por feira, quem vai só na quinta paga R$ 130 em mês de 4 quintas e R$ 162 em mês de 5 (R$ 162,50 arredondado para baixo). Exemplo completo de Maria, João e José na seção 6.
+- **Conta do mês dele:** com R$ 32,50 por feira, quem vai só na quinta paga R$ 130,00 em mês de 4 quintas e R$ 162,50 em mês de 5 (valor exato, sem arredondar, como no comunicado da associação de Samambaia). Quem vai a mais de um lugar recebe uma mensalidade só no mês, com a soma de todos os lugares. Exemplo completo de Maria, João e José na seção 6.
 - **Decisões abertas:** 10, na seção 8, todas seguidas pela opção mais conservadora.
 
 ---
@@ -38,7 +38,7 @@
 | **DD-2** | **Falta paga** | "Não vai nesta data" só tira a banca da vitrine e da reserva daquela data. A data continua na conta (FI-S3, FI-S5) |
 | **DD-3** | **Quem marca os dias da banca: a Diretoria** | Só a Diretoria marca e desmarca os dias, na ficha do associado. O feirante só vê os seus dias na carteirinha (FI-S3) |
 | **DD-4** | **Mudança no meio do mês: a cargo da Diretoria, paga proporcional** | Cada dia da banca tem data de início e de fim. A conta conta só as datas do mês dentro desse período. Ex.: Maria vai às quintas e, a partir de 19/04, também às segundas: paga as 5 quintas e as 2 segundas a partir de 19/04 (FI-S3, FI-S5) |
-| **DD-5** | **Arredonda** (R$ 162,50 vira R$ 162) | Nas regras por dia, o total do mês é arredondado **para baixo, até o real inteiro**, como no exemplo dele. A diferença aparece na conta como "Arredondamento". [Premissa: a confirmar na DI-4] |
+| **DD-5** | **Valor exato, sem arredondar** (R$ 162,50 em mês de 5 quintas a R$ 32,50) | **Mudou em 2026-12-13 a pedido dele**, depois do comunicado da associação de Samambaia (R$ 32,50 por feira: R$ 130,00 em mês de 4 quintas, R$ 162,50 em mês de 5). Antes o total era arredondado para baixo até o real inteiro (R$ 162,50 virava R$ 162); a `V17` tirou a caixa e o cálculo. Mensalidades já geradas não mudam e podem ter a linha "Arredondamento". Cada lugar cobra assim e, quem vai a mais de um lugar, paga a soma, numa mensalidade só |
 | **DD-6** | **Setor e box mudam conforme o lugar** | Setores e boxes passam a pertencer a um lugar. Em cada lugar o feirante tem o box daquele lugar (FI-S2) |
 
 ---
@@ -73,10 +73,10 @@
 | `participacao` (nova) | FI-S3, `V14` | `associado_id`, `dia_semana` (1 a 7), `inicio`, `fim` (opcional) | Um período aberto por associado e dia da semana; histórico guardado (mesmo padrão do `box_vinculo`). Guarda o dia da semana, e não o `feira_dia`, porque os dias de feira são substituídos inteiros pela Diretoria |
 | `ausencia` (nova) | FI-S3, `V14` | `associado_id`, `data`, `usuario_id`, `criado_em` | Uma por associado e data; só datas de hoje em diante |
 | `reserva` | FI-S4, `V15` | + `local_nome`, `local_endereco` (cópia, opcionais) | A reserva guarda onde retirar, mesmo que o lugar mude depois. Reservas antigas ficam sem lugar |
-| `configuracao_associacao` | FI-S5, `V16` | + `regra_cobranca` (`MENSAL_POR_BOX`, `POR_DIA`, `POR_DIA_E_LOCAL`), `valor_por_feira`, `arredondar_para_baixo` | Padrão: `MENSAL_POR_BOX`, como hoje |
+| `configuracao_associacao` | FI-S5, `V16` | + `regra_cobranca` (`MENSAL_POR_BOX`, `POR_DIA`, `POR_DIA_E_LOCAL`), `valor_por_feira`, `arredondar_para_baixo` (tirada na `V17`, 2026-12-13) | Padrão: `MENSAL_POR_BOX`, como hoje |
 | `lancamento_item` (nova) | FI-S5, `V16` | `lancamento_id`, `ordem`, `descricao` (até 200), `valor` | A conta detalhada. A soma dos itens é o valor do lançamento. Lançamentos antigos ficam sem itens |
 
-**Migrations, na ordem de chegada:** `V12` (FI-S1), `V13` (FI-S2), `V14` (FI-S3), `V15` (FI-S4), `V16` (FI-S5). Se o plano do contador de vendas for construído antes, a numeração segue a ordem de chegada.
+**Migrations, na ordem de chegada:** `V12` (FI-S1), `V13` (FI-S2), `V14` (FI-S3), `V15` (FI-S4), `V16` (FI-S5), `V17` (sem arredondamento, 2026-12-13). Se o plano do contador de vendas for construído antes, a numeração segue a ordem de chegada.
 
 ---
 
@@ -92,7 +92,7 @@ Mesmos princípios da Fase 2: cada fatia é uma jornada que alguém vê funciona
 | **FI-S2** | A Diretoria cadastra setores e boxes dentro de cada lugar e vincula a Maria ao box 12 em Samambaia e ao box 3 no Estádio; a carteirinha mostra "Box 12 · Setor B · Samambaia" | `V13` | FI-S1 |
 | **FI-S3** | Na ficha do associado, a Diretoria marca "Quinta" para a Maria a partir de uma data, e marca "não vai em 22/04" | `V14` | FI-S1 |
 | **FI-S4** | O cliente escolhe "Qui 15/04 · Samambaia" na vitrine e só vê as bancas que vão; reserva na banca da Maria para a próxima quinta, e a confirmação e o WhatsApp dizem onde retirar | `V15` | FI-S2, FI-S3 |
-| **FI-S5** | A Diretoria escolhe "Por dia de feira", R$ 32,50, gera abril, e a Maria vê "5 quintas em Samambaia: R$ 162,50; arredondamento: −R$ 0,50; total R$ 162,00" | `V16` | FI-S3 |
+| **FI-S5** | A Diretoria escolhe "Por dia de feira", R$ 32,50, gera abril, e a Maria vê "5 quintas em Samambaia: R$ 162,50", total R$ 162,50 (sem arredondamento desde 2026-12-13, `V17`) | `V16` | FI-S3 |
 
 ```mermaid
 flowchart LR
@@ -162,18 +162,17 @@ flowchart LR
   - **Mensal por box** (como hoje): soma dos boxes, com o valor padrão ou o valor próprio de cada box.
   - **Por dia de feira:** valor por feira × número de datas do mês em que a banca estava marcada para ir.
   - **Por dia e por lugar:** igual, mas cada lugar pode ter o seu valor por feira (sem valor próprio, usa o valor padrão por feira).
-  - **Arredondar para baixo até o real inteiro** (ligado por padrão), só nas regras por dia.
-- **Como a conta é feita (regras por dia):** para cada data do mês, conta 1 feira se o associado tinha aquele dia da semana vigente naquela data (`inicio ≤ data ≤ fim`) e a data **não** está cancelada. "Não vai" conta (DD-2). Data "em outro lugar" conta com o valor do lugar onde a feira aconteceu. O total é a soma; depois vem o arredondamento.
+  - ~~Arredondar para baixo até o real inteiro~~: tirado em 2026-12-13 (DD-5). O total é o valor exato.
+- **Como a conta é feita (regras por dia):** para cada data do mês, conta 1 feira se o associado tinha aquele dia da semana vigente naquela data (`inicio ≤ data ≤ fim`) e a data **não** está cancelada. "Não vai" conta (DD-2). Data "em outro lugar" conta com o valor do lugar onde a feira aconteceu. O total é a soma, no valor exato (sem arredondamento desde 2026-12-13).
 - **Conta detalhada:** cada mensalidade gerada guarda os itens. O feirante vê em "Mensalidades" e a Diretoria vê no lançamento:
   - "Quintas no Estacionamento de Samambaia (01, 08, 15, 22, 29/04): 5 × R$ 32,50 = R$ 162,50"
   - "Feira de 21/04 cancelada: não cobrada"
-  - "Arredondamento: −R$ 0,50"
 - **Prévia da geração:** diz a regra usada e o total; associados sem nenhuma data no mês ficam de fora com o motivo "Sem feira no mês".
 - **Cancelar uma data depois da geração (DI-3):** a tela de exceções avisa quantas mensalidades daquele mês já existem. As que estão **em aberto** a Diretoria cancela e gera de novo (as duas ações já existem; a nova sai com o valor certo). As **pagas** ela acerta com o feirante, e o sistema mostra a lista.
-- **Migration `V16`:** regra, valor por feira e arredondamento em `configuracao_associacao`; `local_feira.valor_por_feira`; `lancamento_item`.
+- **Migration `V16`:** regra, valor por feira e arredondamento (tirado pela `V17`) em `configuracao_associacao`; `local_feira.valor_por_feira`; `lancamento_item`.
 - **Pronto quando:**
   1. Os exemplos da seção 6 dão exatamente os valores da tabela (teste de unidade com abril de 2027).
-  2. Mês de 4 quintas: R$ 130,00; de 5 quintas: R$ 162,00 (R$ 162,50 arredondado).
+  2. Mês de 4 quintas: R$ 130,00; de 5 quintas: R$ 162,50 (valor exato desde 2026-12-13).
   3. Data cancelada não entra; "não vai" entra; dia marcado a partir do meio do mês conta só daí em diante.
   4. Com a regra "mensal por box", a mensalidade é igual à de hoje e ganha um item por box.
   5. Sem valor por feira configurado, a geração por dia é recusada com mensagem clara (como hoje sem valor padrão).
@@ -199,13 +198,15 @@ Quem vai:
 
 ### 6.1 Regra "por dia de feira", R$ 32,50 por feira
 
-| Associado | Datas contadas | Conta | Arredondado |
-|---|---|---|---|
-| Maria | 5 quintas (a falta de 22/04 conta, DD-2) | 5 × 32,50 = **R$ 162,50** | **R$ 162,00** |
-| João | 4 seg + 4 ter + 3 qua (21/04 cancelada) + 5 qui = 16 | 16 × 32,50 = **R$ 520,00** | **R$ 520,00** |
-| José | 4 seg (a falta de 12/04 conta) + 3 qua + 5 qui = 12 | 12 × 32,50 = **R$ 390,00** | **R$ 390,00** |
+Valores exatos, sem arredondar (DD-5, revista em 2026-12-13).
 
-**Mudança no meio do mês (DD-4):** se a Diretoria marcar para a Maria também a segunda, "a partir de 19/04", ela paga 5 quintas + 2 segundas (19 e 26) = 7 × 32,50 = R$ 227,50, **R$ 227,00** arredondado.
+| Associado | Datas contadas | Conta e total |
+|---|---|---|
+| Maria | 5 quintas (a falta de 22/04 conta, DD-2) | 5 × 32,50 = **R$ 162,50** |
+| João | 4 seg + 4 ter + 3 qua (21/04 cancelada) + 5 qui = 16 | 16 × 32,50 = **R$ 520,00** |
+| José | 4 seg (a falta de 12/04 conta) + 3 qua + 5 qui = 12 | 12 × 32,50 = **R$ 390,00** |
+
+**Mudança no meio do mês (DD-4):** se a Diretoria marcar para a Maria também a segunda, "a partir de 19/04", ela paga 5 quintas + 2 segundas (19 e 26) = 7 × 32,50 = **R$ 227,50**.
 
 **Mês de 4 quintas** (maio de 2027: 06, 13, 20, 27): a Maria paga 4 × 32,50 = **R$ 130,00**, como ele paga hoje.
 
@@ -213,11 +214,13 @@ Quem vai:
 
 Valores de exemplo: Estádio R$ 40,00, Ceilândia R$ 30,00, Riacho Fundo R$ 25,00, Samambaia R$ 32,50.
 
-| Associado | Conta | Arredondado |
-|---|---|---|
-| Maria | 5 × 32,50 = R$ 162,50 | **R$ 162,00** |
-| João | 4 × 40 + 4 × 30 + 3 × 25 + 5 × 32,50 = 160 + 120 + 75 + 162,50 = R$ 517,50 | **R$ 517,00** |
-| José | 4 × 40 + 3 × 25 + 5 × 32,50 = 160 + 75 + 162,50 = R$ 397,50 | **R$ 397,00** |
+Cada lugar cobra o seu valor e quem vai a mais de um lugar paga a soma, numa mensalidade só no mês; a conta detalhada mostra uma linha para cada lugar.
+
+| Associado | Conta e total |
+|---|---|
+| Maria | 5 × 32,50 = **R$ 162,50** |
+| João | 4 × 40 + 4 × 30 + 3 × 25 + 5 × 32,50 = 160 + 120 + 75 + 162,50 = **R$ 517,50** |
+| José | 4 × 40 + 3 × 25 + 5 × 32,50 = 160 + 75 + 162,50 = **R$ 397,50** |
 
 ### 6.3 Regra "mensal por box" (como hoje)
 
@@ -248,7 +251,7 @@ Você pediu para eu seguir a recomendação mais conservadora nas que ainda não
 | **DI-1** | Quem marca "não vai nesta data" | **Só a Diretoria**, como os dias (DD-3). O feirante avisa a Diretoria | O José avisa que não vai em 12/04; a Diretoria marca | Fácil: abrir a mesma ação ao feirante |
 | **DI-2** | O que acontece com as reservas de uma data cancelada ou com "não vai" | **Nada automático:** a reserva continua; a Diretoria vê quantas reservas a data tem antes de cancelar; o feirante vê o aviso na reserva e avisa o cliente pelo WhatsApp; a página de acompanhamento diz que a feira daquele dia foi cancelada; no fim do dia ela expira ou encerra como hoje | Chove em 15/04 e a feira é cancelada: a reserva da Joana continua pendente, mostra "Feira cancelada" e a Maria avisa a Joana | Médio: recusar sozinho mudaria a máquina de estados |
 | **DI-3** | Quando a conta do mês é calculada, e o que fazer se a feira for cancelada depois | **Como hoje:** a Diretoria gera no começo do mês, com as datas planejadas. Cancelou depois: as em aberto ela cancela e gera de novo (já existe); as pagas aparecem numa lista para ela acertar com o feirante. Sem crédito automático | Abril gerado em 01/04; 21/04 cancelada em 19/04: o João (em aberto) tem a mensalidade refeita com R$ 520; se já tivesse pago R$ 552,50, aparece "pago a mais: R$ 32,50" | Médio: crédito automático no mês seguinte é uma fatia nova |
-| **DI-4** | Regra do arredondamento | **Para baixo, até o real inteiro, no total do mês**, só nas regras por dia, com uma chave para desligar | R$ 162,50 → R$ 162; R$ 77,70 → R$ 77 | Fácil: é uma configuração |
+| **DI-4** | Regra do arredondamento | ~~Para baixo, até o real inteiro, no total do mês, com uma chave para desligar~~. **Trocada em 2026-12-13 a pedido dele: sem arredondamento**, o total é o valor exato; a chave saiu da tela (`V17`) | R$ 162,50 fica R$ 162,50 | Feito |
 | **DI-5** | Mensal por box com box em vários lugares | **Um valor por box, como hoje**, para nenhuma conta mudar na migração | João com 4 boxes paga 4 × R$ 130; para cobrar uma taxa só, a Diretoria zera os boxes extras | Fácil |
 | **DI-6** | Mensal por box com entrada no meio do mês | **Como hoje:** conta os boxes vigentes no dia da geração; ajuste por taxa avulsa | A Maria ganha um box em 19/04, depois da geração: paga a partir de maio | Fácil |
 | **DI-7** | Feira extra numa data que não é dia de feira (feriado, evento) | **Fora por agora:** exceção só cancela ou muda o lugar de uma data que já teria feira | Feira num sábado de festa: a Diretoria avisa por comunicado | Médio: novo tipo de exceção |
@@ -313,3 +316,4 @@ Datas de exceção nos E2E ficam longe (mais de 30 dias à frente), para não me
 | FI-S3 | Na main (2026-12-13). Escolhas da construção: "Até" é o último dia em que ele vai (inclusive); um dia encerrado não é reaberto, a Diretoria marca de novo com data depois do fim; "A partir de" aceita data passada, para registrar uma mudança atrasada; "não vai" passada fica no histórico e não pode ser tirada; a carteirinha mostra os dias que valem hoje ou vão valer e as 3 próximas datas sem ir, e não mostra nada quando não há dias marcados (para continuar cabendo na tela); a seção **Dias na feira** fica na ficha do associado, depois dos boxes; os dias marcados de um dia de feira desativado ficam guardados, mas saem da carteirinha |
 | FI-S4 | Na main (2026-12-13). Escolhas da construção: o filtro por data usa os endereços que já existiam (`/public/bancas?data=` e `/public/produtos?data=`) em vez de um endereço novo; banca sem dias marcados aparece em todas as datas e reserva para a próxima feira; "não vai" tira a banca da data e a reserva pula para a seguinte; o box da data é o do lugar com o mesmo nome; a confirmação no WhatsApp ganha a frase "Local: nome, endereço."; feira cancelada com reservas não muda nada sozinha (DI-2): o feirante vê o aviso na reserva, o cliente vê no acompanhamento e a Diretoria vê quantas reservas a data tinha ao cancelar |
 | FI-S5 | Na main (2026-12-13). Escolhas da construção: a regra fica na **Configuração de cobrança** ("Como a mensalidade é calculada?") e trocar só vale para as mensalidades geradas depois; nas regras por dia o valor padrão por box não é exigido, o valor por feira é; os dias da semana que contam são os dias de feira ativos no dia da geração; datas canceladas em que a banca iria aparecem na conta como linha informativa ("Feira de 21/04 cancelada: não cobrada"); associado com todos os boxes em zero continua isento; associado sem data no mês fica de fora da geração com o motivo "sem feira no mês"; a conta detalhada vale também para a regra mensal por box (uma linha por box); mensalidades geradas antes da FI-S5 não têm conta detalhada; o valor do lugar se edita em **Lugares** (endereço próprio na API); DI-3: ao cancelar uma data com a regra por dia, a mensagem diz quantas mensalidades do mês estão em aberto e quais já foram pagas, por nome; o E2E `cobranca-por-dia.spec.ts` roda num projeto do Playwright que depende dos outros dois e devolve a regra mensal por box no fim |
+| Sem arredondamento | 2026-12-13, a pedido dele (comunicado de Samambaia: R$ 32,50 por feira, R$ 162,50 em mês de 5 quintas). Migration `V17` tira `arredondar_para_baixo`; o cálculo por dia dá o valor exato; a caixa "Arredondar o total do mês para baixo" sai da Configuração de cobrança e da API (um app antigo que ainda mande o campo não é recusado: o campo é ignorado). Mensalidades já geradas não mudam, nem o valor nem a linha "Arredondamento" da conta. DD-5 e DI-4 revistas. Guias e manual com R$ 162,50 |

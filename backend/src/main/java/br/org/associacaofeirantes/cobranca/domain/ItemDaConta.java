@@ -5,7 +5,8 @@ import java.util.Locale;
 
 /**
  * Uma linha da conta detalhada da mensalidade (FI-S5). {@code valor} nulo é uma linha só de aviso, como a de feira
- * cancelada; negativo é desconto, como o arredondamento.
+ * cancelada. Mensalidades geradas antes de 13/12/2026 podem ter uma linha negativa de arredondamento
+ * (V17 tirou o arredondamento).
  */
 public record ItemDaConta(String descricao, BigDecimal valor) {
 

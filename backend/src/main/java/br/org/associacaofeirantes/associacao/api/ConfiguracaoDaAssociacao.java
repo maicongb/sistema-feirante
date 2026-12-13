@@ -9,12 +9,12 @@ public interface ConfiguracaoDaAssociacao {
 
     /**
      * Campos que a Diretoria ainda não preencheu vêm nulos. A tolerância tem padrão de 15 dias. Nome do recebedor e
-     * cidade (F2-S8) servem só ao Pix Copia e Cola com valor. Regra, valor por feira e arredondamento (FI-S5) dizem
-     * como a mensalidade é calculada.
+     * cidade (F2-S8) servem só ao Pix Copia e Cola com valor. Regra e valor por feira (FI-S5) dizem como a
+     * mensalidade é calculada; o total é sempre o valor exato, sem arredondar (pedido do usuário em 13/12/2026).
      */
     record Configuracao(BigDecimal valorPadraoBox, Integer diaVencimento, int toleranciaDias, String chavePix,
             String whatsappAssociacao, int limiteReservasPendentes, String pixNomeRecebedor, String pixCidade,
-            Regra regraCobranca, BigDecimal valorPorFeira, boolean arredondarParaBaixo) {
+            Regra regraCobranca, BigDecimal valorPorFeira) {
     }
 
     /**

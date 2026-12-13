@@ -180,7 +180,7 @@ export async function criarDadosDeExemplo(
     }
   }
 
-  // Configuração: cobrança por dia de feira, R$ 32,50 por feira, com arredondamento.
+  // Configuração: cobrança por dia de feira, R$ 32,50 por feira, no valor exato.
   await ok(
     await api.put('/api/v1/admin/configuracao', {
       headers: auth(t),
@@ -195,7 +195,6 @@ export async function criarDadosDeExemplo(
         pixCidade: 'Brasilia',
         regraCobranca: 'POR_DIA',
         valorPorFeira: 32.5,
-        arredondarParaBaixo: true,
       },
     }),
     'configuração de cobrança',

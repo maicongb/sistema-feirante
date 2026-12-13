@@ -8,7 +8,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -54,9 +53,9 @@ class CobrancaPorDiaIT extends CobrancaBase {
         jdbc.update("INSERT INTO feira_data_excecao (data, tipo, criado_em) VALUES (?, 'CANCELADA', now())", data);
     }
 
-    private void porDia(String regra, String valorPorFeira, boolean arredondar) throws Exception {
+    private void porDia(String regra, String valorPorFeira) throws Exception {
         colocar(CONFIG, tokenDiretoria(), "{\"valorPadraoBox\":100.00,\"diaVencimento\":10,\"regraCobranca\":\""
-                + regra + "\",\"valorPorFeira\":" + valorPorFeira + ",\"arredondarParaBaixo\":" + arredondar + "}")
+                + regra + "\",\"valorPorFeira\":" + valorPorFeira + "}")
                 .andExpect(status().isOk());
     }
 
@@ -77,7 +76,7 @@ class CobrancaPorDiaIT extends CobrancaBase {
     }
 
     @Test
-    void porDiaContaAsDatasDoMesSemACanceladaComNaoVaiEArredonda() throws Exception {
+    void porDiaContaAsDatasDoMesSemACanceladaComNaoVaiNoValorExato() throws Exception {
         String token = tokenDiretoria();
         feiraNaSegundaENaQuinta(token);
         long maria = cadastrar("Maria", "11987654321", "483915");
@@ -91,7 +90,7 @@ class CobrancaPorDiaIT extends CobrancaBase {
         // "Não vai" da Maria na última quinta: continua paga (DD-2).
         jdbc.update("INSERT INTO ausencia (associado_id, data, criado_em) VALUES (?, ?, now())", maria,
                 quintas.getLast());
-        porDia("POR_DIA", "32.50", true);
+        porDia("POR_DIA", "32.50");
 
         buscar(ADMIN + "/mensalidades/previa?competencia=" + MES, token).andExpect(status().isOk())
                 .andExpect(jsonPath("$.regra").value("POR_DIA"))
@@ -99,10 +98,11 @@ class CobrancaPorDiaIT extends CobrancaBase {
         gerar(MES.toString()).andExpect(status().isOk()).andExpect(jsonPath("$.criadas").value(2));
 
         int quintasCobradas = quintas.size() - 1;
-        assertThat(valor(maria)).isEqualByComparingTo(
-                vezes(quintasCobradas, "32.50").setScale(0, RoundingMode.FLOOR));
-        assertThat(valor(joao)).isEqualByComparingTo(
-                vezes(quintasCobradas + segundas.size(), "32.50").setScale(0, RoundingMode.FLOOR));
+        // Valor exato, sem arredondar (pedido do usuário em 13/12/2026).
+        assertThat(valor(maria)).isEqualByComparingTo(vezes(quintasCobradas, "32.50"));
+        assertThat(valor(joao)).isEqualByComparingTo(vezes(quintasCobradas + segundas.size(), "32.50"));
+        assertThat(itens(maria)).noneMatch(t -> t.startsWith("Arredondamento"));
+        assertThat(itens(joao)).noneMatch(t -> t.startsWith("Arredondamento"));
         assertThat(itens(maria).getFirst()).startsWith("Quintas · Estacionamento de Samambaia (")
                 .endsWith(quintasCobradas + " × R$ 32,50 = R$ "
                         + String.format(java.util.Locale.of("pt", "BR"), "%,.2f", vezes(quintasCobradas, "32.50")));
@@ -126,7 +126,7 @@ class CobrancaPorDiaIT extends CobrancaBase {
         participa(maria, 1, segundas.get(2));
         // José só começa no mês seguinte: nenhuma data conta.
         participa(jose, 4, MES.plusMonths(1).atDay(1));
-        porDia("POR_DIA", "32.50", false);
+        porDia("POR_DIA", "32.50");
 
         gerar(MES.toString()).andExpect(status().isOk()).andExpect(jsonPath("$.criadas").value(1))
                 .andExpect(jsonPath("$.ignoradasPorMotivo[0].motivo").value("SEM_FEIRA_NO_MES"));
@@ -144,11 +144,13 @@ class CobrancaPorDiaIT extends CobrancaBase {
         long joao = cadastrar("João", "11987654322", "483915");
         participa(joao, 1, MES.atDay(1));
         participa(joao, 4, MES.atDay(1));
-        porDia("POR_DIA_E_LOCAL", "32.50", true);
+        porDia("POR_DIA_E_LOCAL", "32.50");
 
         gerar(MES.toString()).andExpect(jsonPath("$.criadas").value(1));
+        // Uma mensalidade só no mês, com a soma dos dois lugares e uma linha para cada lugar na conta.
         BigDecimal esperado = vezes(datasDo(DayOfWeek.THURSDAY).size(), "40.00")
-                .add(vezes(datasDo(DayOfWeek.MONDAY).size(), "32.50")).setScale(0, RoundingMode.FLOOR);
+                .add(vezes(datasDo(DayOfWeek.MONDAY).size(), "32.50"));
+        assertThat(contarDe(joao)).isEqualTo(1);
         assertThat(valor(joao)).isEqualByComparingTo(esperado);
         assertThat(itens(joao)).anyMatch(t -> t.startsWith("Quintas · Estacionamento de Samambaia")
                 && t.contains("× R$ 40,00"));
@@ -182,15 +184,15 @@ class CobrancaPorDiaIT extends CobrancaBase {
         colocar(CONFIG, tokenDiretoria(), "{\"diaVencimento\":10,\"regraCobranca\":\"OUTRA\",\"valorPorFeira\":30}")
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campos.regraCobranca").exists());
 
-        // Valor padrão por box não é preciso na regra por dia; a regra omitida fica como está.
+        // Valor padrão por box não é preciso na regra por dia; a regra omitida fica como está. Um app antigo que
+        // ainda mande o campo do arredondamento (tirado em 13/12/2026) não é recusado: o campo é ignorado.
         colocar(CONFIG, tokenDiretoria(), "{\"diaVencimento\":10,\"regraCobranca\":\"POR_DIA\",\"valorPorFeira\":30,"
-                + "\"arredondarParaBaixo\":false}").andExpect(status().isOk())
+                + "\"arredondarParaBaixo\":true}").andExpect(status().isOk())
                 .andExpect(jsonPath("$.regraCobranca").value("POR_DIA"))
                 .andExpect(jsonPath("$.valorPorFeira").value(30.0))
-                .andExpect(jsonPath("$.arredondarParaBaixo").value(false));
+                .andExpect(jsonPath("$.arredondarParaBaixo").doesNotExist());
         colocar(CONFIG, tokenDiretoria(), "{\"diaVencimento\":10,\"valorPorFeira\":30}").andExpect(status().isOk())
-                .andExpect(jsonPath("$.regraCobranca").value("POR_DIA"))
-                .andExpect(jsonPath("$.arredondarParaBaixo").value(false));
+                .andExpect(jsonPath("$.regraCobranca").value("POR_DIA"));
         buscar(CONFIG, tokenDiretoria()).andExpect(jsonPath("$.regraCobranca").value("POR_DIA"));
     }
 
@@ -200,18 +202,18 @@ class CobrancaPorDiaIT extends CobrancaBase {
         feiraNaSegundaENaQuinta(token);
         long maria = cadastrar("Maria", "11987654321", "483915");
         participa(maria, 4, MES.atDay(1));
-        porDia("POR_DIA", "32.50", true);
+        porDia("POR_DIA", "32.50");
         // Valor apagado direto no banco (a tela não deixa): a geração pede o valor em vez de inventar.
         jdbc.update("UPDATE configuracao_associacao SET valor_por_feira = NULL");
         gerar(MES.toString()).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.detail", containsString("valor por feira")));
 
-        porDia("POR_DIA", "32.50", true);
+        porDia("POR_DIA", "32.50");
         gerar(MES.toString()).andExpect(jsonPath("$.criadas").value(1));
         gerar(MES.toString()).andExpect(jsonPath("$.criadas").value(0))
                 .andExpect(jsonPath("$.ignoradasPorMotivo[0].motivo").value("JA_GERADA"));
         assertThat(contarDe(maria)).isEqualTo(1);
-        // 4 ou 5 quintas, conforme o mês; com 5 vem também a linha do arredondamento.
+        // 4 ou 5 quintas, conforme o mês, sempre no valor exato.
         List<String> conta = itens(maria);
         assertThat(conta).isNotEmpty();
         assertThat(conta.getFirst()).startsWith("Quintas");

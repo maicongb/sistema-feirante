@@ -403,11 +403,10 @@ describe('FI-S5 conta detalhada', () => {
     const { el, carregar } = await abrir();
     await carregar(SITUACAO, [
       lanc(1, {
-        valor: 162,
+        valor: 162.5,
         itens: [
           { descricao: 'Quintas · Samambaia (01, 08, 15, 22, 29/04): 5 × R$ 32,50 = R$ 162,50', valor: 162.5 },
           { descricao: 'Feira de 21/04 cancelada: não cobrada', valor: null },
-          { descricao: 'Arredondamento: −R$ 0,50', valor: -0.5 },
         ],
       }),
       lanc(2, { descricao: 'Mensalidade 10/2026' }),
@@ -420,7 +419,6 @@ describe('FI-S5 conta detalhada', () => {
     expect(linhas).toEqual([
       'Quintas · Samambaia (01, 08, 15, 22, 29/04): 5 × R$ 32,50 = R$ 162,50',
       'Feira de 21/04 cancelada: não cobrada',
-      'Arredondamento: −R$ 0,50',
     ]);
   });
 });

@@ -3,6 +3,7 @@ package br.org.associacaofeirantes.associacao.web;
 import br.org.associacaofeirantes.associacao.api.ConfiguracaoDaAssociacao.Configuracao;
 import br.org.associacaofeirantes.associacao.service.ConfiguracaoService;
 import br.org.associacaofeirantes.shared.util.ChavePix;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -31,6 +32,8 @@ class ConfiguracaoAdminController {
         this.servico = servico;
     }
 
+    /** Campo desconhecido é ignorado: um app antigo ainda manda {@code arredondarParaBaixo}, tirado em 13/12/2026. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
     record ConfiguracaoRequisicao(
             @DecimalMin(value = "0.01", message = "O valor precisa ser maior que zero.")
             @Digits(integer = 8, fraction = 2, message = "Use no máximo 2 casas depois da vírgula.")
@@ -49,19 +52,16 @@ class ConfiguracaoAdminController {
             @Size(max = 20, message = "Escolha a regra de cobrança.") String regraCobranca,
             @DecimalMin(value = "0.01", message = "O valor precisa ser maior que zero.")
             @Digits(integer = 8, fraction = 2, message = "Use no máximo 2 casas depois da vírgula.")
-            BigDecimal valorPorFeira,
-            Boolean arredondarParaBaixo) {
+            BigDecimal valorPorFeira) {
     }
 
     record ConfiguracaoResposta(BigDecimal valorPadraoBox, Integer diaVencimento, int toleranciaDias,
             String chavePix, String whatsappAssociacao, int limiteReservasPendentes, String pixNomeRecebedor,
-            String pixCidade, PixComValor pixComValor, String regraCobranca, BigDecimal valorPorFeira,
-            boolean arredondarParaBaixo) {
+            String pixCidade, PixComValor pixComValor, String regraCobranca, BigDecimal valorPorFeira) {
         static ConfiguracaoResposta de(Configuracao c) {
             return new ConfiguracaoResposta(c.valorPadraoBox(), c.diaVencimento(), c.toleranciaDias(),
                     c.chavePix(), c.whatsappAssociacao(), c.limiteReservasPendentes(), c.pixNomeRecebedor(),
-                    c.pixCidade(), PixComValor.de(c), c.regraCobranca().name(), c.valorPorFeira(),
-                    c.arredondarParaBaixo());
+                    c.pixCidade(), PixComValor.de(c), c.regraCobranca().name(), c.valorPorFeira());
         }
     }
 
@@ -99,6 +99,6 @@ class ConfiguracaoAdminController {
         return ConfiguracaoResposta.de(servico.atualizar(new ConfiguracaoService.Alteracao(r.valorPadraoBox(),
                 r.diaVencimento(), r.toleranciaDias(), r.chavePix(), r.whatsappAssociacao(),
                 r.limiteReservasPendentes(), r.pixNomeRecebedor(), r.pixCidade(), r.regraCobranca(),
-                r.valorPorFeira(), r.arredondarParaBaixo()), Long.parseLong(jwt.getSubject())));
+                r.valorPorFeira()), Long.parseLong(jwt.getSubject())));
     }
 }

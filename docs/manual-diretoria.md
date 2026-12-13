@@ -1,6 +1,6 @@
 # Manual da Diretoria (piloto)
 
-Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.15 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.14 (feira itinerante completa: o lugar de cada box no cartaz, seção 7). Versão 1.13: FI-S5, cobrança por dia de feira e conta detalhada, seção 18. Versão 1.12: FI-S4, vitrine e reservas por dia, com o lugar, seção 17. Versão 1.11: FI-S3, dias na feira de cada associado e datas sem ir, seção 16. Versão 1.10: FI-S2, setores e boxes de cada lugar, seção 15. Versão 1.9: FI-S1, feira itinerante: lugares da feira e mudanças por data, seção 14. Versão 1.8: F2-S10, quem leu o comunicado, seção 13. Versão 1.7: F2-S8, Pix com valor, seção 12. Versão 1.6: F2-S7, resumo do mês e planilha, seção 11. Versão 1.5: F2-S6, documentos no mural, seção 10. Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
+Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.16 (mensalidade por dia no valor exato, sem arredondar: R$ 162,50 em mês de 5 quintas, seção 18). Versão 1.15 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.14 (feira itinerante completa: o lugar de cada box no cartaz, seção 7). Versão 1.13: FI-S5, cobrança por dia de feira e conta detalhada, seção 18. Versão 1.12: FI-S4, vitrine e reservas por dia, com o lugar, seção 17. Versão 1.11: FI-S3, dias na feira de cada associado e datas sem ir, seção 16. Versão 1.10: FI-S2, setores e boxes de cada lugar, seção 15. Versão 1.9: FI-S1, feira itinerante: lugares da feira e mudanças por data, seção 14. Versão 1.8: F2-S10, quem leu o comunicado, seção 13. Versão 1.7: F2-S8, Pix com valor, seção 12. Versão 1.6: F2-S7, resumo do mês e planilha, seção 11. Versão 1.5: F2-S6, documentos no mural, seção 10. Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
 
 ## 1. Instalar o app no celular
 
@@ -226,15 +226,15 @@ A vitrine e as reservas seguem os dias de cada banca e o lugar de cada data.
 
 A mensalidade pode ser calculada de três jeitos. Escolha em **Cobrança**, **Configuração de cobrança**, em **Como a mensalidade é calculada?**, e toque em **Salvar configuração**. A troca vale para as próximas mensalidades geradas; as já geradas não mudam.
 
-<img src="imagens/guias/diretoria-configuracao-mensalidade.png" alt="Como a mensalidade é calculada" width="336" height="490">
+<img src="imagens/guias/diretoria-configuracao-mensalidade.png" alt="Como a mensalidade é calculada" width="336" height="448">
 
 - **Mensal por box:** como antes. Cada box do associado conta o seu valor (ou o **Valor padrão por box**).
-- **Por dia de feira:** informe o **Valor por feira (R$)**. Cada associado paga as datas do mês em que a banca dele estava marcada (seção 16). Ex.: a Maria vai às quintas; em abril de 2027 são 5 quintas: 5 × R$ 32,50 = R$ 162,50, que vira R$ 162,00 com o arredondamento.
+- **Por dia de feira:** informe o **Valor por feira (R$)**. Cada associado paga as datas do mês em que a banca dele estava marcada (seção 16). Ex.: a Maria vai às quintas; em abril de 2027 são 5 quintas: 5 × R$ 32,50 = R$ 162,50. Em mês de 4 quintas, R$ 130,00. O valor é cobrado exato, com os centavos.
 - **Por dia e por lugar:** igual, mas cada lugar pode ter o seu valor. Em **Lugares**, toque em **Editar** e preencha **Valor por feira neste lugar**. Lugar sem valor usa o **Valor por feira** da configuração.
-- **Arredondar:** marcado, o total do mês vai para baixo até o real inteiro (R$ 162,50 vira R$ 162,00). Desmarque para cobrar os centavos.
+- **Mais de um lugar:** quem vai a mais de um lugar recebe uma mensalidade só no mês, com a soma de todos os lugares. A conta mostra uma linha para cada lugar.
 - **O que conta:** feira cancelada não conta. "Não vai nesta data" conta (a falta é paga). Quem começou ou parou no meio do mês paga só as datas em que estava marcado. Associado com todos os boxes em zero continua isento.
 - **Quem fica de fora:** associado sem nenhuma data marcada no mês não recebe mensalidade. A prévia mostra quantos ("sem feira no mês").
-- **Gerar:** em **Cobranças**, **Gerar mensalidades**. A prévia diz a regra em uso e o total. Cada mensalidade tem **Como a conta foi feita**, com as datas de cada dia, as feiras canceladas e o arredondamento. O feirante vê o mesmo na tela de mensalidades.
+- **Gerar:** em **Cobranças**, **Gerar mensalidades**. A prévia diz a regra em uso e o total. Cada mensalidade tem **Como a conta foi feita**, com as datas de cada dia e as feiras canceladas. O feirante vê o mesmo na tela de mensalidades.
 
   <img src="imagens/guias/diretoria-gerar-mensalidades.png" alt="Gerar mensalidades com a prévia" width="288" height="312">
 

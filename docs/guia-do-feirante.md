@@ -1,6 +1,6 @@
 # Guia do Feirante
 
-Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.12 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.11 (visual novo com as cores do cartaz da feira; no menu, **Minha banca** passa a se chamar **Banca**, seção 2). Versão 1.10 (feira itinerante completa: lugar do box na carteirinha e no cartaz, sua banca na vitrine por dia, seções 3 e 4). Versão 1.9: FI-S5, como a mensalidade foi calculada, seção 7. Versão 1.8: FI-S4, reservas com o lugar da feira, seção 6. Versão 1.7: FI-S3, seus dias na feira na carteirinha, seção 3. Versão 1.6: F2-S8, Pix com valor, seção 7. Versão 1.5: F2-S6, documento no comunicado, seções 8 e 9. Versão 1.4: F2-S5, foto na carteirinha, seções 3 e 11. Versão 1.3: F2-S4, comprovante do pagamento, seções 7 e 9. Versão 1.2: F2-S3, fotos da banca e dos produtos, seções 4, 5 e 9. Versão 1.1: cartaz da banca.
+Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.13 (mensalidade no valor exato, sem arredondar, seção 7). Versão 1.12 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.11 (visual novo com as cores do cartaz da feira; no menu, **Minha banca** passa a se chamar **Banca**, seção 2). Versão 1.10 (feira itinerante completa: lugar do box na carteirinha e no cartaz, sua banca na vitrine por dia, seções 3 e 4). Versão 1.9: FI-S5, como a mensalidade foi calculada, seção 7. Versão 1.8: FI-S4, reservas com o lugar da feira, seção 6. Versão 1.7: FI-S3, seus dias na feira na carteirinha, seção 3. Versão 1.6: F2-S8, Pix com valor, seção 7. Versão 1.5: F2-S6, documento no comunicado, seções 8 e 9. Versão 1.4: F2-S5, foto na carteirinha, seções 3 e 11. Versão 1.3: F2-S4, comprovante do pagamento, seções 7 e 9. Versão 1.2: F2-S3, fotos da banca e dos produtos, seções 4, 5 e 9. Versão 1.1: cartaz da banca.
 
 ## 1. Primeiro acesso
 
@@ -90,7 +90,7 @@ Em **Carteirinha, Mensalidades** você vê o que está em aberto, vencido e pago
 
   <img src="imagens/guias/feirante-mensalidades.png" alt="Tela Mensalidades" width="216" height="761">
 
-- **Como a conta foi feita:** toque para ver o cálculo da mensalidade. Na cobrança por dia de feira aparecem as datas de cada dia, por exemplo "Quintas · Samambaia (01, 08, 15, 22, 29/04): 5 × R$ 32,50", as feiras canceladas (não cobradas) e o arredondamento. Faltar numa data não tira a data da conta. Dúvida no valor? Fale com a Diretoria.
+- **Como a conta foi feita:** toque para ver o cálculo da mensalidade. Na cobrança por dia de feira aparecem as datas de cada dia, por exemplo "Quintas · Samambaia (01, 08, 15, 22, 29/04): 5 × R$ 32,50", as feiras canceladas (não cobradas). Quem vai a mais de um lugar recebe uma mensalidade só, com a soma de todos os lugares, e vê uma linha para cada lugar. Faltar numa data não tira a data da conta. Dúvida no valor? Fale com a Diretoria.
 
   <img src="imagens/guias/feirante-mensalidade-conta.png" alt="Mensalidade aberta em Como a conta foi feita" width="197" height="444">
 

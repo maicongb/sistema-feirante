@@ -66,7 +66,6 @@ describe('T-A8 configuração de cobrança (S6)', () => {
       chavePix: 'associacao@exemplo.org',
       limiteReservasPendentes: 3,
       regraCobranca: 'MENSAL_POR_BOX',
-      arredondarParaBaixo: true,
     });
     req.flush(configuracao({ valorPadraoBox: 1234.5, diaVencimento: 10, chavePix: 'associacao@exemplo.org' }));
     await rodar(fixture);
@@ -74,7 +73,7 @@ describe('T-A8 configuração de cobrança (S6)', () => {
     expect(campoPorRotulo(el, 'Valor padrão por box (R$)').value).toBe('1234,50');
   });
 
-  it('FI-S5: cobra por dia de feira com o valor por feira e o arredondamento', async () => {
+  it('FI-S5: cobra por dia de feira com o valor por feira, sem caixa de arredondamento', async () => {
     const backend = preparar();
     const { fixture, el } = await abrir(backend, configuracao({ valorPadraoBox: 130, diaVencimento: 10 }));
     expect(texto(el)).toContain('Como a mensalidade é calculada?');
@@ -90,10 +89,9 @@ describe('T-A8 configuração de cobrança (S6)', () => {
     expect(texto(el)).toContain('Informe o valor por feira para cobrar por dia de feira.');
 
     digitar(el, 'Valor por feira (R$)', '32,50');
-    const arredondar = el.querySelector<HTMLInputElement>('.arredondar input')!;
-    expect(arredondar.checked).toBe(true);
-    arredondar.click();
-    arredondar.dispatchEvent(new Event('change'));
+    // Valor exato, sem arredondar (pedido do usuário em 13/12/2026): a caixa saiu da tela.
+    expect(el.querySelector('input[type="checkbox"]')).toBeNull();
+    expect(texto(el)).not.toContain('Arredondar');
     submeter(el);
     const req = backend.expectOne(`${ADMIN}/configuracao`);
     expect(req.request.body).toEqual({
@@ -103,7 +101,6 @@ describe('T-A8 configuração de cobrança (S6)', () => {
       limiteReservasPendentes: 3,
       regraCobranca: 'POR_DIA',
       valorPorFeira: 32.5,
-      arredondarParaBaixo: false,
     });
     req.flush(
       configuracao({
@@ -111,7 +108,6 @@ describe('T-A8 configuração de cobrança (S6)', () => {
         diaVencimento: 10,
         regraCobranca: 'POR_DIA',
         valorPorFeira: 32.5,
-        arredondarParaBaixo: false,
       }),
     );
     await rodar(fixture);
@@ -123,7 +119,7 @@ describe('T-A8 configuração de cobrança (S6)', () => {
     const backend = preparar();
     const { el } = await abrir(
       backend,
-      configuracao({ regraCobranca: 'POR_DIA_E_LOCAL', valorPorFeira: 32.5, arredondarParaBaixo: true }),
+      configuracao({ regraCobranca: 'POR_DIA_E_LOCAL', valorPorFeira: 32.5 }),
     );
     const marcada = el.querySelector<HTMLInputElement>('input[name="regra"]:checked')!;
     expect(marcada.value).toBe('POR_DIA_E_LOCAL');
@@ -183,7 +179,6 @@ describe('T-A8 configuração de cobrança (S6)', () => {
       pixNomeRecebedor: 'Associação dos Feirantes',
       pixCidade: 'São Paulo',
       regraCobranca: 'MENSAL_POR_BOX',
-      arredondarParaBaixo: true,
     });
     req.flush(
       configuracao({

@@ -24,15 +24,15 @@ class MigracaoIT extends IntegracaoBase {
     }
 
     @Test
-    void aplicaAsMigrations1a16() {
+    void aplicaAsMigrations1a17() {
         Integer sucesso = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9',"
-                        + " '10', '11', '12', '13', '14', '15', '16')"
+                        + " '10', '11', '12', '13', '14', '15', '16', '17')"
                         + " AND success",
                 Integer.class);
-        assertThat(sucesso).isEqualTo(16);
+        assertThat(sucesso).isEqualTo(17);
         assertThat(jdbc.queryForObject("SELECT max(version::int) FROM flyway_schema_history", Integer.class))
-                .isEqualTo(16);
+                .isEqualTo(17);
         assertThat(tabelas()).contains("usuario", "associado", "associado_status_hist", "setor", "box",
                 "box_vinculo", "feira_dia", "auditoria", "banca", "categoria", "produto",
                 "configuracao_associacao", "reserva", "reserva_item", "lancamento", "comunicado",
@@ -77,16 +77,18 @@ class MigracaoIT extends IntegracaoBase {
     }
 
     /**
-     * FI-S5: a configuração nasce na regra mensal por box, como antes, com arredondamento ligado; valor por feira só
-     * positivo; itens da conta somem com o lançamento.
+     * FI-S5: a configuração nasce na regra mensal por box, como antes; valor por feira só positivo; itens da conta
+     * somem com o lançamento. A migration 17 tirou a coluna do arredondamento (valor exato desde 13/12/2026).
      */
     @Test
     void migration16GuardaARegraDeCobrancaEOsItensDaConta() throws Exception {
         Map<String, Object> cfg = jdbc.queryForMap(
-                "SELECT regra_cobranca, valor_por_feira, arredondar_para_baixo FROM configuracao_associacao");
+                "SELECT regra_cobranca, valor_por_feira FROM configuracao_associacao");
         assertThat(cfg.get("regra_cobranca")).isEqualTo("MENSAL_POR_BOX");
         assertThat(cfg.get("valor_por_feira")).isNull();
-        assertThat(cfg.get("arredondar_para_baixo")).isEqualTo(true);
+        assertThat(jdbc.queryForList("SELECT column_name FROM information_schema.columns"
+                + " WHERE table_name = 'configuracao_associacao'", String.class))
+                .doesNotContain("arredondar_para_baixo");
         assertThatThrownBy(() -> jdbc.update("UPDATE configuracao_associacao SET regra_cobranca = 'OUTRA'"))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> jdbc.update("UPDATE configuracao_associacao SET valor_por_feira = 0"))
@@ -264,11 +266,10 @@ class MigracaoIT extends IntegracaoBase {
                         + " ORDER BY ordinal_position", String.class))
                 .containsExactly("id", "limite_reservas_pendentes", "atualizado_em", "valor_padrao_box",
                         "dia_vencimento", "tolerancia_dias", "chave_pix", "whatsapp_associacao", "pix_nome_recebedor",
-                        "pix_cidade", "regra_cobranca", "valor_por_feira", "arredondar_para_baixo");
-        // FI-S5: começa na regra de sempre (mensal por box), sem valor por feira e com o arredondamento ligado.
+                        "pix_cidade", "regra_cobranca", "valor_por_feira");
+        // FI-S5: começa na regra de sempre (mensal por box), sem valor por feira (sem arredondamento desde a V17).
         assertThat(linha.get("regra_cobranca")).isEqualTo("MENSAL_POR_BOX");
         assertThat(linha.get("valor_por_feira")).isNull();
-        assertThat(linha.get("arredondar_para_baixo")).isEqualTo(true);
     }
 
     /** US-15: a baixa é tudo ou nada no banco (pago exige data, forma e autor; o resto não pode ter). */
@@ -296,7 +297,7 @@ class MigracaoIT extends IntegracaoBase {
                 Integer.class);
         assertThat(total).isEqualTo(1);
         // A migration em si não insere nenhum usuário.
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(16);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(17);
     }
 
     /** F2-S4: comprovante só com prazo de apagar depois da baixa ou do cancelamento, e um por lançamento. */

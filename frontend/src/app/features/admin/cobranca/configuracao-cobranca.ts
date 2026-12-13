@@ -112,10 +112,6 @@ function textoDoPix(entrada: string, tamanho: number, mensagemDeTamanho: string)
                 [maximo]="12"
                 autocompletar="off"
               />
-              <label class="arredondar">
-                <input type="checkbox" [checked]="arredondar()" (change)="arredondar.set($any($event.target).checked)" />
-                Arredondar o total do mês para baixo até o real inteiro (R$ 162,50 vira R$ 162,00)
-              </label>
             }
             <app-campo
               rotulo="Dia do vencimento (1 a 28)"
@@ -224,8 +220,7 @@ function textoDoPix(entrada: string, tamanho: number, mensagemDeTamanho: string)
       margin-bottom: var(--feira-espaco-2);
       font-weight: 600;
     }
-    .regra label,
-    .arredondar {
+    .regra label {
       display: flex;
       gap: var(--feira-espaco-3);
       align-items: center;
@@ -234,8 +229,7 @@ function textoDoPix(entrada: string, tamanho: number, mensagemDeTamanho: string)
     .regra label > span {
       display: grid;
     }
-    .regra input,
-    .arredondar input {
+    .regra input {
       flex: none;
       transform: scale(1.4);
       accent-color: var(--feira-primaria);
@@ -269,10 +263,9 @@ export class ConfiguracaoCobrancaTela implements OnInit {
   protected readonly limite = signal('');
   protected readonly pixNomeRecebedor = signal('');
   protected readonly pixCidade = signal('');
-  /** FI-S5: regra de cobrança, valor por feira e arredondamento. */
+  /** FI-S5: regra de cobrança e valor por feira. O total é sempre o valor exato, sem arredondar. */
   protected readonly regra = signal<RegraCobranca>('MENSAL_POR_BOX');
   protected readonly valorPorFeira = signal('');
-  protected readonly arredondar = signal(true);
   protected readonly regras: { valor: RegraCobranca; nome: string; explica: string }[] = [
     { valor: 'MENSAL_POR_BOX', nome: 'Mensal por box', explica: 'Soma dos boxes de cada associado, como antes.' },
     {
@@ -315,7 +308,6 @@ export class ConfiguracaoCobrancaTela implements OnInit {
     this.pixComValor.set(c.pixComValor ?? null);
     this.regra.set(c.regraCobranca ?? 'MENSAL_POR_BOX');
     this.valorPorFeira.set(c.valorPorFeira === undefined || c.valorPorFeira === null ? '' : valorParaCampo(c.valorPorFeira));
-    this.arredondar.set(c.arredondarParaBaixo ?? true);
   }
 
   protected textoPixComValor(pix: PixComValor): string {
@@ -334,7 +326,6 @@ export class ConfiguracaoCobrancaTela implements OnInit {
       toleranciaDias: 15,
       limiteReservasPendentes: 3,
       regraCobranca: this.regra(),
-      arredondarParaBaixo: this.arredondar(),
     };
 
     const valorTexto = this.valorPadrao().trim();

@@ -152,7 +152,7 @@ describe('FI-S1 lugares e mudanças por data', () => {
     expect(contagem.request.params.get('data')).toBe('2099-04-23');
     contagem.flush({ data: '2099-04-23', pendentes: 2, confirmadas: 1 });
     // Na regra mensal por box, cancelar uma data não muda a conta do mês: nada a dizer sobre mensalidades.
-    (await pedido(backend, CONFIGURACAO)).flush({ regraCobranca: 'MENSAL_POR_BOX', arredondarParaBaixo: true });
+    (await pedido(backend, CONFIGURACAO)).flush({ regraCobranca: 'MENSAL_POR_BOX' });
     await recarregar();
     backend.expectNone((r) => r.url === DA_COMPETENCIA);
     expect(texto(el)).toContain(
@@ -167,13 +167,13 @@ describe('FI-S1 lugares e mudanças por data', () => {
     submeterForm(el, 'Marcar mudança');
     (await pedido(backend, MUDANCAS, 'POST')).flush({ id: 11, data: '2099-04-23', diaSemana: 4, tipo: 'CANCELADA' });
     (await pedido(backend, '/api/v1/admin/reservas/contagem')).flush({ data: '2099-04-23', pendentes: 0, confirmadas: 0 });
-    (await pedido(backend, CONFIGURACAO)).flush({ regraCobranca: 'POR_DIA', valorPorFeira: 32.5, arredondarParaBaixo: true });
+    (await pedido(backend, CONFIGURACAO)).flush({ regraCobranca: 'POR_DIA', valorPorFeira: 32.5 });
     const mensalidades = await pedido(backend, DA_COMPETENCIA);
     expect(mensalidades.request.params.get('competencia')).toBe('2099-04');
     mensalidades.flush({
       competencia: '2099-04',
       emAberto: 2,
-      pagas: [{ lancamentoId: 7, associadoId: 3, associadoNome: 'Maria Souza', valor: 162 }],
+      pagas: [{ lancamentoId: 7, associadoId: 3, associadoNome: 'Maria Souza', valor: 162.5 }],
     });
     await recarregar();
     expect(texto(el)).toContain(

@@ -1,7 +1,6 @@
 package br.org.associacaofeirantes.cobranca.domain;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -15,7 +14,7 @@ import java.util.function.Predicate;
 /**
  * Mensalidade por dia de feira (FI-S5, seção 5 do plano da feira itinerante). Função pura, sem banco. Conta 1 feira
  * em cada data do mês em que a banca estava marcada para ir e que não foi cancelada. "Não vai" conta (DD-2). O total
- * pode ser arredondado para baixo até o real inteiro (DD-5, DI-4).
+ * é o valor exato, sem arredondar: R$ 162,50 em mês de 5 quintas a R$ 32,50 (DD-5 revisada em 13/12/2026).
  */
 public final class CalculoPorDia {
 
@@ -39,11 +38,10 @@ public final class CalculoPorDia {
     }
 
     /**
-     * @param feiras              as datas de feira do mês, em ordem
-     * @param vai                 se a banca estava marcada para ir na data (dia da banca vigente naquela data)
-     * @param arredondarParaBaixo arredonda o total para baixo até o real inteiro
+     * @param feiras as datas de feira do mês, em ordem
+     * @param vai    se a banca estava marcada para ir na data (dia da banca vigente naquela data)
      */
-    public static Calculo calcular(List<Feira> feiras, Predicate<LocalDate> vai, boolean arredondarParaBaixo) {
+    public static Calculo calcular(List<Feira> feiras, Predicate<LocalDate> vai) {
         Map<Grupo, List<LocalDate>> grupos = new LinkedHashMap<>();
         List<LocalDate> canceladas = new ArrayList<>();
         for (Feira f : feiras) {
@@ -76,14 +74,6 @@ public final class CalculoPorDia {
             itens.add(new ItemDaConta("Feira de " + c.format(DIA_MES) + " cancelada: não cobrada", null));
         }
         BigDecimal total = soma;
-        if (arredondarParaBaixo) {
-            total = soma.setScale(0, RoundingMode.FLOOR).setScale(2);
-            BigDecimal diferenca = total.subtract(soma);
-            if (diferenca.signum() != 0) {
-                itens.add(new ItemDaConta("Arredondamento: −" + ItemDaConta.dinheiro(diferenca.negate()),
-                        diferenca));
-            }
-        }
         if (total.signum() <= 0) {
             return new Calculo(total, Optional.of(MotivoIgnorada.ISENTO), List.of());
         }

@@ -15,8 +15,8 @@ import {
  * FI-S5 (feira itinerante): cobrança por dia de feira. A regra de cobrança é única da feira e mudaria o valor das
  * mensalidades geradas pelos outros testes, então este arquivo roda no projeto "cobranca-por-dia", depois dos
  * outros, e devolve a regra mensal por box no fim. O associado vai só aos sábados, desde o dia 1 de um mês de
- * onze meses atrás (longe dos meses que os outros testes geram); a conta é sábados do mês × R$ 32,50,
- * arredondada para baixo.
+ * onze meses atrás (longe dos meses que os outros testes geram); a conta é sábados do mês × R$ 32,50, no valor
+ * exato (sem arredondar desde 13/12/2026: R$ 162,50 em mês de 5 sábados).
  */
 
 const SABADO = 6;
@@ -33,7 +33,6 @@ interface Configuracao {
   pixCidade?: string | null;
   regraCobranca?: string;
   valorPorFeira?: number | null;
-  arredondarParaBaixo?: boolean;
 }
 
 function mesDistante(): { iso: string; rotulo: string; ano: number; mes: number } {
@@ -81,7 +80,6 @@ async function gravarConfiguracao(api: APIRequestContext, c: Configuracao): Prom
     pixCidade: c.pixCidade ?? null,
     regraCobranca: c.regraCobranca ?? 'MENSAL_POR_BOX',
     valorPorFeira: c.valorPorFeira ?? null,
-    arredondarParaBaixo: c.arredondarParaBaixo ?? true,
   };
   const r = await api.put('/api/v1/admin/configuracao', { headers: await cabecalho(api), data: corpo });
   expect(r.status(), 'configuração gravada pela API').toBe(200);
@@ -110,7 +108,7 @@ test.describe('Cobrança por dia de feira (FI-S5)', () => {
 
       const mes = mesDistante();
       const sabados = sabadosDoMes(mes.ano, mes.mes);
-      const esperado = Math.floor(sabados * VALOR_POR_FEIRA);
+      const esperado = sabados * VALOR_POR_FEIRA;
 
       const associado = await criarAssociadoComPinTrocado(request);
       const setor = await criarSetor(request);
@@ -128,6 +126,7 @@ test.describe('Cobrança por dia de feira (FI-S5)', () => {
       await page.getByRole('radio', { name: /^Por dia de feira/ }).check();
       await expect(page.getByLabel('Valor padrão por box (R$)')).toHaveCount(0);
       await page.getByLabel('Valor por feira (R$)').fill('32,50');
+      await expect(page.getByText('Arredondar')).toHaveCount(0);
       await page.getByRole('button', { name: 'Salvar configuração' }).click();
       await expect(page.getByText('Configuração salva.')).toBeVisible();
       await page.reload();
@@ -151,9 +150,7 @@ test.describe('Cobrança por dia de feira (FI-S5)', () => {
       await expect(mensalidade).toContainText(reais(esperado));
       await mensalidade.getByText('Como a conta foi feita').click();
       await expect(mensalidade).toContainText(`${sabados} × R$ 32,50 = ${reais(sabados * VALOR_POR_FEIRA)}`);
-      if (sabados === 5) {
-        await expect(mensalidade).toContainText('Arredondamento: −R$ 0,50');
-      }
+      await expect(mensalidade).not.toContainText('Arredondamento');
       await page.getByRole('button', { name: 'Sair' }).click();
 
       // O feirante vê o mesmo detalhe na tela de mensalidades.

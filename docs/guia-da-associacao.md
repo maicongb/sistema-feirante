@@ -1,6 +1,6 @@
 # Guia da Associação (Diretoria)
 
-Como administrar o sistema da feira. Funciona no computador (recomendado) e no celular. Versão 1.10 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.9 (feira itinerante completa: ordem da montagem com os lugares primeiro e o primeiro passo de renomear "Local da feira", seção 2; box por lugar e dias do associado novo, seção 3; vitrine e reservas por data, seção 6). Versão 1.8: FI-S5, cobrança por dia de feira, seções 2 e 4. Versão 1.7: FI-S4, vitrine e reservas por dia, seção 2. Versão 1.6: FI-S3, dias na feira de cada associado, seção 3. Versão 1.5: FI-S2, setores e boxes de cada lugar, seção 2. Versão 1.4: FI-S1, lugares da feira e mudanças por data, seção 2. Versão 1.3 (Fase 2 completa: contas da Diretoria e Minha conta, seção 1; cartaz da banca e foto na carteirinha, seção 3; comprovante na baixa e resumo do mês, seção 4). Versão 1.2: F2-S10, quem leu o comunicado, seção 5. Versão 1.1: F2-S6, documento em PDF no comunicado, seção 5.
+Como administrar o sistema da feira. Funciona no computador (recomendado) e no celular. Versão 1.11 (mensalidade por dia no valor exato, sem arredondar, seção 4). Versão 1.10 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.9 (feira itinerante completa: ordem da montagem com os lugares primeiro e o primeiro passo de renomear "Local da feira", seção 2; box por lugar e dias do associado novo, seção 3; vitrine e reservas por data, seção 6). Versão 1.8: FI-S5, cobrança por dia de feira, seções 2 e 4. Versão 1.7: FI-S4, vitrine e reservas por dia, seção 2. Versão 1.6: FI-S3, dias na feira de cada associado, seção 3. Versão 1.5: FI-S2, setores e boxes de cada lugar, seção 2. Versão 1.4: FI-S1, lugares da feira e mudanças por data, seção 2. Versão 1.3 (Fase 2 completa: contas da Diretoria e Minha conta, seção 1; cartaz da banca e foto na carteirinha, seção 3; comprovante na baixa e resumo do mês, seção 4). Versão 1.2: F2-S10, quem leu o comunicado, seção 5. Versão 1.1: F2-S6, documento em PDF no comunicado, seção 5.
 
 ## 1. Entrar
 
@@ -36,7 +36,7 @@ Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), d
 
 4. **Cobrança, Configuração de cobrança:** a regra da mensalidade (**Mensal por box**, **Por dia de feira** ou **Por dia e por lugar**; veja a seção 4), o valor padrão por box ou o valor por feira, dia do vencimento (1 a 28), tolerância em dias, **chave Pix** e **WhatsApp** da associação, **nome do recebedor** e **cidade** (ligam o Pix com valor para o feirante; veja a seção 12 do manual da Diretoria), e o limite de reservas pendentes por telefone e banca.
 
-   <img src="imagens/guias/diretoria-configuracao-mensalidade.png" alt="Configuração: como a mensalidade é calculada" width="336" height="490">
+   <img src="imagens/guias/diretoria-configuracao-mensalidade.png" alt="Configuração: como a mensalidade é calculada" width="336" height="448">
 
 ## 3. Associados
 
@@ -88,7 +88,7 @@ Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), d
 
   <img src="imagens/guias/diretoria-gerar-mensalidades.png" alt="Gerar mensalidades com a prévia" width="288" height="312">
 
-- **Regra da mensalidade:** **Mensal por box** soma os boxes, como antes. **Por dia de feira** cobra o valor por feira vezes as datas do mês em que a banca estava marcada (feira cancelada não conta; falta conta), com arredondamento para baixo até o real inteiro, se ligado. **Por dia e por lugar** usa o valor de cada lugar (em **Lugares**, **Editar**). Cada mensalidade mostra **Como a conta foi feita**. Se você cancelar uma data depois de gerar, cancele as em aberto e gere de novo, e acerte as pagas com o feirante. Passo a passo no `manual-diretoria.md`, seção 18.
+- **Regra da mensalidade:** **Mensal por box** soma os boxes, como antes. **Por dia de feira** cobra o valor por feira vezes as datas do mês em que a banca estava marcada (feira cancelada não conta; falta conta), no valor exato: com R$ 32,50 por feira, R$ 130,00 em mês de 4 quintas e R$ 162,50 em mês de 5. **Por dia e por lugar** usa o valor de cada lugar (em **Lugares**, **Editar**); quem vai a mais de um lugar paga a soma, numa mensalidade só no mês. Cada mensalidade mostra **Como a conta foi feita**. Se você cancelar uma data depois de gerar, cancele as em aberto e gere de novo, e acerte as pagas com o feirante. Passo a passo no `manual-diretoria.md`, seção 18.
 
   <img src="imagens/guias/diretoria-como-a-conta.png" alt="Cobrança aberta em Como a conta foi feita" width="595" height="204">
 

@@ -223,14 +223,15 @@ export interface ConfiguracaoCobranca {
   regraCobranca?: RegraCobranca;
   /** FI-S5: valor de cada feira nas regras por dia. */
   valorPorFeira?: number;
-  /** FI-S5: arredonda o total do mês para baixo até o real inteiro (só nas regras por dia). */
-  arredondarParaBaixo?: boolean;
 }
 
 /** FI-S5: mensal por box (como antes), por dia de feira, ou por dia e por lugar. */
 export type RegraCobranca = 'MENSAL_POR_BOX' | 'POR_DIA' | 'POR_DIA_E_LOCAL';
 
-/** FI-S5: uma linha da conta da mensalidade. Sem valor é só aviso; negativo é desconto (arredondamento). */
+/**
+ * FI-S5: uma linha da conta da mensalidade. Sem valor é só aviso; negativo é desconto (o arredondamento de
+ * mensalidades geradas antes de 13/12/2026).
+ */
 export interface ItemDaConta {
   descricao: string;
   valor?: number | null;

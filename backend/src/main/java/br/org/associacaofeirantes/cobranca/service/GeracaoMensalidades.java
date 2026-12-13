@@ -169,8 +169,7 @@ public class GeracaoMensalidades {
                     continue;
                 }
                 List<Periodo> dele = periodos.getOrDefault(a.id(), List.of());
-                var calculo = CalculoPorDia.calcular(datas, d -> dele.stream().anyMatch(p -> p.valeEm(d)),
-                        cfg.arredondarParaBaixo());
+                var calculo = CalculoPorDia.calcular(datas, d -> dele.stream().anyMatch(p -> p.valeEm(d)));
                 if (calculo.gera()) {
                     gerar.add(new AGerar(a.id(), calculo.valor(), calculo.itens()));
                 } else {

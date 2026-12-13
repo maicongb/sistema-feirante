@@ -19,7 +19,8 @@ import java.util.function.Predicate;
 import org.junit.jupiter.api.Test;
 
 /**
- * FI-S5, pronto 1 a 3: os exemplos da seção 6 do plano da feira itinerante (abril de 2027). Segunda no estádio,
+ * FI-S5, pronto 1 a 3: os exemplos da seção 6 do plano da feira itinerante (abril de 2027), com o valor exato
+ * (sem arredondamento desde 13/12/2026). Segunda no estádio,
  * terça na Ceilândia, quarta no Riacho Fundo, quinta em Samambaia; 21/04 (quarta, Tiradentes) cancelada.
  */
 class CalculoPorDiaTest {
@@ -59,34 +60,33 @@ class CalculoPorDiaTest {
 
     @Test
     void porDiaDeFeiraDaOsValoresDaTabelaDoPlano() {
-        Calculo maria = CalculoPorDia.calcular(feiras(ABRIL, false), MARIA, true);
+        // Valor exato, sem arredondar (pedido do usuário em 13/12/2026): 5 quintas × R$ 32,50 = R$ 162,50.
+        Calculo maria = CalculoPorDia.calcular(feiras(ABRIL, false), MARIA);
         assertThat(maria.gera()).isTrue();
-        assertThat(maria.valor()).isEqualByComparingTo("162.00");
+        assertThat(maria.valor()).isEqualByComparingTo("162.50");
         assertThat(maria.itens()).extracting(ItemDaConta::descricao).containsExactly(
-                "Quintas · Samambaia (01, 08, 15, 22, 29/04): 5 × R$ 32,50 = R$ 162,50",
-                "Arredondamento: −R$ 0,50");
-        assertThat(maria.itens().get(1).valor()).isEqualByComparingTo("-0.50");
+                "Quintas · Samambaia (01, 08, 15, 22, 29/04): 5 × R$ 32,50 = R$ 162,50");
 
-        Calculo joao = CalculoPorDia.calcular(feiras(ABRIL, false), JOAO, true);
+        Calculo joao = CalculoPorDia.calcular(feiras(ABRIL, false), JOAO);
         assertThat(joao.valor()).isEqualByComparingTo("520.00");
         assertThat(joao.itens()).extracting(ItemDaConta::descricao)
                 .contains("Quartas · Riacho Fundo (07, 14, 28/04): 3 × R$ 32,50 = R$ 97,50",
                         "Feira de 21/04 cancelada: não cobrada")
                 .noneMatch(t -> t.startsWith("Arredondamento"));
 
-        assertThat(CalculoPorDia.calcular(feiras(ABRIL, false), JOSE, true).valor())
+        assertThat(CalculoPorDia.calcular(feiras(ABRIL, false), JOSE).valor())
                 .isEqualByComparingTo("390.00");
     }
 
     @Test
     void naoVaiContaMasDataCanceladaNao() {
         // "Não vai" não entra no cálculo: a data continua na lista e o dia da banca vale nela (DD-2).
-        Calculo maria = CalculoPorDia.calcular(feiras(ABRIL, false), MARIA, false);
+        Calculo maria = CalculoPorDia.calcular(feiras(ABRIL, false), MARIA);
         assertThat(maria.valor()).isEqualByComparingTo("162.50");
         assertThat(maria.itens()).hasSize(1);
         assertThat(maria.itens().get(0).descricao()).contains("22");
 
-        Calculo soQuarta = CalculoPorDia.calcular(feiras(ABRIL, false), dias(DayOfWeek.WEDNESDAY), false);
+        Calculo soQuarta = CalculoPorDia.calcular(feiras(ABRIL, false), dias(DayOfWeek.WEDNESDAY));
         assertThat(soQuarta.valor()).isEqualByComparingTo("97.50");
         assertThat(soQuarta.itens().get(1).valor()).isNull();
     }
@@ -95,15 +95,15 @@ class CalculoPorDiaTest {
     void diaMarcadoNoMeioDoMesContaSoDaliEmDiante() {
         LocalDate a19 = LocalDate.of(2027, 4, 19);
         Predicate<LocalDate> maria = MARIA.or(d -> d.getDayOfWeek() == DayOfWeek.MONDAY && !d.isBefore(a19));
-        Calculo c = CalculoPorDia.calcular(feiras(ABRIL, false), maria, true);
-        assertThat(c.valor()).isEqualByComparingTo("227.00");
+        Calculo c = CalculoPorDia.calcular(feiras(ABRIL, false), maria);
+        assertThat(c.valor()).isEqualByComparingTo("227.50");
         assertThat(c.itens()).extracting(ItemDaConta::descricao)
                 .contains("Segundas · Estádio (19, 26/04): 2 × R$ 32,50 = R$ 65,00");
     }
 
     @Test
     void mesDeQuatroQuintasDaCentoETrinta() {
-        Calculo maio = CalculoPorDia.calcular(feiras(YearMonth.of(2027, 5), false), MARIA, true);
+        Calculo maio = CalculoPorDia.calcular(feiras(YearMonth.of(2027, 5), false), MARIA);
         assertThat(maio.valor()).isEqualByComparingTo("130.00");
         assertThat(maio.itens()).extracting(ItemDaConta::descricao)
                 .containsExactly("Quintas · Samambaia (06, 13, 20, 27/05): 4 × R$ 32,50 = R$ 130,00");
@@ -111,22 +111,22 @@ class CalculoPorDiaTest {
 
     @Test
     void porDiaEPorLugarUsaOValorDeCadaLugar() {
-        assertThat(CalculoPorDia.calcular(feiras(ABRIL, true), MARIA, true).valor()).isEqualByComparingTo("162.00");
-        assertThat(CalculoPorDia.calcular(feiras(ABRIL, true), JOAO, true).valor()).isEqualByComparingTo("517.00");
-        assertThat(CalculoPorDia.calcular(feiras(ABRIL, true), JOSE, true).valor()).isEqualByComparingTo("397.00");
+        assertThat(CalculoPorDia.calcular(feiras(ABRIL, true), MARIA).valor()).isEqualByComparingTo("162.50");
+        assertThat(CalculoPorDia.calcular(feiras(ABRIL, true), JOAO).valor()).isEqualByComparingTo("517.50");
+        assertThat(CalculoPorDia.calcular(feiras(ABRIL, true), JOSE).valor()).isEqualByComparingTo("397.50");
     }
 
     @Test
     void semDataNoMesNaoGeraEUmaDataSoFicaNoSingular() {
-        Calculo nenhuma = CalculoPorDia.calcular(feiras(ABRIL, false), d -> false, true);
+        Calculo nenhuma = CalculoPorDia.calcular(feiras(ABRIL, false), d -> false);
         assertThat(nenhuma.gera()).isFalse();
         assertThat(nenhuma.motivo()).contains(MotivoIgnorada.SEM_FEIRA_NO_MES);
 
         // Só a quarta 21/04, cancelada: nada a cobrar.
-        assertThat(CalculoPorDia.calcular(feiras(ABRIL, false), d -> d.equals(TIRADENTES), true).motivo())
+        assertThat(CalculoPorDia.calcular(feiras(ABRIL, false), d -> d.equals(TIRADENTES)).motivo())
                 .contains(MotivoIgnorada.SEM_FEIRA_NO_MES);
 
-        Calculo uma = CalculoPorDia.calcular(feiras(ABRIL, false), d -> d.getDayOfMonth() == 15, false);
+        Calculo uma = CalculoPorDia.calcular(feiras(ABRIL, false), d -> d.getDayOfMonth() == 15);
         assertThat(uma.itens()).extracting(ItemDaConta::descricao)
                 .containsExactly("Quinta · Samambaia (15/04): 1 × R$ 32,50 = R$ 32,50");
     }
@@ -137,7 +137,7 @@ class CalculoPorDiaTest {
         LocalDate dia15 = LocalDate.of(2027, 4, 15);
         abril.replaceAll(f -> f.data().equals(dia15) ? new Feira(dia15, "Riacho Fundo", new BigDecimal("25.00"),
                 false) : f);
-        Calculo maria = CalculoPorDia.calcular(abril, MARIA, false);
+        Calculo maria = CalculoPorDia.calcular(abril, MARIA);
         assertThat(maria.valor()).isEqualByComparingTo("155.00");
         assertThat(maria.itens()).extracting(ItemDaConta::descricao).containsExactly(
                 "Quintas · Samambaia (01, 08, 22, 29/04): 4 × R$ 32,50 = R$ 130,00",

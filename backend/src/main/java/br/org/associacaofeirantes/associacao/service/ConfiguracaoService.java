@@ -47,11 +47,11 @@ public class ConfiguracaoService {
 
     /**
      * Valores novos pedidos pela Diretoria. {@code toleranciaDias} e {@code limite} omitidos têm regra própria.
-     * Regra e arredondamento omitidos (FI-S5) ficam como estão, para quem ainda não manda esses campos.
+     * Regra omitida (FI-S5) fica como está, para quem ainda não manda esse campo.
      */
     public record Alteracao(BigDecimal valorPadraoBox, Integer diaVencimento, Integer toleranciaDias,
             String chavePix, String whatsappAssociacao, Integer limiteReservasPendentes, String pixNomeRecebedor,
-            String pixCidade, String regraCobranca, BigDecimal valorPorFeira, Boolean arredondarParaBaixo) {
+            String pixCidade, String regraCobranca, BigDecimal valorPorFeira) {
     }
 
     @Transactional(readOnly = true)
@@ -81,8 +81,7 @@ public class ConfiguracaoService {
                 pix, whatsapp,
                 a.limiteReservasPendentes() == null ? antes.limiteReservasPendentes() : a.limiteReservasPendentes(),
                 nomeRecebedor, cidade, regra(a.regraCobranca(), antes.regraCobranca()),
-                a.valorPorFeira() == null ? null : a.valorPorFeira().setScale(2),
-                a.arredondarParaBaixo() == null ? antes.arredondarParaBaixo() : a.arredondarParaBaixo());
+                a.valorPorFeira() == null ? null : a.valorPorFeira().setScale(2));
 
         if (depois.regraCobranca().porDia() && depois.valorPorFeira() == null) {
             throw NegocioException.campoInvalido("valorPorFeira",
@@ -97,7 +96,6 @@ public class ConfiguracaoService {
                 depois.limiteReservasPendentes());
         registrarSeMudou(mudancas, "regraCobranca", antes.regraCobranca(), depois.regraCobranca());
         registrarSeMudou(mudancas, "valorPorFeira", antes.valorPorFeira(), depois.valorPorFeira());
-        registrarSeMudou(mudancas, "arredondarParaBaixo", antes.arredondarParaBaixo(), depois.arredondarParaBaixo());
         if (!Objects.equals(antes.chavePix(), depois.chavePix())) {
             mudancas.put("chavePix", Map.of("alterado", true));
         }
@@ -118,7 +116,7 @@ public class ConfiguracaoService {
                 SET valor_padrao_box = :valor, dia_vencimento = :dia, tolerancia_dias = :tolerancia,
                     chave_pix = :pix, whatsapp_associacao = :whatsapp, limite_reservas_pendentes = :limite,
                     pix_nome_recebedor = :nomeRecebedor, pix_cidade = :cidade, regra_cobranca = :regra,
-                    valor_por_feira = :valorPorFeira, arredondar_para_baixo = :arredondar, atualizado_em = :agora
+                    valor_por_feira = :valorPorFeira, atualizado_em = :agora
                 WHERE id = 1
                 """)
                 .param("valor", depois.valorPadraoBox())
@@ -131,7 +129,6 @@ public class ConfiguracaoService {
                 .param("cidade", depois.pixCidade())
                 .param("regra", depois.regraCobranca().name())
                 .param("valorPorFeira", depois.valorPorFeira())
-                .param("arredondar", depois.arredondarParaBaixo())
                 .param("agora", Timestamp.from(relogio.instant()))
                 .update();
         auditoria.registrar("configuracao", 1, "CONFIGURACAO_ALTERADA", autorUsuarioId, mudancas);

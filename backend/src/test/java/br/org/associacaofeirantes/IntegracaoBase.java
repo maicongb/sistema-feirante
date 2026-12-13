@@ -73,7 +73,6 @@ public abstract class IntegracaoBase {
         jdbc.update("UPDATE configuracao_associacao SET valor_padrao_box = NULL, dia_vencimento = NULL,"
                 + " tolerancia_dias = 15, chave_pix = NULL, whatsapp_associacao = NULL,"
                 + " pix_nome_recebedor = NULL, pix_cidade = NULL, regra_cobranca = 'MENSAL_POR_BOX', valor_por_feira = NULL,"
-                + " arredondar_para_baixo = true,"
                 + " limite_reservas_pendentes = 3");
         jdbc.update("INSERT INTO local_feira (nome) VALUES ('Local da feira')");
         for (Map<String, Object> c : categoriasDaMigration) {
