@@ -264,7 +264,11 @@ class MigracaoIT extends IntegracaoBase {
                         + " ORDER BY ordinal_position", String.class))
                 .containsExactly("id", "limite_reservas_pendentes", "atualizado_em", "valor_padrao_box",
                         "dia_vencimento", "tolerancia_dias", "chave_pix", "whatsapp_associacao", "pix_nome_recebedor",
-                        "pix_cidade");
+                        "pix_cidade", "regra_cobranca", "valor_por_feira", "arredondar_para_baixo");
+        // FI-S5: começa na regra de sempre (mensal por box), sem valor por feira e com o arredondamento ligado.
+        assertThat(linha.get("regra_cobranca")).isEqualTo("MENSAL_POR_BOX");
+        assertThat(linha.get("valor_por_feira")).isNull();
+        assertThat(linha.get("arredondar_para_baixo")).isEqualTo(true);
     }
 
     /** US-15: a baixa é tudo ou nada no banco (pago exige data, forma e autor; o resto não pode ter). */
