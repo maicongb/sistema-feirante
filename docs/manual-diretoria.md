@@ -1,6 +1,6 @@
 # Manual da Diretoria (piloto)
 
-Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.8 (F2-S10: quem leu o comunicado, seção 13). Versão 1.7: F2-S8, Pix com valor, seção 12. Versão 1.6: F2-S7, resumo do mês e planilha, seção 11. Versão 1.5: F2-S6, documentos no mural, seção 10. Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
+Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.9 (FI-S1, feira itinerante: lugares da feira e mudanças por data, seção 14). Versão 1.8: F2-S10, quem leu o comunicado, seção 13. Versão 1.7: F2-S8, Pix com valor, seção 12. Versão 1.6: F2-S7, resumo do mês e planilha, seção 11. Versão 1.5: F2-S6, documentos no mural, seção 10. Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
 
 ## 1. Instalar o app no celular
 
@@ -117,3 +117,17 @@ Num comunicado **Só associados**, a lista mostra "Lido por N de M associados". 
 - "Lido" quer dizer que a pessoa **abriu** o comunicado no app, não que entendeu ou concordou. Quem abriu sem internet só aparece como lido quando o celular volta a se conectar. Para atualizar a lista, toque em **Atualizar**.
 - O total (M) conta todos os associados cadastrados, inclusive suspensos e quem entrou depois da publicação.
 - Comunicado **Todo mundo** não tem essa lista, porque visitante não tem login. Num comunicado vencido ou retirado, a lista ainda abre, mas sem o botão do WhatsApp, porque o comunicado não aparece mais no app dos associados.
+
+## 14. Lugares da feira e mudanças por data
+
+A feira pode acontecer cada dia num lugar (por exemplo, segunda no estacionamento do estádio, quarta na praça do Riacho Fundo). O sistema guarda o lugar de costume de cada dia e deixa marcar quando uma data muda.
+
+- **Primeiro passo:** o sistema começa com um lugar chamado "Local da feira", já ligado a todos os dias que existiam. Em **Lugares**, toque em **Editar** e troque pelo nome do lugar de verdade.
+- **Cadastrar os lugares:** no menu, **Lugares**. Em **Novo lugar**, escreva o nome e, se quiser, o endereço, e toque em **Adicionar lugar**. Com o endereço, a vitrine mostra o botão **Ver no mapa**, que abre o mapa no celular de quem toca. Confira o endereço tocando em **Ver no mapa** na própria lista.
+- **Lugar de cada dia:** em **Dias de feira**, cada dia marcado tem o campo **Lugar**. Escolha e toque em **Salvar dias de feira**. Um dia novo começa no primeiro lugar da lista; troque se precisar.
+- **Feira cancelada numa data** (chuva forte, evento no local): em **Lugares**, **Nova mudança**, escolha a **Data**, marque **Feira cancelada** e toque em **Marcar mudança**. A vitrine mostra "não tem feira" nessa data, e a próxima feira passa a ser a seguinte. Feira cancelada não será cobrada quando a cobrança por dia chegar.
+- **Feira em outro lugar numa data:** mesma coisa, marcando **Feira em outro lugar** e escolhendo o **Lugar desta data**. Se o lugar ainda não existe, cadastre antes. Nas outras semanas, o dia volta ao lugar de costume sozinho.
+- O **Motivo** é opcional e só a Diretoria vê. A vitrine mostra as mudanças dos próximos 60 dias.
+- Só dá para marcar hoje ou datas futuras, e só em dia da semana que tem feira. Uma mudança por data: para trocar, **Apagar** a que existe e marcar de novo.
+- **Desativar** tira o lugar das escolhas. Um lugar que é de costume de algum dia, ou que está numa mudança marcada, não pode ser desativado: troque o lugar antes.
+- Avise os feirantes e os clientes também pelo grupo de sempre: o sistema mostra a mudança, mas não manda mensagem para ninguém.

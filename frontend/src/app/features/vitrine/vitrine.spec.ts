@@ -33,14 +33,14 @@ const CATEGORIAS = [
 const BANCA = { id: 5, nome: 'Banca da Maria', boxes: [{ numero: '12', setor: 'Hortifrúti' }] };
 const pagina = <T>(content: T[], totalElements = content.length) => ({ content, page: 0, size: 20, totalElements });
 
-async function abrir(entradas: Record<string, string> = {}, avisos: unknown[] = []) {
+async function abrir(entradas: Record<string, string> = {}, avisos: unknown[] = [], feira: unknown = FEIRA) {
   const ctx = preparar();
   const fixture = TestBed.createComponent(Vitrine);
   for (const [nome, valor] of Object.entries(entradas)) {
     fixture.componentRef.setInput(nome, valor);
   }
   await assentar(fixture);
-  ctx.backend.expectOne('/api/v1/public/feira').flush(FEIRA);
+  ctx.backend.expectOne('/api/v1/public/feira').flush(feira);
   ctx.backend.expectOne('/api/v1/public/categorias').flush(CATEGORIAS);
   ctx.backend.expectOne('/api/v1/public/comunicados').flush(avisos);
   await assentar(fixture);
@@ -48,6 +48,33 @@ async function abrir(entradas: Record<string, string> = {}, avisos: unknown[] = 
 }
 
 describe('T-C1 vitrine', () => {
+  it('FI-S1: mostra o lugar de cada dia, "Ver no mapa" e as mudanças por data', async () => {
+    const praca = { nome: 'Praça do Riacho Fundo', endereco: 'QN 7, Riacho Fundo I - DF' };
+    const { backend, fixture, el } = await abrir({}, [], {
+      dias: [
+        { diaSemana: 3, abertura: '07:00', fechamento: '13:00', local: praca },
+        { diaSemana: 4, abertura: '07:00', fechamento: '13:00', local: { nome: 'Estacionamento de Samambaia' } },
+      ],
+      proximaFeira: { data: '2027-04-14', diaSemana: 3, abertura: '07:00', fechamento: '13:00', local: praca },
+      mudancas: [
+        { data: '2027-04-21', diaSemana: 3, tipo: 'CANCELADA' },
+        { data: '2027-04-22', diaSemana: 4, tipo: 'OUTRO_LOCAL', local: { nome: 'Escola Classe 10', endereco: 'QR 5' } },
+      ],
+    });
+    backend.expectOne('/api/v1/public/bancas?page=0&size=20').flush(pagina([BANCA]));
+    await assentar(fixture);
+    expect(texto(el)).toContain('Próxima feira: Quarta, 14/04, das 07:00 às 13:00, Praça do Riacho Fundo');
+    expect(texto(el)).toContain('Quinta: 07:00 às 13:00, Estacionamento de Samambaia');
+    expect(texto(el)).toContain('Quarta, 21/04: não tem feira');
+    expect(texto(el)).toContain('Quinta, 22/04: feira em outro lugar, Escola Classe 10');
+    const mapas = Array.from(el.querySelectorAll<HTMLAnchorElement>('a[href^="https://www.google.com/maps/"]'));
+    expect(mapas.map((a) => a.href)).toEqual([
+      'https://www.google.com/maps/search/?api=1&query=QN%207%2C%20Riacho%20Fundo%20I%20-%20DF',
+      'https://www.google.com/maps/search/?api=1&query=QR%205',
+    ]);
+    expect(mapas[0].rel).toContain('noopener');
+  });
+
   it('sem filtro mostra a próxima feira, os filtros e as bancas com "Box N · Setor"', async () => {
     const { backend, fixture, el } = await abrir();
     backend.expectOne('/api/v1/public/bancas?page=0&size=20').flush(pagina([BANCA]));
@@ -355,7 +382,7 @@ describe('T-C1 vitrine: avisos da feira (S8)', () => {
     const ctx = preparar();
     const fixture = TestBed.createComponent(Vitrine);
     await assentar(fixture);
-    ctx.backend.expectOne('/api/v1/public/feira').flush(FEIRA);
+    ctx.backend.expectOne('/api/v1/public/feira').flush(feira);
     ctx.backend.expectOne('/api/v1/public/categorias').flush(CATEGORIAS);
     ctx.backend
       .expectOne('/api/v1/public/comunicados')

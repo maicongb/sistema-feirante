@@ -344,12 +344,46 @@ export interface ResultadoGeracao {
   ignoradasPorMotivo: PorMotivo[];
 }
 
-/** 1 = segunda ... 7 = domingo (ISO). Horários em "HH:mm". */
+/** 1 = segunda ... 7 = domingo (ISO). Horários em "HH:mm". {@code localId}: lugar de costume (FI-S1). */
 export interface DiaDeFeira {
   diaSemana: number;
   abertura: string;
   fechamento: string;
   ativo: boolean;
+  localId?: number;
+}
+
+/** FI-S1: lugar onde a feira acontece num dia. O endereço é opcional; o link do mapa sai dele. */
+export interface LugarDaFeira {
+  id: number;
+  nome: string;
+  endereco?: string;
+  ativo: boolean;
+}
+
+export type TipoMudanca = 'CANCELADA' | 'OUTRO_LOCAL';
+
+/** FI-S1: mudança numa data que teria feira. */
+export interface MudancaDeData {
+  id: number;
+  data: string;
+  diaSemana: number;
+  tipo: TipoMudanca;
+  localId?: number;
+  localNome?: string;
+  motivo?: string;
+}
+
+export interface NovaMudanca {
+  data: string;
+  tipo: TipoMudanca;
+  localId?: number;
+  motivo?: string;
+}
+
+export interface LocalPublico {
+  nome: string;
+  endereco?: string;
 }
 
 /** Por que a banca não aparece na vitrine (ausente quando aparece). */
@@ -512,8 +546,10 @@ export interface ProdutoPublico {
 }
 
 export interface FeiraPublica {
-  dias: { diaSemana: number; abertura: string; fechamento: string }[];
-  proximaFeira?: { data: string; diaSemana: number; abertura: string; fechamento: string };
+  dias: { diaSemana: number; abertura: string; fechamento: string; local?: LocalPublico }[];
+  proximaFeira?: { data: string; diaSemana: number; abertura: string; fechamento: string; local?: LocalPublico };
+  /** FI-S1: mudanças dos próximos dias (data cancelada ou em outro lugar). */
+  mudancas?: { data: string; diaSemana: number; tipo: TipoMudanca; local?: LocalPublico }[];
 }
 
 /** Leitura pública com o momento em que o servidor a gerou (cabeçalho Date), que vem junto do cache offline. */
@@ -828,6 +864,32 @@ export class ApiService {
 
   salvarDiasDeFeira(dias: DiaDeFeira[]): Observable<DiaDeFeira[]> {
     return this.http.put<DiaDeFeira[]>(`${BASE}/admin/feira/dias`, dias);
+  }
+
+  // ----- Lugares da feira itinerante (FI-S1) -----
+
+  lugares(): Observable<LugarDaFeira[]> {
+    return this.http.get<LugarDaFeira[]>(`${BASE}/admin/lugares`);
+  }
+
+  criarLugar(nome: string, endereco: string): Observable<LugarDaFeira> {
+    return this.http.post<LugarDaFeira>(`${BASE}/admin/lugares`, { nome, endereco });
+  }
+
+  editarLugar(id: number, nome: string, endereco: string, ativo: boolean): Observable<LugarDaFeira> {
+    return this.http.put<LugarDaFeira>(`${BASE}/admin/lugares/${id}`, { nome, endereco, ativo });
+  }
+
+  mudancasDeData(): Observable<MudancaDeData[]> {
+    return this.http.get<MudancaDeData[]>(`${BASE}/admin/feira/excecoes`);
+  }
+
+  criarMudancaDeData(mudanca: NovaMudanca): Observable<MudancaDeData> {
+    return this.http.post<MudancaDeData>(`${BASE}/admin/feira/excecoes`, mudanca);
+  }
+
+  removerMudancaDeData(id: number): Observable<void> {
+    return this.http.delete<void>(`${BASE}/admin/feira/excecoes/${id}`);
   }
 
   // ----- Feirante: banca e produtos (S3) -----

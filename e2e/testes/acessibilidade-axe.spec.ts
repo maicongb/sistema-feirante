@@ -112,6 +112,8 @@ test.describe('Auditoria axe no navegador real', () => {
       `/diretoria/associados/${associado.id}`,
       '/diretoria/setores',
       '/diretoria/feira',
+      // FI-S1: lugares e mudanças por data.
+      '/diretoria/lugares',
       '/diretoria/cobranca',
       '/diretoria/cobranca/configuracao',
       '/diretoria/comunicados',

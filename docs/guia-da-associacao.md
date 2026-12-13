@@ -1,10 +1,10 @@
 # Guia da Associação (Diretoria)
 
-Como administrar o sistema da feira. Funciona no computador (recomendado) e no celular. Versão 1.3 (Fase 2 completa: contas da Diretoria e Minha conta, seção 1; cartaz da banca e foto na carteirinha, seção 3; comprovante na baixa e resumo do mês, seção 4). Versão 1.2: F2-S10, quem leu o comunicado, seção 5. Versão 1.1: F2-S6, documento em PDF no comunicado, seção 5.
+Como administrar o sistema da feira. Funciona no computador (recomendado) e no celular. Versão 1.4 (feira itinerante, FI-S1: lugares da feira e mudanças por data, seção 2). Versão 1.3 (Fase 2 completa: contas da Diretoria e Minha conta, seção 1; cartaz da banca e foto na carteirinha, seção 3; comprovante na baixa e resumo do mês, seção 4). Versão 1.2: F2-S10, quem leu o comunicado, seção 5. Versão 1.1: F2-S6, documento em PDF no comunicado, seção 5.
 
 ## 1. Entrar
 
-Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), digite **e-mail** e **senha** e toque em **Entrar**. O menu tem: **Associados, Setores e boxes, Cobrança, Comunicados, Dias de feira, Categorias, Contas**. No alto ficam **Minha conta** e **Sair**.
+Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), digite **e-mail** e **senha** e toque em **Entrar**. O menu tem: **Associados, Setores e boxes, Cobrança, Comunicados, Dias de feira, Lugares, Categorias, Contas**. No alto ficam **Minha conta** e **Sair**.
 
 **Contas da Diretoria:** uma conta por pessoa, com o próprio e-mail e a própria senha, para o sistema registrar quem fez cada coisa. Tenha pelo menos duas contas ativas: se alguém esquecer a senha, a outra pessoa redefine.
 - **Trocar a sua senha:** **Minha conta**, senha atual, a nova duas vezes e **Trocar senha** (pelo menos 10 caracteres). Quem instalou o sistema troca a senha da conta inicial no primeiro acesso.
@@ -15,7 +15,7 @@ Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), d
 ## 2. Montar a feira (faça nesta ordem, uma vez)
 
 1. **Setores e boxes:** crie os setores ("Nome do novo setor") e depois os boxes, cada um dentro de um setor. Setor só sai se não tiver boxes. É aqui também que você pode definir um **valor próprio para um box** (zero isenta o box; vale para as próximas mensalidades).
-2. **Dias de feira:** marque os dias e os horários de **Abre** e **Fecha** e toque em **Salvar dias de feira**. O fechamento precisa ser depois da abertura.
+2. **Lugares e dias de feira:** em **Lugares**, cadastre os lugares onde a feira acontece (nome e, se quiser, endereço para o **Ver no mapa**). Depois, em **Dias de feira**, marque os dias, os horários de **Abre** e **Fecha** e o **Lugar** de cada dia, e toque em **Salvar dias de feira**. O fechamento precisa ser depois da abertura. Quando uma data for cancelada ou mudar de lugar, marque em **Lugares**, **Nova mudança** (passo a passo no `manual-diretoria.md`, seção 14).
 3. **Categorias:** as categorias dos produtos (hortifrúti etc.). Dá para criar, renomear e remover; categoria em uso não sai.
 4. **Cobrança, Configuração de cobrança:** valor padrão por box, dia do vencimento (1 a 28), tolerância em dias, **chave Pix** e **WhatsApp** da associação, **nome do recebedor** e **cidade** (ligam o Pix com valor para o feirante; veja a seção 12 do manual da Diretoria), e o limite de reservas pendentes por telefone e banca.
 

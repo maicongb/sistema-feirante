@@ -9,6 +9,7 @@ public interface ProximoDiaDeFeira {
 
     Optional<Dia> proximo();
 
-    record Dia(LocalDate data, LocalTime abertura, LocalTime fechamento) {
+    /** {@code localNome} e {@code localEndereco}: onde a feira acontece nessa data (FI-S1); o endereço pode faltar. */
+    record Dia(LocalDate data, LocalTime abertura, LocalTime fechamento, String localNome, String localEndereco) {
     }
 }

@@ -24,6 +24,7 @@ import { FaixaConexao } from '../../shared/ui/faixa-conexao';
 import { Icone } from '../../shared/ui/icone';
 import { SeloDisponibilidade } from '../../shared/ui/selo-disponibilidade';
 import { formatarData, nomeDoDia } from '../../shared/util/data';
+import { linkDoMapa } from '../../shared/util/mapa';
 import { momentoDoCarimbo } from './recente';
 
 const TAMANHO = 20;
@@ -72,13 +73,38 @@ interface Lista<T> {
           @if (f.proximaFeira; as p) {
             <p class="proxima">
               <strong>Próxima feira:</strong> {{ nomeDoDia(p.diaSemana) }}, {{ dataCurta(p.data) }}, das
-              {{ p.abertura }} às {{ p.fechamento }}
+              {{ p.abertura }} às {{ p.fechamento }}@if (p.local; as l) {, {{ l.nome }} }
             </p>
+            @if (p.local?.endereco; as endereco) {
+              <a class="link" [href]="mapa(endereco)" target="_blank" rel="noopener">
+                Ver no mapa <span class="oculto">({{ p.local!.nome }})</span>
+              </a>
+            }
           }
           @if (f.dias.length) {
             <ul class="lista-dias">
               @for (d of f.dias; track d.diaSemana) {
-                <li>{{ nomeDoDia(d.diaSemana) }}: {{ d.abertura }} às {{ d.fechamento }}</li>
+                <li>{{ nomeDoDia(d.diaSemana) }}: {{ d.abertura }} às {{ d.fechamento }}@if (d.local; as l) {, {{ l.nome }} }</li>
+              }
+            </ul>
+          }
+          @if (f.mudancas?.length) {
+            <h3 class="titulo-mudancas">Mudanças</h3>
+            <ul class="lista-dias mudancas">
+              @for (m of f.mudancas; track m.data) {
+                <li>
+                  <strong>{{ nomeDoDia(m.diaSemana) }}, {{ dataCurta(m.data) }}:</strong>
+                  @if (m.tipo === 'CANCELADA') {
+                    não tem feira
+                  } @else {
+                    feira em outro lugar, {{ m.local?.nome }}
+                    @if (m.local?.endereco; as endereco) {
+                      <a class="link" [href]="mapa(endereco)" target="_blank" rel="noopener">
+                        Ver no mapa <span class="oculto">({{ m.local!.nome }})</span>
+                      </a>
+                    }
+                  }
+                </li>
               }
             </ul>
           }
@@ -221,6 +247,13 @@ interface Lista<T> {
     .proxima {
       font-size: var(--feira-fonte-corpo);
     }
+    .titulo-mudancas {
+      margin: 0;
+      font-size: var(--feira-fonte-apoio);
+    }
+    .mudancas {
+      color: var(--feira-texto);
+    }
     .lista-dias {
       display: grid;
       gap: var(--feira-espaco-1);
@@ -334,6 +367,7 @@ export class Vitrine {
   protected readonly carimbo = computed(() => momentoDoCarimbo(this.conexao, this.geradoEm()));
   protected readonly nomeDoDia = nomeDoDia;
   protected readonly dataCurta = (iso: string) => formatarData(iso).slice(0, 5);
+  protected readonly mapa = linkDoMapa;
 
   constructor() {
     void this.carregarFeira();

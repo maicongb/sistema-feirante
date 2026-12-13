@@ -98,6 +98,8 @@ Dar à associação um sistema simples, usável no celular e tolerante a 4G inst
 | RN-DIA-02 | O fechamento deve ser posterior à abertura (mesmo dia). |
 | RN-DIA-03 | A vitrine e o fluxo de reserva sempre usam a configuração vigente. |
 | RN-DIA-04 | O "fim do dia de feira" para expirar reservas é o horário de fechamento do dia. |
+| RN-DIA-05 | Feira itinerante (FI-S1): cada dia da semana tem um **lugar de costume** (nome e endereço opcional). A vitrine mostra o lugar de cada dia e o link do mapa quando há endereço. |
+| RN-DIA-06 | A Diretoria pode marcar uma data como **cancelada** ou **em outro lugar** (uma mudança por data, só hoje ou datas futuras, só em dia da semana com feira). A próxima feira pula a data cancelada e usa o lugar da mudança. A vitrine mostra as mudanças dos próximos 60 dias; o motivo fica só para a Diretoria. |
 
 ### 2.5 Mensalidades e pagamento (RN-MEN)
 | ID | Regra |

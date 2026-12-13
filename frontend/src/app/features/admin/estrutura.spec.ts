@@ -440,10 +440,17 @@ describe('T-A5 setores e boxes (S2)', () => {
 });
 
 describe('T-A6 dias de feira (S2)', () => {
-  async function abrir(backend: HttpTestingController, dias: unknown[] = []) {
+  const LUGARES = [
+    { id: 1, nome: 'Estacionamento do estádio', ativo: true },
+    { id: 2, nome: 'Praça do Riacho Fundo', endereco: 'QN 7', ativo: true },
+    { id: 3, nome: 'Lugar antigo', ativo: false },
+  ];
+
+  async function abrir(backend: HttpTestingController, dias: unknown[] = [], lugares: unknown[] = LUGARES) {
     const fixture = TestBed.createComponent(DiasDeFeira);
     await estabilizar(fixture);
     backend.expectOne(`${ADMIN}/feira/dias`).flush(dias);
+    backend.expectOne(`${ADMIN}/lugares`).flush(lugares);
     await rodar(fixture);
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }
@@ -463,8 +470,9 @@ describe('T-A6 dias de feira (S2)', () => {
 
   it('US-10: mostra os sete dias e salva só os configurados', async () => {
     const backend = preparar();
-    const { fixture, el } = await abrir(backend, [{ diaSemana: 6, abertura: '06:00', fechamento: '13:00', ativo: true }]);
+    const { fixture, el } = await abrir(backend, [{ diaSemana: 6, abertura: '06:00', fechamento: '13:00', ativo: true, localId: 2 }]);
     expect(el.querySelectorAll('label.dia').length).toBe(7);
+    expect(el.querySelector<HTMLSelectElement>('#lugar-6')!.value).toBe('2');
     expect(el.querySelector<HTMLInputElement>('#abertura-6')!.value).toBe('06:00');
     expect(el.querySelector<HTMLInputElement>('#abertura-1')!.disabled).toBe(true);
 
@@ -474,9 +482,10 @@ describe('T-A6 dias de feira (S2)', () => {
     submeter(el.querySelector('form')!);
     const req = backend.expectOne(`${ADMIN}/feira/dias`);
     expect(req.request.method).toBe('PUT');
+    // O dia novo começa no primeiro lugar ativo.
     expect(req.request.body).toEqual([
-      { diaSemana: 3, abertura: '06:00', fechamento: '11:30', ativo: true },
-      { diaSemana: 6, abertura: '06:00', fechamento: '13:00', ativo: true },
+      { diaSemana: 3, abertura: '06:00', fechamento: '11:30', ativo: true, localId: 1 },
+      { diaSemana: 6, abertura: '06:00', fechamento: '13:00', ativo: true, localId: 2 },
     ]);
     req.flush(req.request.body);
     await rodar(fixture);
@@ -491,6 +500,27 @@ describe('T-A6 dias de feira (S2)', () => {
     submeter(el.querySelector('form')!);
     const req = backend.expectOne(`${ADMIN}/feira/dias`);
     expect(req.request.body).toEqual([{ diaSemana: 6, abertura: '06:00', fechamento: '13:00', ativo: false }]);
+  });
+
+  it('FI-S1: troca o lugar de um dia e só mostra lugares ativos (mais o atual)', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend, [
+      { diaSemana: 1, abertura: '07:00', fechamento: '13:00', ativo: true, localId: 3 },
+      { diaSemana: 6, abertura: '06:00', fechamento: '13:00', ativo: true, localId: 2 },
+    ]);
+    const opcoes = (id: string) =>
+      Array.from(el.querySelectorAll<HTMLOptionElement>(`#${id} option`)).map((o) => o.textContent?.trim());
+    expect(opcoes('lugar-6')).toEqual(['Estacionamento do estádio', 'Praça do Riacho Fundo']);
+    expect(opcoes('lugar-1')).toEqual(['Estacionamento do estádio', 'Praça do Riacho Fundo', 'Lugar antigo']);
+    expect(el.querySelector('a[href="/diretoria/lugares"]')).not.toBeNull();
+    escolher(el, 'lugar-6', '1');
+    await rodar(fixture);
+    submeter(el.querySelector('form')!);
+    const req = backend.expectOne(`${ADMIN}/feira/dias`);
+    expect(req.request.body).toEqual([
+      { diaSemana: 1, abertura: '07:00', fechamento: '13:00', ativo: true, localId: 3 },
+      { diaSemana: 6, abertura: '06:00', fechamento: '13:00', ativo: true, localId: 1 },
+    ]);
   });
 
   it('fechamento antes da abertura é recusado na hora', async () => {

@@ -1,8 +1,12 @@
 package br.org.associacaofeirantes.associacao.service;
 
 import br.org.associacaofeirantes.associacao.api.ProximoDiaDeFeira;
+import br.org.associacaofeirantes.associacao.domain.FeiraDataExcecao;
 import br.org.associacaofeirantes.associacao.domain.FeiraDia;
+import br.org.associacaofeirantes.associacao.domain.LocalFeira;
+import br.org.associacaofeirantes.associacao.repository.FeiraDataExcecaoRepository;
 import br.org.associacaofeirantes.associacao.repository.FeiraDiaRepository;
+import br.org.associacaofeirantes.associacao.repository.LocalFeiraRepository;
 import br.org.associacaofeirantes.shared.auditoria.AuditoriaService;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
 import java.time.Clock;
@@ -16,33 +20,54 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Dias e horários da feira (US-10, RN-DIA). Horários no fuso da associação (AR-5). */
+/**
+ * Dias e horários da feira (US-10, RN-DIA). Horários no fuso da associação (AR-5). Na feira itinerante (FI-S1),
+ * cada dia tem o seu lugar de costume e uma data pode ser cancelada ou ir para outro lugar.
+ */
 @Service
 public class FeiraService implements ProximoDiaDeFeira {
 
+    /** Quantos dias à frente a vitrine mostra as mudanças por data. */
+    static final int DIAS_DE_MUDANCAS_NA_VITRINE = 60;
+
     private final FeiraDiaRepository dias;
+    private final LocalFeiraRepository lugares;
+    private final FeiraDataExcecaoRepository excecoes;
     private final AuditoriaService auditoria;
     private final Clock relogio;
 
-    FeiraService(FeiraDiaRepository dias, AuditoriaService auditoria, Clock relogio) {
+    FeiraService(FeiraDiaRepository dias, LocalFeiraRepository lugares, FeiraDataExcecaoRepository excecoes,
+            AuditoriaService auditoria, Clock relogio) {
         this.dias = dias;
+        this.lugares = lugares;
+        this.excecoes = excecoes;
         this.auditoria = auditoria;
         this.relogio = relogio;
     }
 
-    /** Como chega da tela: horário em "HH:mm". Campos podem vir nulos e são conferidos aqui. */
-    public record DiaPedido(Integer diaSemana, String abertura, String fechamento, Boolean ativo) {
+    /**
+     * Como chega da tela: horário em "HH:mm". Campos podem vir nulos e são conferidos aqui. Sem {@code localId},
+     * o dia fica no lugar que já tinha (ou no primeiro lugar ativo, se o dia é novo).
+     */
+    public record DiaPedido(Integer diaSemana, String abertura, String fechamento, Boolean ativo, Long localId) {
     }
 
-    /** Próxima feira a partir de agora: hoje se ainda não fechou, senão o próximo dia ativo. */
-    public record ProximaFeira(LocalDate data, FeiraDia dia) {
+    /**
+     * Próxima feira a partir de agora: hoje se ainda não fechou, senão o próximo dia ativo. Pula data cancelada e
+     * usa o lugar da mudança quando a data vai para outro lugar.
+     */
+    public record ProximaFeira(LocalDate data, FeiraDia dia, Long localId) {
     }
 
-    public record Publica(List<FeiraDia> diasAtivos, Optional<ProximaFeira> proxima) {
+    /** {@code mudancas}: as dos próximos dias, para a vitrine avisar. */
+    public record Publica(List<FeiraDia> diasAtivos, Optional<ProximaFeira> proxima, Map<Long, LocalFeira> lugares,
+            List<FeiraDataExcecao> mudancas) {
     }
 
     @Transactional(readOnly = true)
@@ -62,6 +87,8 @@ public class FeiraService implements ProximoDiaDeFeira {
         Map<String, String> campos = new LinkedHashMap<>();
         Set<Integer> vistos = new HashSet<>();
         List<FeiraDia> validos = new ArrayList<>();
+        Map<Long, LocalFeira> todosOsLugares = lugares.findAll().stream()
+                .collect(Collectors.toMap(LocalFeira::id, Function.identity()));
         for (int i = 0; i < pedidos.size(); i++) {
             DiaPedido p = pedidos.get(i);
             String prefixo = "dias[" + i + "].";
@@ -85,8 +112,14 @@ public class FeiraService implements ProximoDiaDeFeira {
             } else if (abertura != null && !fechamento.isAfter(abertura)) {
                 campos.put(prefixo + "fechamento", "O fechamento precisa ser depois da abertura.");
             }
+            if (p.localId() != null) {
+                LocalFeira lugar = todosOsLugares.get(p.localId());
+                if (lugar == null || !lugar.ativo()) {
+                    campos.put(prefixo + "localId", "Escolha um lugar ativo.");
+                }
+            }
             if (!campos.keySet().stream().anyMatch(c -> c.startsWith(prefixo))) {
-                validos.add(FeiraDia.novo(dia, abertura, fechamento, p.ativo() == null || p.ativo()));
+                validos.add(FeiraDia.novo(dia, abertura, fechamento, p.ativo() == null || p.ativo(), p.localId()));
             }
         }
         if (!campos.isEmpty()) {
@@ -95,12 +128,23 @@ public class FeiraService implements ProximoDiaDeFeira {
         }
         Map<Integer, FeiraDia> atuais = new LinkedHashMap<>();
         dias.findAll().forEach(d -> atuais.put(d.diaSemana(), d));
+        Long lugarPadrao = lugares.findFirstByAtivoTrueOrderByIdAsc().map(LocalFeira::id).orElse(null);
         for (FeiraDia novo : validos) {
             FeiraDia existente = atuais.remove(novo.diaSemana());
             if (existente == null) {
+                if (novo.localId() == null) {
+                    if (lugarPadrao == null) {
+                        throw new NegocioException(HttpStatus.CONFLICT, "SEM_LUGAR",
+                                "Cadastre um lugar da feira antes de criar um dia novo.");
+                    }
+                    novo.mudarLocal(lugarPadrao);
+                }
                 dias.save(novo);
             } else {
                 existente.alterar(novo.abertura(), novo.fechamento(), novo.ativo());
+                if (novo.localId() != null) {
+                    existente.mudarLocal(novo.localId());
+                }
             }
         }
         dias.deleteAll(atuais.values());
@@ -117,33 +161,61 @@ public class FeiraService implements ProximoDiaDeFeira {
         return LocalTime.parse(texto);
     }
 
-    /** O que o público vê: só os dias ativos (US-10) e a próxima feira. */
+    /** O que o público vê: só os dias ativos (US-10), a próxima feira, os lugares e as mudanças por data. */
     @Transactional(readOnly = true)
     public Publica publica() {
         List<FeiraDia> ativos = dias.findAllByOrderByDiaSemanaAsc().stream().filter(FeiraDia::ativo).toList();
-        return new Publica(ativos, proxima(ativos, LocalDateTime.now(relogio)));
+        LocalDateTime agora = LocalDateTime.now(relogio);
+        LocalDate hoje = agora.toLocalDate();
+        List<FeiraDataExcecao> mudancas = excecoes.findAllByDataBetweenOrderByDataAsc(hoje,
+                hoje.plusDays(DIAS_DE_MUDANCAS_NA_VITRINE));
+        Map<LocalDate, FeiraDataExcecao> porData = mudancas.stream()
+                .collect(Collectors.toMap(FeiraDataExcecao::data, Function.identity()));
+        Map<Long, LocalFeira> todosOsLugares = lugares.findAll().stream()
+                .collect(Collectors.toMap(LocalFeira::id, Function.identity()));
+        // Só mudança de data que ainda tem feira naquele dia da semana interessa ao público.
+        List<FeiraDataExcecao> visiveis = mudancas.stream()
+                .filter(m -> ativos.stream().anyMatch(d -> d.diaDaSemana() == m.data().getDayOfWeek()))
+                .toList();
+        return new Publica(ativos, proxima(ativos, porData, agora), todosOsLugares, visiveis);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<Dia> proximo() {
-        return publica().proxima().map(p -> new Dia(p.data(), p.dia().abertura(), p.dia().fechamento()));
+        Publica p = publica();
+        return p.proxima().map(f -> {
+            LocalFeira lugar = f.localId() == null ? null : p.lugares().get(f.localId());
+            return new Dia(f.data(), f.dia().abertura(), f.dia().fechamento(), lugar == null ? null : lugar.nome(),
+                    lugar == null ? null : lugar.endereco());
+        });
     }
 
-    /** Função pura para facilitar o teste. Hoje conta só se o horário de fechamento ainda não passou. */
+    /** Sem mudanças por data (atalho para o teste). */
     static Optional<ProximaFeira> proxima(List<FeiraDia> ativos, LocalDateTime agora) {
-        for (int i = 0; i < 7; i++) {
+        return proxima(ativos, Map.of(), agora);
+    }
+
+    /**
+     * Função pura para facilitar o teste. Hoje conta só se o horário de fechamento ainda não passou. Data
+     * cancelada é pulada (DD-1); data em outro lugar usa o lugar da mudança.
+     */
+    static Optional<ProximaFeira> proxima(List<FeiraDia> ativos, Map<LocalDate, FeiraDataExcecao> mudancas,
+            LocalDateTime agora) {
+        for (int i = 0; i <= DIAS_DE_MUDANCAS_NA_VITRINE; i++) {
             LocalDate data = agora.toLocalDate().plusDays(i);
             for (FeiraDia d : ativos) {
                 if (d.diaDaSemana() == data.getDayOfWeek()
                         && (i > 0 || agora.toLocalTime().isBefore(d.fechamento()))) {
-                    return Optional.of(new ProximaFeira(data, d));
+                    FeiraDataExcecao mudanca = mudancas.get(data);
+                    if (mudanca != null && mudanca.cancelada()) {
+                        continue;
+                    }
+                    Long lugar = mudanca != null ? mudanca.localId() : d.localId();
+                    return Optional.of(new ProximaFeira(data, d, lugar));
                 }
             }
         }
-        // Um dia ativo só da semana de hoje e já fechado: volta em 7 dias.
-        LocalDate daquiAUmaSemana = agora.toLocalDate().plusDays(7);
-        return ativos.stream().filter(d -> d.diaDaSemana() == daquiAUmaSemana.getDayOfWeek()).findFirst()
-                .map(d -> new ProximaFeira(daquiAUmaSemana, d));
+        return Optional.empty();
     }
 }

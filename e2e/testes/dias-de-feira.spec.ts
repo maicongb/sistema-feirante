@@ -2,7 +2,7 @@ import { Page, expect, test } from '@playwright/test';
 import { entrarComoDiretoria, semRolagemLateral, tokenDaDiretoria } from './ajudas';
 
 interface FeiraPublica {
-  dias: { diaSemana: number; abertura: string; fechamento: string }[];
+  dias: { diaSemana: number; abertura: string; fechamento: string; local?: { nome: string } }[];
   proximaFeira?: { data: string; diaSemana: number; abertura: string; fechamento: string };
 }
 
@@ -12,6 +12,11 @@ async function abrirDiasDeFeira(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/diretoria\/feira$/);
   await expect(page.getByRole('heading', { name: 'Dias de feira', level: 1 })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Domingo' })).toBeVisible();
+}
+
+/** Só dia e horário: o lugar de cada dia (FI-S1) é coberto em lugares.spec.ts. */
+function diasEHorarios(publica: FeiraPublica) {
+  return publica.dias.map(({ diaSemana, abertura, fechamento }) => ({ diaSemana, abertura, fechamento }));
 }
 
 async function configurarDia(page: Page, dia: string, abertura: string, fechamento: string): Promise<void> {
@@ -71,10 +76,12 @@ test.describe('Dias de feira (US-10, critério 4 da S2)', () => {
     await expect(page.getByText('Dias de feira salvos.')).toBeVisible();
 
     let publica = (await (await request.get('/api/v1/public/feira')).json()) as FeiraPublica;
-    expect(publica.dias).toEqual([
+    expect(diasEHorarios(publica)).toEqual([
       { diaSemana: 6, abertura: '07:00', fechamento: '13:00' },
       { diaSemana: 7, abertura: '06:30', fechamento: '12:00' },
     ]);
+    // Todo dia tem um lugar (FI-S1).
+    expect(publica.dias.every((d) => !!d.local?.nome)).toBe(true);
     expect([6, 7]).toContain(publica.proximaFeira?.diaSemana);
 
     // Desmarcar o domingo guarda o horário, mas o dia deixa de aparecer.
@@ -84,7 +91,7 @@ test.describe('Dias de feira (US-10, critério 4 da S2)', () => {
     await expect(page.getByText('Dias de feira salvos.')).toBeVisible();
 
     publica = (await (await request.get('/api/v1/public/feira')).json()) as FeiraPublica;
-    expect(publica.dias).toEqual([{ diaSemana: 6, abertura: '07:00', fechamento: '13:00' }]);
+    expect(diasEHorarios(publica)).toEqual([{ diaSemana: 6, abertura: '07:00', fechamento: '13:00' }]);
     expect(publica.proximaFeira?.diaSemana).toBe(6);
     expect(publica.proximaFeira).toMatchObject({ abertura: '07:00', fechamento: '13:00' });
 

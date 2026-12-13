@@ -18,6 +18,7 @@ import { TrocarSenha } from './features/admin/minha-conta/trocar-senha';
 import { SessaoService } from './core/auth/sessao.service';
 import { SetoresEBoxes } from './features/admin/estrutura/setores-e-boxes';
 import { DiasDeFeira } from './features/admin/feira/dias-de-feira';
+import { Lugares } from './features/admin/feira/lugares';
 import { EntrarDiretoria } from './features/admin/entrar/entrar-diretoria';
 import { Carteirinha } from './features/feirante/carteirinha/carteirinha';
 import { EntrarFeirante } from './features/feirante/entrar/entrar-feirante';
@@ -253,9 +254,23 @@ describe('acessibilidade (axe)', () => {
     ).toEqual([]));
   it('T-A6 dias de feira (S2)', async () =>
     expect(
-      await auditar(DiasDeFeira, (b) =>
-        b.expectOne('/api/v1/admin/feira/dias').flush([{ diaSemana: 6, abertura: '06:00', fechamento: '13:00', ativo: true }]),
-      ),
+      await auditar(DiasDeFeira, (b) => {
+        b.expectOne('/api/v1/admin/feira/dias').flush([{ diaSemana: 6, abertura: '06:00', fechamento: '13:00', ativo: true, localId: 1 }]);
+        b.expectOne('/api/v1/admin/lugares').flush([{ id: 1, nome: 'Praça do Riacho Fundo', ativo: true }]);
+      }),
+    ).toEqual([]));
+  it('FI-S1 lugares e mudanças por data', async () =>
+    expect(
+      await auditar(Lugares, (b) => {
+        b.expectOne('/api/v1/admin/lugares').flush([
+          { id: 1, nome: 'Praça do Riacho Fundo', endereco: 'QN 7', ativo: true },
+          { id: 2, nome: 'Lugar antigo', ativo: false },
+        ]);
+        b.expectOne('/api/v1/admin/feira/excecoes').flush([
+          { id: 9, data: '2027-04-21', diaSemana: 3, tipo: 'CANCELADA' },
+          { id: 10, data: '2027-04-22', diaSemana: 4, tipo: 'OUTRO_LOCAL', localId: 1, localNome: 'Praça do Riacho Fundo' },
+        ]);
+      }),
     ).toEqual([]));
   it('T-A7 categorias (S3)', async () =>
     expect(

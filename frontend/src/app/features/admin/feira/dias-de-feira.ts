@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { ApiService, DiaDeFeira } from '../../../core/http/api.service';
+import { ApiService, DiaDeFeira, LugarDaFeira } from '../../../core/http/api.service';
 import { paraErroApi } from '../../../core/http/erro-api';
 import { Botao } from '../../../shared/ui/botao';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
@@ -13,20 +14,28 @@ interface LinhaDoDia {
   ativo: boolean;
   abertura: string;
   fechamento: string;
+  localId: number | null;
   erro: string | null;
 }
 
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-/** T-A6 (S2): dias e horários de funcionamento da feira (US-10). Dia desativado não aparece na vitrine. */
+/**
+ * T-A6 (S2): dias e horários de funcionamento da feira (US-10). Dia desativado não aparece na vitrine. Na feira
+ * itinerante (FI-S1), cada dia tem o seu lugar de costume.
+ */
 @Component({
   selector: 'app-dias-de-feira',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Botao, FaixaAviso],
+  imports: [Botao, FaixaAviso, RouterLink],
   template: `
     <main class="tela tela--larga">
       <h1>Dias de feira</h1>
-      <p class="apoio">Marque os dias em que a feira funciona e o horário de cada um. Dia desmarcado não aparece na vitrine.</p>
+      <p class="apoio">Marque os dias em que a feira funciona, o horário e o lugar de cada um. Dia desmarcado não aparece na vitrine.</p>
+      <p class="apoio">
+        Para cadastrar um lugar ou mudar a feira de uma data (cancelada ou em outro lugar), use
+        <a routerLink="/diretoria/lugares">Lugares e mudanças</a>.
+      </p>
       @if (aviso(); as texto) {
         <app-faixa-aviso variante="sucesso">{{ texto }}</app-faixa-aviso>
       }
@@ -63,6 +72,22 @@ const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
                   [attr.aria-invalid]="l.erro ? 'true' : null"
                   (change)="alterar(i, 'fechamento', $any($event.target).value)"
                 />
+              </div>
+              <div class="lugar">
+                <label [for]="'lugar-' + l.diaSemana">Lugar <span class="oculto">({{ l.nome }})</span></label>
+                <select
+                  class="controle"
+                  [id]="'lugar-' + l.diaSemana"
+                  [disabled]="!l.ativo"
+                  (change)="alterar(i, 'localId', $any($event.target).value)"
+                >
+                  @if (l.localId === null) {
+                    <option value="" selected>Escolha o lugar</option>
+                  }
+                  @for (lugar of opcoes(l); track lugar.id) {
+                    <option [value]="lugar.id" [selected]="lugar.id === l.localId">{{ lugar.nome }}</option>
+                  }
+                </select>
               </div>
               @if (l.erro; as mensagem) {
                 <p class="erro" [id]="'erro-dia-' + l.diaSemana" role="alert">{{ mensagem }}</p>
@@ -116,6 +141,13 @@ const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
         grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
       }
     }
+    .lugar {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: var(--feira-espaco-2);
+      align-items: center;
+    }
+    .lugar select:disabled,
     .horas input:disabled {
       opacity: 0.5;
     }
@@ -132,6 +164,7 @@ export class DiasDeFeira implements OnInit {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly linhas = signal<LinhaDoDia[]>([]);
+  protected readonly lugares = signal<LugarDaFeira[]>([]);
   protected readonly carregado = signal(false);
   protected readonly salvando = signal(false);
   protected readonly erro = signal<string | null>(null);
@@ -141,17 +174,30 @@ export class DiasDeFeira implements OnInit {
     void this.carregar();
   }
 
-  protected alterar(indice: number, campo: 'ativo' | 'abertura' | 'fechamento', valor: string | boolean): void {
+  /** Os lugares ativos e, se o dia está num lugar desativado, também esse (para não sumir da tela). */
+  protected opcoes(l: LinhaDoDia): LugarDaFeira[] {
+    return this.lugares().filter((lugar) => lugar.ativo || lugar.id === l.localId);
+  }
+
+  protected alterar(
+    indice: number,
+    campo: 'ativo' | 'abertura' | 'fechamento' | 'localId',
+    valor: string | boolean,
+  ): void {
     this.aviso.set(null);
     this.linhas.update((linhas) =>
       linhas.map((l, i) => {
         if (i !== indice) {
           return l;
         }
-        const nova = { ...l, [campo]: valor, erro: null };
+        const nova: LinhaDoDia =
+          campo === 'localId'
+            ? { ...l, localId: valor ? Number(valor) : null, erro: null }
+            : { ...l, [campo]: valor, erro: null };
         if (campo === 'ativo' && valor === true) {
           nova.abertura ||= '06:00';
           nova.fechamento ||= '12:00';
+          nova.localId ??= this.lugares().find((lugar) => lugar.ativo)?.id ?? null;
         }
         return nova;
       }),
@@ -172,7 +218,13 @@ export class DiasDeFeira implements OnInit {
     // Só vai para o servidor o dia que tem horário: um dia nunca configurado e desmarcado não existe.
     const dias: DiaDeFeira[] = validadas
       .filter((l) => l.ativo || (l.abertura && l.fechamento))
-      .map((l) => ({ diaSemana: l.diaSemana, abertura: l.abertura, fechamento: l.fechamento, ativo: l.ativo }));
+      .map((l) => {
+        const dia: DiaDeFeira = { diaSemana: l.diaSemana, abertura: l.abertura, fechamento: l.fechamento, ativo: l.ativo };
+        if (l.localId !== null) {
+          dia.localId = l.localId;
+        }
+        return dia;
+      });
     this.salvando.set(true);
     this.erro.set(null);
     this.aviso.set(null);
@@ -202,7 +254,12 @@ export class DiasDeFeira implements OnInit {
 
   private async carregar(): Promise<void> {
     try {
-      this.preencher(await firstValueFrom(this.api.diasDeFeira()));
+      const [dias, lugares] = await Promise.all([
+        firstValueFrom(this.api.diasDeFeira()),
+        firstValueFrom(this.api.lugares()),
+      ]);
+      this.lugares.set(lugares);
+      this.preencher(dias);
       this.carregado.set(true);
     } catch (e) {
       this.erro.set(paraErroApi(e).mensagem);
@@ -219,6 +276,7 @@ export class DiasDeFeira implements OnInit {
           ativo: dia?.ativo ?? false,
           abertura: dia?.abertura ?? '',
           fechamento: dia?.fechamento ?? '',
+          localId: dia?.localId ?? null,
           erro: null,
         };
       }),

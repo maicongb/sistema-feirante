@@ -95,6 +95,10 @@ test.describe('Acesso às telas e rotas da S2', () => {
       { metodo: 'POST', rota: `/api/v1/admin/boxes/${box.id}/vinculo`, corpo: { associadoId: associado.id } },
       { metodo: 'GET', rota: '/api/v1/admin/feira/dias' },
       { metodo: 'PUT', rota: '/api/v1/admin/feira/dias', corpo: [] },
+      // FI-S1: lugares e mudanças por data.
+      { metodo: 'GET', rota: '/api/v1/admin/lugares' },
+      { metodo: 'POST', rota: '/api/v1/admin/lugares', corpo: { nome: 'Lugar do feirante' } },
+      { metodo: 'POST', rota: '/api/v1/admin/feira/excecoes', corpo: { data: '2099-01-03', tipo: 'CANCELADA' } },
     ];
     for (const { metodo, rota, corpo } of chamadas) {
       const comoFeirante = await request.fetch(rota, { method: metodo, headers: feirante, data: corpo });

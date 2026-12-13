@@ -2,11 +2,16 @@ package br.org.associacaofeirantes.associacao.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import br.org.associacaofeirantes.associacao.domain.FeiraDataExcecao;
 import br.org.associacaofeirantes.associacao.domain.FeiraDia;
+import br.org.associacaofeirantes.associacao.domain.TipoExcecao;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /** Próxima feira (contrato GET /public/feira). 2026-12-12 é um sábado. */
@@ -39,5 +44,43 @@ class FeiraServiceTest {
     @Test
     void semDiaAtivoNaoHaProximaFeira() {
         assertThat(FeiraService.proxima(List.of(), LocalDateTime.of(2026, 12, 12, 8, 0))).isEmpty();
+    }
+
+    /** FI-S1 (DD-1): data cancelada é pulada; a próxima é a do dia seguinte que tem feira. */
+    @Test
+    void dataCanceladaEhPulada() {
+        LocalDate quarta = LocalDate.of(2026, 12, 16);
+        var cancelada = FeiraDataExcecao.nova(quarta, TipoExcecao.CANCELADA, null, null, 1, Instant.EPOCH);
+        var proxima = FeiraService.proxima(List.of(QUARTA), Map.of(quarta, cancelada),
+                LocalDateTime.of(2026, 12, 12, 13, 0));
+        assertThat(proxima).get().extracting(FeiraService.ProximaFeira::data).isEqualTo(LocalDate.of(2026, 12, 23));
+    }
+
+    /** FI-S1: data em outro lugar usa o lugar da mudança; as outras usam o lugar de costume. */
+    @Test
+    void dataEmOutroLugarUsaOLugarDaMudanca() {
+        FeiraDia quartaNaPraca = FeiraDia.novo(3, LocalTime.of(7, 0), LocalTime.of(13, 0), true, 10L);
+        LocalDate quarta = LocalDate.of(2026, 12, 16);
+        var outroLugar = FeiraDataExcecao.nova(quarta, TipoExcecao.OUTRO_LOCAL, 20L, "Obra", 1, Instant.EPOCH);
+        var agora = LocalDateTime.of(2026, 12, 12, 13, 0);
+        assertThat(FeiraService.proxima(List.of(quartaNaPraca), Map.of(quarta, outroLugar), agora)).get()
+                .satisfies(p -> {
+                    assertThat(p.data()).isEqualTo(quarta);
+                    assertThat(p.localId()).isEqualTo(20L);
+                });
+        assertThat(FeiraService.proxima(List.of(quartaNaPraca), Map.of(), agora)).get()
+                .extracting(FeiraService.ProximaFeira::localId).isEqualTo(10L);
+    }
+
+    @Test
+    void todasAsDatasCanceladasNaoTemProximaFeira() {
+        Map<LocalDate, FeiraDataExcecao> canceladas = new HashMap<>();
+        LocalDate dia = LocalDate.of(2026, 12, 12);
+        for (int i = 0; i <= 61; i++) {
+            canceladas.put(dia.plusDays(i), FeiraDataExcecao.nova(dia.plusDays(i), TipoExcecao.CANCELADA, null,
+                    null, 1, Instant.EPOCH));
+        }
+        assertThat(FeiraService.proxima(List.of(SABADO), canceladas, LocalDateTime.of(2026, 12, 12, 8, 0)))
+                .isEmpty();
     }
 }

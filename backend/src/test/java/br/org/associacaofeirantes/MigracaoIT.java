@@ -23,19 +23,34 @@ class MigracaoIT extends IntegracaoBase {
     }
 
     @Test
-    void aplicaAsMigrations1a11() {
+    void aplicaAsMigrations1a12() {
         Integer sucesso = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9',"
-                        + " '10', '11')"
+                        + " '10', '11', '12')"
                         + " AND success",
                 Integer.class);
-        assertThat(sucesso).isEqualTo(11);
+        assertThat(sucesso).isEqualTo(12);
         assertThat(jdbc.queryForObject("SELECT max(version::int) FROM flyway_schema_history", Integer.class))
-                .isEqualTo(11);
+                .isEqualTo(12);
         assertThat(tabelas()).contains("usuario", "associado", "associado_status_hist", "setor", "box",
                 "box_vinculo", "feira_dia", "auditoria", "banca", "categoria", "produto",
                 "configuracao_associacao", "reserva", "reserva_item", "lancamento", "comunicado",
-                "comunicado_leitura", "arquivo");
+                "comunicado_leitura", "arquivo", "local_feira", "feira_data_excecao");
+    }
+
+    /** FI-S1: dia de feira sempre tem lugar, e a mudança por data é coerente com o tipo. */
+    @Test
+    void migration12CobraLugarNoDiaEMudancaCoerente() {
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM local_feira WHERE nome = 'Local da feira'",
+                Integer.class)).isEqualTo(1);
+        assertThatThrownBy(() -> jdbc.update(
+                "INSERT INTO feira_dia (dia_semana, abertura, fechamento, ativo) VALUES (6, '07:00', '13:00', true)"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO feira_data_excecao (data, tipo, criado_em)"
+                + " VALUES (DATE '2027-04-21', 'OUTRO_LOCAL', now())"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO local_feira (nome) VALUES ('  ')"))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     /** F2-S8: nome do recebedor e cidade do Pix são opcionais, mas nunca em branco. */
@@ -187,7 +202,7 @@ class MigracaoIT extends IntegracaoBase {
                 Integer.class);
         assertThat(total).isEqualTo(1);
         // A migration em si não insere nenhum usuário.
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(11);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(12);
     }
 
     /** F2-S4: comprovante só com prazo de apagar depois da baixa ou do cancelamento, e um por lançamento. */

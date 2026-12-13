@@ -308,7 +308,7 @@ Datas de exceção nos E2E ficam longe (mais de 30 dias à frente), para não me
 | Fatia | Estado |
 |---|---|
 | Plano | Este documento |
-| FI-S1 | A construir |
+| FI-S1 | Na main (2026-12-13). Escolhas da construção: o motivo da mudança fica só para a Diretoria (a vitrine mostra só a data, o tipo e o lugar); a próxima feira procura até 60 dias à frente; um lugar não pode ser desativado enquanto é de costume de algum dia ou está numa mudança futura; a tela nova se chama **Lugares** no menu (rota `/diretoria/lugares`) |
 | FI-S2 | A construir |
 | FI-S3 | A construir |
 | FI-S4 | A construir |

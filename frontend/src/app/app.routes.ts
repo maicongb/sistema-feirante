@@ -165,6 +165,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/feira/dias-de-feira').then((m) => m.DiasDeFeira),
       },
       {
+        path: 'lugares',
+        title: 'Lugares e mudanças',
+        loadComponent: () => import('./features/admin/feira/lugares').then((m) => m.Lugares),
+      },
+      {
         path: 'cobranca',
         title: 'Cobranças',
         loadComponent: () => import('./features/admin/cobranca/cobrancas').then((m) => m.Cobrancas),
