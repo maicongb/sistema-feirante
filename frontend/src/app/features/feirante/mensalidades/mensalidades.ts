@@ -8,6 +8,7 @@ import { Cartao } from '../../../shared/ui/cartao';
 import { EstadoVazio } from '../../../shared/ui/estado-vazio';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
 import { Icone } from '../../../shared/ui/icone';
+import { ItensDaConta } from '../../../shared/ui/itens-da-conta';
 import { SeloComprovante } from '../../../shared/ui/selo-comprovante';
 import { SeloFila } from '../../../shared/ui/selo-fila';
 import { SeloInformado } from '../../../shared/ui/selo-informado';
@@ -36,6 +37,7 @@ import { ComprovanteDoLancamento } from './comprovante-do-lancamento';
     EstadoVazio,
     FaixaAviso,
     Icone,
+    ItensDaConta,
     SeloComprovante,
     SeloFila,
     SeloInformado,
@@ -87,6 +89,7 @@ import { ComprovanteDoLancamento } from './comprovante-do-lancamento';
                     <span class="valor">{{ dinheiro(l.valor) }}</span>
                   </div>
                   <span class="apoio">Vence em {{ data(l.vencimento) }}</span>
+                  <app-itens-da-conta [itens]="l.itens" />
                   <div class="selos">
                     <app-selo-lancamento [estado]="l.estado" [vencido]="l.vencido" />
                     @if (informadoEm(l)) {

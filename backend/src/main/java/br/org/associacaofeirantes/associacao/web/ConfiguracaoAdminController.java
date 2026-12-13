@@ -45,16 +45,23 @@ class ConfiguracaoAdminController {
             @Size(max = 30, message = "WhatsApp inválido.") String whatsappAssociacao,
             @Min(value = 1, message = "O limite deve ser de pelo menos 1.") Integer limiteReservasPendentes,
             @Size(max = 100, message = "O nome do recebedor pode ter até 25 caracteres.") String pixNomeRecebedor,
-            @Size(max = 100, message = "A cidade pode ter até 15 caracteres.") String pixCidade) {
+            @Size(max = 100, message = "A cidade pode ter até 15 caracteres.") String pixCidade,
+            @Size(max = 20, message = "Escolha a regra de cobrança.") String regraCobranca,
+            @DecimalMin(value = "0.01", message = "O valor precisa ser maior que zero.")
+            @Digits(integer = 8, fraction = 2, message = "Use no máximo 2 casas depois da vírgula.")
+            BigDecimal valorPorFeira,
+            Boolean arredondarParaBaixo) {
     }
 
     record ConfiguracaoResposta(BigDecimal valorPadraoBox, Integer diaVencimento, int toleranciaDias,
             String chavePix, String whatsappAssociacao, int limiteReservasPendentes, String pixNomeRecebedor,
-            String pixCidade, PixComValor pixComValor) {
+            String pixCidade, PixComValor pixComValor, String regraCobranca, BigDecimal valorPorFeira,
+            boolean arredondarParaBaixo) {
         static ConfiguracaoResposta de(Configuracao c) {
             return new ConfiguracaoResposta(c.valorPadraoBox(), c.diaVencimento(), c.toleranciaDias(),
                     c.chavePix(), c.whatsappAssociacao(), c.limiteReservasPendentes(), c.pixNomeRecebedor(),
-                    c.pixCidade(), PixComValor.de(c));
+                    c.pixCidade(), PixComValor.de(c), c.regraCobranca().name(), c.valorPorFeira(),
+                    c.arredondarParaBaixo());
         }
     }
 
@@ -91,6 +98,7 @@ class ConfiguracaoAdminController {
     ConfiguracaoResposta salvar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ConfiguracaoRequisicao r) {
         return ConfiguracaoResposta.de(servico.atualizar(new ConfiguracaoService.Alteracao(r.valorPadraoBox(),
                 r.diaVencimento(), r.toleranciaDias(), r.chavePix(), r.whatsappAssociacao(),
-                r.limiteReservasPendentes(), r.pixNomeRecebedor(), r.pixCidade()), Long.parseLong(jwt.getSubject())));
+                r.limiteReservasPendentes(), r.pixNomeRecebedor(), r.pixCidade(), r.regraCobranca(),
+                r.valorPorFeira(), r.arredondarParaBaixo()), Long.parseLong(jwt.getSubject())));
     }
 }

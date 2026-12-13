@@ -2,6 +2,7 @@ package br.org.associacaofeirantes.associacao.service;
 
 import br.org.associacaofeirantes.associacao.api.ConfiguracaoDaAssociacao;
 import br.org.associacaofeirantes.associacao.api.ConfiguracaoDaAssociacao.Configuracao;
+import br.org.associacaofeirantes.associacao.api.ConfiguracaoDaAssociacao.Regra;
 import br.org.associacaofeirantes.associacao.api.ReavaliadorDeInadimplencia;
 import br.org.associacaofeirantes.shared.auditoria.AuditoriaService;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
@@ -44,10 +45,13 @@ public class ConfiguracaoService {
         this.relogio = relogio;
     }
 
-    /** Valores novos pedidos pela Diretoria. {@code toleranciaDias} e {@code limite} omitidos têm regra própria. */
+    /**
+     * Valores novos pedidos pela Diretoria. {@code toleranciaDias} e {@code limite} omitidos têm regra própria.
+     * Regra e arredondamento omitidos (FI-S5) ficam como estão, para quem ainda não manda esses campos.
+     */
     public record Alteracao(BigDecimal valorPadraoBox, Integer diaVencimento, Integer toleranciaDias,
             String chavePix, String whatsappAssociacao, Integer limiteReservasPendentes, String pixNomeRecebedor,
-            String pixCidade) {
+            String pixCidade, String regraCobranca, BigDecimal valorPorFeira, Boolean arredondarParaBaixo) {
     }
 
     @Transactional(readOnly = true)
@@ -76,7 +80,14 @@ public class ConfiguracaoService {
                 a.toleranciaDias() == null ? TOLERANCIA_PADRAO : a.toleranciaDias(),
                 pix, whatsapp,
                 a.limiteReservasPendentes() == null ? antes.limiteReservasPendentes() : a.limiteReservasPendentes(),
-                nomeRecebedor, cidade);
+                nomeRecebedor, cidade, regra(a.regraCobranca(), antes.regraCobranca()),
+                a.valorPorFeira() == null ? null : a.valorPorFeira().setScale(2),
+                a.arredondarParaBaixo() == null ? antes.arredondarParaBaixo() : a.arredondarParaBaixo());
+
+        if (depois.regraCobranca().porDia() && depois.valorPorFeira() == null) {
+            throw NegocioException.campoInvalido("valorPorFeira",
+                    "Informe o valor por feira para cobrar por dia de feira.");
+        }
 
         Map<String, Object> mudancas = new LinkedHashMap<>();
         registrarSeMudou(mudancas, "valorPadraoBox", antes.valorPadraoBox(), depois.valorPadraoBox());
@@ -84,6 +95,9 @@ public class ConfiguracaoService {
         registrarSeMudou(mudancas, "toleranciaDias", antes.toleranciaDias(), depois.toleranciaDias());
         registrarSeMudou(mudancas, "limiteReservasPendentes", antes.limiteReservasPendentes(),
                 depois.limiteReservasPendentes());
+        registrarSeMudou(mudancas, "regraCobranca", antes.regraCobranca(), depois.regraCobranca());
+        registrarSeMudou(mudancas, "valorPorFeira", antes.valorPorFeira(), depois.valorPorFeira());
+        registrarSeMudou(mudancas, "arredondarParaBaixo", antes.arredondarParaBaixo(), depois.arredondarParaBaixo());
         if (!Objects.equals(antes.chavePix(), depois.chavePix())) {
             mudancas.put("chavePix", Map.of("alterado", true));
         }
@@ -103,7 +117,8 @@ public class ConfiguracaoService {
                 UPDATE configuracao_associacao
                 SET valor_padrao_box = :valor, dia_vencimento = :dia, tolerancia_dias = :tolerancia,
                     chave_pix = :pix, whatsapp_associacao = :whatsapp, limite_reservas_pendentes = :limite,
-                    pix_nome_recebedor = :nomeRecebedor, pix_cidade = :cidade, atualizado_em = :agora
+                    pix_nome_recebedor = :nomeRecebedor, pix_cidade = :cidade, regra_cobranca = :regra,
+                    valor_por_feira = :valorPorFeira, arredondar_para_baixo = :arredondar, atualizado_em = :agora
                 WHERE id = 1
                 """)
                 .param("valor", depois.valorPadraoBox())
@@ -114,6 +129,9 @@ public class ConfiguracaoService {
                 .param("limite", depois.limiteReservasPendentes())
                 .param("nomeRecebedor", depois.pixNomeRecebedor())
                 .param("cidade", depois.pixCidade())
+                .param("regra", depois.regraCobranca().name())
+                .param("valorPorFeira", depois.valorPorFeira())
+                .param("arredondar", depois.arredondarParaBaixo())
                 .param("agora", Timestamp.from(relogio.instant()))
                 .update();
         auditoria.registrar("configuracao", 1, "CONFIGURACAO_ALTERADA", autorUsuarioId, mudancas);
@@ -121,6 +139,18 @@ public class ConfiguracaoService {
             reavaliador.reavaliarTodos();
         }
         return depois;
+    }
+
+    /** FI-S5: regra omitida fica como está; texto desconhecido é recusado no campo. */
+    private static Regra regra(String texto, Regra atual) {
+        if (texto == null || texto.isBlank()) {
+            return atual;
+        }
+        try {
+            return Regra.valueOf(texto.trim());
+        } catch (IllegalArgumentException e) {
+            throw NegocioException.campoInvalido("regraCobranca", "Escolha a regra de cobrança.");
+        }
     }
 
     /** Nome do recebedor e cidade do Pix com valor (F2-S8, C-7): vazio vira nulo; símbolos e excesso são recusados. */

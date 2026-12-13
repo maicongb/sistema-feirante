@@ -1,6 +1,6 @@
 # Guia do Feirante
 
-Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.8 (feira itinerante, FI-S4: reservas com o lugar da feira, seção 6). Versão 1.7: FI-S3, seus dias na feira na carteirinha, seção 3. Versão 1.6: F2-S8, Pix com valor, seção 7. Versão 1.5: F2-S6, documento no comunicado, seções 8 e 9. Versão 1.4: F2-S5, foto na carteirinha, seções 3 e 11. Versão 1.3: F2-S4, comprovante do pagamento, seções 7 e 9. Versão 1.2: F2-S3, fotos da banca e dos produtos, seções 4, 5 e 9. Versão 1.1: cartaz da banca.
+Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.9 (feira itinerante, FI-S5: como a mensalidade foi calculada, seção 7). Versão 1.8: FI-S4, reservas com o lugar da feira, seção 6. Versão 1.7: FI-S3, seus dias na feira na carteirinha, seção 3. Versão 1.6: F2-S8, Pix com valor, seção 7. Versão 1.5: F2-S6, documento no comunicado, seções 8 e 9. Versão 1.4: F2-S5, foto na carteirinha, seções 3 e 11. Versão 1.3: F2-S4, comprovante do pagamento, seções 7 e 9. Versão 1.2: F2-S3, fotos da banca e dos produtos, seções 4, 5 e 9. Versão 1.1: cartaz da banca.
 
 ## 1. Primeiro acesso
 
@@ -53,6 +53,7 @@ Um cliente reserva produtos da sua banca pela vitrine, sem cadastro. Você vê a
 
 Em **Carteirinha, Mensalidades** você vê o que está em aberto, vencido e pago.
 - A **Chave Pix** da associação aparece ali; toque para copiar.
+- **Como a conta foi feita:** toque para ver o cálculo da mensalidade. Na cobrança por dia de feira aparecem as datas de cada dia, por exemplo "Quintas · Samambaia (01, 08, 15, 22, 29/04): 5 × R$ 32,50", as feiras canceladas (não cobradas) e o arredondamento. Faltar numa data não tira a data da conta. Dúvida no valor? Fale com a Diretoria.
 - **Pix com valor:** em cada cobrança em aberto pode aparecer **Copiar Pix com valor**. Toque, abra o app do banco, escolha **Pix Copia e Cola** e cole: o valor já vem preenchido, é só conferir e pagar. Se o celular não deixar copiar, o código aparece na tela; toque e segure para copiar. Copiar não avisa a Diretoria: depois de pagar, continue tocando em **Informar pagamento**.
 - Depois de pagar, toque em **Informar pagamento**: abre o WhatsApp com uma mensagem pronta para a Diretoria. **Quem dá a baixa é a Diretoria**, depois de conferir.
 - **Comprovante (opcional):** na cobrança em aberto, toque em **Anexar comprovante (opcional)**, depois em **Escolher print**, escolha o print do Pix e toque em **Enviar comprovante**. Aparece o selo **Comprovante enviado** e a cobrança já fica como **Pagamento informado**. Para mandar outro, **Ver ou trocar comprovante**; para tirar, **Remover comprovante**. Depois que a Diretoria dá a baixa, não dá mais para trocar.

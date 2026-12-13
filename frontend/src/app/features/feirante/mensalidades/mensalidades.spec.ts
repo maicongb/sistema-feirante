@@ -397,3 +397,30 @@ describe('T-F9 mensalidades', () => {
     });
   });
 });
+
+describe('FI-S5 conta detalhada', () => {
+  it('mostra como a conta foi feita, fechado até pedir; sem itens não mostra nada', async () => {
+    const { el, carregar } = await abrir();
+    await carregar(SITUACAO, [
+      lanc(1, {
+        valor: 162,
+        itens: [
+          { descricao: 'Quintas · Samambaia (01, 08, 15, 22, 29/04): 5 × R$ 32,50 = R$ 162,50', valor: 162.5 },
+          { descricao: 'Feira de 21/04 cancelada: não cobrada', valor: null },
+          { descricao: 'Arredondamento: −R$ 0,50', valor: -0.5 },
+        ],
+      }),
+      lanc(2, { descricao: 'Mensalidade 10/2026' }),
+    ]);
+    const detalhes = el.querySelectorAll('details');
+    expect(detalhes.length).toBe(1);
+    expect(detalhes[0].open).toBe(false);
+    expect(detalhes[0].querySelector('summary')!.textContent?.trim()).toBe('Como a conta foi feita');
+    const linhas = Array.from(detalhes[0].querySelectorAll('li')).map((li) => li.textContent?.trim());
+    expect(linhas).toEqual([
+      'Quintas · Samambaia (01, 08, 15, 22, 29/04): 5 × R$ 32,50 = R$ 162,50',
+      'Feira de 21/04 cancelada: não cobrada',
+      'Arredondamento: −R$ 0,50',
+    ]);
+  });
+});

@@ -4,6 +4,7 @@ import br.org.associacaofeirantes.associacao.api.DadosDoAssociado;
 import br.org.associacaofeirantes.associacao.api.ReavaliadorDeInadimplencia;
 import br.org.associacaofeirantes.cobranca.domain.EstadoLancamento;
 import br.org.associacaofeirantes.cobranca.domain.FormaPagamento;
+import br.org.associacaofeirantes.cobranca.domain.ItemDaConta;
 import br.org.associacaofeirantes.cobranca.domain.Vencimento;
 import br.org.associacaofeirantes.shared.auditoria.AuditoriaService;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
@@ -40,9 +41,11 @@ public class LancamentoService {
     private final ReavaliadorDeInadimplencia reavaliador;
     private final AuditoriaService auditoria;
     private final Clock relogio;
+    private final ItensDosLancamentos itensDaConta;
 
     LancamentoService(JdbcClient jdbc, DadosDoAssociado associados, ReavaliadorDeInadimplencia reavaliador,
-            AuditoriaService auditoria, Clock relogio) {
+            AuditoriaService auditoria, Clock relogio, ItensDosLancamentos itensDaConta) {
+        this.itensDaConta = itensDaConta;
         this.jdbc = jdbc;
         this.associados = associados;
         this.reavaliador = reavaliador;
@@ -58,7 +61,7 @@ public class LancamentoService {
     public record Lancamento(long id, long associadoId, String associadoNome, String tipo, String competencia,
             String descricao, BigDecimal valor, LocalDate vencimento, String estado, boolean vencido,
             LocalDate pagoEm, String forma, String observacao, Long baixaUsuarioId, Instant criadoEm,
-            Instant pagamentoInformadoEm, UUID comprovanteId) {
+            Instant pagamentoInformadoEm, UUID comprovanteId, List<ItemDaConta> itens) {
     }
 
     private record Linha(long id, long associadoId, String tipo, LocalDate competencia, String descricao,
@@ -144,11 +147,51 @@ public class LancamentoService {
         List<Linha> linhas = consulta.param("limite", tam).param("deslocamento", (long) pg * tam)
                 .query((rs, n) -> linha(rs)).list();
         Map<Long, String> nomes = associados.nomes(linhas.stream().map(Linha::associadoId).distinct().toList());
+        Map<Long, List<ItemDaConta>> contas = itensDaConta.de(linhas.stream().map(Linha::id).toList());
         List<Lancamento> itens = new ArrayList<>();
         for (Linha l : linhas) {
-            itens.add(visao(l, nomes.get(l.associadoId()), hoje));
+            itens.add(visao(l, nomes.get(l.associadoId()), hoje, contas.getOrDefault(l.id(), List.of())));
         }
         return new Pagina<>(itens, pg, tam, total);
+    }
+
+    /** Mensalidade paga de uma competência, para a Diretoria acertar com o feirante (DI-3 da FI-S5). */
+    public record Paga(long lancamentoId, long associadoId, String associadoNome, BigDecimal valor) {
+    }
+
+    /** Mensalidades já geradas de uma competência: quantas em aberto e quais pagas (DI-3 da FI-S5). */
+    public record MensalidadesDaCompetencia(String competencia, int emAberto, List<Paga> pagas) {
+    }
+
+    /**
+     * Para avisar a Diretoria ao cancelar uma data de feira depois de gerar o mês: as em aberto ela cancela e gera de
+     * novo; as pagas ela acerta com o feirante.
+     */
+    @Transactional(readOnly = true)
+    public MensalidadesDaCompetencia daCompetencia(String competencia) {
+        YearMonth mes;
+        try {
+            mes = YearMonth.parse(competencia == null ? "" : competencia.trim());
+        } catch (java.time.format.DateTimeParseException e) {
+            throw NegocioException.campoInvalido("competencia", "Escolha o mês no formato AAAA-MM.");
+        }
+        Date primeiroDia = Date.valueOf(mes.atDay(1));
+        int emAberto = jdbc.sql("""
+                SELECT count(*) FROM lancamento
+                WHERE tipo = 'MENSALIDADE' AND competencia = :competencia AND estado = 'EM_ABERTO'
+                """).param("competencia", primeiroDia).query(Integer.class).single();
+        record PagaNoBanco(long id, long associadoId, BigDecimal valor) {
+        }
+        List<PagaNoBanco> pagas = jdbc.sql("""
+                SELECT id, associado_id, valor FROM lancamento
+                WHERE tipo = 'MENSALIDADE' AND competencia = :competencia AND estado = 'PAGO'
+                ORDER BY id
+                """).param("competencia", primeiroDia)
+                .query((rs, n) -> new PagaNoBanco(rs.getLong("id"), rs.getLong("associado_id"), rs.getBigDecimal("valor")))
+                .list();
+        Map<Long, String> nomes = associados.nomes(pagas.stream().map(PagaNoBanco::associadoId).distinct().toList());
+        return new MensalidadesDaCompetencia(mes.toString(), emAberto, pagas.stream()
+                .map(p -> new Paga(p.id(), p.associadoId(), nomes.get(p.associadoId()), p.valor())).toList());
     }
 
     // ----- Baixa, estorno e cancelamento (US-15) -----
@@ -256,15 +299,15 @@ public class LancamentoService {
 
     private Lancamento visao(Linha l) {
         String nome = associados.nomes(List.of(l.associadoId())).get(l.associadoId());
-        return visao(l, nome, LocalDate.now(relogio));
+        return visao(l, nome, LocalDate.now(relogio), itensDaConta.de(l.id()));
     }
 
-    private static Lancamento visao(Linha l, String nome, LocalDate hoje) {
+    private static Lancamento visao(Linha l, String nome, LocalDate hoje, List<ItemDaConta> conta) {
         boolean vencido = Vencimento.vencido(EstadoLancamento.valueOf(l.estado()), l.vencimento(), hoje);
         return new Lancamento(l.id(), l.associadoId(), nome, l.tipo(),
                 l.competencia() == null ? null : YearMonth.from(l.competencia()).toString(), l.descricao(),
                 l.valor(), l.vencimento(), l.estado(), vencido, l.pagoEm(), l.forma(), l.observacao(),
-                l.baixaUsuarioId(), l.criadoEm(), l.pagamentoInformadoEm(), l.comprovanteId());
+                l.baixaUsuarioId(), l.criadoEm(), l.pagamentoInformadoEm(), l.comprovanteId(), conta);
     }
 
     private static Linha linha(java.sql.ResultSet rs) throws java.sql.SQLException {

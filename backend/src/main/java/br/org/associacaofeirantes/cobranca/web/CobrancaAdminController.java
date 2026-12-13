@@ -69,6 +69,12 @@ class CobrancaAdminController {
         return geracao.previa(competencia);
     }
 
+    /** FI-S5 (DI-3): mensalidades já geradas de um mês, para o aviso ao cancelar uma data de feira. */
+    @GetMapping("/mensalidades/da-competencia")
+    LancamentoService.MensalidadesDaCompetencia daCompetencia(@RequestParam String competencia) {
+        return lancamentos.daCompetencia(competencia);
+    }
+
     @PostMapping("/mensalidades/geracao")
     GeracaoMensalidades.Resultado gerar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody GeracaoRequisicao r) {
         return geracao.gerar(r.competencia(), Long.parseLong(jwt.getSubject()));

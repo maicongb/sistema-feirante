@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
+import java.util.Map;
 import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationVersion;
@@ -23,19 +24,20 @@ class MigracaoIT extends IntegracaoBase {
     }
 
     @Test
-    void aplicaAsMigrations1a15() {
+    void aplicaAsMigrations1a16() {
         Integer sucesso = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9',"
-                        + " '10', '11', '12', '13', '14', '15')"
+                        + " '10', '11', '12', '13', '14', '15', '16')"
                         + " AND success",
                 Integer.class);
-        assertThat(sucesso).isEqualTo(15);
+        assertThat(sucesso).isEqualTo(16);
         assertThat(jdbc.queryForObject("SELECT max(version::int) FROM flyway_schema_history", Integer.class))
-                .isEqualTo(15);
+                .isEqualTo(16);
         assertThat(tabelas()).contains("usuario", "associado", "associado_status_hist", "setor", "box",
                 "box_vinculo", "feira_dia", "auditoria", "banca", "categoria", "produto",
                 "configuracao_associacao", "reserva", "reserva_item", "lancamento", "comunicado",
-                "comunicado_leitura", "arquivo", "local_feira", "feira_data_excecao", "participacao", "ausencia");
+                "comunicado_leitura", "arquivo", "local_feira", "feira_data_excecao", "participacao", "ausencia",
+                "lancamento_item");
     }
 
     /** FI-S1: dia de feira sempre tem lugar, e a mudança por data é coerente com o tipo. */
@@ -72,6 +74,42 @@ class MigracaoIT extends IntegracaoBase {
                 setorPadrao, samambaia)).isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> jdbc.update("INSERT INTO box (numero, setor_id, local_id) VALUES ('12', ?, ?)",
                 setorPadrao, padrao)).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    /**
+     * FI-S5: a configuração nasce na regra mensal por box, como antes, com arredondamento ligado; valor por feira só
+     * positivo; itens da conta somem com o lançamento.
+     */
+    @Test
+    void migration16GuardaARegraDeCobrancaEOsItensDaConta() throws Exception {
+        Map<String, Object> cfg = jdbc.queryForMap(
+                "SELECT regra_cobranca, valor_por_feira, arredondar_para_baixo FROM configuracao_associacao");
+        assertThat(cfg.get("regra_cobranca")).isEqualTo("MENSAL_POR_BOX");
+        assertThat(cfg.get("valor_por_feira")).isNull();
+        assertThat(cfg.get("arredondar_para_baixo")).isEqualTo(true);
+        assertThatThrownBy(() -> jdbc.update("UPDATE configuracao_associacao SET regra_cobranca = 'OUTRA'"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("UPDATE configuracao_associacao SET valor_por_feira = 0"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("UPDATE local_feira SET valor_por_feira = -1"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+
+        long maria = cadastrar("Maria", "11987654321", "483915");
+        jdbc.update("""
+                INSERT INTO lancamento (associado_id, tipo, competencia, descricao, valor, vencimento, estado,
+                                        criado_em, atualizado_em)
+                VALUES (?, 'MENSALIDADE', DATE '2027-04-01', 'Mensalidade 04/2027', 162, DATE '2027-04-10',
+                        'EM_ABERTO', now(), now())
+                """, maria);
+        long lancamento = jdbc.queryForObject("SELECT id FROM lancamento", Long.class);
+        jdbc.update("INSERT INTO lancamento_item (lancamento_id, ordem, descricao, valor) VALUES (?, 1, 'A', 162.5)",
+                lancamento);
+        jdbc.update("INSERT INTO lancamento_item (lancamento_id, ordem, descricao) VALUES (?, 2, 'B')", lancamento);
+        assertThatThrownBy(() -> jdbc.update(
+                "INSERT INTO lancamento_item (lancamento_id, ordem, descricao) VALUES (?, 2, 'C')", lancamento))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        jdbc.update("DELETE FROM lancamento");
+        assertThat(contar("lancamento_item")).isZero();
     }
 
     /** FI-S4: a reserva guarda o lugar de retirada; as reservas antigas ficam sem lugar (colunas opcionais). */
@@ -254,7 +292,7 @@ class MigracaoIT extends IntegracaoBase {
                 Integer.class);
         assertThat(total).isEqualTo(1);
         // A migration em si não insere nenhum usuário.
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(15);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(16);
     }
 
     /** F2-S4: comprovante só com prazo de apagar depois da baixa ou do cancelamento, e um por lançamento. */

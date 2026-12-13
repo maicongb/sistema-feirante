@@ -4,6 +4,7 @@ import br.org.associacaofeirantes.associacao.api.ConfiguracaoDaAssociacao;
 import br.org.associacaofeirantes.associacao.api.DadosDoAssociado;
 import br.org.associacaofeirantes.associacao.api.ResumoFinanceiroDoAssociado;
 import br.org.associacaofeirantes.cobranca.domain.EstadoLancamento;
+import br.org.associacaofeirantes.cobranca.domain.ItemDaConta;
 import br.org.associacaofeirantes.cobranca.domain.MensagemDePagamento;
 import br.org.associacaofeirantes.cobranca.domain.PixCopiaECola;
 import br.org.associacaofeirantes.cobranca.domain.SituacaoDeInadimplencia;
@@ -18,6 +19,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -41,9 +43,11 @@ public class CobrancaDoFeirante {
     private final ConfiguracaoDaAssociacao configuracao;
     private final ResumoFinanceiroDoAssociado financeiro;
     private final Clock relogio;
+    private final ItensDosLancamentos itensDaConta;
 
     CobrancaDoFeirante(JdbcClient jdbc, DadosDoAssociado associados, ConfiguracaoDaAssociacao configuracao,
-            ResumoFinanceiroDoAssociado financeiro, Clock relogio) {
+            ResumoFinanceiroDoAssociado financeiro, Clock relogio, ItensDosLancamentos itensDaConta) {
+        this.itensDaConta = itensDaConta;
         this.jdbc = jdbc;
         this.associados = associados;
         this.configuracao = configuracao;
@@ -57,7 +61,8 @@ public class CobrancaDoFeirante {
 
     public record Lancamento(long id, String tipo, String competencia, String descricao, BigDecimal valor,
             LocalDate vencimento, String estado, boolean vencido, LocalDate pagoEm, String forma,
-            Instant pagamentoInformadoEm, String mensagemSugerida, UUID comprovanteId, String pixCopiaECola) {
+            Instant pagamentoInformadoEm, String mensagemSugerida, UUID comprovanteId, String pixCopiaECola,
+            List<ItemDaConta> itens) {
     }
 
     public record Pagamento(String chavePix, String whatsappAssociacao) {
@@ -109,7 +114,9 @@ public class CobrancaDoFeirante {
                 .orElseThrow(() -> NegocioException.naoEncontrado("Cadastro não encontrado."));
         List<String> boxes = associados.boxes(associadoId);
         Optional<DadosDoPix> pix = dadosDoPix();
-        return linhas.stream().map(l -> visao(l, associado.nome(), boxes, hoje, pix)).toList();
+        Map<Long, List<ItemDaConta>> contas = itensDaConta.de(linhas.stream().map(Linha::id).toList());
+        return linhas.stream().map(l -> visao(l, associado.nome(), boxes, hoje, pix,
+                contas.getOrDefault(l.id(), List.of()))).toList();
     }
 
     /** Chave reconhecida, nome do recebedor e cidade; vazio se falta algum (pronto 2 da F2-S8). */
@@ -158,7 +165,7 @@ public class CobrancaDoFeirante {
     }
 
     private static Lancamento visao(Linha l, String nome, List<String> boxes, LocalDate hoje,
-            Optional<DadosDoPix> pix) {
+            Optional<DadosDoPix> pix, List<ItemDaConta> conta) {
         boolean aberto = l.estado().equals(EstadoLancamento.EM_ABERTO.name());
         boolean vencido = Vencimento.vencido(EstadoLancamento.valueOf(l.estado()), l.vencimento(), hoje);
         String mensagem = aberto ? MensagemDePagamento.para(nome, boxes, l.descricao(), l.vencimento(), l.valor())
@@ -167,7 +174,7 @@ public class CobrancaDoFeirante {
                 l.descricao(), l.valor(), l.vencimento(), l.estado(), vencido, l.pagoEm(), l.forma(),
                 l.informadoEm(), mensagem, l.comprovanteId(),
                 aberto ? pix.map(p -> PixCopiaECola.gerar(p.chave(), p.nomeRecebedor(), p.cidade(), l.valor(), l.id()))
-                        .orElse(null) : null);
+                        .orElse(null) : null, conta);
     }
 
     private static Linha linha(java.sql.ResultSet rs) throws java.sql.SQLException {

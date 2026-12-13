@@ -29,6 +29,7 @@ export default defineConfig({
     {
       // Critério 10 da S1: carteirinha sem rolagem em 360 × 640 px, com toque.
       name: 'celular',
+      testIgnore: /cobranca-por-dia\.spec\.ts/,
       use: {
         ...devices['Pixel 5'],
         viewport: { width: 360, height: 640 },
@@ -37,6 +38,14 @@ export default defineConfig({
     {
       // A partir de 1024 px a lista de associados vira tabela (T-A2).
       name: 'computador',
+      testIgnore: /cobranca-por-dia\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
+    },
+    {
+      // FI-S5: a regra de cobrança é única da feira; este teste a muda, então roda depois dos outros, sozinho.
+      name: 'cobranca-por-dia',
+      testMatch: /cobranca-por-dia\.spec\.ts/,
+      dependencies: ['celular', 'computador'],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
     },
   ],

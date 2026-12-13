@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.time.Instant;
 
 /**
@@ -27,6 +28,10 @@ public class LocalFeira {
     private String endereco;
 
     private boolean ativo;
+
+    /** FI-S5: valor de cada feira neste lugar na regra "por dia e por lugar". Nulo usa o valor geral. */
+    @Column(precision = 10, scale = 2)
+    private BigDecimal valorPorFeira;
     private Instant criadoEm;
     private Instant atualizadoEm;
 
@@ -48,6 +53,15 @@ public class LocalFeira {
         this.endereco = endereco;
         this.ativo = ativo;
         this.atualizadoEm = agora;
+    }
+
+    public void definirValorPorFeira(BigDecimal valor, Instant agora) {
+        this.valorPorFeira = valor;
+        this.atualizadoEm = agora;
+    }
+
+    public BigDecimal valorPorFeira() {
+        return valorPorFeira;
     }
 
     public Long id() {

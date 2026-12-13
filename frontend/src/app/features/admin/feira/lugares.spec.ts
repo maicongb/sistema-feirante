@@ -7,6 +7,8 @@ import { Lugares } from './lugares';
 
 const LUGARES = '/api/v1/admin/lugares';
 const MUDANCAS = '/api/v1/admin/feira/excecoes';
+const CONFIGURACAO = '/api/v1/admin/configuracao';
+const DA_COMPETENCIA = '/api/v1/admin/mensalidades/da-competencia';
 const ESTADIO = { id: 1, nome: 'Estacionamento do estádio', endereco: 'Eixo Monumental', ativo: true };
 const PRACA = { id: 2, nome: 'Praça do Riacho Fundo', ativo: true };
 const ANTIGO = { id: 3, nome: 'Lugar antigo', ativo: false };
@@ -149,10 +151,71 @@ describe('FI-S1 lugares e mudanças por data', () => {
     const contagem = await pedido(backend, '/api/v1/admin/reservas/contagem');
     expect(contagem.request.params.get('data')).toBe('2099-04-23');
     contagem.flush({ data: '2099-04-23', pendentes: 2, confirmadas: 1 });
+    // Na regra mensal por box, cancelar uma data não muda a conta do mês: nada a dizer sobre mensalidades.
+    (await pedido(backend, CONFIGURACAO)).flush({ regraCobranca: 'MENSAL_POR_BOX', arredondarParaBaixo: true });
     await recarregar();
+    backend.expectNone((r) => r.url === DA_COMPETENCIA);
     expect(texto(el)).toContain(
       'Feira de 23/04/2099 marcada como cancelada. Esta data tinha 3 reservas: o feirante e o cliente veem o aviso de feira cancelada.',
     );
+    expect(texto(el)).not.toContain('cobrança gerada');
+  });
+
+  it('FI-S5: na cobrança por dia, cancelar uma data avisa das mensalidades já geradas no mês', async () => {
+    const { el, backend, recarregar } = await abrir();
+    digitar(el, 'Data', '2099-04-23');
+    submeterForm(el, 'Marcar mudança');
+    (await pedido(backend, MUDANCAS, 'POST')).flush({ id: 11, data: '2099-04-23', diaSemana: 4, tipo: 'CANCELADA' });
+    (await pedido(backend, '/api/v1/admin/reservas/contagem')).flush({ data: '2099-04-23', pendentes: 0, confirmadas: 0 });
+    (await pedido(backend, CONFIGURACAO)).flush({ regraCobranca: 'POR_DIA', valorPorFeira: 32.5, arredondarParaBaixo: true });
+    const mensalidades = await pedido(backend, DA_COMPETENCIA);
+    expect(mensalidades.request.params.get('competencia')).toBe('2099-04');
+    mensalidades.flush({
+      competencia: '2099-04',
+      emAberto: 2,
+      pagas: [{ lancamentoId: 7, associadoId: 3, associadoNome: 'Maria Souza', valor: 162 }],
+    });
+    await recarregar();
+    expect(texto(el)).toContain(
+      'Feira de 23/04/2099 marcada como cancelada. Este mês já tem cobrança gerada: 2 mensalidades em aberto, que você pode cancelar e gerar de novo em Cobranças; 1 já paga (Maria Souza), para acertar com o feirante.',
+    );
+  });
+
+  it('FI-S5: o lugar guarda o seu valor por feira, e vazio volta ao valor geral', async () => {
+    const { el, backend, assentar, recarregar } = await abrir();
+    botaoPorTexto(el, 'Editar lugar Estacionamento do estádio').click();
+    await assentar();
+    digitar(el, 'Valor por feira neste lugar (R$, opcional)', 'abc');
+    await assentar();
+    submeterForm(el, 'Salvar lugar');
+    await assentar();
+    expect(texto(el)).toContain('Informe um valor maior que zero, como 32,50, ou deixe vazio.');
+    backend.expectNone((r) => r.method === 'PUT');
+
+    digitar(el, 'Valor por feira neste lugar (R$, opcional)', '40');
+    await assentar();
+    submeterForm(el, 'Salvar lugar');
+    (await pedido(backend, `${LUGARES}/1`, 'PUT')).flush({ ...ESTADIO });
+    const valor = await pedido(backend, `${LUGARES}/1/valor-por-feira`, 'PUT');
+    expect(valor.request.body).toEqual({ valorPorFeira: 40 });
+    valor.flush({ ...ESTADIO, valorPorFeira: 40 });
+    (await pedido(backend, LUGARES)).flush([{ ...ESTADIO, valorPorFeira: 40 }, PRACA, ANTIGO]);
+    (await pedido(backend, MUDANCAS)).flush([CANCELADA]);
+    await assentar();
+    expect(texto(el)).toContain('Valor por feira: R$ 40,00');
+
+    botaoPorTexto(el, 'Editar lugar Estacionamento do estádio').click();
+    await assentar();
+    expect((el.querySelector('input[inputmode="decimal"]') as HTMLInputElement).value).toBe('40,00');
+    digitar(el, 'Valor por feira neste lugar (R$, opcional)', '');
+    await assentar();
+    submeterForm(el, 'Salvar lugar');
+    (await pedido(backend, `${LUGARES}/1`, 'PUT')).flush({ ...ESTADIO });
+    const limpar = await pedido(backend, `${LUGARES}/1/valor-por-feira`, 'PUT');
+    expect(limpar.request.body).toEqual({ valorPorFeira: null });
+    limpar.flush({ ...ESTADIO });
+    await recarregar();
+    expect(texto(el)).not.toContain('Valor por feira: R$');
   });
 
   it('apagar uma mudança pede confirmação', async () => {

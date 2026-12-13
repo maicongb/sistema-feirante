@@ -9,6 +9,7 @@ import br.org.associacaofeirantes.associacao.repository.FeiraDiaRepository;
 import br.org.associacaofeirantes.associacao.repository.LocalFeiraRepository;
 import br.org.associacaofeirantes.shared.auditoria.AuditoriaService;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -85,6 +86,19 @@ public class LugarService {
         l.alterar(nomeLimpo, limpo(endereco), novoAtivo, Instant.now(relogio));
         lugares.saveAndFlush(l);
         auditoria.registrar("local_feira", l.id(), "LUGAR_EDITADO", autorUsuarioId, Map.of("ativo", novoAtivo));
+        return l;
+    }
+
+    /** FI-S5: valor próprio do lugar para a regra "por dia e por lugar"; nulo volta a usar o valor geral. */
+    @Transactional
+    public LocalFeira definirValorPorFeira(long id, BigDecimal valor, long autorUsuarioId) {
+        LocalFeira l = lugares.findById(id).orElseThrow(() -> NegocioException.naoEncontrado("Lugar não encontrado."));
+        BigDecimal novo = valor == null ? null : valor.setScale(2);
+        l.definirValorPorFeira(novo, Instant.now(relogio));
+        lugares.saveAndFlush(l);
+        Map<String, Object> detalhe = new HashMap<>();
+        detalhe.put("valorPorFeira", novo);
+        auditoria.registrar("local_feira", l.id(), "LUGAR_VALOR_POR_FEIRA", autorUsuarioId, detalhe);
         return l;
     }
 

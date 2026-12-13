@@ -67,12 +67,13 @@ public abstract class IntegracaoBase {
         if (categoriasDaMigration == null) {
             categoriasDaMigration = jdbc.queryForList("SELECT nome, ordem, ativa FROM categoria ORDER BY id");
         }
-        jdbc.execute("TRUNCATE arquivo, auditoria, comunicado_leitura, comunicado, lancamento, reserva_item, reserva, produto, banca, categoria, box_vinculo, box, setor, feira_dia,"
+        jdbc.execute("TRUNCATE arquivo, auditoria, comunicado_leitura, comunicado, lancamento_item, lancamento, reserva_item, reserva, produto, banca, categoria, box_vinculo, box, setor, feira_dia,"
                 + " feira_data_excecao, local_feira, participacao, ausencia,"
                 + " associado_status_hist, associado, usuario RESTART IDENTITY CASCADE");
         jdbc.update("UPDATE configuracao_associacao SET valor_padrao_box = NULL, dia_vencimento = NULL,"
                 + " tolerancia_dias = 15, chave_pix = NULL, whatsapp_associacao = NULL,"
-                + " pix_nome_recebedor = NULL, pix_cidade = NULL,"
+                + " pix_nome_recebedor = NULL, pix_cidade = NULL, regra_cobranca = 'MENSAL_POR_BOX', valor_por_feira = NULL,"
+                + " arredondar_para_baixo = true,"
                 + " limite_reservas_pendentes = 3");
         jdbc.update("INSERT INTO local_feira (nome) VALUES ('Local da feira')");
         for (Map<String, Object> c : categoriasDaMigration) {

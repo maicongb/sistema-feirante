@@ -219,6 +219,21 @@ export interface ConfiguracaoCobranca {
   pixCidade?: string;
   /** Só na resposta do servidor: se o Pix com valor está ligado e como a chave vai no código. */
   pixComValor?: PixComValor;
+  /** FI-S5: como a mensalidade é calculada. Ausente fica como está no servidor. */
+  regraCobranca?: RegraCobranca;
+  /** FI-S5: valor de cada feira nas regras por dia. */
+  valorPorFeira?: number;
+  /** FI-S5: arredonda o total do mês para baixo até o real inteiro (só nas regras por dia). */
+  arredondarParaBaixo?: boolean;
+}
+
+/** FI-S5: mensal por box (como antes), por dia de feira, ou por dia e por lugar. */
+export type RegraCobranca = 'MENSAL_POR_BOX' | 'POR_DIA' | 'POR_DIA_E_LOCAL';
+
+/** FI-S5: uma linha da conta da mensalidade. Sem valor é só aviso; negativo é desconto (arredondamento). */
+export interface ItemDaConta {
+  descricao: string;
+  valor?: number | null;
 }
 
 export type PendenciaPixComValor = 'SEM_CHAVE' | 'CHAVE_NAO_RECONHECIDA' | 'SEM_NOME' | 'SEM_CIDADE';
@@ -286,6 +301,8 @@ export interface Lancamento {
   pagamentoInformadoEm?: string;
   /** Print do pagamento enviado pelo feirante (F2-S4); some 90 dias depois da baixa ou do cancelamento. */
   comprovanteId?: string | null;
+  /** FI-S5: conta detalhada; vazia nas avulsas e nas mensalidades de antes. */
+  itens?: ItemDaConta[];
 }
 
 /** O que o feirante vê da própria cobrança (S7). */
@@ -317,6 +334,8 @@ export interface LancamentoDoFeirante {
   comprovanteId?: string | null;
   /** F2-S8: Pix Copia e Cola com o valor deste lançamento; só em aberto e com a configuração completa. */
   pixCopiaECola?: string;
+  /** FI-S5: conta detalhada; vazia nas avulsas e nas mensalidades de antes. */
+  itens?: ItemDaConta[];
 }
 
 /** Resposta do envio e da remoção do comprovante (F2-S4). */
@@ -336,7 +355,7 @@ export interface PagamentoInformado {
   mensagemSugerida: string;
 }
 
-export type MotivoIgnorada = 'SUSPENSO' | 'JA_GERADA' | 'SEM_BOX' | 'ISENTO';
+export type MotivoIgnorada = 'SUSPENSO' | 'JA_GERADA' | 'SEM_BOX' | 'ISENTO' | 'SEM_FEIRA_NO_MES';
 
 export interface PorMotivo {
   motivo: MotivoIgnorada;
@@ -352,6 +371,15 @@ export interface PreviaMensalidades {
   ignoradasPorMotivo: PorMotivo[];
   /** A competência já venceu: os lançamentos nascem vencidos (S7). */
   vencimentoJaPassou: boolean;
+  /** FI-S5: a regra usada no cálculo. */
+  regra?: RegraCobranca;
+}
+
+/** FI-S5 (DI-3): mensalidades já geradas de um mês, para o aviso ao cancelar uma data. */
+export interface MensalidadesDaCompetencia {
+  competencia: string;
+  emAberto: number;
+  pagas: { lancamentoId: number; associadoId: number; associadoNome?: string; valor: number }[];
 }
 
 export interface ResultadoGeracao {
@@ -394,6 +422,8 @@ export interface LugarDaFeira {
   nome: string;
   endereco?: string;
   ativo: boolean;
+  /** FI-S5: valor de cada feira neste lugar na regra "por dia e por lugar". Ausente usa o valor geral. */
+  valorPorFeira?: number;
 }
 
 export type TipoMudanca = 'CANCELADA' | 'OUTRO_LOCAL';
@@ -1000,6 +1030,11 @@ export class ApiService {
     return this.http.put<LugarDaFeira>(`${BASE}/admin/lugares/${id}`, { nome, endereco, ativo });
   }
 
+  /** FI-S5: valor próprio do lugar; nulo volta a usar o valor por feira geral. */
+  definirValorPorFeiraDoLugar(id: number, valorPorFeira: number | null): Observable<LugarDaFeira> {
+    return this.http.put<LugarDaFeira>(`${BASE}/admin/lugares/${id}/valor-por-feira`, { valorPorFeira });
+  }
+
   mudancasDeData(): Observable<MudancaDeData[]> {
     return this.http.get<MudancaDeData[]>(`${BASE}/admin/feira/excecoes`);
   }
@@ -1198,6 +1233,13 @@ export class ApiService {
   }
 
   /** Quantas reservas em aberto a data tem (FI-S4), para a Diretoria ver antes de cancelar a feira. */
+  /** FI-S5 (DI-3): mensalidades já geradas do mês, em aberto e pagas, para o aviso ao cancelar uma data. */
+  mensalidadesDaCompetencia(competencia: string): Observable<MensalidadesDaCompetencia> {
+    return this.http.get<MensalidadesDaCompetencia>(`${BASE}/admin/mensalidades/da-competencia`, {
+      params: { competencia },
+    });
+  }
+
   reservasDaData(data: string): Observable<ReservasDaData> {
     return this.http.get<ReservasDaData>(`${BASE}/admin/reservas/contagem`, { params: { data } });
   }

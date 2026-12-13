@@ -8,6 +8,7 @@ import { DialogoConfirmacao } from '../../../shared/ui/dialogo-confirmacao';
 import { EstadoVazio } from '../../../shared/ui/estado-vazio';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
 import { formatarData, hojeIso, nomeDoDia } from '../../../shared/util/data';
+import { formatarDinheiro, lerDinheiro, valorParaCampo } from '../../../shared/util/dinheiro';
 import { focarPrimeiroErro } from '../../../shared/util/foco';
 import { linkDoMapa } from '../../../shared/util/mapa';
 
@@ -54,6 +55,15 @@ const SEM_CONEXAO_PARA_SALVAR = 'Sem conexão. Para salvar é preciso internet.'
                       autocompletar="off"
                       dica="Com o endereço, a vitrine mostra o botão Ver no mapa."
                     />
+                    <app-campo
+                      rotulo="Valor por feira neste lugar (R$, opcional)"
+                      [(valor)]="valorEdicao"
+                      [erro]="erroValorEdicao()"
+                      [maximo]="12"
+                      modoDeEntrada="decimal"
+                      autocompletar="off"
+                      dica="Só vale na regra Por dia e por lugar. Vazio usa o valor por feira geral."
+                    />
                     <div class="botoes">
                       <button appBotao variante="secundario" type="submit">Salvar lugar</button>
                       <button appBotao variante="secundario" type="button" (click)="editando.set(null)">Cancelar</button>
@@ -68,6 +78,9 @@ const SEM_CONEXAO_PARA_SALVAR = 'Sem conexão. Para salvar é preciso internet.'
                     @if (l.endereco; as endereco) {
                       <span class="apoio">{{ endereco }}</span>
                       <a [href]="mapa(endereco)" target="_blank" rel="noopener">Ver no mapa <span class="oculto">{{ l.nome }}</span></a>
+                    }
+                    @if (l.valorPorFeira != null) {
+                      <span class="apoio">Valor por feira: {{ dinheiro(l.valorPorFeira) }}</span>
                     }
                   </span>
                   <div class="botoes">
@@ -287,6 +300,8 @@ export class Lugares implements OnInit {
   protected readonly editando = signal<LugarDaFeira | null>(null);
   protected readonly nomeEdicao = signal('');
   protected readonly enderecoEdicao = signal('');
+  protected readonly valorEdicao = signal('');
+  protected readonly erroValorEdicao = signal<string | null>(null);
   protected readonly erroEdicao = signal<string | null>(null);
   protected readonly erroLugar = signal<{ id: number; mensagem: string } | null>(null);
 
@@ -306,6 +321,10 @@ export class Lugares implements OnInit {
 
   protected mapa(endereco: string): string {
     return linkDoMapa(endereco);
+  }
+
+  protected dinheiro(valor: number): string {
+    return formatarDinheiro(valor);
   }
 
   protected descreverData(m: MudancaDeData): string {
@@ -349,6 +368,8 @@ export class Lugares implements OnInit {
     this.erroLugar.set(null);
     this.nomeEdicao.set(l.nome);
     this.enderecoEdicao.set(l.endereco ?? '');
+    this.valorEdicao.set(l.valorPorFeira != null ? valorParaCampo(l.valorPorFeira) : '');
+    this.erroValorEdicao.set(null);
     this.editando.set(l);
   }
 
@@ -356,15 +377,29 @@ export class Lugares implements OnInit {
     evento.preventDefault();
     const nome = this.nomeEdicao().trim();
     this.erroEdicao.set(nome ? null : 'Informe o nome do lugar.');
-    if (!nome) {
+    const textoValor = this.valorEdicao().trim();
+    const valor = textoValor ? lerDinheiro(textoValor) : null;
+    this.erroValorEdicao.set(
+      textoValor && (valor === null || valor <= 0) ? 'Informe um valor maior que zero, como 32,50, ou deixe vazio.' : null,
+    );
+    if (!nome || this.erroValorEdicao()) {
       focarPrimeiroErro(this.host.nativeElement);
       return;
     }
     await this.executar(async () => {
       await firstValueFrom(this.api.editarLugar(l.id, nome, this.enderecoEdicao().trim(), l.ativo));
+      if (valor !== (l.valorPorFeira ?? null)) {
+        await firstValueFrom(this.api.definirValorPorFeiraDoLugar(l.id, valor));
+      }
       this.editando.set(null);
       return 'Lugar salvo.';
-    }, (mensagem) => this.erroEdicao.set(mensagem));
+    }, (mensagem, campos) => {
+      if (campos?.['valorPorFeira']) {
+        this.erroValorEdicao.set(campos['valorPorFeira']);
+      } else {
+        this.erroEdicao.set(mensagem);
+      }
+    });
   }
 
   protected async alternarAtivo(l: LugarDaFeira): Promise<void> {
@@ -403,7 +438,8 @@ export class Lugares implements OnInit {
       if (tipo !== 'CANCELADA') {
         return `Feira de ${formatarData(data)} marcada em outro lugar.`;
       }
-      return `Feira de ${formatarData(data)} marcada como cancelada.${await this.reservasAfetadas(data)}`;
+      const reservas = await this.reservasAfetadas(data);
+      return `Feira de ${formatarData(data)} marcada como cancelada.${reservas}${await this.mensalidadesAfetadas(data)}`;
     }, (mensagem, campos) => {
       if (campos?.['data']) {
         this.erroData.set(campos['data']);
@@ -428,6 +464,37 @@ export class Lugares implements OnInit {
       }
       const quantas = total === 1 ? '1 reserva' : `${total} reservas`;
       return ` Esta data tinha ${quantas}: o feirante e o cliente veem o aviso de feira cancelada.`;
+    } catch {
+      return '';
+    }
+  }
+
+  /**
+   * FI-S5 (DI-3): na cobrança por dia, a data cancelada sai da conta do mês. Se o mês já tem mensalidades geradas,
+   * a Diretoria decide: as em aberto podem ser canceladas e geradas de novo; as pagas são acertadas com o feirante.
+   * Nada muda sozinho. Na regra mensal por box, ou se a consulta falhar, a mensagem sai sem esta parte.
+   */
+  private async mensalidadesAfetadas(data: string): Promise<string> {
+    try {
+      const config = await firstValueFrom(this.api.configuracaoCobranca());
+      if (config.regraCobranca !== 'POR_DIA' && config.regraCobranca !== 'POR_DIA_E_LOCAL') {
+        return '';
+      }
+      const m = await firstValueFrom(this.api.mensalidadesDaCompetencia(data.slice(0, 7)));
+      const partes: string[] = [];
+      if (m.emAberto > 0) {
+        const quantas = m.emAberto === 1 ? '1 mensalidade em aberto' : `${m.emAberto} mensalidades em aberto`;
+        partes.push(`${quantas}, que você pode cancelar e gerar de novo em Cobranças`);
+      }
+      if (m.pagas.length > 0) {
+        const nomes = m.pagas.map((p) => p.associadoNome ?? 'associado').join(', ');
+        const quantas = m.pagas.length === 1 ? '1 já paga' : `${m.pagas.length} já pagas`;
+        partes.push(`${quantas} (${nomes}), para acertar com o feirante`);
+      }
+      if (partes.length === 0) {
+        return '';
+      }
+      return ` Este mês já tem cobrança gerada: ${partes.join('; ')}.`;
     } catch {
       return '';
     }

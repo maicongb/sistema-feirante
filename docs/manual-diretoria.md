@@ -1,6 +1,6 @@
 # Manual da Diretoria (piloto)
 
-Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.12 (FI-S4, vitrine e reservas por dia, com o lugar, seção 17). Versão 1.11: FI-S3, dias na feira de cada associado e datas sem ir, seção 16. Versão 1.10: FI-S2, setores e boxes de cada lugar, seção 15. Versão 1.9: FI-S1, feira itinerante: lugares da feira e mudanças por data, seção 14. Versão 1.8: F2-S10, quem leu o comunicado, seção 13. Versão 1.7: F2-S8, Pix com valor, seção 12. Versão 1.6: F2-S7, resumo do mês e planilha, seção 11. Versão 1.5: F2-S6, documentos no mural, seção 10. Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
+Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.13 (FI-S5, cobrança por dia de feira e conta detalhada, seção 18). Versão 1.12: FI-S4, vitrine e reservas por dia, com o lugar, seção 17. Versão 1.11: FI-S3, dias na feira de cada associado e datas sem ir, seção 16. Versão 1.10: FI-S2, setores e boxes de cada lugar, seção 15. Versão 1.9: FI-S1, feira itinerante: lugares da feira e mudanças por data, seção 14. Versão 1.8: F2-S10, quem leu o comunicado, seção 13. Versão 1.7: F2-S8, Pix com valor, seção 12. Versão 1.6: F2-S7, resumo do mês e planilha, seção 11. Versão 1.5: F2-S6, documentos no mural, seção 10. Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
 
 ## 1. Instalar o app no celular
 
@@ -125,7 +125,7 @@ A feira pode acontecer cada dia num lugar (por exemplo, segunda no estacionament
 - **Primeiro passo:** o sistema começa com um lugar chamado "Local da feira", já ligado a todos os dias que existiam. Em **Lugares**, toque em **Editar** e troque pelo nome do lugar de verdade.
 - **Cadastrar os lugares:** no menu, **Lugares**. Em **Novo lugar**, escreva o nome e, se quiser, o endereço, e toque em **Adicionar lugar**. Com o endereço, a vitrine mostra o botão **Ver no mapa**, que abre o mapa no celular de quem toca. Confira o endereço tocando em **Ver no mapa** na própria lista.
 - **Lugar de cada dia:** em **Dias de feira**, cada dia marcado tem o campo **Lugar**. Escolha e toque em **Salvar dias de feira**. Um dia novo começa no primeiro lugar da lista; troque se precisar.
-- **Feira cancelada numa data** (chuva forte, evento no local): em **Lugares**, **Nova mudança**, escolha a **Data**, marque **Feira cancelada** e toque em **Marcar mudança**. A vitrine mostra "não tem feira" nessa data, e a próxima feira passa a ser a seguinte. Feira cancelada não será cobrada quando a cobrança por dia chegar.
+- **Feira cancelada numa data** (chuva forte, evento no local): em **Lugares**, **Nova mudança**, escolha a **Data**, marque **Feira cancelada** e toque em **Marcar mudança**. A vitrine mostra "não tem feira" nessa data, e a próxima feira passa a ser a seguinte. Na cobrança por dia, feira cancelada não é cobrada (seção 18).
 - **Feira em outro lugar numa data:** mesma coisa, marcando **Feira em outro lugar** e escolhendo o **Lugar desta data**. Se o lugar ainda não existe, cadastre antes. Nas outras semanas, o dia volta ao lugar de costume sozinho.
 - O **Motivo** é opcional e só a Diretoria vê. A vitrine mostra as mudanças dos próximos 60 dias.
 - Só dá para marcar hoje ou datas futuras, e só em dia da semana que tem feira. Uma mudança por data: para trocar, **Apagar** a que existe e marcar de novo.
@@ -141,7 +141,7 @@ Quando a feira muda de lugar, muda também o box e o setor de cada feirante. Por
 - **Mesmo número em outro lugar:** o box 12 de Samambaia e o box 12 do Estádio são boxes diferentes. No mesmo lugar, o número não se repete, e o nome do setor também não.
 - **Trocar o box de setor:** em **Alterar**, só aparecem os setores do mesmo lugar. Um box não muda de lugar: para outro lugar, crie um box novo lá.
 - **Feirante em vários lugares:** na ficha do associado, **Vincular box** mostra os boxes livres separados por lugar. Vincule um box em cada lugar onde ele vai. A vitrine e o cartaz mostram "Box 12 · Setor B · Samambaia". A carteirinha mostra o lugar quando o feirante tem boxes em mais de um lugar.
-- **Cobrança:** nada muda por enquanto. Na cobrança mensal por box, cada box conta, como antes: quem tem um box em cada um de 4 lugares paga 4 boxes. Para cobrar uma taxa só, deixe o valor dos boxes extras em zero (botão **Valor** do box).
+- **Cobrança:** na cobrança mensal por box, cada box conta, como antes: quem tem um box em cada um de 4 lugares paga 4 boxes. Para cobrar uma taxa só, deixe o valor dos boxes extras em zero (botão **Valor** do box).
 
 ## 16. Dias na feira de cada associado
 
@@ -163,3 +163,17 @@ A vitrine e as reservas seguem os dias de cada banca e o lugar de cada data.
 - **Reserva:** vai para a próxima data em que a banca vai, pulando as datas sem ir e as feiras canceladas. A reserva guarda o lugar, e a confirmação no WhatsApp diz onde retirar ("Local: Estacionamento de Samambaia, QS 1").
 - **Banca sem dias marcados:** aparece em todas as datas e reserva para a próxima feira, como antes.
 - **Feira cancelada com reservas:** ao marcar a data como cancelada, a mensagem diz quantas reservas aquela data tinha. Nada muda nelas sozinho: o feirante vê o aviso em cada reserva para avisar o cliente, e o cliente vê "A feira deste dia foi cancelada" no link da reserva.
+
+## 18. Cobrança por dia de feira
+
+A mensalidade pode ser calculada de três jeitos. Escolha em **Cobrança**, **Configuração de cobrança**, em **Como a mensalidade é calculada?**, e toque em **Salvar configuração**. A troca vale para as próximas mensalidades geradas; as já geradas não mudam.
+
+- **Mensal por box:** como antes. Cada box do associado conta o seu valor (ou o **Valor padrão por box**).
+- **Por dia de feira:** informe o **Valor por feira (R$)**. Cada associado paga as datas do mês em que a banca dele estava marcada (seção 16). Ex.: a Maria vai às quintas; em abril de 2027 são 5 quintas: 5 × R$ 32,50 = R$ 162,50, que vira R$ 162,00 com o arredondamento.
+- **Por dia e por lugar:** igual, mas cada lugar pode ter o seu valor. Em **Lugares**, toque em **Editar** e preencha **Valor por feira neste lugar**. Lugar sem valor usa o **Valor por feira** da configuração.
+- **Arredondar:** marcado, o total do mês vai para baixo até o real inteiro (R$ 162,50 vira R$ 162,00). Desmarque para cobrar os centavos.
+- **O que conta:** feira cancelada não conta. "Não vai nesta data" conta (a falta é paga). Quem começou ou parou no meio do mês paga só as datas em que estava marcado. Associado com todos os boxes em zero continua isento.
+- **Quem fica de fora:** associado sem nenhuma data marcada no mês não recebe mensalidade. A prévia mostra quantos ("sem feira no mês").
+- **Gerar:** em **Cobranças**, **Gerar mensalidades**. A prévia diz a regra em uso e o total. Cada mensalidade tem **Como a conta foi feita**, com as datas de cada dia, as feiras canceladas e o arredondamento. O feirante vê o mesmo na tela de mensalidades.
+- **Cancelou uma data depois de gerar:** ao marcar a data como cancelada em **Lugares**, a mensagem diz quantas mensalidades daquele mês estão em aberto e quais já foram pagas. As em aberto você cancela em **Cobranças** e gera de novo: a nova conta já tira a data. As pagas você acerta com o feirante (por exemplo, com desconto no mês seguinte). Nada muda sozinho.
+- **Mudar dias ou lugares depois de gerar:** vale o mesmo. A mensalidade gerada guarda a conta do dia em que foi gerada.

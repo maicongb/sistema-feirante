@@ -4,8 +4,11 @@ import br.org.associacaofeirantes.associacao.domain.FeiraDataExcecao;
 import br.org.associacaofeirantes.associacao.domain.LocalFeira;
 import br.org.associacaofeirantes.associacao.service.LugarService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -38,10 +41,17 @@ class LugarAdminController {
             Boolean ativo) {
     }
 
-    record LugarResposta(Long id, String nome, String endereco, boolean ativo) {
+    record LugarResposta(Long id, String nome, String endereco, boolean ativo, BigDecimal valorPorFeira) {
         static LugarResposta de(LocalFeira l) {
-            return new LugarResposta(l.id(), l.nome(), l.endereco(), l.ativo());
+            return new LugarResposta(l.id(), l.nome(), l.endereco(), l.ativo(), l.valorPorFeira());
         }
+    }
+
+    /** FI-S5: vazio (nulo) volta a usar o valor por feira geral da configuração. */
+    record ValorPorFeiraRequisicao(
+            @DecimalMin(value = "0.01", message = "O valor precisa ser maior que zero.")
+            @Digits(integer = 8, fraction = 2, message = "Use no máximo 2 casas depois da vírgula.")
+            BigDecimal valorPorFeira) {
     }
 
     record MudancaRequisicao(LocalDate data, String tipo, Long localId,
@@ -72,6 +82,13 @@ class LugarAdminController {
     LugarResposta editar(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
             @Valid @RequestBody LugarRequisicao r) {
         return LugarResposta.de(servico.editar(id, r.nome(), r.endereco(), r.ativo(),
+                Long.parseLong(jwt.getSubject())));
+    }
+
+    @PutMapping("/api/v1/admin/lugares/{id}/valor-por-feira")
+    LugarResposta definirValorPorFeira(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+            @Valid @RequestBody ValorPorFeiraRequisicao r) {
+        return LugarResposta.de(servico.definirValorPorFeira(id, r.valorPorFeira(),
                 Long.parseLong(jwt.getSubject())));
     }
 

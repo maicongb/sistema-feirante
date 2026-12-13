@@ -65,11 +65,70 @@ describe('T-A8 configuração de cobrança (S6)', () => {
       toleranciaDias: 15,
       chavePix: 'associacao@exemplo.org',
       limiteReservasPendentes: 3,
+      regraCobranca: 'MENSAL_POR_BOX',
+      arredondarParaBaixo: true,
     });
     req.flush(configuracao({ valorPadraoBox: 1234.5, diaVencimento: 10, chavePix: 'associacao@exemplo.org' }));
     await rodar(fixture);
     expect(texto(el)).toContain('Configuração salva');
     expect(campoPorRotulo(el, 'Valor padrão por box (R$)').value).toBe('1234,50');
+  });
+
+  it('FI-S5: cobra por dia de feira com o valor por feira e o arredondamento', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend, configuracao({ valorPadraoBox: 130, diaVencimento: 10 }));
+    expect(texto(el)).toContain('Como a mensalidade é calculada?');
+    const porDia = [...el.querySelectorAll<HTMLInputElement>('input[name="regra"]')].find((i) => i.value === 'POR_DIA')!;
+    porDia.click();
+    porDia.dispatchEvent(new Event('change'));
+    await estabilizar(fixture);
+    expect(el.textContent).not.toContain('Valor padrão por box (R$)');
+
+    submeter(el);
+    await rodar(fixture);
+    backend.expectNone(`${ADMIN}/configuracao`);
+    expect(texto(el)).toContain('Informe o valor por feira para cobrar por dia de feira.');
+
+    digitar(el, 'Valor por feira (R$)', '32,50');
+    const arredondar = el.querySelector<HTMLInputElement>('.arredondar input')!;
+    expect(arredondar.checked).toBe(true);
+    arredondar.click();
+    arredondar.dispatchEvent(new Event('change'));
+    submeter(el);
+    const req = backend.expectOne(`${ADMIN}/configuracao`);
+    expect(req.request.body).toEqual({
+      valorPadraoBox: 130,
+      diaVencimento: 10,
+      toleranciaDias: 15,
+      limiteReservasPendentes: 3,
+      regraCobranca: 'POR_DIA',
+      valorPorFeira: 32.5,
+      arredondarParaBaixo: false,
+    });
+    req.flush(
+      configuracao({
+        valorPadraoBox: 130,
+        diaVencimento: 10,
+        regraCobranca: 'POR_DIA',
+        valorPorFeira: 32.5,
+        arredondarParaBaixo: false,
+      }),
+    );
+    await rodar(fixture);
+    expect(texto(el)).toContain('Configuração salva');
+    expect(campoPorRotulo(el, 'Valor por feira (R$)').value).toBe('32,50');
+  });
+
+  it('FI-S5: por dia e por lugar abre com o valor salvo e explica o valor dos lugares', async () => {
+    const backend = preparar();
+    const { el } = await abrir(
+      backend,
+      configuracao({ regraCobranca: 'POR_DIA_E_LOCAL', valorPorFeira: 32.5, arredondarParaBaixo: true }),
+    );
+    const marcada = el.querySelector<HTMLInputElement>('input[name="regra"]:checked')!;
+    expect(marcada.value).toBe('POR_DIA_E_LOCAL');
+    expect(campoPorRotulo(el, 'Valor por feira (R$)').value).toBe('32,50');
+    expect(texto(el)).toContain('O valor de cada lugar fica em Dias de feira, Lugares.');
   });
 
   it('recusa dia 29, tolerância 91 e valor zero sem chamar a API', async () => {
@@ -123,6 +182,8 @@ describe('T-A8 configuração de cobrança (S6)', () => {
       chavePix: 'feira@associacao.org',
       pixNomeRecebedor: 'Associação dos Feirantes',
       pixCidade: 'São Paulo',
+      regraCobranca: 'MENSAL_POR_BOX',
+      arredondarParaBaixo: true,
     });
     req.flush(
       configuracao({
@@ -277,6 +338,36 @@ describe('T-A9 cobranças (S6)', () => {
     backend.expectOne((r) => r.url === `${ADMIN}/lancamentos`).flush(pagina([]));
     await rodar(fixture);
     expect(texto(el)).toContain('2 mensalidades criadas');
+  });
+
+  it('FI-S5: a prévia diz a regra e quem fica sem feira no mês; o lançamento mostra como a conta foi feita', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend, [
+      lancamento({
+        id: 1,
+        itens: [{ descricao: 'Segundas · Local da feira (05, 12/04): 2 × R$ 32,50 = R$ 65,00', valor: 65 }],
+      }),
+      lancamento({ id: 2 }),
+    ]);
+    const detalhes = el.querySelectorAll('details');
+    expect(detalhes.length).toBe(1);
+    expect(detalhes[0].textContent).toContain('Como a conta foi feita');
+    expect(detalhes[0].textContent).toContain('2 × R$ 32,50 = R$ 65,00');
+
+    botaoPorTexto(el, 'Gerar mensalidades').click();
+    await estabilizar(fixture);
+    backend.expectOne((r) => r.url === `${ADMIN}/mensalidades/previa`).flush({
+      competencia: '2026-12',
+      vencimento: '2026-12-10',
+      associadosAbrangidos: 1,
+      valorTotal: 65,
+      jaGeradas: 0,
+      regra: 'POR_DIA',
+      ignoradasPorMotivo: [{ motivo: 'SEM_FEIRA_NO_MES', quantidade: 2 }],
+    });
+    await rodar(fixture);
+    expect(texto(el)).toContain('Regra: por dia de feira.');
+    expect(texto(el)).toContain('2 sem feira no mês: não recebem agora.');
   });
 
   it('S7: filtro "Pagamento informado" pede só os informados e mostra o selo com a data', async () => {

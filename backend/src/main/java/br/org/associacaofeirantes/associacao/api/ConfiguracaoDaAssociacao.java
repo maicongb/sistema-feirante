@@ -9,9 +9,24 @@ public interface ConfiguracaoDaAssociacao {
 
     /**
      * Campos que a Diretoria ainda não preencheu vêm nulos. A tolerância tem padrão de 15 dias. Nome do recebedor e
-     * cidade (F2-S8) servem só ao Pix Copia e Cola com valor.
+     * cidade (F2-S8) servem só ao Pix Copia e Cola com valor. Regra, valor por feira e arredondamento (FI-S5) dizem
+     * como a mensalidade é calculada.
      */
     record Configuracao(BigDecimal valorPadraoBox, Integer diaVencimento, int toleranciaDias, String chavePix,
-            String whatsappAssociacao, int limiteReservasPendentes, String pixNomeRecebedor, String pixCidade) {
+            String whatsappAssociacao, int limiteReservasPendentes, String pixNomeRecebedor, String pixCidade,
+            Regra regraCobranca, BigDecimal valorPorFeira, boolean arredondarParaBaixo) {
+    }
+
+    /**
+     * FI-S5: como a mensalidade é calculada. {@code MENSAL_POR_BOX} é a regra de antes (soma dos boxes);
+     * {@code POR_DIA} cobra o valor por feira de cada data do mês em que a banca estava marcada para ir;
+     * {@code POR_DIA_E_LOCAL} é igual, com o valor próprio de cada lugar quando ele tem um.
+     */
+    enum Regra {
+        MENSAL_POR_BOX, POR_DIA, POR_DIA_E_LOCAL;
+
+        public boolean porDia() {
+            return this != MENSAL_POR_BOX;
+        }
     }
 }

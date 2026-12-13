@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { ApiService, ConfiguracaoCobranca, PixComValor } from '../../../core/http/api.service';
+import { ApiService, ConfiguracaoCobranca, PixComValor, RegraCobranca } from '../../../core/http/api.service';
 import { paraErroApi } from '../../../core/http/erro-api';
 import { Botao } from '../../../shared/ui/botao';
 import { Campo } from '../../../shared/ui/campo';
@@ -70,15 +70,53 @@ function textoDoPix(entrada: string, tamanho: number, mensagemDeTamanho: string)
         <form (submit)="salvar($event)" novalidate>
           <section aria-labelledby="sec-mensalidade">
             <h2 id="sec-mensalidade">Mensalidade</h2>
-            <app-campo
-              rotulo="Valor padrão por box (R$)"
-              [(valor)]="valorPadrao"
-              [erro]="erros().valorPadraoBox ?? null"
-              modoDeEntrada="decimal"
-              dica="Sem valor padrão não é possível gerar mensalidades."
-              [maximo]="12"
-              autocompletar="off"
-            />
+            <fieldset class="regra">
+              <legend>Como a mensalidade é calculada?</legend>
+              @for (opcao of regras; track opcao.valor) {
+                <label>
+                  <input
+                    type="radio"
+                    name="regra"
+                    [value]="opcao.valor"
+                    [checked]="regra() === opcao.valor"
+                    (change)="regra.set(opcao.valor)"
+                  />
+                  <span>
+                    <strong>{{ opcao.nome }}</strong>
+                    <span class="explica">{{ opcao.explica }}</span>
+                  </span>
+                </label>
+              }
+            </fieldset>
+            @if (regra() === 'MENSAL_POR_BOX') {
+              <app-campo
+                rotulo="Valor padrão por box (R$)"
+                [(valor)]="valorPadrao"
+                [erro]="erros().valorPadraoBox ?? null"
+                modoDeEntrada="decimal"
+                dica="Sem valor padrão não é possível gerar mensalidades."
+                [maximo]="12"
+                autocompletar="off"
+              />
+            } @else {
+              <app-campo
+                rotulo="Valor por feira (R$)"
+                [(valor)]="valorPorFeira"
+                [erro]="erros().valorPorFeira ?? null"
+                modoDeEntrada="decimal"
+                [dica]="
+                  regra() === 'POR_DIA_E_LOCAL'
+                    ? 'Vale para os lugares sem valor próprio. O valor de cada lugar fica em Dias de feira, Lugares.'
+                    : 'Exemplo: R$ 32,50 por feira dá R$ 130,00 em mês de 4 quintas.'
+                "
+                [maximo]="12"
+                autocompletar="off"
+              />
+              <label class="arredondar">
+                <input type="checkbox" [checked]="arredondar()" (change)="arredondar.set($any($event.target).checked)" />
+                Arredondar o total do mês para baixo até o real inteiro (R$ 162,50 vira R$ 162,00)
+              </label>
+            }
             <app-campo
               rotulo="Dia do vencimento (1 a 28)"
               [(valor)]="diaVencimento"
@@ -174,6 +212,37 @@ function textoDoPix(entrada: string, tamanho: number, mensagemDeTamanho: string)
     .pix-com-valor {
       margin: 0;
     }
+    .regra {
+      display: grid;
+      gap: var(--feira-espaco-2);
+      margin: 0;
+      padding: 0;
+      border: none;
+    }
+    .regra legend {
+      margin-bottom: var(--feira-espaco-2);
+      font-weight: 600;
+    }
+    .regra label,
+    .arredondar {
+      display: flex;
+      gap: var(--feira-espaco-3);
+      align-items: center;
+      min-height: 48px;
+    }
+    .regra label > span {
+      display: grid;
+    }
+    .regra input,
+    .arredondar input {
+      flex: none;
+      transform: scale(1.4);
+      accent-color: var(--feira-primaria);
+    }
+    .explica {
+      color: var(--feira-neutro);
+      font-size: var(--feira-fonte-apoio);
+    }
     .voltar {
       color: var(--feira-primaria);
       font-weight: 600;
@@ -199,6 +268,23 @@ export class ConfiguracaoCobrancaTela implements OnInit {
   protected readonly limite = signal('');
   protected readonly pixNomeRecebedor = signal('');
   protected readonly pixCidade = signal('');
+  /** FI-S5: regra de cobrança, valor por feira e arredondamento. */
+  protected readonly regra = signal<RegraCobranca>('MENSAL_POR_BOX');
+  protected readonly valorPorFeira = signal('');
+  protected readonly arredondar = signal(true);
+  protected readonly regras: { valor: RegraCobranca; nome: string; explica: string }[] = [
+    { valor: 'MENSAL_POR_BOX', nome: 'Mensal por box', explica: 'Soma dos boxes de cada associado, como antes.' },
+    {
+      valor: 'POR_DIA',
+      nome: 'Por dia de feira',
+      explica: 'Valor por feira vezes as datas do mês em que a banca estava marcada. Feira cancelada não conta.',
+    },
+    {
+      valor: 'POR_DIA_E_LOCAL',
+      nome: 'Por dia e por lugar',
+      explica: 'Igual ao por dia, mas cada lugar pode ter o seu valor por feira.',
+    },
+  ];
   /** Como o servidor vê o Pix com valor depois de carregar ou salvar (C-11 da F2-S8). */
   protected readonly pixComValor = signal<PixComValor | null>(null);
 
@@ -226,6 +312,9 @@ export class ConfiguracaoCobrancaTela implements OnInit {
     this.pixNomeRecebedor.set(c.pixNomeRecebedor ?? '');
     this.pixCidade.set(c.pixCidade ?? '');
     this.pixComValor.set(c.pixComValor ?? null);
+    this.regra.set(c.regraCobranca ?? 'MENSAL_POR_BOX');
+    this.valorPorFeira.set(c.valorPorFeira === undefined || c.valorPorFeira === null ? '' : valorParaCampo(c.valorPorFeira));
+    this.arredondar.set(c.arredondarParaBaixo ?? true);
   }
 
   protected textoPixComValor(pix: PixComValor): string {
@@ -240,7 +329,12 @@ export class ConfiguracaoCobrancaTela implements OnInit {
   /** Confere o que dá para conferir no aparelho; o servidor repete as mesmas regras. */
   private montar(): { corpo?: ConfiguracaoCobranca; erros: Erros } {
     const erros: Erros = {};
-    const corpo: ConfiguracaoCobranca = { toleranciaDias: 15, limiteReservasPendentes: 3 };
+    const corpo: ConfiguracaoCobranca = {
+      toleranciaDias: 15,
+      limiteReservasPendentes: 3,
+      regraCobranca: this.regra(),
+      arredondarParaBaixo: this.arredondar(),
+    };
 
     const valorTexto = this.valorPadrao().trim();
     if (valorTexto) {
@@ -250,6 +344,17 @@ export class ConfiguracaoCobrancaTela implements OnInit {
       } else {
         corpo.valorPadraoBox = valor;
       }
+    }
+    const porFeiraTexto = this.valorPorFeira().trim();
+    if (porFeiraTexto) {
+      const valor = lerDinheiro(porFeiraTexto);
+      if (valor === null || valor <= 0) {
+        erros.valorPorFeira = 'Informe um valor maior que zero, como 32,50.';
+      } else {
+        corpo.valorPorFeira = valor;
+      }
+    } else if (this.regra() !== 'MENSAL_POR_BOX') {
+      erros.valorPorFeira = 'Informe o valor por feira para cobrar por dia de feira.';
     }
     const diaTexto = this.diaVencimento().trim();
     if (diaTexto) {

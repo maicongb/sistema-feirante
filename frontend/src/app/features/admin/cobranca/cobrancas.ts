@@ -19,6 +19,7 @@ import { DialogoConfirmacao } from '../../../shared/ui/dialogo-confirmacao';
 import { EstadoVazio } from '../../../shared/ui/estado-vazio';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
 import { Icone } from '../../../shared/ui/icone';
+import { ItensDaConta } from '../../../shared/ui/itens-da-conta';
 import { SeloComprovante } from '../../../shared/ui/selo-comprovante';
 import { SeloInformado } from '../../../shared/ui/selo-informado';
 import { SeloLancamento } from '../../../shared/ui/selo-lancamento';
@@ -55,6 +56,14 @@ const MOTIVOS: Record<string, string> = {
   JA_GERADA: 'que já tinham a mensalidade',
   SEM_BOX: 'sem box',
   ISENTO: 'com box isento',
+  SEM_FEIRA_NO_MES: 'sem feira no mês',
+};
+
+/** FI-S5: a regra da configuração, dita na prévia para a Diretoria saber como cada valor foi calculado. */
+const REGRAS: Record<string, string> = {
+  MENSAL_POR_BOX: 'Regra: mensal por box.',
+  POR_DIA: 'Regra: por dia de feira. Cada associado paga as feiras dos dias da banca no mês.',
+  POR_DIA_E_LOCAL: 'Regra: por dia e por lugar. Cada feira vale o valor do seu lugar.',
 };
 
 type Dialogo =
@@ -79,6 +88,7 @@ type Dialogo =
     EstadoVazio,
     FaixaAviso,
     Icone,
+    ItensDaConta,
     RouterLink,
     SeloComprovante,
     SeloInformado,
@@ -165,6 +175,7 @@ type Dialogo =
                   }
                 </div>
                 <p>{{ l.descricao }} · {{ dinheiro(l.valor) }}</p>
+                <app-itens-da-conta [itens]="l.itens" />
                 <p class="apoio">
                   Vence em {{ data(l.vencimento) }}
                   @if (l.pagoEm) {
@@ -256,6 +267,9 @@ type Dialogo =
                 receber, num total de <strong>{{ dinheiro(p.valorTotal) }}</strong>, com vencimento em
                 {{ data(p.vencimento) }}.
               </p>
+              @if (regra(p.regra); as r) {
+                <p class="apoio">{{ r }}</p>
+              }
               @for (i of p.ignoradasPorMotivo; track i.motivo) {
                 <p class="apoio">{{ i.quantidade }} {{ motivo(i.motivo) }}: não recebem agora.</p>
               }
@@ -530,6 +544,10 @@ export class Cobrancas implements OnInit {
     const id = Number(this.associadoIdEntrada());
     this.associadoId.set(Number.isInteger(id) && id > 0 ? id : null);
     this.carregar(0);
+  }
+
+  protected regra(r: string | undefined): string | null {
+    return r ? (REGRAS[r] ?? null) : null;
   }
 
   protected motivo(m: string): string {
