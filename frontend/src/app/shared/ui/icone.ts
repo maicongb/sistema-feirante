@@ -14,7 +14,11 @@ export type NomeIcone =
   | 'info'
   | 'sincronizar'
   | 'busca'
-  | 'conversa';
+  | 'conversa'
+  | 'cesta'
+  | 'produto'
+  | 'banca'
+  | 'carteirinha';
 
 /** Ícones SVG embutidos, decorativos (o sentido vem sempre do texto ao lado). */
 @Component({
@@ -77,6 +81,21 @@ export type NomeIcone =
         }
         @case ('conversa') {
           <path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z" />
+        }
+        @case ('cesta') {
+          <path d="M4 9h16l-2 11H6zM8 9l4-5 4 5" />
+        }
+        @case ('produto') {
+          <circle cx="12" cy="14" r="7" />
+          <path d="M12 7c0-2 1-3 3-4" />
+        }
+        @case ('banca') {
+          <path d="M3 9l2-5h14l2 5zM5 9v11M19 9v11M3 20h18" />
+        }
+        @case ('carteirinha') {
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <circle cx="9" cy="11" r="2" />
+          <path d="M14 10h4M14 14h4" />
         }
         @case ('info') {
           <circle cx="12" cy="12" r="9" />

@@ -48,7 +48,8 @@ interface FotoGuardada {
         </button>
       </header>
       @if (dados(); as c) {
-        <app-cartao>
+        <app-cartao class="carteira">
+          <p class="faixa-marca"><span>Feira Livre <span class="noturna">Noturna</span></span><span>Associado</span></p>
           <div class="corpo">
             <div class="identidade">
               @if (foto(); as src) {
@@ -118,10 +119,29 @@ interface FotoGuardada {
     }
   `,
   styles: `
+    /* Cara de carteirinha: faixa verde-mata com o nome da feira, número do box em destaque. */
+    .carteira {
+      padding: 0;
+      overflow: hidden;
+    }
+    .faixa-marca {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--feira-espaco-2);
+      padding: var(--feira-espaco-1) var(--feira-espaco-3);
+      background: var(--feira-marca);
+      color: var(--feira-sobre-marca);
+      font-size: var(--feira-fonte-apoio);
+      font-weight: 700;
+    }
+    .faixa-marca .noturna {
+      color: var(--feira-destaque);
+    }
     .corpo {
       display: grid;
-      gap: var(--feira-espaco-3);
+      gap: var(--feira-espaco-2);
       justify-items: start;
+      padding: var(--feira-espaco-3);
     }
     .identidade {
       display: flex;
@@ -140,16 +160,18 @@ interface FotoGuardada {
       height: 110px;
       object-fit: cover;
       border-radius: var(--feira-raio);
-      border: 1px solid var(--feira-borda);
+      border: 2px solid var(--feira-primaria);
     }
     .nome {
-      font-size: var(--feira-fonte-titulo);
-      font-weight: 700;
-      line-height: 1.25;
+      font-family: var(--feira-fonte-marca);
+      font-size: var(--feira-fonte-secao);
+      font-weight: 900;
+      line-height: 1.2;
       overflow-wrap: anywhere;
     }
     .telefone {
-      font-size: var(--feira-fonte-secao);
+      font-size: var(--feira-fonte-corpo);
+      color: var(--feira-texto-2);
       font-variant-numeric: tabular-nums;
     }
     .topo {
@@ -161,10 +183,10 @@ interface FotoGuardada {
     .contagem {
       min-width: 1.75em;
       padding: 0 var(--feira-espaco-2);
-      border-radius: var(--feira-raio);
-      background: var(--feira-primaria);
-      color: var(--feira-sobre-primaria);
-      font-weight: 700;
+      border-radius: var(--feira-raio-pilula);
+      background: var(--feira-destaque);
+      color: var(--feira-sobre-destaque);
+      font-weight: 800;
     }
     .acoes-duplas {
       display: grid;
@@ -174,18 +196,31 @@ interface FotoGuardada {
     .boxes {
       display: grid;
       gap: var(--feira-espaco-1);
+      width: 100%;
       margin: 0;
-      padding: 0;
+      padding: var(--feira-espaco-2) 0 0;
+      border-top: 1px dashed var(--feira-superficie-borda);
       list-style: none;
-      font-size: var(--feira-fonte-secao);
+      font-size: var(--feira-fonte-corpo);
       overflow-wrap: anywhere;
+    }
+    .boxes strong {
+      color: var(--feira-primaria);
+      font-family: var(--feira-fonte-marca);
+      font-size: var(--feira-fonte-secao);
+      font-weight: 900;
     }
     .dias {
       display: grid;
       gap: var(--feira-espaco-1);
+      width: 100%;
       margin: 0;
-      padding: 0;
+      padding: var(--feira-espaco-1) var(--feira-espaco-2);
+      border-radius: var(--feira-raio);
+      background: var(--feira-pagina);
+      color: var(--feira-texto-2);
       list-style: none;
+      font-size: var(--feira-fonte-apoio);
       overflow-wrap: anywhere;
     }
   `,

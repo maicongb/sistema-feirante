@@ -9,6 +9,7 @@ import { Botao } from '../../../shared/ui/botao';
 import { CampoPin } from '../../../shared/ui/campo-pin';
 import { CampoTelefone } from '../../../shared/ui/campo-telefone';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
+import { Marca } from '../../../shared/ui/marca';
 import { focarPrimeiroErro } from '../../../shared/util/foco';
 import { telefoneValido } from '../../../shared/util/telefone';
 
@@ -16,8 +17,9 @@ import { telefoneValido } from '../../../shared/util/telefone';
 @Component({
   selector: 'app-entrar-feirante',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Botao, CampoPin, CampoTelefone, FaixaAviso, RouterLink],
+  imports: [Botao, CampoPin, CampoTelefone, FaixaAviso, Marca, RouterLink],
   template: `
+    <div class="toldo" aria-hidden="true"></div>
     <main class="tela">
       @if (!conexao.online() || semConexao()) {
         <app-faixa-aviso variante="offline">{{ mensagemSemConexao }}</app-faixa-aviso>
@@ -25,6 +27,7 @@ import { telefoneValido } from '../../../shared/util/telefone';
       @if (sessoes.aviso(); as aviso) {
         <app-faixa-aviso variante="alerta">{{ aviso }}</app-faixa-aviso>
       }
+      <app-marca />
       <h1>Entrar</h1>
       <p class="apoio">Use o telefone e o PIN que a associação te deu.</p>
       <form (submit)="entrar($event)" novalidate>
@@ -40,6 +43,17 @@ import { telefoneValido } from '../../../shared/util/telefone';
     </main>
   `,
   styles: `
+    /* O toldo fica em cima e a tela ocupa o resto da altura, sem rolar à toa. */
+    :host {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+    }
+    .tela {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+    }
     form {
       display: flex;
       flex: 1;

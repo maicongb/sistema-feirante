@@ -23,6 +23,7 @@ import { EstadoVazio } from '../../shared/ui/estado-vazio';
 import { FaixaAviso } from '../../shared/ui/faixa-aviso';
 import { FaixaConexao } from '../../shared/ui/faixa-conexao';
 import { Icone } from '../../shared/ui/icone';
+import { Marca } from '../../shared/ui/marca';
 import { SeloDisponibilidade } from '../../shared/ui/selo-disponibilidade';
 import { formatarData, nomeDoDia } from '../../shared/util/data';
 import { linkDoMapa } from '../../shared/util/mapa';
@@ -55,17 +56,26 @@ interface Lista<T> {
     FaixaAviso,
     FaixaConexao,
     Icone,
+    Marca,
     NgTemplateOutlet,
     RouterLink,
     SeloDisponibilidade,
   ],
   template: `
     <app-faixa-conexao />
+    <!-- Cabeçalho com a cara do cartaz do Instagram: verde-mata, toldo listrado e o convite. -->
+    <header class="hero">
+      <div class="toldo" aria-hidden="true"></div>
+      <div class="hero__miolo">
+        <div class="topo">
+          <h1><app-marca [sobreEscuro]="true" /></h1>
+          <a class="feirante" routerLink="/entrar">Sou feirante</a>
+        </div>
+        <p class="convite">Vem pra feira noturna!</p>
+        <p>Sabores, encontros e produtos fresquinhos esperam por você.</p>
+      </div>
+    </header>
     <main class="tela">
-      <header class="topo">
-        <h1>Feira</h1>
-        <a class="feirante" routerLink="/entrar">Sou feirante</a>
-      </header>
 
       <app-avisos-da-feira />
 
@@ -125,11 +135,12 @@ interface Lista<T> {
       </form>
 
       @if (datas().length) {
-        <div class="categorias" role="group" aria-label="Dia da feira">
+        <div class="categorias dias-da-feira" role="group" aria-label="Dia da feira">
           <button type="button" class="filtro" [attr.aria-pressed]="!dataEscolhida()" (click)="escolherData(null)">Todas as bancas</button>
           @for (d of datas(); track d.data) {
-            <button type="button" class="filtro" [attr.aria-pressed]="dataEscolhida() === d.data" (click)="escolherData(d.data)">
-              {{ rotuloDaData(d) }}
+            <!-- Data em cima e lugar embaixo; o " · " fica só para o leitor de tela (e o texto segue "Qua 14/04 · Lugar"). -->
+            <button type="button" class="filtro filtro--dia" [attr.aria-pressed]="dataEscolhida() === d.data" (click)="escolherData(d.data)">
+              <strong>@if (dataEscolhida() === d.data) {<app-icone nome="confere" />}{{ diaCurto(d) }}</strong>@if (d.local) {<span class="oculto"> · </span><span>{{ d.local.nome }}</span>}
             </button>
           }
         </div>
@@ -137,7 +148,7 @@ interface Lista<T> {
 
       @if (categorias().length) {
         <div class="categorias" role="group" aria-label="Categorias">
-          <button type="button" class="filtro" [attr.aria-pressed]="!categoriaId()" (click)="filtrar(null)">Todas</button>
+          <button type="button" class="filtro" [attr.aria-pressed]="!categoriaId()" (click)="filtrar(null)">@if (!categoriaId()) {<app-icone nome="confere" />}Todas</button>
           @for (c of categorias(); track c.id) {
             <button
               type="button"
@@ -145,7 +156,7 @@ interface Lista<T> {
               [attr.aria-pressed]="categoriaId() === c.id"
               (click)="filtrar(c.id)"
             >
-              {{ c.nome }}
+              @if (categoriaId() === c.id) {<app-icone nome="confere" />}{{ c.nome }}
             </button>
           }
         </div>
@@ -217,9 +228,11 @@ interface Lista<T> {
             <h2 id="titulo-bancas">Bancas</h2>
             <ul class="itens">
               @for (b of lista.itens; track b.id) {
-                <li class="item" [class.com-foto]="!!b.fotoId">
+                <li class="item" [class.com-foto]="!!b.fotoId" [class.com-inicial]="!b.fotoId">
                   @if (b.fotoId) {
                     <img class="miniatura" [src]="foto(b.fotoId)" alt="" width="56" height="56" loading="lazy" decoding="async" />
+                  } @else {
+                    <span class="miniatura inicial" aria-hidden="true">{{ b.nome.charAt(0) }}</span>
                   }
                   <a class="nome link" [routerLink]="['/bancas', b.id]">{{ b.nome }}</a>
                   @for (box of b.boxes; track $index) {
@@ -239,11 +252,35 @@ interface Lista<T> {
     </main>
   `,
   styles: `
+    .hero {
+      background: var(--feira-marca);
+      color: var(--feira-sobre-marca);
+    }
+    .hero__miolo {
+      display: grid;
+      gap: var(--feira-espaco-2);
+      max-width: 720px;
+      margin: 0 auto;
+      padding: var(--feira-espaco-1) var(--feira-espaco-4) var(--feira-espaco-5);
+    }
+    .hero :focus-visible {
+      outline-color: var(--feira-destaque);
+    }
     .topo {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: var(--feira-espaco-3);
+    }
+    .convite {
+      font-family: var(--feira-fonte-marca);
+      font-size: var(--feira-fonte-titulo);
+      font-weight: 900;
+      line-height: 1.1;
+    }
+    .hero .feirante {
+      color: var(--feira-sobre-marca);
+      text-underline-offset: 3px;
     }
     .feirante,
     .link {
@@ -254,15 +291,23 @@ interface Lista<T> {
       font-weight: 700;
       overflow-wrap: anywhere;
     }
+    /* A próxima feira é o destaque da tela: cartão amarelo-claro com contorno amarelo. */
     .dias {
       display: grid;
       gap: var(--feira-espaco-2);
       padding: var(--feira-espaco-3);
+      border: var(--feira-borda-controle) solid var(--feira-destaque);
       border-radius: var(--feira-raio);
-      background: var(--feira-superficie);
+      background: var(--feira-destaque-fundo);
+    }
+    .dias .link {
+      color: var(--feira-primaria-forte);
     }
     .proxima {
       font-size: var(--feira-fonte-corpo);
+    }
+    .proxima strong {
+      color: var(--feira-laranja-texto);
     }
     .titulo-mudancas {
       margin: 0;
@@ -289,11 +334,15 @@ interface Lista<T> {
       flex-wrap: wrap;
       gap: var(--feira-espaco-2);
     }
+    /* Filtros em pílula; o escolhido fica verde e com o ✓, além do aria-pressed: nunca só pela cor. */
     .filtro {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--feira-espaco-1);
       min-height: var(--feira-alvo);
       padding: 0 var(--feira-espaco-4);
       border: var(--feira-borda-controle) solid var(--feira-borda);
-      border-radius: var(--feira-raio);
+      border-radius: var(--feira-raio-pilula);
       background: var(--feira-fundo);
       color: var(--feira-texto);
       font-size: var(--feira-fonte-apoio);
@@ -304,6 +353,30 @@ interface Lista<T> {
       border-color: var(--feira-primaria);
       background: var(--feira-primaria);
       color: var(--feira-sobre-primaria);
+      font-weight: 800;
+    }
+    /* Dias da feira em duas colunas: data em cima, lugar embaixo. */
+    .dias-da-feira {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .filtro--dia {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 0;
+      padding: var(--feira-espaco-1) var(--feira-espaco-3);
+      border-radius: var(--feira-raio);
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+    .filtro--dia strong {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--feira-espaco-1);
+    }
+    .filtro--dia span:not(.oculto) {
+      font-weight: 400;
     }
     .secao {
       display: grid;
@@ -323,20 +396,28 @@ interface Lista<T> {
       padding: var(--feira-espaco-3);
       border-radius: var(--feira-raio);
       background: var(--feira-superficie);
+      box-shadow: inset 0 0 0 1px var(--feira-superficie-borda);
     }
     .item .nome {
       font-weight: 700;
       overflow-wrap: anywhere;
     }
+    a.nome {
+      font-family: var(--feira-fonte-marca);
+      font-size: var(--feira-fonte-corpo);
+      font-weight: 900;
+    }
     .indisponivel .nome {
       text-decoration: line-through;
     }
     /* F2-S3: miniatura à esquerda, com tamanho fixo para a página não pular quando a foto chega. */
-    .item.com-foto {
+    .item.com-foto,
+    .item.com-inicial {
       grid-template-columns: 56px minmax(0, 1fr);
       column-gap: var(--feira-espaco-3);
     }
-    .item.com-foto > :not(.miniatura) {
+    .item.com-foto > :not(.miniatura),
+    .item.com-inicial > :not(.miniatura) {
       grid-column: 2;
     }
     .miniatura {
@@ -347,6 +428,17 @@ interface Lista<T> {
       object-fit: cover;
       border-radius: var(--feira-raio);
       background: var(--feira-neutro-fundo);
+    }
+    /* Banca sem foto: a inicial do nome no lugar da miniatura, para a lista não ficar desalinhada. */
+    .inicial {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--feira-sucesso-fundo);
+      color: var(--feira-marca);
+      font-family: var(--feira-fonte-marca);
+      font-size: var(--feira-fonte-destaque);
+      font-weight: 900;
     }
   `,
 })
@@ -466,9 +558,9 @@ export class Vitrine {
   }
 
   /** "Qui 15/04 · Samambaia". */
-  protected rotuloDaData(d: DataDaFeira): string {
-    const dia = `${nomeDoDia(d.diaSemana).slice(0, 3)} ${this.dataCurta(d.data)}`;
-    return d.local ? `${dia} · ${d.local.nome}` : dia;
+  /** "Qua 14/04": a data do botão de dia; o lugar vai embaixo, no mesmo botão. */
+  protected diaCurto(d: DataDaFeira): string {
+    return `${nomeDoDia(d.diaSemana).slice(0, 3)} ${this.dataCurta(d.data)}`;
   }
 
   protected limpar(): void {

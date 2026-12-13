@@ -311,6 +311,7 @@ const FILTROS: { rotulo: string; valor: Filtro }[] = [
       padding: var(--feira-espaco-3);
       border-radius: var(--feira-raio);
       background: var(--feira-superficie);
+      box-shadow: inset 0 0 0 1px var(--feira-superficie-borda);
     }
     .titulo {
       font-size: var(--feira-fonte-secao);

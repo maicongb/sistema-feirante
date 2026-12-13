@@ -115,6 +115,7 @@ const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
       border: none;
       border-radius: var(--feira-raio);
       background: var(--feira-superficie);
+      box-shadow: inset 0 0 0 1px var(--feira-superficie-borda);
     }
     .dia {
       display: flex;

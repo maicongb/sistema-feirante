@@ -85,6 +85,7 @@ import { ComunicadosFeirante } from './comunicados-feirante';
       border: var(--feira-borda-controle) solid transparent;
       border-radius: var(--feira-raio);
       background: var(--feira-superficie);
+      box-shadow: inset 0 0 0 1px var(--feira-superficie-borda);
     }
     .comunicado.novo {
       border-color: var(--feira-info);

@@ -184,6 +184,7 @@ import { ComprovanteDoLancamento } from './comprovante-do-lancamento';
       padding: var(--feira-espaco-3);
       border-radius: var(--feira-raio);
       background: var(--feira-superficie);
+      box-shadow: inset 0 0 0 1px var(--feira-superficie-borda);
       font-size: var(--feira-fonte-secao);
       font-weight: 700;
       overflow-wrap: anywhere;
@@ -222,6 +223,7 @@ import { ComprovanteDoLancamento } from './comprovante-do-lancamento';
       padding: var(--feira-espaco-3);
       border-radius: var(--feira-raio);
       background: var(--feira-superficie);
+      box-shadow: inset 0 0 0 1px var(--feira-superficie-borda);
     }
     .topo {
       display: flex;

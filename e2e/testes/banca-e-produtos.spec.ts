@@ -11,7 +11,7 @@ test.describe('Banca e produtos do feirante (US-26, US-27, critério 1 da S3)', 
     await expect(page).toHaveURL(/\/carteirinha$/);
 
     const navegacao = page.getByRole('navigation', { name: 'Feirante' });
-    await navegacao.getByRole('link', { name: 'Minha banca' }).click();
+    await navegacao.getByRole('link', { name: 'Banca', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Minha banca' })).toBeVisible();
     await expect(page.getByText('Este nome aparece na vitrine. Troque se quiser.')).toBeVisible();
     await expect(page.getByText('Cadastre um produto para sua banca aparecer na vitrine.')).toBeVisible();
@@ -39,7 +39,7 @@ test.describe('Banca e produtos do feirante (US-26, US-27, critério 1 da S3)', 
     await expect(item).toContainText('Hortifrúti · R$ 8,00/kg');
     await expect(item.getByRole('button', { name: comProduto('Disponível', produto) })).toHaveAttribute('aria-pressed', 'true');
 
-    await navegacao.getByRole('link', { name: 'Minha banca' }).click();
+    await navegacao.getByRole('link', { name: 'Banca', exact: true }).click();
     await expect(page.getByText('Sua banca aparece na vitrine.')).toBeVisible();
 
     // Visitante (sem login, sem cache do feirante) acha a banca pela busca.

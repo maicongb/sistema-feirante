@@ -51,6 +51,32 @@ const PARES_TEXTO: [string, string][] = [
   ['feira-sobre-primaria', 'feira-faixa-reconectando'],
   ['feira-sobre-primaria', 'feira-faixa-falha'],
   ['feira-sobre-primaria', 'feira-perigo'],
+  // v2.0 (identidade da Feira Noturna): fundo creme da página e cores da marca.
+  ['feira-texto', 'feira-pagina'],
+  ['feira-texto-2', 'feira-pagina'],
+  ['feira-primaria', 'feira-pagina'],
+  ['feira-marca', 'feira-pagina'],
+  ['feira-marca', 'feira-fundo'],
+  ['feira-sobre-marca', 'feira-marca'],
+  ['feira-sobre-primaria', 'feira-primaria-forte'],
+  ['feira-sobre-destaque', 'feira-destaque'],
+  ['feira-texto', 'feira-destaque-fundo'],
+  ['feira-marca', 'feira-destaque-fundo'],
+  ['feira-laranja-texto', 'feira-pagina'],
+  ['feira-laranja-texto', 'feira-fundo'],
+  // Cartão amarelo da próxima feira na vitrine.
+  ['feira-texto-2', 'feira-destaque-fundo'],
+  ['feira-laranja-texto', 'feira-destaque-fundo'],
+  ['feira-primaria-forte', 'feira-destaque-fundo'],
+  // Banca sem foto: a inicial sobre o verde-claro.
+  ['feira-marca', 'feira-sucesso-fundo'],
+  ['feira-sucesso', 'feira-pagina'],
+  ['feira-alerta', 'feira-pagina'],
+  ['feira-erro', 'feira-pagina'],
+  ['feira-neutro', 'feira-pagina'],
+  ['feira-sobre-primaria', 'feira-marca'],
+  // "Noturna" em amarelo no cabeçalho verde-mata (marca sobre fundo escuro).
+  ['feira-destaque', 'feira-marca'],
 ];
 
 describe('tokens de UX', () => {
@@ -60,6 +86,11 @@ describe('tokens de UX', () => {
 
   it.each(['feira-borda'])('componente %s sobre o fundo tem contraste de pelo menos 3:1', (nome) => {
     expect(contraste(token(nome), token('feira-fundo'))).toBeGreaterThanOrEqual(3);
+    expect(contraste(token(nome), token('feira-pagina'))).toBeGreaterThanOrEqual(3);
+  });
+
+  it('o amarelo de destaque, usado como marca da aba ativa, se distingue do verde da marca (3:1)', () => {
+    expect(contraste(token('feira-destaque'), token('feira-marca'))).toBeGreaterThanOrEqual(3);
   });
 
   it('alvos de toque seguem o mínimo de 48 px (INV-7)', () => {
@@ -114,9 +145,14 @@ describe('estilos do app', () => {
   });
 
   it('nenhum controle declara altura abaixo de 48 px (INV-7)', () => {
+    // Faixas só de enfeite, que nunca são tocáveis (o toldo listrado do cartaz).
+    const DECORATIVOS = ['var(--feira-toldo)'];
     const baixos: string[] = [];
     for (const arquivo of fontes) {
       for (const m of readFileSync(arquivo, 'utf8').matchAll(/(?:^|[\s;{])(min-height|height):\s*([^;]+);/g)) {
+        if (DECORATIVOS.includes(m[2].trim())) {
+          continue;
+        }
         const px = tamanhoEmPx(m[2]);
         if (px !== null && px > 1 && px < 48) {
           baixos.push(`${arquivo}: ${m[1]}: ${m[2]}`);

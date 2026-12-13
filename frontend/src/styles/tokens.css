@@ -1,14 +1,28 @@
-/* Tokens de docs/ux-tokens.md (v1.0). Fonte única: os testes de contraste leem este arquivo. */
+/* Tokens de docs/ux-tokens.md (v2.0, identidade da Feira Noturna). Fonte única: os testes de contraste leem este arquivo. */
 :root {
   /* Base */
-  --feira-fundo: #ffffff;
-  --feira-superficie: #f3f4f6;
-  --feira-texto: #111827;
-  --feira-texto-2: #374151;
-  --feira-primaria: #0b3d91;
+  --feira-pagina: #fff9f0; /* creme do cartaz, clareado para manter 7:1 */
+  --feira-fundo: #ffffff; /* campos, diálogos e cartões */
+  --feira-superficie: #ffffff;
+  --feira-superficie-borda: #eadcc4; /* decorativa: contorno de cartões sobre o creme */
+  --feira-texto: #1f1e1b;
+  --feira-texto-2: #4a453d;
+  --feira-primaria: #136232; /* verde toldo */
+  --feira-primaria-forte: #0d5229;
   --feira-sobre-primaria: #ffffff;
-  --feira-borda: #4b5563;
-  --feira-desabilitado: #6b7280;
+  --feira-borda: #5c5650;
+  --feira-desabilitado: #6b6459;
+
+  /* Marca (cartaz da Feira Noturna) */
+  --feira-marca: #023a0d; /* verde mata: títulos, cabeçalhos */
+  --feira-sobre-marca: #fff9f0;
+  --feira-destaque: #f6bb2f; /* amarelo lâmpada */
+  --feira-sobre-destaque: #023a0d;
+  --feira-destaque-fundo: #fff4d6;
+  --feira-laranja-texto: #8a3400;
+  /* Só enfeite (toldo, varal): nunca carregam informação nem texto. */
+  --feira-enfeite-laranja: #f17406;
+  --feira-enfeite-folha: #649931;
 
   /* Estados semânticos: texto/ícone e fundo (borda de 2 px na cor do texto) */
   --feira-sucesso: #0b5d1e;
@@ -19,17 +33,19 @@
   --feira-erro-fundo: #fde8e8;
   --feira-info: #1e3a8a;
   --feira-info-fundo: #e0e7ff;
-  --feira-neutro: #374151;
-  --feira-neutro-fundo: #f3f4f6;
+  --feira-neutro: #4a453d;
+  --feira-neutro-fundo: #f3ece0;
 
   /* Faixas e ações */
-  --feira-faixa-offline: #111827;
+  --feira-faixa-offline: #1f1e1b;
   --feira-faixa-reconectando: #1e3a8a;
   --feira-faixa-falha: #8b1a1a;
   --feira-perigo: #8b1a1a;
 
   /* Tipografia */
   --feira-fonte: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* Títulos: Nunito Black guardada no próprio app (16 KB, cache do Service Worker); sem ela, a fonte do sistema. */
+  --feira-fonte-marca: 'Nunito', var(--feira-fonte);
   --feira-fonte-corpo: 1.125rem; /* 18 px */
   --feira-fonte-apoio: 1rem; /* 16 px: mínimo absoluto */
   --feira-fonte-acao: 1.125rem;
@@ -48,6 +64,8 @@
   --feira-espaco-4: 16px;
   --feira-espaco-5: 24px;
   --feira-espaco-6: 32px;
-  --feira-raio: 8px;
+  --feira-raio: 14px;
+  --feira-raio-pilula: 999px;
+  --feira-toldo: 22px; /* faixa decorativa, não é controle */
   --feira-borda-controle: 2px;
 }

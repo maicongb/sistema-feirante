@@ -8,9 +8,19 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Títulos com a cara do cartaz da Feira Noturna: Nunito Black (OFL, public/fonts/nunito-OFL.txt).
+   Guardada no próprio app e no cache do Service Worker; até carregar, vale a fonte do sistema. */
+@font-face {
+  font-family: 'Nunito';
+  src: url('/fonts/nunito-latin-900-normal.woff2') format('woff2');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 body {
   margin: 0;
-  background: var(--feira-fundo);
+  background: var(--feira-pagina);
   color: var(--feira-texto);
   font-family: var(--feira-fonte);
   font-size: var(--feira-fonte-corpo);
@@ -20,16 +30,20 @@ body {
 
 h1 {
   margin: 0;
+  color: var(--feira-marca);
+  font-family: var(--feira-fonte-marca);
   font-size: var(--feira-fonte-titulo);
-  line-height: 1.25;
-  font-weight: 700;
+  line-height: 1.2;
+  font-weight: 900;
 }
 
 h2 {
   margin: 0;
+  color: var(--feira-marca);
+  font-family: var(--feira-fonte-marca);
   font-size: var(--feira-fonte-secao);
   line-height: 1.3;
-  font-weight: 700;
+  font-weight: 900;
 }
 
 p {
@@ -116,6 +130,26 @@ a[appBotao] {
   background: var(--feira-erro-fundo);
 }
 
+/* Toldo listrado do cartaz (verde, amarelo, laranja, folha), com a borda recortada em ondas.
+   Só enfeite: não carrega informação, e o leitor de tela não o vê (aria-hidden no HTML). */
+.toldo {
+  flex: none;
+  height: var(--feira-toldo);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--feira-primaria) 0 24px,
+    var(--feira-destaque) 24px 48px,
+    var(--feira-enfeite-laranja) 48px 72px,
+    var(--feira-enfeite-folha) 72px 96px
+  );
+  -webkit-mask:
+    linear-gradient(#000, #000) top / 100% 10px no-repeat,
+    radial-gradient(circle at 12px 10px, #000 11.5px, transparent 12px) 0 0 / 24px 22px repeat-x;
+  mask:
+    linear-gradient(#000, #000) top / 100% 10px no-repeat,
+    radial-gradient(circle at 12px 10px, #000 11.5px, transparent 12px) 0 0 / 24px 22px repeat-x;
+}
+
 /* Some da tela e continua para o leitor de tela. */
 .oculto {
   position: absolute;
@@ -153,6 +187,9 @@ a[appBotao] {
   }
   body {
     background: #fff;
+  }
+  .toldo {
+    display: none;
   }
   app-faixa-pwa {
     display: none;

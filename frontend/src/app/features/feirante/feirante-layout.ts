@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { SessaoService } from '../../core/auth/sessao.service';
 import { FilaDeEnvio } from '../../core/offline/fila-de-envio';
 import { FaixaConexao } from '../../shared/ui/faixa-conexao';
+import { Icone } from '../../shared/ui/icone';
 import { ComunicadosFeirante } from './comunicados/comunicados-feirante';
 import { FaixaComunicados } from './comunicados/faixa-comunicados';
 import { CobrancaFeirante } from './mensalidades/cobranca-feirante';
@@ -17,8 +18,9 @@ import { FaixaCobranca } from './mensalidades/faixa-cobranca';
 @Component({
   selector: 'app-feirante-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FaixaCobranca, FaixaComunicados, FaixaConexao, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [FaixaCobranca, FaixaComunicados, FaixaConexao, Icone, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
+    <div class="toldo" aria-hidden="true"></div>
     <app-faixa-conexao [comPendencias]="true" />
     <app-faixa-cobranca />
     <app-faixa-comunicados />
@@ -26,10 +28,11 @@ import { FaixaCobranca } from './mensalidades/faixa-cobranca';
       <router-outlet />
     </div>
     <nav class="barra" aria-label="Feirante">
-      <a routerLink="/reservas" routerLinkActive="ativo" ariaCurrentWhenActive="page">Reservas</a>
-      <a routerLink="/produtos" routerLinkActive="ativo" ariaCurrentWhenActive="page">Produtos</a>
-      <a routerLink="/minha-banca" routerLinkActive="ativo" ariaCurrentWhenActive="page">Minha banca</a>
-      <a routerLink="/carteirinha" routerLinkActive="ativo" ariaCurrentWhenActive="page">Carteirinha</a>
+      <a routerLink="/reservas" routerLinkActive="ativo" ariaCurrentWhenActive="page"><app-icone nome="cesta" />Reservas</a>
+      <a routerLink="/produtos" routerLinkActive="ativo" ariaCurrentWhenActive="page"><app-icone nome="produto" />Produtos</a>
+      <!-- "Banca" na barra para caber com ícone em 360 px; a tela continua se chamando "Minha banca". -->
+      <a routerLink="/minha-banca" routerLinkActive="ativo" ariaCurrentWhenActive="page"><app-icone nome="banca" />Banca</a>
+      <a routerLink="/carteirinha" routerLinkActive="ativo" ariaCurrentWhenActive="page"><app-icone nome="carteirinha" />Carteirinha</a>
     </nav>
   `,
   styles: `
@@ -43,28 +46,33 @@ import { FaixaCobranca } from './mensalidades/faixa-cobranca';
       bottom: 0;
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      border-top: var(--feira-borda-controle) solid var(--feira-borda);
+      border-top: 1px solid var(--feira-superficie-borda);
       background: var(--feira-fundo);
     }
     .barra a {
       display: flex;
+      flex-direction: column;
+      gap: 2px;
       align-items: center;
       justify-content: center;
-      min-height: var(--feira-botao-principal);
+      min-height: 64px;
       padding: 0 var(--feira-espaco-1);
-      color: var(--feira-texto);
+      color: var(--feira-texto-2);
       font-size: var(--feira-fonte-apoio);
       overflow-wrap: anywhere;
       font-weight: 600;
       text-align: center;
       text-decoration: none;
     }
+    .barra app-icone {
+      font-size: 1.25rem;
+    }
+    /* Aba atual: verde, mais forte e com a marca amarela em cima, além do aria-current; nunca só pela cor. */
     .barra a.ativo {
-      background: var(--feira-superficie);
+      background: var(--feira-pagina);
+      box-shadow: inset 0 5px 0 var(--feira-destaque);
       color: var(--feira-primaria);
-      font-weight: 700;
-      text-decoration: underline;
-      text-underline-offset: 4px;
+      font-weight: 800;
     }
   `,
 })

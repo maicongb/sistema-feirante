@@ -35,7 +35,7 @@ export type VarianteBotao = 'principal' | 'secundario' | 'perigo';
       border: var(--feira-borda-controle) solid transparent;
       border-radius: var(--feira-raio);
       font-size: var(--feira-fonte-acao);
-      font-weight: 600;
+      font-weight: 700;
       line-height: 1.2;
       text-align: center;
       text-decoration: none;

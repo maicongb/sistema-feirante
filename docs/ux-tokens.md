@@ -2,8 +2,8 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 1.0 |
-| Data | 2026-12-09 |
+| Versão | 2.0 (identidade visual da Feira Noturna, seção 11) |
+| Data | 2026-12-13 (v1.0 em 2026-12-09) |
 | Origem | Decisão **D-3** do plano do PO, aprovada pelo patrocinador |
 | Fontes | `AGENTS.md`, `docs/prd.md` (RNF-USA, RNF-CON, RNF-PWA, RNF-RES), `docs/architecture.md` (seção 5) |
 | Natureza | Tokens e regras base, **não** o desenho das telas. É o ponto de partida que as fatias herdam. |
@@ -17,7 +17,8 @@
 2. **Uma mão:** ações principais na metade inferior da tela, alvos grandes, um objetivo por tela.
 3. **Estado nunca só por cor:** todo estado tem **texto e ícone**, além da cor.
 4. **A rede falha:** o usuário sempre sabe o que está salvo, o que está pendente e de quando é o dado que vê.
-5. **Leveza:** fonte do sistema, ícones SVG embutidos e nenhum recurso externo.
+5. **Leveza:** fonte do sistema no texto, uma única fonte guardada no próprio app só para títulos (16 KB), ícones SVG embutidos e nenhum recurso externo.
+6. **Cara de feira:** as cores, o toldo listrado e o jeito de falar vêm do cartaz que a associação usa no Instagram (seção 11).
 
 ---
 
@@ -29,14 +30,17 @@ Todos os pares de **texto** abaixo passam de **7:1**. Os de **componente** (bord
 
 | Token | Valor | Uso | Par e contraste |
 |---|---|---|---|
-| `--feira-fundo` | `#FFFFFF` | Fundo de página | n/a |
-| `--feira-superficie` | `#F3F4F6` | Cartões, faixas, linhas alternadas | n/a |
-| `--feira-texto` | `#111827` | Texto principal | sobre fundo **17,74** · sobre superfície **16,12** |
-| `--feira-texto-2` | `#374151` | Texto secundário, rótulos | sobre fundo **10,31** · sobre superfície **9,37** |
-| `--feira-primaria` | `#0B3D91` | Botão principal, links, foco | texto branco sobre ela **10,04** · como texto sobre fundo **10,04** · sobre superfície **9,13** |
+| `--feira-pagina` | `#FFF9F0` | Fundo da página (creme do cartaz, clareado para manter 7:1) | n/a |
+| `--feira-fundo` | `#FFFFFF` | Campos, diálogos, botões secundários | n/a |
+| `--feira-superficie` | `#FFFFFF` | Cartões e blocos, sobre o creme | n/a |
+| `--feira-superficie-borda` | `#EADCC4` | Contorno de 1 px dos cartões (só enfeite: o cartão já se separa pelo branco sobre o creme) | n/a |
+| `--feira-texto` | `#1F1E1B` | Texto principal | sobre branco **16,67** · sobre a página **15,92** |
+| `--feira-texto-2` | `#4A453D` | Texto secundário, rótulos | sobre branco **9,50** · sobre a página **9,08** |
+| `--feira-primaria` | `#136232` | Verde do toldo: botão principal, links, foco, item ativo | texto branco sobre ela **7,44** · como texto sobre branco **7,44** · sobre a página **7,11** |
+| `--feira-primaria-forte` | `#0D5229` | Link sobre o cartão amarelo-claro | texto branco **9,31** · sobre `#FFF4D6` **8,49** |
 | `--feira-sobre-primaria` | `#FFFFFF` | Texto sobre a cor primária e sobre faixas escuras | n/a |
-| `--feira-borda` | `#4B5563` | Borda de campo e de controle | sobre fundo **7,56** |
-| `--feira-desabilitado` | `#6B7280` | Texto de controle desabilitado | sobre fundo **4,83** (isento de 7:1; nunca é a única forma de informar) |
+| `--feira-borda` | `#5C5650` | Borda de campo e de controle | sobre branco **7,24** · sobre a página **6,91** |
+| `--feira-desabilitado` | `#6B6459` | Texto de controle desabilitado | sobre branco **5,85** (isento de 7:1; nunca é a única forma de informar) |
 
 ### 2.2 Estados semânticos
 
@@ -48,17 +52,28 @@ Cada estado tem **cor do texto/ícone**, **cor de fundo** e **borda de 2 px na c
 | Alerta | `#6B4200` | `#FFF4D6` | **7,97** | 8,73 |
 | Erro | `#8B1A1A` | `#FDE8E8` | **7,91** | 9,29 |
 | Informação | `#1E3A8A` | `#E0E7FF` | **8,41** | n/a |
-| Neutro | `#374151` | `#F3F4F6` | **9,37** | 10,31 |
+| Neutro | `#4A453D` | `#F3ECE0` | **8,09** | 9,50 |
 
 ### 2.3 Faixas e ações
 
 | Token | Valor | Uso | Contraste com texto branco |
 |---|---|---|---|
-| `--feira-faixa-offline` | `#111827` | Faixa "Sem conexão" | **17,74** |
+| `--feira-faixa-offline` | `#1F1E1B` | Faixa "Sem conexão" | **16,67** |
 | `--feira-faixa-reconectando` | `#1E3A8A` | Faixa "Enviando N ações" | **10,36** |
 | `--feira-perigo` | `#8B1A1A` | Botão destrutivo (descartar, remover) | **9,29** |
 
-**Foco:** anel de **3 px** na `--feira-primaria`, com **2 px de afastamento**, visível sobre fundo e superfície (**10,04** e **9,13**). Nunca removido.
+### 2.4 Marca (cartaz da Feira Noturna)
+
+| Token | Valor | Uso | Par e contraste |
+|---|---|---|---|
+| `--feira-marca` | `#023A0D` | Verde-mata: títulos, cabeçalho da vitrine e da Diretoria, faixa da carteirinha | como texto sobre a página **13,01** · creme (`--feira-sobre-marca`, `#FFF9F0`) sobre ele **12,43** |
+| `--feira-destaque` | `#F6BB2F` | Amarelo das lâmpadas: "Noturna" no cabeçalho escuro, marca da aba ativa, número de comunicados novos | sobre o verde-mata **7,48** · verde-mata sobre ele **7,48** |
+| `--feira-destaque-fundo` | `#FFF4D6` | Cartão da próxima feira (com contorno amarelo de 2 px) | texto **15,21** · texto 2 **8,67** |
+| `--feira-laranja-texto` | `#8A3400` | Laranja escurecido, quando o laranja precisa ser texto ("Próxima feira:", "Noturna" sobre claro) | sobre a página **7,80** · sobre branco **8,17** · sobre `#FFF4D6` **7,45** |
+| `--feira-enfeite-laranja` | `#F17406` | Laranja do cartaz | **só enfeite** (toldo, logo): não passa como texto nem como borda de controle |
+| `--feira-enfeite-folha` | `#649931` | Verde-folha do cartaz | **só enfeite** (toldo, logo) |
+
+**Foco:** anel de **3 px** na `--feira-primaria`, com **2 px de afastamento**, visível sobre branco e sobre a página (**7,44** e **7,11**). Sobre o verde-mata (cabeçalhos), o anel fica amarelo (`--feira-destaque`, **7,48**). Nunca removido.
 
 ---
 
@@ -66,12 +81,13 @@ Cada estado tem **cor do texto/ícone**, **cor de fundo** e **borda de 2 px na c
 
 | Token | Valor | Uso |
 |---|---|---|
-| Família | Fonte do sistema (`system-ui` com reservas padrão) | Todos os textos. **Sem fonte web**, por peso em 4G |
+| Família | Fonte do sistema (`system-ui` com reservas padrão) | Todo o texto corrido, campos e botões |
+| Família dos títulos | **Nunito Black (900)**, guardada no próprio app (`public/fonts`, 16 KB, licença OFL) e no cache do Service Worker; sem ela, a fonte do sistema (`font-display: swap`) | `h1`, `h2`, nome no cartão, número do box, nome da banca. Nada de Google Fonts nem outro recurso externo |
 | Corpo | **18 px** / entrelinha 1,5 / peso 400 | Texto corrido, campos, listas |
 | Texto de apoio | **16 px** (mínimo absoluto) / peso 400 | Rótulo secundário, "Atualizado em..." |
-| Ação | **18 px** / peso 600 | Texto de botão |
-| Título de tela | **28 px** / entrelinha 1,25 / peso 700 | Uma por tela |
-| Título de seção | **22 px** / entrelinha 1,3 / peso 700 | Seções |
+| Ação | **18 px** / peso 700 | Texto de botão |
+| Título de tela | **28 px** / entrelinha 1,2 / Nunito 900 / verde-mata | Uma por tela |
+| Título de seção | **22 px** / entrelinha 1,3 / Nunito 900 / verde-mata | Seções |
 | Número em destaque | **24 px** ou mais / peso 700 / algarismos de largura fixa | Box, PIN, valores |
 
 **Regras:** nenhum texto abaixo de 16 px; nada em peso leve nem em itálico para informação; tamanho em unidade relativa para respeitar o zoom do usuário até 200% sem quebrar a tela.
@@ -89,7 +105,7 @@ Cada estado tem **cor do texto/ícone**, **cor de fundo** e **borda de 2 px na c
 | Espaço entre alvos | **≥ 8 px** | Evita toque no alvo errado |
 | Escala de espaço | 4 · 8 · 12 · 16 · 24 · 32 px | Margens e vãos |
 | Margem lateral | 16 px | Celular |
-| Raio de borda | 8 px | Botões, campos, cartões |
+| Raio de borda | 14 px (`--feira-raio`); pílula 999 px (`--feira-raio-pilula`) | Botões, campos e cartões; filtros, itens do menu da Diretoria e contadores em pílula |
 | Borda de controle | 2 px | Campos, botões secundários, badges |
 
 ---
@@ -115,7 +131,7 @@ Cada estado tem **cor do texto/ícone**, **cor de fundo** e **borda de 2 px na c
 | **Campo de telefone** | Teclado numérico, máscara visual `(DD) 9XXXX-XXXX`, aceita colar |
 | **Campo de PIN** | Seis posições, teclado numérico próprio, botão "Mostrar" (olho) com 48 px |
 | **Badge de estado** | Ícone + **texto em caixa alta** + borda 2 px, cores da seção 2.2 |
-| **Cartão** | Fundo `--feira-superficie`, raio 8 px, espaço interno de 16 px |
+| **Cartão** | Fundo branco com contorno de 1 px `--feira-superficie-borda` sobre a página creme, raio 14 px, espaço interno de 16 px |
 | **Estado vazio** | Texto curto e uma ação sugerida, sem ilustração pesada |
 
 ---
@@ -199,3 +215,30 @@ A faixa tem **altura mínima de 48 px**, fica **fixa** no topo, nunca cobre bot�
 - **Desenho das telas, fluxos e textos finais**: ficam com cada fatia. Se você quiser desenho formal de telas, é trabalho da Sally (UX), em conversa nova.
 - **Biblioteca de ícones e de componentes**: não usar. Ícones SVG embutidos, em pequena quantidade, e componentes próprios (AR-8).
 - **Fotos e ilustrações**: não há upload no MVP e a leveza é requisito.
+
+---
+
+## 11. Identidade visual da Feira Noturna (v2.0)
+
+Pedido do patrocinador em 2026-12-13: o app com a cara do cartaz que a associação divulga no Instagram. Proposta mostrada com antes e depois e aprovada ("Pode aplicar"), com três escolhas:
+
+| # | Escolha | Por quê |
+|---|---|---|
+| ID-1 | **Nome em texto + desenho da banquinha de toldo** (`app-marca`), sem usar o logo da associação | O logo do cartaz não passa no contraste em tamanho pequeno e não temos o arquivo original. O nome da feira fica num lugar só (`NOME_DA_FEIRA`) |
+| ID-2 | **Nunito Black só nos títulos**, guardada no próprio app | É a letra redonda e grossa do cartaz. 16 KB, sem rede externa, e o texto corrido segue na fonte do sistema |
+| ID-3 | Na barra do feirante, **"Minha banca" vira "Banca"** | Com o desenho em cima de cada aba, quatro nomes de 16 px precisam caber em 360 px. A tela continua se chamando "Minha banca" |
+
+**Cores do cartaz e o que virou token:** verde-mata `#023A0D` (marca), verde do toldo `#136232` (primária), amarelo `#F6BB2F` (destaque), creme `#FDF1DF` (clareado para `#FFF9F0`, porque no creme original a primária cairia para 6,7:1), laranja `#F17406` e verde-folha `#649931` (só enfeite, porque não passam como texto).
+
+**Elementos da marca:**
+
+- **Toldo** (`.toldo`): faixa de 22 px com as listras verde, amarelo, laranja e folha e a borda em ondas. Só enfeite (`aria-hidden`), no alto das telas de entrada, da moldura do feirante, da vitrine e abaixo do cabeçalho da Diretoria. Some na impressão.
+- **Cabeçalho escuro** (vitrine e Diretoria): verde-mata com letras creme e "Noturna" em amarelo.
+- **Aba ativa do feirante:** verde, peso 800 e uma marca amarela de 5 px em cima, além do `aria-current`.
+- **Filtros escolhidos:** pílula verde com ✓, além do `aria-pressed`.
+- **Ícone do app** (`public/icons`, `favicon.ico`): a banquinha sobre o verde-mata.
+
+**Tom de voz:** convite curto e caloroso só na vitrine ("Vem pra feira noturna!", como no cartaz). No resto, segue o tom de hoje: frases curtas e diretas.
+
+**Pendente:** as fotos das telas nos guias em PDF são do visual antigo e precisam ser refeitas quando esta versão entrar na main.
+

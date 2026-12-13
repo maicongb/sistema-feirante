@@ -145,6 +145,7 @@ import { focarPrimeiroErro } from '../../../shared/util/foco';
       padding: var(--feira-espaco-4);
       border-radius: var(--feira-raio);
       background: var(--feira-superficie);
+      box-shadow: inset 0 0 0 1px var(--feira-superficie-borda);
       justify-items: start;
     }
     form {

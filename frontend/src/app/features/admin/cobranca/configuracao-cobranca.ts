@@ -205,6 +205,7 @@ function textoDoPix(entrada: string, tamanho: number, mensagemDeTamanho: string)
       padding: var(--feira-espaco-4);
       border-radius: var(--feira-raio);
       background: var(--feira-superficie);
+      box-shadow: inset 0 0 0 1px var(--feira-superficie-borda);
     }
     form {
       max-width: 560px;

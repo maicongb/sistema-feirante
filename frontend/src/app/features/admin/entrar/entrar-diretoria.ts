@@ -8,14 +8,16 @@ import { MENSAGEM_SEM_CONEXAO_LOGIN, paraErroApi } from '../../../core/http/erro
 import { Botao } from '../../../shared/ui/botao';
 import { Campo } from '../../../shared/ui/campo';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
+import { Marca } from '../../../shared/ui/marca';
 import { focarPrimeiroErro } from '../../../shared/util/foco';
 
 /** T-A1: login da Diretoria (e-mail e senha). Mesmos erros e bloqueio do feirante. */
 @Component({
   selector: 'app-entrar-diretoria',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Botao, Campo, FaixaAviso, RouterLink],
+  imports: [Botao, Campo, FaixaAviso, Marca, RouterLink],
   template: `
+    <div class="toldo" aria-hidden="true"></div>
     <main class="tela">
       @if (!conexao.online() || semConexao()) {
         <app-faixa-aviso variante="offline">{{ mensagemSemConexao }}</app-faixa-aviso>
@@ -23,6 +25,7 @@ import { focarPrimeiroErro } from '../../../shared/util/foco';
       @if (sessoes.aviso(); as aviso) {
         <app-faixa-aviso variante="alerta">{{ aviso }}</app-faixa-aviso>
       }
+      <app-marca />
       <h1>Entrada da Diretoria</h1>
       <form (submit)="entrar($event)" novalidate>
         <app-campo
@@ -50,6 +53,17 @@ import { focarPrimeiroErro } from '../../../shared/util/foco';
     </main>
   `,
   styles: `
+    /* O toldo fica em cima e a tela ocupa o resto da altura, sem rolar à toa. */
+    :host {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+    }
+    .tela {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+    }
     form {
       display: flex;
       flex: 1;
