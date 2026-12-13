@@ -115,7 +115,7 @@ Dá para anexar um PDF a um comunicado, como a ata da assembleia ou o regulament
 Mostra quanto a feira esperava receber num mês, quanto entrou e quanto falta. Sem gráfico e sem contabilidade.
 - Em **Cobrança**, toque em **Resumo do mês**. A tela abre no mês de hoje; para ver outro, escolha em **Mês** (até 12 meses atrás).
 
-  <img src="imagens/guias/diretoria-resumo-do-mes.png" alt="Resumo do mês" width="614" height="744">
+  <img src="imagens/guias/diretoria-resumo-do-mes.png" alt="Resumo do mês" width="614" height="753">
 
 - **O que conta no mês:** as mensalidades daquele mês e as taxas que vencem nele. Um pagamento feito em outro mês conta no mês da cobrança, não no dia em que foi pago.
 - **Previsto** é o recebido mais o em aberto. **Dos quais vencido** é a parte do em aberto que já passou do vencimento, olhando para hoje. **Cancelados** aparecem à parte e não entram no previsto.
@@ -217,7 +217,7 @@ A vitrine e as reservas seguem os dias de cada banca e o lugar de cada data.
 
 - **Reserva:** vai para a próxima data em que a banca vai, pulando as datas sem ir e as feiras canceladas. A reserva guarda o lugar, e a confirmação no WhatsApp diz onde retirar ("Local: Estacionamento de Samambaia, QS 1").
 
-  <img src="imagens/guias/cliente-reservar.png" alt="Reservar com a data e o lugar da retirada" width="216" height="735">
+  <img src="imagens/guias/cliente-reservar.png" alt="Reservar com a data e o lugar da retirada" width="216" height="734">
 
 - **Banca sem dias marcados:** aparece em todas as datas e reserva para a próxima feira, como antes.
 - **Feira cancelada com reservas:** ao marcar a data como cancelada, a mensagem diz quantas reservas aquela data tinha. Nada muda nelas sozinho: o feirante vê o aviso em cada reserva para avisar o cliente, e o cliente vê "A feira deste dia foi cancelada" no link da reserva.

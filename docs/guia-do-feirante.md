@@ -25,7 +25,7 @@ Embaixo da tela há quatro áreas, cada uma com um desenho: **Reservas**, **Prod
 
 Mostra seu nome, seu status na associação, o box (ou os boxes) em que você está e os **dias da semana em que você vai à feira**, com o lugar de cada dia (ex.: "Quinta · Estacionamento de Samambaia"). Se você tem box em mais de um lugar, cada box mostra o lugar dele (ex.: "Box 12 · Setor B · Samambaia"), porque o box e o setor mudam de um lugar para outro. Se você avisou que não vai numa data, ela aparece em "Não vai em". Quem marca os dias e as datas é a Diretoria: para mudar, fale com ela. Funciona **sem internet**: aparece com "Atualizado em" e a data da última vez que foi atualizada. Aqui também ficam o botão **Mensalidades** e o botão **Sair**.
 
-<img src="imagens/guias/feirante-carteirinha.png" alt="Carteirinha com foto, boxes e dias na feira" width="216" height="457">
+<img src="imagens/guias/feirante-carteirinha.png" alt="Carteirinha com foto, boxes e dias na feira" width="216" height="409">
 
 Se a Diretoria colocou sua **foto**, ela aparece ao lado do seu nome, também sem internet. Quem coloca, troca ou tira a foto é só a Diretoria: para mudar, fale com ela. A foto não aparece na vitrine. Quando a Diretoria troca a foto, a nova aparece na próxima vez que você abrir a carteirinha com internet.
 
@@ -35,7 +35,7 @@ Se a Diretoria colocou sua **foto**, ela aparece ao lado do seu nome, também se
 - Escreva o **nome da banca** (aparece na vitrine), uma **descrição** e o **WhatsApp da banca**, se quiser (os dois últimos são opcionais).
 - Toque em **Salvar**.
 
-  <img src="imagens/guias/feirante-minha-banca.png" alt="Tela Minha banca" width="216" height="628">
+  <img src="imagens/guias/feirante-minha-banca.png" alt="Tela Minha banca" width="216" height="640">
 
 - **Foto da banca:** em **Foto da banca**, toque em **Escolher foto**, tire a foto ou escolha da galeria, confira a prévia e toque em **Salvar foto**. Ela aparece no topo da sua página e ao lado do nome da banca na vitrine. O app diminui a foto antes de enviar, para gastar pouco 4G, e tira a localização que o celular grava nela. Para trocar, escolha outra; para tirar, **Remover foto**. Precisa de internet.
 - **Cartaz da banca:** toque em **Cartaz da banca** e depois em **Imprimir**. Sai uma folha com o nome da banca, o box e o setor de cada lugar (com o nome do lugar) e um QR Code. Quem aponta a câmera do celular para o QR abre a sua página na vitrine e pode reservar. Para guardar o arquivo em vez de imprimir, escolha **Salvar como PDF** na tela de impressão. Precisa de internet.
@@ -53,18 +53,18 @@ Se a Diretoria colocou sua **foto**, ela aparece ao lado do seu nome, também se
 - **Novo produto:** nome, categoria, descrição curta e preço (descrição e preço são opcionais; o preço é só informação, ex.: "R$ 5,00/kg"). Toque em **Salvar**.
 - **Disponível ou indisponível:** na lista, um toque no botão do produto troca entre **Disponível** e **Indisponível**. É o que você mais vai usar no dia da feira: acabou o tomate, marque indisponível e a vitrine mostra na hora.
 
-  <img src="imagens/guias/feirante-produtos.png" alt="Lista de produtos com Disponível e Indisponível" width="216" height="442">
+  <img src="imagens/guias/feirante-produtos.png" alt="Lista de produtos com Disponível e Indisponível" width="216" height="454">
 
 - Para mudar ou tirar um produto, toque no nome dele: **Salvar** ou **Remover produto**.
 - **Foto do produto:** abra o produto já salvo e use **Foto do produto** do mesmo jeito que a foto da banca (**Escolher foto**, **Salvar foto**, **Remover foto**). Produto novo: salve primeiro, depois abra de novo para pôr a foto. A foto aparece pequena ao lado do produto na vitrine. Remover o produto apaga a foto dele.
 
-  <img src="imagens/guias/feirante-produto.png" alt="Tela de um produto com a foto" width="216" height="653">
+  <img src="imagens/guias/feirante-produto.png" alt="Tela de um produto com a foto" width="216" height="660">
 
 ## 6. Reservas
 
 Um cliente reserva produtos da sua banca pela vitrine, sem cadastro. Você vê a reserva em **Reservas**, com um código.
 
-<img src="imagens/guias/cliente-reservar.png" alt="O cliente reservando pela vitrine" width="216" height="735">
+<img src="imagens/guias/cliente-reservar.png" alt="O cliente reservando pela vitrine" width="216" height="734">
 
 - **Confirmar:** você vai separar os produtos.
 
@@ -73,7 +73,7 @@ Um cliente reserva produtos da sua banca pela vitrine, sem cadastro. Você vê a
 - **Recusar:** o app pergunta antes. O cliente **não é avisado sozinho**: depois de recusar, você pode avisá-lo pelo WhatsApp.
 - **Marcar como retirada:** quando o cliente buscar na banca (ele mostra o código).
 
-  <img src="imagens/guias/feirante-reserva.png" alt="Uma reserva com Confirmar e Recusar" width="216" height="505">
+  <img src="imagens/guias/feirante-reserva.png" alt="Uma reserva com Confirmar e Recusar" width="216" height="517">
 
 - Se a feira fechar sem você responder, a reserva **expira** sozinha ("Esta reserva expirou: a feira fechou sem resposta").
 - **Dia e lugar:** a reserva é para a próxima data em que a sua banca vai, e mostra o lugar. A mensagem de confirmação no WhatsApp já diz ao cliente onde retirar.
@@ -88,7 +88,7 @@ Um cliente reserva produtos da sua banca pela vitrine, sem cadastro. Você vê a
 Em **Carteirinha, Mensalidades** você vê o que está em aberto, vencido e pago.
 - A **Chave Pix** da associação aparece ali; toque para copiar.
 
-  <img src="imagens/guias/feirante-mensalidades.png" alt="Tela Mensalidades" width="216" height="749">
+  <img src="imagens/guias/feirante-mensalidades.png" alt="Tela Mensalidades" width="216" height="761">
 
 - **Como a conta foi feita:** toque para ver o cálculo da mensalidade. Na cobrança por dia de feira aparecem as datas de cada dia, por exemplo "Quintas · Samambaia (01, 08, 15, 22, 29/04): 5 × R$ 32,50", as feiras canceladas (não cobradas) e o arredondamento. Faltar numa data não tira a data da conta. Dúvida no valor? Fale com a Diretoria.
 

@@ -32,7 +32,7 @@ Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), d
 
 3. **Categorias:** as categorias dos produtos (hortifrúti etc.). Dá para criar, renomear e remover; categoria em uso não sai.
 
-   <img src="imagens/guias/diretoria-categorias.png" alt="Tela Categorias" width="614" height="579">
+   <img src="imagens/guias/diretoria-categorias.png" alt="Tela Categorias" width="614" height="588">
 
 4. **Cobrança, Configuração de cobrança:** a regra da mensalidade (**Mensal por box**, **Por dia de feira** ou **Por dia e por lugar**; veja a seção 4), o valor padrão por box ou o valor por feira, dia do vencimento (1 a 28), tolerância em dias, **chave Pix** e **WhatsApp** da associação, **nome do recebedor** e **cidade** (ligam o Pix com valor para o feirante; veja a seção 12 do manual da Diretoria), e o limite de reservas pendentes por telefone e banca.
 
@@ -101,7 +101,7 @@ Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), d
 
 - **Resumo do mês:** previsto, recebido, em aberto e vencido do mês, o recebido por forma de pagamento e quem está inadimplente ou suspenso hoje. **Baixar planilha** gera o arquivo para o contador (tem nomes e valores: envie só para quem precisa). Um pagamento conta no mês da cobrança, não no dia em que foi pago. Passo a passo no `manual-diretoria.md`, seção 11.
 
-  <img src="imagens/guias/diretoria-resumo-do-mes.png" alt="Resumo do mês" width="614" height="744">
+  <img src="imagens/guias/diretoria-resumo-do-mes.png" alt="Resumo do mês" width="614" height="753">
 
 - **Inadimplência:** passou do vencimento, o associado fica inadimplente; depois da **tolerância** em dias, a banca sai da vitrine até regularizar (a baixa a traz de volta).
 
