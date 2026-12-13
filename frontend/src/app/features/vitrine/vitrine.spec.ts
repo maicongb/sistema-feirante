@@ -33,7 +33,7 @@ const CATEGORIAS = [
 const BANCA = { id: 5, nome: 'Banca da Maria', boxes: [{ numero: '12', setor: 'Hortifrúti' }] };
 const pagina = <T>(content: T[], totalElements = content.length) => ({ content, page: 0, size: 20, totalElements });
 
-async function abrir(entradas: Record<string, string> = {}, avisos: unknown[] = [], feira: unknown = FEIRA) {
+async function abrir(entradas: Record<string, string> = {}, avisos: unknown[] = [], feira: object = FEIRA) {
   const ctx = preparar();
   const fixture = TestBed.createComponent(Vitrine);
   for (const [nome, valor] of Object.entries(entradas)) {
@@ -382,7 +382,7 @@ describe('T-C1 vitrine: avisos da feira (S8)', () => {
     const ctx = preparar();
     const fixture = TestBed.createComponent(Vitrine);
     await assentar(fixture);
-    ctx.backend.expectOne('/api/v1/public/feira').flush(feira);
+    ctx.backend.expectOne('/api/v1/public/feira').flush(FEIRA);
     ctx.backend.expectOne('/api/v1/public/categorias').flush(CATEGORIAS);
     ctx.backend
       .expectOne('/api/v1/public/comunicados')
