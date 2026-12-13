@@ -245,7 +245,7 @@ class MigracaoIT extends IntegracaoBase {
                 Integer.class);
         assertThat(total).isEqualTo(1);
         // A migration em si não insere nenhum usuário.
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(13);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(14);
     }
 
     /** F2-S4: comprovante só com prazo de apagar depois da baixa ou do cancelamento, e um por lançamento. */
