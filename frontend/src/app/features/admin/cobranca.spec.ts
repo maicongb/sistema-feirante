@@ -570,9 +570,14 @@ describe('T-A9 cobranças (S6)', () => {
       const dialogo = el.querySelector<HTMLElement>('.dialogo')!;
       expect(texto(dialogo)).toContain('Carregando o comprovante...');
       backend.expectOne(`${ADMIN}/lancamentos/1/comprovante`).flush(new Blob(['print'], { type: 'image/jpeg' }));
-      await rodar(fixture);
-      await rodar(fixture);
-      const img = dialogo.querySelector<HTMLImageElement>('img[alt="Comprovante do pagamento"]');
+      // O FileReader do jsdom termina num tempo que varia com a carga da máquina:
+      // espera a imagem aparecer (até ~2 s) em vez de contar rodadas fixas.
+      let img: HTMLImageElement | null = null;
+      for (let i = 0; i < 40 && !img; i++) {
+        await rodar(fixture);
+        img = dialogo.querySelector<HTMLImageElement>('img[alt="Comprovante do pagamento"]');
+        if (!img) await new Promise((r) => setTimeout(r, 50));
+      }
       expect(img).not.toBeNull();
       expect(img!.src).toMatch(/^data:image\/jpeg;base64,/);
     });
