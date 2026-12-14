@@ -155,7 +155,7 @@ backend/
     cobranca/        # lançamento, geração, baixa, job de inadimplência
     comunicado/
   src/main/resources/
-    application.yml  application-prod.yml
+    application.yml  # o perfil prod não muda nada aqui; tudo vem do ambiente (SEG-08)
     db/migration/    # V1__..., V2__... (imutáveis depois de aplicadas)
   src/test/java/...  # espelha os módulos; Testcontainers para integração
 ```

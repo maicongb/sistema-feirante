@@ -34,3 +34,14 @@ esperar_saudavel web 60 || { alertar "Implantação: o web não ficou saudável.
 
 # 4. Fumaça.
 FEIRA_VERIFICAR_INSEGURO=${FEIRA_VERIFICAR_INSEGURO:-0} "$DEPLOY_DIR/scripts/verificar.sh"
+
+# 5. SEG-14: a senha inicial da Diretoria só serve para o primeiro acesso, que obriga a trocá-la. Depois da troca,
+# ela continua legível no ambiente do contêiner (docker inspect) enquanto estiver no .env. Só avisa; não falha.
+if [ -n "$(valor_do_env FEIRA_DIRETORIA_SENHA)" ]; then
+  trocou=$(psql_no_banco -tA -c "SELECT count(*) FROM usuario WHERE perfil = 'DIRETORIA' AND NOT deve_trocar_senha" \
+    2> /dev/null | tr -d '[:space:]')
+  if [ "${trocou:-0}" != "0" ]; then
+    echo "LEMBRETE: a conta inicial já trocou a senha. Apague a linha FEIRA_DIRETORIA_SENHA do $ENV_FILE e rode"
+    echo "este script de novo, para a senha inicial sair do ambiente do contêiner (docs/gate-de-piloto.md, seção 1)."
+  fi
+fi

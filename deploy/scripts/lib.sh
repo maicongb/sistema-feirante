@@ -20,7 +20,7 @@ valor_do_env() {
 
 # SEG-01: confere os segredos do .env antes de subir. Recusa (sai com 2) valor vazio, que comece com "troque" ou
 # igual aos de deploy/.env.example ou e2e/.env.e2e (que estão no repositório público), pepper igual ao segredo do
-# JWT e segredo do JWT ou pepper com menos de 32 caracteres. Só imprime os NOMES das variáveis, nunca os valores.
+# JWT e segredo do JWT ou pepper com menos de 32 caracteres. FEIRA_DIRETORIA_SENHA vazia ou ausente passa (SEG-14). Só imprime os NOMES das variáveis, nunca os valores.
 # O backend faz a mesma conferência ao iniciar no perfil prod (SegredosDeProducao).
 conferir_segredos() {
   _seg_ruins=""
@@ -28,8 +28,11 @@ conferir_segredos() {
     _seg_valor=$(valor_do_env "$_seg_nome")
     _seg_ruim=0
     case $(printf '%s' "$_seg_valor" | tr 'A-Z' 'a-z') in
-      "" | troque*) _seg_ruim=1 ;;
+      troque*) _seg_ruim=1 ;;
+      # SEG-14: a senha inicial da Diretoria pode (e deve) sair do .env depois da troca no primeiro acesso.
+      "") [ "$_seg_nome" = FEIRA_DIRETORIA_SENHA ] || _seg_ruim=1 ;;
     esac
+    [ -z "$_seg_valor" ] && [ "$_seg_nome" = FEIRA_DIRETORIA_SENHA ] && continue
     for _seg_ref in "$DEPLOY_DIR/.env.example" "$DEPLOY_DIR/../e2e/.env.e2e"; do
       [ -f "$_seg_ref" ] || continue
       sed -n 's/^FEIRA_[A-Z_]*=//p' "$_seg_ref" | grep -qxF -- "$_seg_valor" && _seg_ruim=1

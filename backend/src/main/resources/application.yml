@@ -18,6 +18,12 @@ spring:
   jackson:
     default-property-inclusion: non_null
 
+# SEG-12: o Hibernate repete no log a mensagem do banco, que traz o valor que violou a regra (um telefone, por
+# exemplo). O TratadorDeErros registra no lugar o tipo, o SQLState e onde o erro nasceu, sem mensagem.
+logging:
+  level:
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
+
 server:
   error:
     include-stacktrace: never

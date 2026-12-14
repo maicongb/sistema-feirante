@@ -50,6 +50,13 @@ fi
 [ -n "$(cabecalho "$base/" content-security-policy)" ] && ok "CSP presente" || falha "CSP ausente"
 [ "$(cabecalho "$base/" x-content-type-options)" = "nosniff" ] && ok "nosniff" || falha "X-Content-Type-Options ausente"
 [ "$(cabecalho "$base/" x-frame-options)" = "DENY" ] && ok "X-Frame-Options DENY" || falha "X-Frame-Options ausente"
+# SEG-11: a Permissions-Policy vale também nas locations com cabeçalho próprio (index.html, manifest, arquivos).
+for arq in "" index.html manifest.webmanifest ngsw.json; do
+  case "$(cabecalho "$base/$arq" permissions-policy)" in
+    *camera=*) ok "Permissions-Policy em /$arq" ;;
+    *) falha "Permissions-Policy ausente em /$arq" ;;
+  esac
+done
 
 # 3 e 4. API: saúde e proteção.
 [ "$(codigo "$base/api/v1/public/saude")" = "204" ] && ok "saúde 204" || falha "saúde não respondeu 204"
@@ -97,6 +104,22 @@ if compose logs --no-color --tail 500 backend 2> /dev/null | grep -Eq '\+?55[0-9
   falha "o log do backend tem telefone ou PIN"
 else
   ok "log do backend sem telefone nem PIN"
+fi
+
+# 8a. SEG-15: o access log do nginx não guarda o código da reserva (nem da página nem da API).
+codigo_falso="VERIFICA$(date +%s)"
+curl -s $inseguro -o /dev/null "$base/reserva/$codigo_falso"
+curl -s $inseguro -o /dev/null "$base/api/v1/public/reservas/$codigo_falso"
+sleep 1
+log_web=$(compose logs --no-color --tail 200 web 2> /dev/null)
+if [ -z "$log_web" ]; then
+  falha "não consegui ler o log do nginx"
+elif echo "$log_web" | grep -q "$codigo_falso"; then
+  falha "o log do nginx guardou o código da reserva"
+elif echo "$log_web" | grep -q '/reserva/\*\*\*'; then
+  ok "log do nginx sem o código da reserva"
+else
+  falha "não achei no log do nginx o acesso à página da reserva"
 fi
 
 # 8b. Envio de foto (F2-S3): corpo acima de 1 MB é recusado com 413 antes de chegar à aplicação.

@@ -128,6 +128,8 @@ jobs:
       - run: chmod +x deploy/scripts/*.sh deploy/testes/*.sh
       # SEG-01: o implantar.sh recusa segredos de exemplo ou fracos (sem Docker, antes de qualquer build).
       - run: sh deploy/testes/segredos.sh
+      # SEG-09: a cópia do backup para fora sai criptografada com GPG, e backups não entram no git (sem Docker).
+      - run: sh deploy/testes/backup-copia.sh
       # Primeiro o backup/restauração (faz login da Diretoria); a fumaça por último, porque o teste do IP real
       # consome o limite de login do minuto.
       - run: sh deploy/testes/backup-restore.sh

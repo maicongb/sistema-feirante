@@ -3,6 +3,11 @@ frontend/node_modules/
 frontend/dist/
 frontend/.angular/
 deploy/.env
+# SEG-09: backups e cópias locais nunca entram no git (o padrão do backup.sh, sem FEIRA_BACKUP_DIR, é deploy/backups).
+deploy/backups/
+*.dump
+*.dump.gpg
+*.dump.sha256
 *.log
 .idea/
 .vscode/

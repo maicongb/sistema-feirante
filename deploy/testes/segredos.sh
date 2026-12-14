@@ -67,5 +67,23 @@ else
   falhas=$((falhas + 1))
 fi
 
+# SEG-14: depois da troca no primeiro acesso, a senha inicial sai do .env; a conferência não pode travar por isso.
+bom | grep -v '^FEIRA_DIRETORIA_SENHA=' > "$FEIRA_ENV_FILE"
+if (. "$RAIZ/deploy/scripts/lib.sh" && conferir_segredos); then
+  echo "ok: aceitou .env sem FEIRA_DIRETORIA_SENHA"
+else
+  echo "FALHOU: recusou .env sem FEIRA_DIRETORIA_SENHA" >&2
+  falhas=$((falhas + 1))
+fi
+com FEIRA_DIRETORIA_SENHA "" > "$FEIRA_ENV_FILE"
+if (. "$RAIZ/deploy/scripts/lib.sh" && conferir_segredos); then
+  echo "ok: aceitou FEIRA_DIRETORIA_SENHA vazia"
+else
+  echo "FALHOU: recusou FEIRA_DIRETORIA_SENHA vazia" >&2
+  falhas=$((falhas + 1))
+fi
+com FEIRA_JWT_SEGREDO "" > "$FEIRA_ENV_FILE"
+espera_recusa "segredo do JWT vazio"
+
 [ "$falhas" = 0 ] || exit 1
 echo "Segredos: tudo certo."

@@ -2,6 +2,7 @@ package br.org.associacaofeirantes.shared.erro;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -61,7 +62,7 @@ public class TratadorDeErros {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<ProblemDetail> integridade(DataIntegrityViolationException e) {
-        LOG.warn("Violação de integridade no banco: {}", e.getClass().getSimpleName());
+        LOG.warn("Violação de integridade no banco: {}", ResumoDeExcecao.de(e));
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(problema(HttpStatus.CONFLICT, "Esse dado já existe ou está em uso.", "CONFLITO"));
     }
@@ -74,13 +75,18 @@ public class TratadorDeErros {
                 "Os dados mudaram. Recarregue e tente de novo.", "CONFLITO_DE_VERSAO"));
     }
 
+    /**
+     * SEG-12: o log leva só os tipos e onde o erro nasceu (ResumoDeExcecao), nunca a mensagem, que pode carregar dado
+     * pessoal. A referência sai na resposta e no log, para o operador achar a linha quando alguém relatar o erro.
+     */
     @ExceptionHandler(Exception.class)
     ResponseEntity<ProblemDetail> inesperado(Exception e) {
-        // Só o tipo vai para o log: mensagens de exceção podem carregar dado do usuário.
-        LOG.error("Erro inesperado: {}", e.getClass().getName(), e);
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(problema(HttpStatus.INTERNAL_SERVER_ERROR,
-                        "Algo deu errado. Tente de novo em instantes.", "ERRO_INTERNO"));
+        String referencia = UUID.randomUUID().toString().substring(0, 8);
+        LOG.error("Erro inesperado (referência {}): {}", referencia, ResumoDeExcecao.de(e));
+        ProblemDetail p = problema(HttpStatus.INTERNAL_SERVER_ERROR,
+                "Algo deu errado. Tente de novo em instantes.", "ERRO_INTERNO");
+        p.setProperty("referencia", referencia);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(p);
     }
 
     private static ProblemDetail problema(HttpStatus status, String detalhe, String codigo) {

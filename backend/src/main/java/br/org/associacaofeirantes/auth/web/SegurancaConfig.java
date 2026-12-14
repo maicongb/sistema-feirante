@@ -94,8 +94,10 @@ class SegurancaConfig {
                     h.referrerPolicy(r -> r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER));
                     h.addHeaderWriter(new StaticHeadersWriter("Permissions-Policy",
                             "camera=(), microphone=(), geolocation=(), payment=()"));
+                    // SEG-08: o HSTS liga só por FEIRA_HSTS (também no perfil prod), depois de o HTTPS funcionar no
+                    // domínio, e vale só para ele (sem includeSubDomains), igual ao cabeçalho do Caddy.
                     if (propriedades.seguranca().hsts()) {
-                        h.httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true)
+                        h.httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(false)
                                 .maxAgeInSeconds(31_536_000));
                     } else {
                         h.httpStrictTransportSecurity(hsts -> hsts.disable());

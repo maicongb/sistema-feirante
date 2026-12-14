@@ -1,6 +1,7 @@
 package br.org.associacaofeirantes;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -35,6 +36,13 @@ class SegurancaIT extends IntegracaoBase {
                 .andExpect(header().exists("Permissions-Policy"))
                 .andExpect(header().doesNotExist("Access-Control-Allow-Origin"))
                 .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")));
+    }
+
+    /** SEG-08: sem FEIRA_HSTS (padrão, também no perfil prod) não sai HSTS, nem em pedido HTTPS. */
+    @Test
+    void semFeiraHstsNaoSaiHsts() throws Exception {
+        mvc.perform(get("/api/v1/public/saude").secure(true))
+                .andExpect(header().doesNotExist("Strict-Transport-Security"));
     }
 
     @Test

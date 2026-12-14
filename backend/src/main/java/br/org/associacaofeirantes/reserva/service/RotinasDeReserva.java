@@ -1,6 +1,7 @@
 package br.org.associacaofeirantes.reserva.service;
 
 import br.org.associacaofeirantes.shared.config.FeiraProperties;
+import br.org.associacaofeirantes.shared.erro.ResumoDeExcecao;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -40,7 +41,8 @@ public class RotinasDeReserva {
         try {
             ciclo.expirar();
         } catch (RuntimeException e) {
-            LOG.error("A expiração de reservas falhou; tenta de novo na próxima execução.", e);
+            LOG.error("A expiração de reservas falhou; tenta de novo na próxima execução. {}",
+                    ResumoDeExcecao.de(e));
         }
     }
 
@@ -52,7 +54,8 @@ public class RotinasDeReserva {
         try {
             ciclo.anonimizar();
         } catch (RuntimeException e) {
-            LOG.error("A anonimização de reservas falhou; tenta de novo na próxima execução.", e);
+            LOG.error("A anonimização de reservas falhou; tenta de novo na próxima execução. {}",
+                    ResumoDeExcecao.de(e));
         }
     }
 }

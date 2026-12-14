@@ -1,4 +1,4 @@
-# Correções da revisão de segurança (SEG-01 a SEG-07)
+# Correções da revisão de segurança (SEG-01 a SEG-15)
 
 Revisão de 13/12/2026 sobre a main em b7782cd: 1 achado alto (SEG-01) e 6 médios (SEG-02 a SEG-07). Este documento
 diz o que mudou em cada um, as escolhas feitas (todas as conservadoras, sem perguntar) e o que fica para depois.
@@ -37,7 +37,46 @@ Nenhum segredo real aparece aqui nem no repositório.
 
 ## 4. Fica para depois
 
-- **Baixos da revisão:** SEG-08 (HSTS fixo no perfil prod), SEG-09 (`deploy/backups/` no .gitignore e dump criptografado), SEG-11 (Permissions-Policy no `/index.html`), SEG-12 (log de erro com a mensagem da exceção), SEG-13 (imagens por digest), SEG-14 (tirar a senha inicial do ambiente; com CR-2 sobra só o passo do gate), SEG-15 (código da reserva no access log do nginx). SEG-10 já foi resolvido em SEG-01.
-- **Inconclusivos:** INC-01 (IP real por IPv6 no servidor), INC-02 (falhas conhecidas nas dependências Java; o Dependabot passa a avisar quando os alertas forem ligados), INC-03 (conferir servidor, firewall e DNS no gate).
-- **LGPD:** rotina de anonimização para quem pede exclusão, respeitando o que precisa ficar por obrigação contábil.
+- **Baixos da revisão:** feitos em 14/12/2026, seção 5.
+- **Inconclusivos:** INC-01 a INC-03 só se conferem no servidor real; o passo a passo está na seção 5.4 e no gate.
+- **LGPD:** rotina de anonimização para quem pede exclusão, respeitando o que precisa ficar por obrigação contábil. Plano em `docs/plano-anonimizacao-lgpd.md`, ainda sem construir.
 - **Prints dos guias:** as telas da Diretoria não mostram o aviso de mudança do Pix nem a seção "Acesso ao app"; podem ser tiradas de novo quando for conveniente.
+
+## 5. Achados baixos (SEG-08 a SEG-15), 14/12/2026
+
+Sobre a main em f906b12. Nada muda para o feirante, o cliente ou a Diretoria nas telas; as mudanças são de servidor,
+log e operação. SEG-10 já tinha sido resolvido em SEG-01.
+
+### 5.1 O que mudou
+
+| Achado | O que o sistema faz agora | Onde |
+|---|---|---|
+| SEG-08 | O HSTS liga só por `FEIRA_HSTS=true`, também no perfil `prod` (o `application-prod.yml`, que ligava fixo, foi apagado). Ligado, sai `max-age=31536000` sem `includeSubDomains`. | `SegurancaConfig`, `HstsIT`, `SegurancaIT` |
+| SEG-09 | `deploy/backups/` e `*.dump*` no `.gitignore`. A cópia para fora do servidor sai sempre criptografada com a chave pública GPG de `FEIRA_BACKUP_CHAVE_PUBLICA`; sem a chave, o backup local é feito, a cópia não sai e vem o alerta. | `deploy/scripts/backup.sh`, `.env.example`, `deploy/testes/backup-copia.sh` (novo, roda no job `operacao`) |
+| SEG-11 | Os cabeçalhos de segurança (CSP, `Permissions-Policy` e os outros) ficam num arquivo só, incluído no servidor e em cada `location` que tem `add_header`, então `/index.html`, o manifesto, o `ngsw.json` e os arquivos estáticos recebem todos. | `frontend/cabecalhos-de-seguranca.conf`, `frontend/nginx.conf`, `verificar.sh` |
+| SEG-12 | Erro inesperado e erro de integridade vão ao log só com o tipo da exceção, a cadeia de causas, o SQLState e as linhas do código do sistema, nunca com a mensagem. A resposta traz um código `referencia` de 8 caracteres que está na mesma linha do log. As rotinas de reserva e cobrança fazem o mesmo, e o log do Hibernate que repetia a mensagem do banco foi desligado. | `ResumoDeExcecao`, `TratadorDeErros`, `RotinasDeReserva`, `RotinasDeCobranca`, `application.yml`, `ResumoDeExcecaoTest` |
+| SEG-13 | Todas as imagens base (PostgreSQL, Caddy, Maven, Temurin, Node, nginx) estão fixadas pelo digest, além da tag. O Dependabot de Docker atualiza o digest. | `Dockerfile`s, `docker-compose*.yml`, `.github/dependabot.yml` |
+| SEG-14 | Depois que a conta inicial troca a senha, o `implantar.sh` lembra de apagar `FEIRA_DIRETORIA_SENHA` do `.env` a cada implantação. O `.env` sem essa linha, ou com ela vazia, passa a ser aceito (antes, seguir o passo do gate fazia o `implantar.sh` recusar). | `deploy/scripts/implantar.sh`, `deploy/scripts/lib.sh`, `deploy/testes/segredos.sh` |
+| SEG-15 | O log de acesso do nginx grava `/reserva/***` e `/api/v1/public/reservas/***` no lugar do código e nunca grava a parte depois do `?`. O `verificar.sh` faz um pedido com um código falso e confere que ele não aparece no log. | `frontend/nginx.conf`, `verificar.sh` (item 8a) |
+
+### 5.2 Escolhas feitas (conservadoras)
+
+- **CR-10 (SEG-08).** Sem `includeSubDomains`: um subdomínio sem HTTPS (por exemplo um painel do provedor) ficaria inacessível por um ano em quem já abriu o site. Pode ser ligado depois, se todos os subdomínios tiverem HTTPS.
+- **CR-11 (SEG-09).** O backup local continua sem criptografia (permissão 600, diretório 700), porque o `restaurar.sh` precisa dele e criptografar ali exigiria a chave privada no servidor, o que tira o sentido. Só a cópia que sai é criptografada, com chave pública. Sem a chave, preferimos não copiar a copiar aberto.
+- **CR-12 (SEG-11).** Um arquivo incluído em vários lugares, em vez de repetir as linhas: no nginx, um `add_header` dentro de uma `location` apaga os do servidor, e foi assim que o `/index.html` ficou sem `Permissions-Policy`.
+- **CR-13 (SEG-12).** Guardamos as linhas do código do sistema na pilha (até 10) para dar para achar onde quebrou sem a mensagem. O código `referencia` vai na resposta JSON; a tela não mostra nada novo.
+- **CR-14 (SEG-13).** O digest é o do índice multiplataforma, então a mesma linha serve em servidor Intel e ARM. A imagem do PostgreSQL dos testes (Testcontainers) ficou só pela tag: é de teste e não vai ao servidor.
+- **CR-15 (SEG-14).** O `implantar.sh` só lembra; não apaga a linha sozinho, porque mexer no `.env` é decisão de quem cuida do servidor.
+- **CR-16 (SEG-15).** O código é trocado por `***` em vez de cortado, para o log ainda mostrar qual rota foi chamada e com qual status.
+
+### 5.3 Testes
+
+- Backend: `ResumoDeExcecaoTest` (novo: sem telefone nem nome no log, SQLState, ciclo de causas, limite de causas, código na resposta), `HstsIT` (novo), caso novo em `SegurancaIT` (sem `FEIRA_HSTS` não sai HSTS).
+- Operação: `deploy/testes/backup-copia.sh` (novo, no job `operacao`: cópia recusada sem chave, cópia criptografada que abre igual ao dump local, nada sobra, `.gitignore`), casos novos em `deploy/testes/segredos.sh` (sem `FEIRA_DIRETORIA_SENHA` e com ela vazia, aceitos; segredo vazio, recusado).
+- `verificar.sh` (no job `operacao` e no servidor): `Permissions-Policy` em quatro endereços e log do nginx sem o código da reserva.
+
+### 5.4 O que só se confere no servidor real (INC-01 a INC-03)
+
+- **INC-01, IP real por IPv6:** se o Docker do servidor não tiver IPv6, quem chega por IPv6 aparece com o endereço da rede do Docker e o limite por IP junta todo mundo. Conferir no gate (seção 1, item 8).
+- **INC-02, dependências Java:** os alertas do Dependabot estão ligados; no dia de abrir o piloto, nenhum alerta alto ou crítico aberto.
+- **INC-03, servidor, firewall e DNS:** só 80 e 443 abertas além do SSH, `.env` com permissão 600, segredos gerados no servidor, DNS só para ele.

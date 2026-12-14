@@ -41,7 +41,9 @@ Para testar o procedimento sem domínio, `FEIRA_DOMINIO=localhost` usa um certif
 45 4 * * *  cd /opt/feira/deploy && ./scripts/verificar-lgpd.sh >> /var/log/feira-lgpd.log 2>&1
 ```
 
-- **Cópia fora do servidor:** defina `FEIRA_BACKUP_COPIA_COMANDO` com o comando que envia o arquivo (já criptografado) para outro lugar; ele recebe o caminho do `.dump` como `$1`. Sem cópia externa, um disco perdido leva os backups junto.
+- **Cópia fora do servidor:** defina `FEIRA_BACKUP_COPIA_COMANDO` com o comando que envia o arquivo para outro lugar; ele recebe o caminho do `.dump.gpg` como `$1`. Sem cópia externa, um disco perdido leva os backups junto.
+- **A cópia sai sempre criptografada (SEG-09).** O `backup.sh` cifra o dump com a chave pública GPG de `FEIRA_BACKUP_CHAVE_PUBLICA` antes de chamar o comando de cópia e apaga o `.gpg` depois. Sem a chave, o backup local é feito, mas a cópia **não** sai e vem o alerta. Para criar a chave, **fora do servidor** (no computador de quem guarda os backups): `gpg --quick-generate-key "Backup da feira" default encrypt never` e `gpg --export --armor "Backup da feira" > backup-feira.pub.asc`; leve só o `.pub.asc` ao servidor (por exemplo `/opt/feira/deploy/backup-feira.pub.asc`) e aponte `FEIRA_BACKUP_CHAVE_PUBLICA` para ele. A chave privada (e a senha dela) fica com essa pessoa, nunca no servidor: perdida, as cópias externas não abrem mais.
+- **Usar uma cópia externa:** `gpg --decrypt feira-<data>.dump.gpg > feira-<data>.dump` no computador que tem a chave privada, leve o `.dump` ao servidor e restaure pela seção 4. O backup local continua sem criptografia (permissão 600, diretório 700), porque é ele que o `restaurar.sh` usa; `deploy/backups/` e `*.dump*` estão no `.gitignore` para nunca irem ao repositório.
 - **Alertas:** defina `FEIRA_ALERTA_COMANDO` (e-mail, mensagem) com o comando que avisa a pessoa responsável; ele recebe o texto como `$1`. Sem definição, o alerta sai no log e no código de saída (`cron` já manda e-mail de saída com erro, se o servidor tiver correio).
 - Um backup guarda dados de clientes por até 14 dias além da regra de 30 dias. Isso está na política de privacidade do piloto (S9, seção 9.2). O mesmo vale para o print do comprovante (F2-S4): até 14 dias além dos 90.
 
@@ -72,9 +74,12 @@ Restaurar numa máquina de teste ou desenvolvimento também passa por aqui. Abri
 
 Não há painel nem pilha de métricas no MVP. Logs: `docker compose logs backend` (rotação de 10 MB × 5 arquivos).
 
+- **Erro inesperado (SEG-12):** o log do backend guarda só o tipo da exceção, a cadeia de causas, o SQLState e as linhas do código do sistema, nunca a mensagem (que pode ter telefone ou nome). A tela recebe um código curto (`referencia`, 8 letras e números) que aparece na mesma linha do log: peça esse código a quem viu o erro e procure com `docker compose logs backend | grep <código>`.
+- **Log do nginx (SEG-15):** o acesso é registrado sem o código da reserva (`/reserva/***`) e sem a parte depois do `?`. `docker compose logs web` mostra o caminho, o status e o tempo.
+
 ## 6. Conferência pós-implantação (`scripts/verificar.sh`)
 
-HTTPS e redirecionamento de HTTP, HSTS (se ligado), CSP e cabeçalhos, saúde 204, API protegida (401 sem token), `no-cache` em `index.html`, `manifest.webmanifest` e `ngsw.json`, `immutable` nos `.js`, PostgreSQL sem porta publicada, relógio, log sem telefone nem PIN e **IP real**: um `X-Forwarded-For` forjado de fora não escapa do limite por IP (o nginx só confia no proxy, no endereço fixo `172.28.0.20`). O teste do IP real consome o limite de login do minuto: rode-o por último.
+HTTPS e redirecionamento de HTTP, HSTS (se ligado), CSP e cabeçalhos, saúde 204, API protegida (401 sem token), `no-cache` em `index.html`, `manifest.webmanifest` e `ngsw.json`, `immutable` nos `.js`, PostgreSQL sem porta publicada, relógio, log sem telefone nem PIN e **IP real**: um `X-Forwarded-For` forjado de fora não escapa do limite por IP (o nginx só confia no proxy, no endereço fixo `172.28.0.20`). Também confere o `Permissions-Policy` em `/`, `index.html`, `manifest.webmanifest` e `ngsw.json` (SEG-11) e que o log do nginx não guarda o código da reserva (item 8a, SEG-15). O teste do IP real consome o limite de login do minuto: rode-o por último.
 
 ## 7. Itens do gate de piloto (não são código)
 
@@ -94,6 +99,7 @@ Escolher servidor e domínio e rodar a primeira implantação ali; definir quem 
 
 - As variáveis `FEIRA_DIRETORIA_EMAIL` e `FEIRA_DIRETORIA_SENHA` só criam a primeira conta, chamada "Diretoria", quando o banco não tem nenhuma conta da Diretoria (nem desativada). Mudar as variáveis depois não muda nada no banco. As outras contas são criadas pela tela **Contas**.
 - A conta inicial **é obrigada a trocar a senha no primeiro acesso** (SEG-01, revê a decisão Q-4): a senha do `.env` fica no servidor e na configuração do contêiner, então só serve para o primeiro login. Até a troca, a conta só vê "Minha conta". O gate de piloto continua pedindo uma segunda conta ativa.
+- **Depois da troca, apague a linha `FEIRA_DIRETORIA_SENHA` do `.env` e rode `./scripts/implantar.sh` (SEG-14).** O `implantar.sh` aceita o `.env` sem ela e lembra disso a cada implantação enquanto ela estiver lá e a conta já tiver trocado a senha.
 - **Alguém esqueceu a senha:** outra pessoa da Diretoria redefine em **Contas**, **Redefinir senha** (`docs/manual-diretoria.md`, seção 6). Não há envio por e-mail.
 - **Ninguém da Diretoria consegue entrar** (só havia uma conta ativa e a senha foi esquecida): não há caminho pela tela. A senha é guardada com o segredo `FEIRA_PEPPER_PIN` e não pode ser escrita direto no banco, e a variável de ambiente não recria a conta porque já existe uma. É preciso ajuda técnica. Por isso o manual pede **pelo menos duas contas ativas**. Uma rotina de resgate pelo servidor não existe nesta fatia.
 - Desativar, reativar, redefinir senha e trocar a própria senha derrubam as sessões abertas daquela conta na próxima requisição. Tudo fica na auditoria (`auditoria`, entidade `usuario`), sem senha, e-mail ou nome.

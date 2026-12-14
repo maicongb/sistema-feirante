@@ -38,6 +38,8 @@ updates:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
 
+  # SEG-13: as imagens base ficam fixadas por digest (tag@sha256). Quando a imagem da mesma tag muda (correção de
+  # segurança da imagem), o Dependabot propõe o digest novo, e a reconstrução nunca traz imagem sem revisão.
   - package-ecosystem: docker
     directories: [/backend, /frontend]
     schedule:
