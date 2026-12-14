@@ -51,7 +51,9 @@ class TrocaDeSenhaDiretoriaIT extends ContasBase {
                 .andExpect(status().isUnauthorized());
         colocar(SENHA, token, json("senhaAtual", SENHA_DIRETORIA, "senhaNova", "outra senha boa"))
                 .andExpect(status().isLocked()).andExpect(jsonPath("$.codigo").value("CONTA_BLOQUEADA"));
-        entrar(EMAIL_DIRETORIA, SENHA_DIRETORIA).andExpect(status().isLocked());
+        // SEG-05: com a conta bloqueada, o login responde como senha errada.
+        entrar(EMAIL_DIRETORIA, SENHA_DIRETORIA).andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.codigo").value("CREDENCIAIS_INVALIDAS"));
         relogio.avancar(Duration.ofMinutes(16));
         entrar(EMAIL_DIRETORIA, SENHA_DIRETORIA).andExpect(status().isOk());
     }

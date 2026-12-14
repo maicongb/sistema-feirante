@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import br.org.associacaofeirantes.TesteConfig.RelogioDeTeste;
 import br.org.associacaofeirantes.auth.service.DiretoriaInicializador;
+import br.org.associacaofeirantes.auth.service.TentativasDeLogin;
 import com.jayway.jsonpath.JsonPath;
 import java.util.List;
 import java.util.Map;
@@ -57,6 +58,8 @@ public abstract class IntegracaoBase {
     protected RelogioDeTeste relogio;
     @Autowired
     private DiretoriaInicializador inicializador;
+    @Autowired
+    private TentativasDeLogin tentativasDeLogin;
 
     /** Categorias como a migration 2 as criou, lidas antes do primeiro teste mexer nelas. */
     private static List<Map<String, Object>> categoriasDaMigration;
@@ -64,6 +67,7 @@ public abstract class IntegracaoBase {
     @BeforeEach
     void limparBanco() {
         relogio.zerar();
+        tentativasDeLogin.esquecerTodas();
         if (categoriasDaMigration == null) {
             categoriasDaMigration = jdbc.queryForList("SELECT nome, ordem, ativa FROM categoria ORDER BY id");
         }

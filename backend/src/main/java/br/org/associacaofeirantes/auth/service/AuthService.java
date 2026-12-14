@@ -14,6 +14,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,17 +28,19 @@ public class AuthService {
     private final IdentidadeFeirante identidade;
     private final Clock relogio;
     private final AuditoriaService auditoria;
+    private final TentativasDeLogin tentativas;
     /** Hash descartável: login de telefone inexistente gasta o mesmo tempo de um login real. */
     private final String hashFalso;
 
     AuthService(UsuarioRepository usuarios, HashDeSegredo hasher, JwtService jwt, IdentidadeFeirante identidade,
-            Clock relogio, AuditoriaService auditoria) {
+            Clock relogio, AuditoriaService auditoria, TentativasDeLogin tentativas) {
         this.usuarios = usuarios;
         this.hasher = hasher;
         this.jwt = jwt;
         this.identidade = identidade;
         this.relogio = relogio;
         this.auditoria = auditoria;
+        this.tentativas = tentativas;
         this.hashFalso = hasher.hash("falso");
     }
 
@@ -52,17 +55,17 @@ public class AuthService {
 
     // noRollbackFor: a falha precisa gravar o contador mesmo respondendo erro.
     @Transactional(noRollbackFor = NegocioException.class)
-    public LoginFeirante loginFeirante(String telefone, String pin) {
+    public LoginFeirante loginFeirante(String telefone, String pin, String origem) {
         String login = Telefone.normalizar(telefone).orElse(null);
-        Usuario u = autenticar(Perfil.FEIRANTE, login, pin, "Telefone ou PIN inválidos");
+        Usuario u = autenticar(Perfil.FEIRANTE, login, pin, "Telefone ou PIN inválidos", origem);
         Long associadoId = identidade.associadoId(u.id()).orElse(null);
         return new LoginFeirante(jwt.emitir(u, associadoId), u.deveTrocarSenha());
     }
 
     @Transactional(noRollbackFor = NegocioException.class)
-    public LoginDiretoria loginDiretoria(String email, String senha) {
+    public LoginDiretoria loginDiretoria(String email, String senha, String origem) {
         String login = email == null ? null : email.trim().toLowerCase(Locale.ROOT);
-        Usuario u = autenticar(Perfil.DIRETORIA, login, senha, "E-mail ou senha inválidos");
+        Usuario u = autenticar(Perfil.DIRETORIA, login, senha, "E-mail ou senha inválidos", origem);
         return new LoginDiretoria(jwt.emitir(u, null), u.deveTrocarSenha());
     }
 
@@ -91,6 +94,7 @@ public class AuthService {
             throw senhaFraca("A senha nova precisa ser diferente da atual.");
         }
         u.trocarSegredo(hasher.hash(senhaNova), false, agora);
+        tentativas.esquecer(u.perfil(), u.login());
         auditoria.registrar("usuario", u.id(), "SENHA_TROCADA", u.id(), Map.of());
     }
 
@@ -116,6 +120,7 @@ public class AuthService {
             throw NegocioException.pinFraco();
         }
         u.trocarSegredo(hasher.hash(pinNovo), false, agora);
+        tentativas.esquecer(u.perfil(), u.login());
     }
 
     @Transactional(readOnly = true)
@@ -126,21 +131,35 @@ public class AuthService {
         return new Eu(u.perfil(), nome, u.deveTrocarSenha());
     }
 
-    private Usuario autenticar(Perfil perfil, String login, String segredo, String mensagem) {
+    /**
+     * SEG-05: bloqueio da conta, conta desativada e segredo errado respondem igual (401 genérico); o 423 só vem do
+     * bloqueio do par (login, origem), que trata telefone inexistente do mesmo jeito. O hash é sempre conferido, para
+     * o tempo de resposta não separar os casos.
+     */
+    private Usuario autenticar(Perfil perfil, String login, String segredo, String mensagem, String origem) {
         Instant agora = relogio.instant();
+        Optional<Instant> parBloqueado = tentativas.bloqueadoAte(perfil, login, origem);
+        if (parBloqueado.isPresent()) {
+            hasher.confere(segredo, hashFalso);
+            throw new BloqueioException(parBloqueado.get(), agora);
+        }
         Usuario u = login == null ? null : usuarios.buscarParaAtualizar(login, perfil).orElse(null);
         if (u == null) {
             hasher.confere(segredo, hashFalso);
+            tentativas.registrarFalha(perfil, login, origem);
             throw credenciaisInvalidas(mensagem);
         }
-        if (u.estaBloqueado(agora)) {
-            throw new BloqueioException(u.bloqueadoAte(), agora);
-        }
-        if (!u.ativo() || !hasher.confere(segredo, u.senhaHash())) {
-            u.registrarFalha(agora);
+        boolean confere = hasher.confere(segredo, u.senhaHash());
+        boolean contaBloqueada = u.estaBloqueado(agora);
+        if (contaBloqueada || !u.ativo() || !confere) {
+            if (!contaBloqueada) {
+                u.registrarFalha(agora, Usuario.MAX_FALHAS_NO_LOGIN);
+            }
+            tentativas.registrarFalha(perfil, login, origem);
             throw credenciaisInvalidas(mensagem);
         }
         u.registrarSucesso(agora);
+        tentativas.registrarSucesso(perfil, login, origem);
         return u;
     }
 

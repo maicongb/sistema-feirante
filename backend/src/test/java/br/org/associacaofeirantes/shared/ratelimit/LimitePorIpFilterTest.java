@@ -128,6 +128,48 @@ class LimitePorIpFilterTest {
         assertThat(pedir(imagens, "GET", "/api/v1/public/bancas", "10.0.0.1").getStatus()).isEqualTo(200);
     }
 
+    @Test
+    void seg06EnderecosDoMesmoBlocoIpv6ContamComoUmSo() throws Exception {
+        LimitePorIpFilter filtro = LimitePorIpFilter.paraLogin(relogio, 10, List.of());
+        int liberadas = 0;
+        for (int i = 0; i < 50_001; i++) {
+            String ip = "2001:db8:1234:5678:" + Integer.toHexString(i >>> 16) + ":" + Integer.toHexString(i & 0xffff)
+                    + ":0:1";
+            if (tentar(filtro, ip).getStatus() == 200) {
+                liberadas++;
+            }
+        }
+        assertThat(filtro.ipsContados()).isEqualTo(1);
+        assertThat(liberadas).isEqualTo(10);
+        assertThat(tentar(filtro, "2001:db8:1234:9999::1").getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void seg06TetoCheioSoRecusaIpNovoNoLogin() throws Exception {
+        LimitePorIpFilter leituras = new LimitePorIpFilter(LimitePorIpFilter.Regra.LEITURA_PUBLICA, relogio, 10,
+                List.of(), 2);
+        pedir(leituras, "GET", "/api/v1/public/bancas", "10.0.0.1");
+        pedir(leituras, "GET", "/api/v1/public/bancas", "10.0.0.2");
+        assertThat(pedir(leituras, "GET", "/api/v1/public/bancas", "10.0.0.3").getStatus()).isEqualTo(200);
+        assertThat(leituras.ipsContados()).isEqualTo(2);
+    }
+
+    @Test
+    void seg06ReservaDeUmaHoraLimpaACadaMinuto() throws Exception {
+        LimitePorIpFilter reservas = LimitePorIpFilter.paraReservas(relogio, 20, Duration.ofHours(1), List.of());
+        String rota = "/api/v1/public/bancas/1/reservas";
+        pedir(reservas, "POST", rota, "10.0.0.1");
+        relogio.avancar(Duration.ofMinutes(5));
+        pedir(reservas, "POST", rota, "10.0.0.2");
+        relogio.avancar(Duration.ofMinutes(56));
+        pedir(reservas, "POST", rota, "10.0.0.3");
+        assertThat(reservas.ipsContados()).isEqualTo(2);
+        // Limpando só de hora em hora, o 10.0.0.2 (vencido aos 65 minutos) ficaria no mapa até os 121 minutos.
+        relogio.avancar(Duration.ofMinutes(5));
+        pedir(reservas, "POST", rota, "10.0.0.4");
+        assertThat(reservas.ipsContados()).isEqualTo(2);
+    }
+
     private static MockHttpServletResponse tentar(LimitePorIpFilter filtro, String ip) throws Exception {
         return pedir(filtro, "POST", "/api/v1/auth/feirante/login", ip);
     }

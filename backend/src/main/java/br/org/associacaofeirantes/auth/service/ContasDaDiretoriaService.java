@@ -36,13 +36,15 @@ public class ContasDaDiretoriaService {
     private final HashDeSegredo hasher;
     private final AuditoriaService auditoria;
     private final Clock relogio;
+    private final TentativasDeLogin tentativas;
 
     ContasDaDiretoriaService(UsuarioRepository usuarios, HashDeSegredo hasher, AuditoriaService auditoria,
-            Clock relogio) {
+            Clock relogio, TentativasDeLogin tentativas) {
         this.usuarios = usuarios;
         this.hasher = hasher;
         this.auditoria = auditoria;
         this.relogio = relogio;
+        this.tentativas = tentativas;
     }
 
     public record Conta(long id, String nome, String email, boolean ativa, boolean deveTrocarSenha,
@@ -114,6 +116,7 @@ public class ContasDaDiretoriaService {
             return;
         }
         alvo.reativar(agora);
+        tentativas.esquecer(Perfil.DIRETORIA, alvo.login());
         auditoria.registrar("usuario", contaId, "CONTA_REATIVADA", autorId, Map.of());
     }
 
@@ -131,6 +134,7 @@ public class ContasDaDiretoriaService {
         String senha = senhaInicial != null ? senhaInicial : GeradorDeSenha.gerar();
         exigirForte(senha);
         alvo.trocarSegredo(hasher.hash(senha), true, relogio.instant());
+        tentativas.esquecer(Perfil.DIRETORIA, alvo.login());
         auditoria.registrar("usuario", contaId, "SENHA_REDEFINIDA", autorId, Map.of());
         return senhaInicial == null ? senha : null;
     }

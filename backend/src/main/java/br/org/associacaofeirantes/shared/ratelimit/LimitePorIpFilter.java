@@ -22,13 +22,17 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * O IP só vem de X-Forwarded-For quando a conexão é de um proxy confiável.
  *
  * <p>A memória fica limitada: um IP sem tentativas dentro da janela sai do mapa na limpeza periódica
- * (no máximo uma vez por janela, feita pela própria requisição), e o mapa tem um teto de IPs.
- * Com o teto cheio, um IP novo recebe 429 até a próxima limpeza, para o login não ficar sem contagem
- * durante um ataque distribuído. IPs que já estão sendo contados seguem normalmente.
+ * (no máximo uma vez por minuto, feita pela própria requisição), e o mapa tem um teto de IPs.
+ * Com o teto cheio, um IP novo do login recebe 429 até a próxima limpeza, para o login não ficar sem contagem
+ * durante um ataque distribuído; nas outras regras ele passa sem ser contado, para ninguém tirar a vitrine do ar
+ * enchendo o mapa (SEG-06). IPs que já estão sendo contados seguem normalmente. IPv6 conta pelo /64
+ * ({@link IpDoCliente}).
  */
 public class LimitePorIpFilter extends OncePerRequestFilter {
 
     static final long JANELA_MS = 60_000;
+    /** SEG-06: a regra de 1 hora da reserva também limpa a cada minuto, não de hora em hora. */
+    static final long INTERVALO_MAXIMO_DE_LIMPEZA_MS = 60_000;
     static final int MAXIMO_DE_IPS_PADRAO = 50_000;
 
     /** Quais requisições cada regra conta e o que diz ao bloquear. */
@@ -74,6 +78,7 @@ public class LimitePorIpFilter extends OncePerRequestFilter {
     private final List<String> proxiesConfiaveis;
     private final ConcurrentHashMap<String, Deque<Long>> acessos = new ConcurrentHashMap<>();
     private final AtomicLong proximaLimpeza;
+    private final long intervaloDeLimpezaMs;
 
     public static LimitePorIpFilter paraLogin(Clock relogio, int limitePorMinuto, List<String> proxiesConfiaveis) {
         return new LimitePorIpFilter(Regra.LOGIN, relogio, limitePorMinuto, proxiesConfiaveis, MAXIMO_DE_IPS_PADRAO);
@@ -116,7 +121,8 @@ public class LimitePorIpFilter extends OncePerRequestFilter {
         this.limite = limitePorMinuto;
         this.proxiesConfiaveis = proxiesConfiaveis;
         this.maximoDeIps = maximoDeIps;
-        this.proximaLimpeza = new AtomicLong(relogio.millis() + janelaMs);
+        this.intervaloDeLimpezaMs = Math.min(janelaMs, INTERVALO_MAXIMO_DE_LIMPEZA_MS);
+        this.proximaLimpeza = new AtomicLong(relogio.millis() + intervaloDeLimpezaMs);
     }
 
     /** Cada regra marca a requisição com o seu nome; sem isso a segunda instância se acharia já aplicada. */
@@ -138,7 +144,11 @@ public class LimitePorIpFilter extends OncePerRequestFilter {
 
         String ip = ipDoCliente(request);
         if (!acessos.containsKey(ip) && acessos.size() >= maximoDeIps) {
-            responderLimite(response, Math.max(1, (proximaLimpeza.get() - agora + 999) / 1000));
+            if (regra == Regra.LOGIN) {
+                responderLimite(response, Math.max(1, (proximaLimpeza.get() - agora + 999) / 1000));
+            } else {
+                chain.doFilter(request, response);
+            }
             return;
         }
 
@@ -162,10 +172,10 @@ public class LimitePorIpFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
-    /** Tira do mapa os IPs sem tentativas na janela. Roda no máximo uma vez por janela. */
+    /** Tira do mapa os IPs sem tentativas na janela. Roda no máximo uma vez por minuto (ou por janela, se menor). */
     private void limparSeChegouAHora(long agora) {
         long prevista = proximaLimpeza.get();
-        if (agora < prevista || !proximaLimpeza.compareAndSet(prevista, agora + janelaMs)) {
+        if (agora < prevista || !proximaLimpeza.compareAndSet(prevista, agora + intervaloDeLimpezaMs)) {
             return;
         }
         for (String ip : acessos.keySet()) {
@@ -193,11 +203,6 @@ public class LimitePorIpFilter extends OncePerRequestFilter {
     }
 
     String ipDoCliente(HttpServletRequest request) {
-        String remoto = request.getRemoteAddr();
-        String encaminhado = request.getHeader("X-Forwarded-For");
-        if (encaminhado != null && !encaminhado.isBlank() && proxiesConfiaveis.contains(remoto)) {
-            return encaminhado.split(",")[0].trim();
-        }
-        return remoto;
+        return IpDoCliente.de(request, proxiesConfiaveis);
     }
 }

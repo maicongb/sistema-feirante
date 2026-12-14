@@ -16,6 +16,12 @@ import java.time.Instant;
 public class Usuario {
 
     public static final int MAX_FALHAS = 5;
+    /**
+     * SEG-05: no login o bloqueio da conta fica mais alto, porque quem sabe o telefone de um feirante poderia travá-lo
+     * de propósito. Cinco falhas seguidas do mesmo lugar já bloqueiam o par (login, IP) em memória; este teto só pega
+     * tentativas de muitos IPs. Trocar PIN ou senha e confirmar a senha continuam com {@link #MAX_FALHAS}.
+     */
+    public static final int MAX_FALHAS_NO_LOGIN = 20;
     public static final Duration TEMPO_DE_BLOQUEIO = Duration.ofMinutes(15);
 
     @Id
@@ -74,8 +80,13 @@ public class Usuario {
 
     /** 5 falhas seguidas bloqueiam por 15 minutos. O contador recomeça do zero ao bloquear. */
     public void registrarFalha(Instant agora) {
+        registrarFalha(agora, MAX_FALHAS);
+    }
+
+    /** {@code limite} falhas seguidas bloqueiam por 15 minutos. */
+    public void registrarFalha(Instant agora, int limite) {
         tentativasFalhas++;
-        if (tentativasFalhas >= MAX_FALHAS) {
+        if (tentativasFalhas >= limite) {
             bloqueadoAte = agora.plus(TEMPO_DE_BLOQUEIO);
             tentativasFalhas = 0;
         }

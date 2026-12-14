@@ -22,10 +22,14 @@ class LimiteDeLoginPorClienteIT extends IntegracaoBase {
 
     private static final String PROXY = "10.0.0.1";
 
+    private int pedidos;
+
     private ResultActions login(String ipDaConexao, String xForwardedFor) throws Exception {
+        // Um telefone por pedido: o bloqueio por (login, IP) da SEG-05 não entra no caminho do limite por IP.
+        String telefone = "119111122%02d".formatted(pedidos++);
         var req = post("/api/v1/auth/feirante/login")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(json("telefone", "11911112222", "pin", "483915"))
+                .content(json("telefone", telefone, "pin", "483915"))
                 .with(r -> {
                     r.setRemoteAddr(ipDaConexao);
                     return r;

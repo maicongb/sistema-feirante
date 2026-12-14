@@ -19,11 +19,14 @@ class GestaoDeAcessoFeiranteImpl implements GestaoDeAcessoFeirante {
     private final UsuarioRepository usuarios;
     private final HashDeSegredo hasher;
     private final Clock relogio;
+    private final TentativasDeLogin tentativas;
 
-    GestaoDeAcessoFeiranteImpl(UsuarioRepository usuarios, HashDeSegredo hasher, Clock relogio) {
+    GestaoDeAcessoFeiranteImpl(UsuarioRepository usuarios, HashDeSegredo hasher, Clock relogio,
+            TentativasDeLogin tentativas) {
         this.usuarios = usuarios;
         this.hasher = hasher;
         this.relogio = relogio;
+        this.tentativas = tentativas;
     }
 
     @Override
@@ -51,6 +54,7 @@ class GestaoDeAcessoFeiranteImpl implements GestaoDeAcessoFeirante {
             throw NegocioException.pinFraco();
         }
         u.trocarSegredo(hasher.hash(pin), true, relogio.instant());
+        tentativas.esquecer(Perfil.FEIRANTE, u.login());
         return pinNovo == null ? pin : null;
     }
 
@@ -83,6 +87,7 @@ class GestaoDeAcessoFeiranteImpl implements GestaoDeAcessoFeirante {
         Usuario u = feirante(usuarioId);
         if (!u.ativo()) {
             u.reativar(relogio.instant());
+            tentativas.esquecer(Perfil.FEIRANTE, u.login());
         }
     }
 

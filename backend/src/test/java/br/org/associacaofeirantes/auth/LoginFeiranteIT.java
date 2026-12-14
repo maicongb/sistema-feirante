@@ -110,7 +110,9 @@ class LoginFeiranteIT extends IntegracaoBase {
             colocar("/api/v1/auth/pin", token, json("pinAtual", "999123", "pinNovo", "719305"))
                     .andExpect(status().isUnauthorized());
         }
-        tentarLoginFeirante(TEL, PIN).andExpect(status().isLocked());
+        // SEG-05: com a conta bloqueada, o login responde como PIN errado, para não dizer que o telefone tem conta.
+        tentarLoginFeirante(TEL, PIN).andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.codigo").value("CREDENCIAIS_INVALIDAS"));
         relogio.avancar(Duration.ofMinutes(16));
         tentarLoginFeirante(TEL, PIN).andExpect(status().isOk());
     }

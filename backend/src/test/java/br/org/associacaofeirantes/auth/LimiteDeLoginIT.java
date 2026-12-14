@@ -14,8 +14,9 @@ class LimiteDeLoginIT extends IntegracaoBase {
 
     @Test
     void decimoPrimeiroLoginNoMinutoRecebe429() throws Exception {
+        // Um telefone por tentativa: o bloqueio por (login, IP) da SEG-05 não entra no caminho do limite por IP.
         for (int i = 0; i < 10; i++) {
-            tentarLoginFeirante("11911112222", "483915").andExpect(status().isUnauthorized());
+            tentarLoginFeirante(telefone(i), "483915").andExpect(status().isUnauthorized());
         }
         tentarLoginFeirante("11911112222", "483915").andExpect(status().isTooManyRequests())
                 .andExpect(header().exists("Retry-After"))
@@ -28,10 +29,14 @@ class LimiteDeLoginIT extends IntegracaoBase {
     @Test
     void liberaDepoisDeUmMinuto() throws Exception {
         for (int i = 0; i < 10; i++) {
-            tentarLoginFeirante("11911112222", "483915");
+            tentarLoginFeirante(telefone(i), "483915");
         }
         tentarLoginFeirante("11911112222", "483915").andExpect(status().isTooManyRequests());
         relogio.avancar(Duration.ofSeconds(61));
         tentarLoginFeirante("11911112222", "483915").andExpect(status().isUnauthorized());
+    }
+
+    private static String telefone(int i) {
+        return "119111122%02d".formatted(i);
     }
 }

@@ -2,6 +2,9 @@ package br.org.associacaofeirantes.auth.web;
 
 import br.org.associacaofeirantes.auth.domain.Perfil;
 import br.org.associacaofeirantes.auth.service.AuthService;
+import br.org.associacaofeirantes.shared.config.FeiraProperties;
+import br.org.associacaofeirantes.shared.ratelimit.IpDoCliente;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.time.Instant;
 import org.springframework.http.ResponseEntity;
@@ -19,9 +22,16 @@ import org.springframework.web.bind.annotation.RestController;
 class AuthController {
 
     private final AuthService auth;
+    private final FeiraProperties propriedades;
 
-    AuthController(AuthService auth) {
+    AuthController(AuthService auth, FeiraProperties propriedades) {
         this.auth = auth;
+        this.propriedades = propriedades;
+    }
+
+    /** SEG-05: de onde veio a tentativa (IPv6 pelo /64), para o bloqueio por par (login, origem). */
+    private String origem(HttpServletRequest requisicao) {
+        return IpDoCliente.de(requisicao, propriedades.seguranca().proxiesConfiaveis());
     }
 
     record LoginFeiranteResposta(String accessToken, Instant expiraEm, boolean deveTrocarPin) {
@@ -34,15 +44,17 @@ class AuthController {
     }
 
     @PostMapping("/feirante/login")
-    LoginFeiranteResposta loginFeirante(@Valid @RequestBody LoginFeiranteRequisicao r) {
-        AuthService.LoginFeirante login = auth.loginFeirante(r.telefone(), r.pin());
+    LoginFeiranteResposta loginFeirante(@Valid @RequestBody LoginFeiranteRequisicao r,
+            HttpServletRequest requisicao) {
+        AuthService.LoginFeirante login = auth.loginFeirante(r.telefone(), r.pin(), origem(requisicao));
         return new LoginFeiranteResposta(login.token().accessToken(), login.token().expiraEm(),
                 login.deveTrocarPin());
     }
 
     @PostMapping("/diretoria/login")
-    LoginDiretoriaResposta loginDiretoria(@Valid @RequestBody LoginDiretoriaRequisicao r) {
-        AuthService.LoginDiretoria login = auth.loginDiretoria(r.email(), r.senha());
+    LoginDiretoriaResposta loginDiretoria(@Valid @RequestBody LoginDiretoriaRequisicao r,
+            HttpServletRequest requisicao) {
+        AuthService.LoginDiretoria login = auth.loginDiretoria(r.email(), r.senha(), origem(requisicao));
         return new LoginDiretoriaResposta(login.token().accessToken(), login.token().expiraEm(),
                 login.deveTrocarSenha());
     }

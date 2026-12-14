@@ -79,7 +79,7 @@ test.describe('Feirante: login, troca de PIN e carteirinha (US-03, US-04, US-06)
       await expect(page.getByText('Telefone ou PIN inválidos')).toBeVisible();
     }
 
-    // Na 6ª tentativa, mesmo com o PIN certo, a conta está bloqueada.
+    // Na 6ª tentativa deste aparelho, mesmo com o PIN certo, o login fica bloqueado por 15 minutos (SEG-05: o bloqueio é por telefone e IP).
     await entrarComoFeirante(page, associado.telefone.mascarado, associado.pin);
     await expect(page.getByText('Muitas tentativas. Tente de novo em 15 minutos.')).toBeVisible();
     await expect(page).toHaveURL(/\/entrar$/);
