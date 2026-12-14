@@ -38,10 +38,13 @@ class BancaParaReservaJdbc implements BancaParaReserva {
     @Override
     @Transactional(readOnly = true)
     public Optional<Pix> pixDaBanca(long bancaId) {
-        return jdbc.sql("SELECT pix_chave, pix_titular FROM banca WHERE id = :id AND pix_chave IS NOT NULL")
+        return jdbc.sql("""
+                SELECT pix_chave, pix_titular, pix_cidade FROM banca WHERE id = :id AND pix_chave IS NOT NULL
+                """)
                 .param("id", bancaId)
-                .query((rs, i) -> new String[] {rs.getString("pix_chave"), rs.getString("pix_titular")})
+                .query((rs, i) -> new String[] {rs.getString("pix_chave"), rs.getString("pix_titular"),
+                        rs.getString("pix_cidade")})
                 .optional()
-                .flatMap(l -> ChavePix.reconhecer(l[0]).map(r -> new Pix(r.valor(), r.tipo().name(), l[1])));
+                .flatMap(l -> ChavePix.reconhecer(l[0]).map(r -> new Pix(r.valor(), r.tipo().name(), l[1], l[2])));
     }
 }

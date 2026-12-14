@@ -6,7 +6,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import br.org.associacaofeirantes.IntegracaoBase;
 import br.org.associacaofeirantes.reserva.service.CicloDeVidaDaReserva;
+import br.org.associacaofeirantes.shared.util.PixCopiaECola;
 import com.jayway.jsonpath.JsonPath;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
@@ -40,7 +42,7 @@ class PagamentoDaReservaIT extends IntegracaoBase {
 
     private void cadastrarPix(String token) throws Exception {
         colocar("/api/v1/feirante/banca/pix", token, json("chave", "529.982.247-25", "titular", "Maria da Silva",
-                "pin", PIN)).andExpect(status().isOk());
+                "cidade", "Brasília", "pin", PIN)).andExpect(status().isOk());
     }
 
     private ResultActions consultar(String codigo) throws Exception {
@@ -83,6 +85,53 @@ class PagamentoDaReservaIT extends IntegracaoBase {
                 .andExpect(jsonPath("$.pagoEm").doesNotExist());
         consultar(reserva.codigo()).andExpect(jsonPath("$.pix.chave").value("52998224725"))
                 .andExpect(jsonPath("$.pagamentoRecebido").value(false));
+    }
+
+    @Test
+    void feirantePoeOValorComDescontoEOClienteCopiaOPixComValor() throws Exception {
+        long[] ids = bancaComDoisProdutos(TEL);
+        String token = tokenFeirante(TEL, PIN);
+        cadastrarPix(token);
+        Criada reserva = novaReserva(ids, "11977778888");
+        String valor = FEIRANTE + reserva.id() + "/valor";
+
+        colocar(valor, token, json("valor", "45.50")).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Só dá para pôr o valor do Pix numa reserva confirmada."));
+        postar(FEIRANTE + reserva.id() + "/confirmacao", token, "").andExpect(status().isOk())
+                .andExpect(jsonPath("$.valorPix").doesNotExist());
+
+        colocar(valor, token, "{\"valor\": 0}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.valor").value("Informe um valor maior que zero."));
+        colocar(valor, token, "{\"valor\": 45.505}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.valor").value("Use no máximo 2 casas depois da vírgula."));
+        colocar(valor, token, "{\"valor\": 4550000}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.valor").value("Valor alto demais. Confira a vírgula."));
+
+        colocar(valor, token, "{\"valor\": 45.5}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.valorPix").value(45.50));
+        String codigo = lerCampo(consultar(reserva.codigo()).andExpect(jsonPath("$.pix.valor").value(45.50)),
+                "$.pix.copiaECola");
+        assertThat(codigo).isEqualTo(PixCopiaECola.gerar("52998224725", "Maria da Silva", "Brasília",
+                new BigDecimal("45.50"), "RES" + reserva.codigo()));
+        assertThat(codigo).contains("0111" + "52998224725", "540545.50", "5914Maria da Silva", "6008Brasilia",
+                "RES" + reserva.codigo());
+
+        // Desconto depois de combinar com o cliente: o código muda junto.
+        colocar(valor, token, "{\"valor\": 40}").andExpect(status().isOk());
+        assertThat(lerCampo(consultar(reserva.codigo()), "$.pix.copiaECola")).contains("540540.00");
+
+        // Tirar o valor: o cliente volta a ver só a chave.
+        colocar(valor, token, "{\"valor\": null}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.valorPix").doesNotExist());
+        consultar(reserva.codigo()).andExpect(jsonPath("$.pix.chave").value("52998224725"))
+                .andExpect(jsonPath("$.pix.valor").doesNotExist())
+                .andExpect(jsonPath("$.pix.copiaECola").doesNotExist());
+
+        colocar(valor, token, "{\"valor\": 40}").andExpect(status().isOk());
+        postar(FEIRANTE + reserva.id() + "/pagamento", token, "").andExpect(status().isOk())
+                .andExpect(jsonPath("$.valorPix").value(40.00));
+        colocar(valor, token, "{\"valor\": 35}").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("RESERVA_JA_PAGA"));
     }
 
     @Test

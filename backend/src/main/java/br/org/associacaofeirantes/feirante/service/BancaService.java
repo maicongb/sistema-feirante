@@ -41,6 +41,9 @@ public class BancaService {
     /** Nome do titular do Pix: até 25, como o campo 59 do BR Code (o mesmo do Pix da associação, F2-S8). */
     private static final int TITULAR_MAXIMO = 25;
 
+    /** Cidade do Pix: até 15, como o campo 60 do BR Code. Vai no Pix Copia e Cola com o valor da reserva. */
+    private static final int CIDADE_MAXIMO = 15;
+
     private final BancaRepository bancas;
     private final ProdutoRepository produtos;
     private final CategoriaRepository categorias;
@@ -89,12 +92,13 @@ public class BancaService {
     }
 
     /**
-     * Pix da banca: cadastra ou troca a chave Pix e o nome do titular. Os campos são conferidos antes do PIN (um erro
+     * Pix da banca: cadastra ou troca a chave Pix, o nome do titular e a cidade. Os campos são conferidos antes do PIN (um erro
      * de digitação não gasta tentativa); o PIN errado conta para o bloqueio. A auditoria guarda a chave antiga e a
      * nova mascaradas, para a Diretoria poder conferir um golpe sem expor o CPF ou o telefone inteiro.
      */
     @Transactional
-    public BancaDoFeirante definirPix(long associadoId, long usuarioId, String chave, String titular, String pin) {
+    public BancaDoFeirante definirPix(long associadoId, long usuarioId, String chave, String titular, String cidade,
+            String pin) {
         ChavePix.Reconhecida reconhecida = ChavePix.reconhecer(chave).orElseThrow(() -> NegocioException.campoInvalido(
                 "chave", "Chave não reconhecida. Use CPF, CNPJ, e-mail, celular com +55 ou chave aleatória."));
         String nome = TextoDoPix.limpar(titular).orElseThrow(() -> NegocioException.campoInvalido("titular",
@@ -105,12 +109,21 @@ public class BancaService {
         if (!TextoDoPix.aceito(nome)) {
             throw NegocioException.campoInvalido("titular", "Use só letras, números, espaço, ponto e hífen.");
         }
+        String cidadeLimpa = TextoDoPix.limpar(cidade).orElseThrow(() -> NegocioException.campoInvalido("cidade",
+                "Informe a cidade da sua conta. Ex.: Brasilia."));
+        if (cidadeLimpa.length() > CIDADE_MAXIMO) {
+            throw NegocioException.campoInvalido("cidade", "Use até 15 letras. Ex.: Brasilia ou Ceilandia.");
+        }
+        if (!TextoDoPix.aceito(cidadeLimpa)) {
+            throw NegocioException.campoInvalido("cidade", "Use só letras, números, espaço, ponto e hífen.");
+        }
         confirmarPin(usuarioId, pin);
         Banca banca = garantirBanca(associadoId);
-        if (Objects.equals(banca.pixChave(), reconhecida.valor()) && Objects.equals(banca.pixTitular(), nome)) {
+        if (Objects.equals(banca.pixChave(), reconhecida.valor()) && Objects.equals(banca.pixTitular(), nome)
+                && Objects.equals(banca.pixCidade(), cidadeLimpa)) {
             return comSituacao(banca);
         }
-        String anterior = banca.definirPix(reconhecida.valor(), nome, agora());
+        String anterior = banca.definirPix(reconhecida.valor(), nome, cidadeLimpa, agora());
         bancas.saveAndFlush(banca);
         Map<String, Object> detalhe = new HashMap<>();
         detalhe.put("tipo", reconhecida.tipo().name());
@@ -129,7 +142,7 @@ public class BancaService {
         if (banca.pixChave() == null) {
             return comSituacao(banca);
         }
-        String anterior = banca.definirPix(null, null, agora());
+        String anterior = banca.definirPix(null, null, null, agora());
         bancas.saveAndFlush(banca);
         Map<String, Object> detalhe = new HashMap<>();
         detalhe.put("de", ChavePix.mascarar(anterior));

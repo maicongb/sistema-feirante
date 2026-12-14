@@ -1,4 +1,4 @@
-package br.org.associacaofeirantes.cobranca.domain;
+package br.org.associacaofeirantes.shared.util;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -34,7 +34,7 @@ class PixCopiaEColaTest {
     @Test
     void codigoComValorIdentificadorNomeECidadeSemAcento() {
         String codigo = PixCopiaECola.gerar("feira@associacao.org", "Associação dos Feirantes", "São Paulo",
-                new BigDecimal("150.00"), 42);
+                new BigDecimal("150.00"), "LANC42");
         assertThat(codigo).isEqualTo("00020126420014br.gov.bcb.pix0120feira@associacao.org"
                 + "5204000053039865406150.005802BR5924Associacao dos Feirantes6009Sao Paulo62100506LANC426304C1A2");
         conferirCrc(codigo);
@@ -49,16 +49,16 @@ class PixCopiaEColaTest {
 
     @Test
     void valorSempreComDuasCasasEPonto() {
-        assertThat(campos(PixCopiaECola.gerar("12345678909", "Feira", "Brasilia", new BigDecimal("40"), 1)).get("54"))
+        assertThat(campos(PixCopiaECola.gerar("12345678909", "Feira", "Brasilia", new BigDecimal("40"), "LANC1")).get("54"))
                 .isEqualTo("40.00");
-        assertThat(campos(PixCopiaECola.gerar("12345678909", "Feira", "Brasilia", new BigDecimal("1234.5"), 1))
+        assertThat(campos(PixCopiaECola.gerar("12345678909", "Feira", "Brasilia", new BigDecimal("1234.5"), "LANC1"))
                 .get("54")).isEqualTo("1234.50");
     }
 
     @Test
     void nomeECidadeCortadosNoTamanhoDoPadrao() {
         String codigo = PixCopiaECola.gerar("12345678909", "Associação dos Feirantes do Lago Sul",
-                "Santo Antônio do Descoberto", new BigDecimal("10.00"), 7);
+                "Santo Antônio do Descoberto", new BigDecimal("10.00"), "LANC7");
         Map<String, String> campos = campos(codigo);
         assertThat(campos.get("59")).isEqualTo("Associacao dos Feirantes");
         assertThat(campos.get("60")).isEqualTo("Santo Antonio d");
@@ -69,18 +69,18 @@ class PixCopiaEColaTest {
     void chaveDe77CaracteresCabeNoCampo26() {
         String chave = "a".repeat(64) + "@exemplo.org";
         assertThat(chave).hasSize(76);
-        String codigo = PixCopiaECola.gerar(chave + "x", "Feira", "Brasilia", new BigDecimal("10.00"), 1);
+        String codigo = PixCopiaECola.gerar(chave + "x", "Feira", "Brasilia", new BigDecimal("10.00"), "LANC1");
         assertThat(codigo).contains("2699");
         conferirCrc(codigo);
     }
 
     @Test
     void recusaValorZeroOuSemNome() {
-        assertThatThrownBy(() -> PixCopiaECola.gerar("12345678909", "Feira", "Brasilia", BigDecimal.ZERO, 1))
+        assertThatThrownBy(() -> PixCopiaECola.gerar("12345678909", "Feira", "Brasilia", BigDecimal.ZERO, "LANC1"))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> PixCopiaECola.gerar("12345678909", "  ", "Brasilia", BigDecimal.TEN, 1))
+        assertThatThrownBy(() -> PixCopiaECola.gerar("12345678909", "  ", "Brasilia", BigDecimal.TEN, "LANC1"))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> PixCopiaECola.gerar("12345678909", "Feira", null, BigDecimal.TEN, 1))
+        assertThatThrownBy(() -> PixCopiaECola.gerar("12345678909", "Feira", null, BigDecimal.TEN, "LANC1"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

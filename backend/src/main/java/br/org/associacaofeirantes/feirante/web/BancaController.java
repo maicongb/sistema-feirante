@@ -37,6 +37,7 @@ class BancaController {
     /** Pix da banca. O PIN vai junto e nunca volta na resposta. */
     record PixRequisicao(@Size(max = 100, message = "Chave não reconhecida.") String chave,
             @Size(max = 60, message = "Use até 25 letras.") String titular,
+            @Size(max = 40, message = "Use até 15 letras.") String cidade,
             @Size(max = 12, message = "PIN incorreto.") String pin) {
     }
 
@@ -47,13 +48,13 @@ class BancaController {
      * Pix da banca. {@code pix} nulo quando não há chave; {@code pixAlteradoEm} fica mesmo depois de tirar a chave,
      * para o feirante ver a última mudança.
      */
-    record PixResposta(String chave, String tipo, String titular) {
-        static PixResposta de(String chave, String titular) {
+    record PixResposta(String chave, String tipo, String titular, String cidade) {
+        static PixResposta de(String chave, String titular, String cidade) {
             if (chave == null) {
                 return null;
             }
             String tipo = ChavePix.reconhecer(chave).map(r -> r.tipo().name()).orElse(null);
-            return new PixResposta(chave, tipo, titular);
+            return new PixResposta(chave, tipo, titular, cidade);
         }
     }
 
@@ -63,7 +64,8 @@ class BancaController {
             return new BancaResposta(b.banca().id(), b.banca().nome(), b.banca().descricao(),
                     b.banca().whatsappComercial(), b.motivoOculta() == null,
                     b.motivoOculta() == null ? null : b.motivoOculta().name(), !b.banca().revisada(),
-                    b.banca().fotoArquivoId(), PixResposta.de(b.banca().pixChave(), b.banca().pixTitular()),
+                    b.banca().fotoArquivoId(), PixResposta.de(b.banca().pixChave(), b.banca().pixTitular(),
+                            b.banca().pixCidade()),
                     b.banca().pixAlteradoEm());
         }
     }
@@ -84,7 +86,7 @@ class BancaController {
     @PutMapping("/pix")
     BancaResposta definirPix(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PixRequisicao r) {
         return BancaResposta.de(servico.definirPix(AssociadoDoToken.de(jwt), Long.parseLong(jwt.getSubject()),
-                r.chave(), r.titular(), r.pin()));
+                r.chave(), r.titular(), r.cidade(), r.pin()));
     }
 
     /** Pix da banca: tirar a chave, com o PIN. */

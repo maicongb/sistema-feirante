@@ -6,6 +6,7 @@ import br.org.associacaofeirantes.reserva.domain.AcaoDoFeirante;
 import br.org.associacaofeirantes.reserva.domain.EstadoReserva;
 import br.org.associacaofeirantes.reserva.domain.MensagemDeReserva;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
@@ -46,13 +47,17 @@ public class ReservaFeiranteService {
      * Telefone e nome ficam nulos depois da anonimização (S5). {@code local}: onde retirar, nulo nas reservas antigas
      * (FI-S4). {@code aviso}: {@code FEIRA_CANCELADA} quando a feira daquela data foi cancelada depois, ou
      * {@code NAO_VAI} quando a Diretoria marcou que a banca não vai nela; o feirante avisa o cliente (DI-2).
-     * {@code pagoEm}: quando o feirante marcou que recebeu o pagamento (Pix da banca); nulo se não marcou.
+     * {@code valorPix}: o valor que o feirante pôs para o cliente pagar no Pix da banca (com desconto, se quis);
+     * {@code pagoEm}: quando o feirante marcou que recebeu o pagamento; nulos se não pôs ou não marcou.
      */
     public record Reserva(long id, String codigo, String estado, LocalDate diaFeira, String retiradaHorario,
             String clienteNome, String clienteTelefone, String observacao, List<Item> itens, Instant criadoEm,
             Instant fechamentoEm, String mensagemSugerida, ReservaClienteService.Lugar local, String aviso,
-            Instant pagoEm) {
+            BigDecimal valorPix, Instant pagoEm) {
     }
+
+    /** Teto do valor do Pix de uma reserva: um engano de vírgula (4550 em vez de 45,50) para aqui. */
+    static final BigDecimal VALOR_MAXIMO = new BigDecimal("9999.99");
 
     @Transactional(readOnly = true)
     public List<Reserva> listar(long associadoId, String estado, LocalDate diaFeira) {
@@ -63,7 +68,7 @@ public class ReservaFeiranteService {
         String filtroEstado = estado == null || estado.isBlank() ? null : estadoValido(estado).name();
         List<Linha> linhas = jdbc.sql("""
                 SELECT id, codigo, estado, dia_feira, retirada_horario, cliente_nome, cliente_telefone, observacao,
-                       criado_em, fechamento_em, local_nome, local_endereco, pago_em
+                       criado_em, fechamento_em, local_nome, local_endereco, valor_pix, pago_em
                 FROM reserva
                 WHERE banca_id = :banca
                   AND (CAST(:estado AS varchar) IS NULL OR estado = :estado)
@@ -146,6 +151,37 @@ public class ReservaFeiranteService {
         return montarDe(id, associadoId, banca.id(), banca.nome());
     }
 
+    /**
+     * Pix da banca: o feirante põe (ou troca, ou tira com {@code null}) o valor que o cliente vai pagar, com desconto
+     * se quiser. Só na reserva confirmada e ainda não paga, que é quando o cliente vê o Pix. Fora da fila de envio.
+     */
+    @Transactional
+    public Reserva definirValor(long associadoId, long id, BigDecimal valor) {
+        if (valor != null && (valor.signum() <= 0 || valor.scale() > 2 || valor.compareTo(VALOR_MAXIMO) > 0)) {
+            throw NegocioException.campoInvalido("valor", valor.signum() <= 0 ? "Informe um valor maior que zero."
+                    : valor.scale() > 2 ? "Use no máximo 2 casas depois da vírgula."
+                    : "Valor alto demais. Confira a vírgula.");
+        }
+        var banca = bancas.doAssociado(associadoId).orElseThrow(ReservaFeiranteService::naoEncontrada);
+        var atual = jdbc.sql("SELECT estado, pago_em FROM reserva WHERE id = :id AND banca_id = :banca FOR UPDATE")
+                .param("id", id).param("banca", banca.id())
+                .query((rs, i) -> new Object[] {EstadoReserva.valueOf(rs.getString("estado")),
+                        rs.getTimestamp("pago_em")})
+                .optional().orElseThrow(ReservaFeiranteService::naoEncontrada);
+        if (atual[0] != EstadoReserva.CONFIRMADA) {
+            throw new NegocioException(HttpStatus.CONFLICT, "RESERVA_ESTADO_INCOMPATIVEL",
+                    "Só dá para pôr o valor do Pix numa reserva confirmada.");
+        }
+        if (atual[1] != null) {
+            throw new NegocioException(HttpStatus.CONFLICT, "RESERVA_JA_PAGA",
+                    "Esta reserva já está marcada como paga. Desfaça a marca para mudar o valor.");
+        }
+        jdbc.sql("UPDATE reserva SET valor_pix = :valor, atualizado_em = :agora WHERE id = :id")
+                .param("valor", valor == null ? null : valor.setScale(2))
+                .param("agora", Timestamp.from(relogio.instant())).param("id", id).update();
+        return montarDe(id, associadoId, banca.id(), banca.nome());
+    }
+
     /** Só reserva que ainda pode ser retirada ganha aviso; data passada não interessa mais. */
     private String aviso(long associadoId, LocalDate dia) {
         if (dia.isBefore(LocalDate.now(relogio))) {
@@ -160,7 +196,7 @@ public class ReservaFeiranteService {
     private Reserva montarDe(long id, long associadoId, long bancaId, String bancaNome) {
         Linha linha = jdbc.sql("""
                 SELECT id, codigo, estado, dia_feira, retirada_horario, cliente_nome, cliente_telefone, observacao,
-                       criado_em, fechamento_em, local_nome, local_endereco, pago_em
+                       criado_em, fechamento_em, local_nome, local_endereco, valor_pix, pago_em
                 FROM reserva WHERE id = :id AND banca_id = :banca
                 """)
                 .param("id", id).param("banca", bancaId).query(ReservaFeiranteService::linha).optional()
@@ -186,7 +222,7 @@ public class ReservaFeiranteService {
 
     private record Linha(long id, String codigo, EstadoReserva estado, LocalDate dia, LocalTime retirada, String nome,
             String telefone, String observacao, Instant criadoEm, Instant fechamentoEm, String localNome,
-            String localEndereco, Instant pagoEm) {
+            String localEndereco, BigDecimal valorPix, Instant pagoEm) {
     }
 
     private static Linha linha(java.sql.ResultSet rs, int i) throws java.sql.SQLException {
@@ -194,7 +230,7 @@ public class ReservaFeiranteService {
                 rs.getObject("dia_feira", LocalDate.class), rs.getObject("retirada_horario", LocalTime.class),
                 rs.getString("cliente_nome"), rs.getString("cliente_telefone"), rs.getString("observacao"),
                 rs.getTimestamp("criado_em").toInstant(), rs.getTimestamp("fechamento_em").toInstant(),
-                rs.getString("local_nome"), rs.getString("local_endereco"),
+                rs.getString("local_nome"), rs.getString("local_endereco"), rs.getBigDecimal("valor_pix"),
                 rs.getTimestamp("pago_em") == null ? null : rs.getTimestamp("pago_em").toInstant());
     }
 
@@ -206,7 +242,7 @@ public class ReservaFeiranteService {
                         l.localNome(), l.localEndereco());
         return new Reserva(l.id(), l.codigo(), l.estado().name(), l.dia(), horario, l.nome(), l.telefone(),
                 l.observacao(), itens, l.criadoEm(), l.fechamentoEm(), mensagem,
-                ReservaClienteService.Lugar.de(l.localNome(), l.localEndereco()), aviso, l.pagoEm());
+                ReservaClienteService.Lugar.de(l.localNome(), l.localEndereco()), aviso, l.valorPix(), l.pagoEm());
     }
 
     private static EstadoReserva estadoValido(String texto) {

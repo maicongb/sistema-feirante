@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import br.org.associacaofeirantes.cobranca.domain.PixCopiaECola;
+import br.org.associacaofeirantes.shared.util.PixCopiaECola;
 import com.jayway.jsonpath.JsonPath;
 import java.math.BigDecimal;
 import java.util.List;
@@ -60,7 +60,7 @@ class PixCopiaEColaIT extends InadimplenciaBase {
 
         String codigo = (String) lancamento(token, id).get("pixCopiaECola");
         assertThat(codigo).isEqualTo(PixCopiaECola.gerar("feira@associacao.org", "Associação dos Feirantes",
-                "São Paulo", new BigDecimal("150.00"), id));
+                "São Paulo", new BigDecimal("150.00"), "LANC" + id));
         assertThat(codigo).contains("0014br.gov.bcb.pix", "5406150.00", "5924Associacao dos Feirantes",
                 "6009Sao Paulo", "LANC" + id);
         assertThat(codigo.substring(codigo.length() - 4)).isEqualTo(crc16(codigo.substring(0, codigo.length() - 4)));

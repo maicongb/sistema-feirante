@@ -6,11 +6,11 @@ import br.org.associacaofeirantes.associacao.api.ResumoFinanceiroDoAssociado;
 import br.org.associacaofeirantes.cobranca.domain.EstadoLancamento;
 import br.org.associacaofeirantes.cobranca.domain.ItemDaConta;
 import br.org.associacaofeirantes.cobranca.domain.MensagemDePagamento;
-import br.org.associacaofeirantes.cobranca.domain.PixCopiaECola;
 import br.org.associacaofeirantes.cobranca.domain.SituacaoDeInadimplencia;
 import br.org.associacaofeirantes.cobranca.domain.Vencimento;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
 import br.org.associacaofeirantes.shared.util.ChavePix;
+import br.org.associacaofeirantes.shared.util.PixCopiaECola;
 import java.math.BigDecimal;
 import java.sql.Date;
 import java.sql.Timestamp;
@@ -173,8 +173,8 @@ public class CobrancaDoFeirante {
         return new Lancamento(l.id(), l.tipo(), l.competencia() == null ? null : YearMonth.from(l.competencia()).toString(),
                 l.descricao(), l.valor(), l.vencimento(), l.estado(), vencido, l.pagoEm(), l.forma(),
                 l.informadoEm(), mensagem, l.comprovanteId(),
-                aberto ? pix.map(p -> PixCopiaECola.gerar(p.chave(), p.nomeRecebedor(), p.cidade(), l.valor(), l.id()))
-                        .orElse(null) : null, conta);
+                aberto ? pix.map(p -> PixCopiaECola.gerar(p.chave(), p.nomeRecebedor(), p.cidade(), l.valor(),
+                        "LANC" + l.id())).orElse(null) : null, conta);
     }
 
     private static Linha linha(java.sql.ResultSet rs) throws java.sql.SQLException {

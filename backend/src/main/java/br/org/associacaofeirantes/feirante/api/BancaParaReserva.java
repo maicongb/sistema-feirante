@@ -16,7 +16,10 @@ public interface BancaParaReserva {
     record Banca(long id, String nome) {
     }
 
-    /** {@code chave} no formato do padrão do Pix; {@code tipo}: ALEATORIA, EMAIL, TELEFONE, CPF ou CNPJ. */
-    record Pix(String chave, String tipo, String titular) {
+    /**
+     * {@code chave} no formato do padrão do Pix; {@code tipo}: ALEATORIA, EMAIL, TELEFONE, CPF ou CNPJ; titular e
+     * cidade como vão no Pix Copia e Cola.
+     */
+    record Pix(String chave, String tipo, String titular, String cidade) {
     }
 }
