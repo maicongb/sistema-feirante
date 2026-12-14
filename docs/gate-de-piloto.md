@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 1.1 (2026-12-12: seção 0 conferida de novo e seção 5 ajustada à Fase 2 completa) |
+| Versão | 1.2 (2026-12-14: linha do teste do contador de vendas na seção 3, DC-1 de `docs/plano-contador-de-vendas.md`). Versão 1.1 (2026-12-12): seção 0 conferida de novo e seção 5 ajustada à Fase 2 completa |
 | Base | `docs/operacao.md`, `docs/manual-diretoria.md`, `docs/s9-pendencias-e-operacao.md` (1.4, 6.5, 8, 9, 13), `docs/roadmap-fases.md` |
 | Natureza | Checklist de operação. Nenhum código novo. Marque cada item com data e responsável. |
 
@@ -73,6 +73,7 @@ As pendências da versão 1.0 estão resolvidas na `main`:
 | Acompanhar a reserva (F2-S9) | No celular de um cliente, sem login, em 4G: reservar e tocar em **Acompanhar a reserva**; ver "Aguardando resposta". No celular do feirante, confirmar. No do cliente, tocar em **Atualizar**: "Confirmada". Conferir que a página não mostra o nome nem o telefone. Ligar o modo avião e tocar em **Atualizar**: continua o último estado, com "Atualizado em". Abrir o link num navegador sem o app (por exemplo mandado pelo WhatsApp) e conferir que abre |
 | Quem leu o comunicado (F2-S10) | Diretoria publica um comunicado **Só associados**. No celular de um feirante, abrir o comunicado; no de outro, não. No celular da Diretoria, tocar em **Ver quem não leu**: "Lido por" subiu um e só o segundo feirante está na lista. Tocar em **Chamar no WhatsApp**: abre o WhatsApp da Diretoria na conversa certa, com a mensagem e o título; enviar. Abrir o comunicado no celular do feirante em modo avião, voltar a rede e tocar em **Atualizar** na Diretoria: ele sai da lista. Conferir que o feirante não vê nada disso |
 | Cartaz e QR (F2-S2) | Imprimir o cartaz de uma banca **pelo domínio oficial**; ler o QR impresso com a câmera de outro celular (Android e iPhone): abre a página da banca. Ler também com a folha a 1 m de distância e com pouca luz |
+| Contador de vendas (teste antes de construir, DC-1 de `docs/plano-contador-de-vendas.md`) | Com 5 feirantes de tipos diferentes (bolo ou torta, pastel ou salgado, brinquedo ou artesanato, frutas, cosmético ou utilidade): mostrar o protótipo do botão "-1", fazer as 6 perguntas da seção 10 do plano e, durante uma hora de feira real, anotar cada venda num caderno ao lado. Anotar as respostas e a diferença entre o caderno e o que o feirante contaria. **Nada do contador existe no app**: é só conversa e protótipo. Seguir para construir só se 3 dos 4 feirantes de produto contável disserem que usariam e a contagem ficar a no máximo 10% do caderno |
 | Usabilidade (RNF-USA-06) | **≥ 80%** dos feirantes convidados concluem "marcar um produto como indisponível" sem ajuda |
 
 Anotar tudo o que falhar com aparelho, versão do navegador e passo.
