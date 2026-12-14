@@ -189,3 +189,66 @@ describe('T-C4 acompanhar a reserva', () => {
     expect(localStorage.getItem(PREFIXO_ACOMPANHAMENTO + 'R7K2M9XP')).toBeNull();
   });
 });
+
+describe('Pix da banca na página da reserva', () => {
+  beforeEach(() => localStorage.clear());
+  const pix = { chave: '52998224725', tipo: 'CPF', titular: 'Maria da Silva' };
+
+  it('confirmada com valor: copia o Pix com valor ou a chave e pede o código na mensagem', async () => {
+    const gravar = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: gravar }, configurable: true });
+    const { el, backend, assentar } = await abrir();
+    (await pedido(backend)).flush(
+      reserva('CONFIRMADA', { pix: { ...pix, valor: 45.5, copiaECola: '000201PIXCOMVALOR' }, pagamentoRecebido: false }),
+    );
+    await assentar();
+    const t = texto(el);
+    expect(t).toContain('Pagar por Pix (opcional)');
+    expect(t).toContain('Valor combinado com a banca: R$ 45,50');
+    expect(t).toContain('Confira no app do banco se o nome é Maria da Silva. Na mensagem do Pix, escreva o código R7K2M9XP.');
+    botaoPorTexto(el, 'Copiar Pix com valor').click();
+    await assentar();
+    expect(gravar).toHaveBeenCalledWith('000201PIXCOMVALOR');
+    expect(texto(el)).toContain('Pix com valor copiado.');
+    botaoPorTexto(el, 'Copiar chave Pix').click();
+    await assentar();
+    expect(gravar).toHaveBeenLastCalledWith('52998224725');
+    expect(texto(el)).toContain('Chave Pix copiada.');
+  });
+
+  it('sem valor mostra só a chave; sem permissão de copiar mostra o texto para selecionar', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: vi.fn().mockRejectedValue(new Error('negado')) },
+      configurable: true,
+    });
+    const { el, backend, assentar } = await abrir();
+    (await pedido(backend)).flush(reserva('CONFIRMADA', { pix, pagamentoRecebido: false }));
+    await assentar();
+    expect(texto(el)).not.toContain('Copiar Pix com valor');
+    expect(texto(el)).not.toContain('Valor combinado');
+    botaoPorTexto(el, 'Copiar chave Pix').click();
+    await assentar();
+    expect(texto(el)).toContain('Não foi possível copiar. Toque e segure o texto para copiar.');
+    expect(el.querySelector('.chave')?.textContent?.trim()).toBe('52998224725');
+  });
+
+  it('paga: diz que a banca recebeu e não mostra mais o Pix', async () => {
+    const { el, backend, assentar } = await abrir();
+    (await pedido(backend)).flush(reserva('CONFIRMADA', { pagamentoRecebido: true }));
+    await assentar();
+    expect(texto(el)).toContain('A banca recebeu o seu pagamento.');
+    expect(texto(el)).not.toContain('Pagar por Pix');
+  });
+
+  it('cópia guardada sem conexão não mostra a chave, que pode ter mudado', async () => {
+    localStorage.setItem(
+      PREFIXO_ACOMPANHAMENTO + 'R7K2M9XP',
+      JSON.stringify({ reserva: reserva('CONFIRMADA', { pix }), gravadoEm: new Date().toISOString() }),
+    );
+    const { el, backend, assentar } = await abrir();
+    semRede(await pedido(backend));
+    await assentar();
+    expect(texto(el)).toContain('Para pagar por Pix, toque em Atualizar com internet.');
+    expect(el.querySelector('.chave')).toBeNull();
+  });
+});

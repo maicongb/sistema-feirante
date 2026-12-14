@@ -24,15 +24,15 @@ class MigracaoIT extends IntegracaoBase {
     }
 
     @Test
-    void aplicaAsMigrations1a17() {
+    void aplicaAsMigrations1a18() {
         Integer sucesso = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9',"
-                        + " '10', '11', '12', '13', '14', '15', '16', '17')"
+                        + " '10', '11', '12', '13', '14', '15', '16', '17', '18')"
                         + " AND success",
                 Integer.class);
-        assertThat(sucesso).isEqualTo(17);
+        assertThat(sucesso).isEqualTo(18);
         assertThat(jdbc.queryForObject("SELECT max(version::int) FROM flyway_schema_history", Integer.class))
-                .isEqualTo(17);
+                .isEqualTo(18);
         assertThat(tabelas()).contains("usuario", "associado", "associado_status_hist", "setor", "box",
                 "box_vinculo", "feira_dia", "auditoria", "banca", "categoria", "produto",
                 "configuracao_associacao", "reserva", "reserva_item", "lancamento", "comunicado",
@@ -74,6 +74,36 @@ class MigracaoIT extends IntegracaoBase {
                 setorPadrao, samambaia)).isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> jdbc.update("INSERT INTO box (numero, setor_id, local_id) VALUES ('12', ?, ?)",
                 setorPadrao, padrao)).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    /** Pix da banca: chave, titular e cidade juntos ou nenhum; valor do Pix positivo; paga só depois de confirmada. */
+    @Test
+    void migration18GuardaOPixDaBancaEOPagamentoDaReserva() throws Exception {
+        long maria = cadastrar("Maria", "11987654321", "483915");
+        jdbc.update("INSERT INTO banca (associado_id, nome, nome_busca, atualizado_em) VALUES (?, 'B', 'b', now())"
+                + " ON CONFLICT (associado_id) DO NOTHING", maria);
+        long banca = jdbc.queryForObject("SELECT id FROM banca WHERE associado_id = ?", Long.class, maria);
+        assertThatThrownBy(() -> jdbc.update("UPDATE banca SET pix_chave = '52998224725' WHERE id = ?", banca))
+                .as("chave sem titular e cidade").isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("UPDATE banca SET pix_chave = '52998224725', pix_titular = 'Maria',"
+                + " pix_cidade = ' ' WHERE id = ?", banca)).isInstanceOf(DataIntegrityViolationException.class);
+        jdbc.update("UPDATE banca SET pix_chave = '52998224725', pix_titular = 'Maria', pix_cidade = 'Brasilia'"
+                + " WHERE id = ?", banca);
+
+        jdbc.update("""
+                INSERT INTO reserva (codigo, banca_id, dia_feira, retirada_horario, fechamento_em, estado,
+                                     cliente_nome, cliente_telefone, chave_idempotencia, hash_requisicao,
+                                     criado_em, atualizado_em)
+                VALUES ('ABCD2345', ?, DATE '2027-04-22', '08:00', now(), 'PENDENTE', 'Ana', '+5511977778888',
+                        gen_random_uuid(), repeat('a', 64), now(), now())
+                """, banca);
+        long reserva = jdbc.queryForObject("SELECT id FROM reserva", Long.class);
+        assertThatThrownBy(() -> jdbc.update("UPDATE reserva SET pago_em = now() WHERE id = ?", reserva))
+                .as("pendente não fica paga").isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("UPDATE reserva SET valor_pix = 0 WHERE id = ?", reserva))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        jdbc.update("UPDATE reserva SET estado = 'CONFIRMADA', valor_pix = 45.50, pago_em = now() WHERE id = ?",
+                reserva);
     }
 
     /**
@@ -297,7 +327,7 @@ class MigracaoIT extends IntegracaoBase {
                 Integer.class);
         assertThat(total).isEqualTo(1);
         // A migration em si não insere nenhum usuário.
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(17);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(18);
     }
 
     /** F2-S4: comprovante só com prazo de apagar depois da baixa ou do cancelamento, e um por lançamento. */
