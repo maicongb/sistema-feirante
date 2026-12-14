@@ -93,10 +93,10 @@ class GatilhosDeReavaliacaoIT extends InadimplenciaBase {
         avulsa(maria, "10", hoje().minusDays(20));
         assertThat(visivelDe(maria)).isFalse();
 
-        colocar(ADMIN + "/configuracao", tokenDiretoria(), "{\"toleranciaDias\":30}").andExpect(status().isOk());
+        colocar(ADMIN + "/configuracao", tokenDiretoria(), "{\"senhaAtual\":\"senha-de-teste-1234\",\"toleranciaDias\":30}").andExpect(status().isOk());
         assertThat(visivelDe(maria)).isTrue();
 
-        colocar(ADMIN + "/configuracao", tokenDiretoria(), "{\"toleranciaDias\":10}").andExpect(status().isOk());
+        colocar(ADMIN + "/configuracao", tokenDiretoria(), "{\"senhaAtual\":\"senha-de-teste-1234\",\"toleranciaDias\":10}").andExpect(status().isOk());
         assertThat(visivelDe(maria)).isFalse();
         assertThat(statusDe(maria)).isEqualTo("inadimplente");
     }
@@ -106,7 +106,7 @@ class GatilhosDeReavaliacaoIT extends InadimplenciaBase {
         long maria = cadastrar("Maria", TEL, "483915");
         lancamentoSemGatilho(maria, hoje().minusDays(5));
 
-        colocar(ADMIN + "/configuracao", tokenDiretoria(), "{\"valorPadraoBox\":90,\"diaVencimento\":5}")
+        colocar(ADMIN + "/configuracao", tokenDiretoria(), "{\"senhaAtual\":\"senha-de-teste-1234\",\"valorPadraoBox\":90,\"diaVencimento\":5}")
                 .andExpect(status().isOk());
 
         assertThat(statusDe(maria)).isEqualTo("ativo");

@@ -17,7 +17,8 @@ class PixCopiaEColaIT extends InadimplenciaBase {
     private static final String LANCAMENTOS = "/api/v1/feirante/lancamentos";
 
     private void configurarPix(String chave, String nome, String cidade) throws Exception {
-        StringBuilder corpo = new StringBuilder("{\"valorPadraoBox\":100,\"diaVencimento\":10");
+        StringBuilder corpo = new StringBuilder("{\"senhaAtual\":\"" + SENHA_DIRETORIA
+                + "\",\"valorPadraoBox\":100,\"diaVencimento\":10");
         if (chave != null) {
             corpo.append(",\"chavePix\":\"").append(chave).append('"');
         }

@@ -54,7 +54,7 @@ class CobrancaPorDiaIT extends CobrancaBase {
     }
 
     private void porDia(String regra, String valorPorFeira) throws Exception {
-        colocar(CONFIG, tokenDiretoria(), "{\"valorPadraoBox\":100.00,\"diaVencimento\":10,\"regraCobranca\":\""
+        colocar(CONFIG, tokenDiretoria(), "{\"senhaAtual\":\"senha-de-teste-1234\",\"valorPadraoBox\":100.00,\"diaVencimento\":10,\"regraCobranca\":\""
                 + regra + "\",\"valorPorFeira\":" + valorPorFeira + "}")
                 .andExpect(status().isOk());
     }
@@ -177,21 +177,21 @@ class CobrancaPorDiaIT extends CobrancaBase {
 
     @Test
     void porDiaSemValorPorFeiraERecusadoNaConfiguracao() throws Exception {
-        colocar(CONFIG, tokenDiretoria(), "{\"valorPadraoBox\":100.00,\"diaVencimento\":10,"
+        colocar(CONFIG, tokenDiretoria(), "{\"senhaAtual\":\"senha-de-teste-1234\",\"valorPadraoBox\":100.00,\"diaVencimento\":10,"
                 + "\"regraCobranca\":\"POR_DIA\"}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campos.valorPorFeira", containsString("valor por feira")));
-        colocar(CONFIG, tokenDiretoria(), "{\"diaVencimento\":10,\"regraCobranca\":\"OUTRA\",\"valorPorFeira\":30}")
+        colocar(CONFIG, tokenDiretoria(), "{\"senhaAtual\":\"senha-de-teste-1234\",\"diaVencimento\":10,\"regraCobranca\":\"OUTRA\",\"valorPorFeira\":30}")
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campos.regraCobranca").exists());
 
         // Valor padrão por box não é preciso na regra por dia; a regra omitida fica como está. Um app antigo que
         // ainda mande o campo do arredondamento (tirado em 13/12/2026) não é recusado: o campo é ignorado.
-        colocar(CONFIG, tokenDiretoria(), "{\"diaVencimento\":10,\"regraCobranca\":\"POR_DIA\",\"valorPorFeira\":30,"
+        colocar(CONFIG, tokenDiretoria(), "{\"senhaAtual\":\"senha-de-teste-1234\",\"diaVencimento\":10,\"regraCobranca\":\"POR_DIA\",\"valorPorFeira\":30,"
                 + "\"arredondarParaBaixo\":true}").andExpect(status().isOk())
                 .andExpect(jsonPath("$.regraCobranca").value("POR_DIA"))
                 .andExpect(jsonPath("$.valorPorFeira").value(30.0))
                 .andExpect(jsonPath("$.arredondarParaBaixo").doesNotExist());
-        colocar(CONFIG, tokenDiretoria(), "{\"diaVencimento\":10,\"valorPorFeira\":30}").andExpect(status().isOk())
+        colocar(CONFIG, tokenDiretoria(), "{\"senhaAtual\":\"senha-de-teste-1234\",\"diaVencimento\":10,\"valorPorFeira\":30}").andExpect(status().isOk())
                 .andExpect(jsonPath("$.regraCobranca").value("POR_DIA"));
         buscar(CONFIG, tokenDiretoria()).andExpect(jsonPath("$.regraCobranca").value("POR_DIA"));
     }

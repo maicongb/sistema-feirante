@@ -1,5 +1,6 @@
 import { APIRequestContext, expect, test } from '@playwright/test';
 import {
+  DIRETORIA,
   abrirFeiraTodoDia,
   criarAssociadoComPinTrocado,
   criarBox,
@@ -80,6 +81,8 @@ async function gravarConfiguracao(api: APIRequestContext, c: Configuracao): Prom
     pixCidade: c.pixCidade ?? null,
     regraCobranca: c.regraCobranca ?? 'MENSAL_POR_BOX',
     valorPorFeira: c.valorPorFeira ?? null,
+    // SEG-02: só é exigida se a chave Pix, o recebedor, a cidade ou o WhatsApp mudarem.
+    senhaAtual: DIRETORIA.senha,
   };
   const r = await api.put('/api/v1/admin/configuracao', { headers: await cabecalho(api), data: corpo });
   expect(r.status(), 'configuração gravada pela API').toBe(200);

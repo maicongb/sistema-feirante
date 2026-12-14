@@ -1,6 +1,7 @@
 import { Page, expect, test } from '@playwright/test';
 import {
   AssociadoDeTeste,
+  DIRETORIA,
   PIX_CIDADE,
   PIX_NOME_RECEBEDOR,
   criarAssociado,
@@ -95,6 +96,11 @@ test.describe('Cobrança da Diretoria (US-11, US-13, US-14, US-15)', () => {
     // F2-S8: nome e cidade ligam o Pix com valor (os mesmos valores dos outros testes, que rodam em paralelo).
     await page.getByLabel('Nome do recebedor (como no banco)').fill(PIX_NOME_RECEBEDOR);
     await page.getByLabel('Cidade do recebedor').fill(PIX_CIDADE);
+    // SEG-02: a senha só é pedida se o pagamento mudou (outro teste em paralelo pode já ter gravado estes valores).
+    const senha = page.getByLabel('Sua senha, para confirmar');
+    if ((await senha.count()) > 0) {
+      await senha.fill(DIRETORIA.senha);
+    }
     await page.getByRole('button', { name: 'Salvar configuração' }).click();
     await expect(page.getByText('Configuração salva.')).toBeVisible();
     await expect(page.getByText('Pix com valor: Ligado. A chave vai no código como e-mail: pix-e2e@associacao.test.')).toBeVisible();

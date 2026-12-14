@@ -15,38 +15,42 @@ class AuditoriaCobrancaIT extends CobrancaBase {
                 + " FROM auditoria WHERE acao = ? ORDER BY id", acao);
     }
 
+    /** SEG-02 (revê a C-12 da F2-S8): Pix, recebedor, cidade e WhatsApp entram com o valor de antes e o de depois. */
     @Test
-    void configuracaoAuditaAntesEDepoisSemPixNemWhatsapp() throws Exception {
+    void configuracaoAuditaAntesEDepoisInclusivePixEWhatsapp() throws Exception {
         configurar("100.00", 10);
         colocar(ADMIN + "/configuracao", tokenDiretoria(), """
-                {"valorPadraoBox":120,"diaVencimento":10,"chavePix":"chave-secreta-123",
-                 "whatsappAssociacao":"11987654321"}""").andExpect(status().isOk());
+                {"senhaAtual":"senha-de-teste-1234","valorPadraoBox":120,"diaVencimento":10,
+                 "chavePix":"chave-antiga-123","whatsappAssociacao":"11987654321"}""").andExpect(status().isOk());
         // sem mudança: nada novo
         colocar(ADMIN + "/configuracao", tokenDiretoria(), """
-                {"valorPadraoBox":120,"diaVencimento":10,"chavePix":"chave-secreta-123",
-                 "whatsappAssociacao":"11987654321"}""").andExpect(status().isOk());
+                {"senhaAtual":"senha-de-teste-1234","valorPadraoBox":120,"diaVencimento":10,
+                 "chavePix":"chave-antiga-123","whatsappAssociacao":"11987654321"}""").andExpect(status().isOk());
+        colocar(ADMIN + "/configuracao", tokenDiretoria(), """
+                {"senhaAtual":"senha-de-teste-1234","valorPadraoBox":120,"diaVencimento":10,
+                 "chavePix":"chave-nova-456","whatsappAssociacao":"11987654321"}""").andExpect(status().isOk());
 
         List<Map<String, Object>> linhas = auditoria("CONFIGURACAO_ALTERADA");
-        assertThat(linhas).hasSize(2);
+        assertThat(linhas).hasSize(3);
         String detalhe = (String) linhas.get(1).get("detalhe");
-        assertThat(detalhe).contains("valorPadraoBox", "100.00", "120.00", "alterado");
-        assertThat(detalhe).doesNotContain("chave-secreta-123", "987654321");
+        assertThat(detalhe).contains("valorPadraoBox", "100.00", "120.00", "chave-antiga-123", "+5511987654321");
+        assertThat((String) linhas.get(2).get("detalhe")).contains("chave-antiga-123", "chave-nova-456")
+                .doesNotContain("whatsappAssociacao", "valorPadraoBox");
+        assertThat(detalhe).doesNotContain("senha-de-teste-1234");
         assertThat(linhas.get(1).get("usuario_id")).isNotNull();
         assertThat(linhas.get(1).get("criado_em")).isNotNull();
     }
 
-    /** F2-S8 (C-12): nome do recebedor e cidade do Pix entram na auditoria só como alterados, sem o texto. */
     @Test
-    void nomeECidadeDoPixSoAparecemComoAlterados() throws Exception {
+    void nomeECidadeDoPixEntramComOValor() throws Exception {
         colocar(ADMIN + "/configuracao", tokenDiretoria(), """
-                {"valorPadraoBox":100,"diaVencimento":10,"pixNomeRecebedor":"Recebedor Secreto",
-                 "pixCidade":"Cidade Oculta"}""").andExpect(status().isOk());
+                {"senhaAtual":"senha-de-teste-1234","valorPadraoBox":100,"diaVencimento":10,
+                 "pixNomeRecebedor":"Recebedor Novo","pixCidade":"Cidade Nova"}""").andExpect(status().isOk());
 
         List<Map<String, Object>> linhas = auditoria("CONFIGURACAO_ALTERADA");
         assertThat(linhas).hasSize(1);
-        String detalhe = (String) linhas.get(0).get("detalhe");
-        assertThat(detalhe).contains("pixNomeRecebedor", "pixCidade", "alterado");
-        assertThat(detalhe).doesNotContain("Recebedor Secreto", "Cidade Oculta");
+        assertThat((String) linhas.get(0).get("detalhe")).contains("pixNomeRecebedor", "Recebedor Novo",
+                "pixCidade", "Cidade Nova");
     }
 
     @Test

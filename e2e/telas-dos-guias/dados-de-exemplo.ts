@@ -196,6 +196,7 @@ export async function criarDadosDeExemplo(
         pixCidade: 'Brasilia',
         regraCobranca: 'POR_DIA',
         valorPorFeira: 32.5,
+        senhaAtual: CONTA_DA_DIRETORIA.senha,
       },
     }),
     'configuração de cobrança',

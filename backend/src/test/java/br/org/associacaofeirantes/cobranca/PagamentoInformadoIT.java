@@ -17,7 +17,7 @@ class PagamentoInformadoIT extends InadimplenciaBase {
 
     @Test
     void marcaSemDarBaixaNemMudarEstado() throws Exception {
-        colocar(ADMIN + "/configuracao", tokenDiretoria(), "{\"whatsappAssociacao\":\"11911112222\"}")
+        colocar(ADMIN + "/configuracao", tokenDiretoria(), "{\"senhaAtual\":\"senha-de-teste-1234\",\"whatsappAssociacao\":\"11911112222\"}")
                 .andExpect(status().isOk());
         long maria = associadoComBoxes("Maria Silva", TEL, "12");
         long id = avulsa(maria, "120", hoje().plusDays(3));

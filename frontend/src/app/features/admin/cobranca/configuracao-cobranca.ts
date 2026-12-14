@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiService, ConfiguracaoCobranca, PixComValor, RegraCobranca } from '../../../core/http/api.service';
@@ -172,6 +172,17 @@ function textoDoPix(entrada: string, tamanho: number, mensagemDeTamanho: string)
               [maximo]="20"
               autocompletar="off"
             />
+            <!-- SEG-02: mudar para onde vai o dinheiro ou o WhatsApp pede a senha de quem salva. -->
+            @if (mudaPagamento()) {
+              <app-campo
+                rotulo="Sua senha, para confirmar"
+                tipo="password"
+                [(valor)]="senhaAtual"
+                [erro]="erros().senhaAtual ?? null"
+                dica="Você mudou a chave Pix, o recebedor, a cidade ou o WhatsApp. Todas as contas da Diretoria vão ver um aviso desta mudança por 7 dias."
+                autocompletar="current-password"
+              />
+            }
           </section>
           <section aria-labelledby="sec-reservas">
             <h2 id="sec-reservas">Reservas</h2>
@@ -281,6 +292,22 @@ export class ConfiguracaoCobrancaTela implements OnInit {
   ];
   /** Como o servidor vê o Pix com valor depois de carregar ou salvar (C-11 da F2-S8). */
   protected readonly pixComValor = signal<PixComValor | null>(null);
+  /** SEG-02: o que está gravado no servidor, para saber se a chave Pix, o recebedor, a cidade ou o WhatsApp mudam. */
+  private readonly gravado = signal<ConfiguracaoCobranca | null>(null);
+  protected readonly senhaAtual = signal('');
+  protected readonly mudaPagamento = computed(() => {
+    const c = this.gravado();
+    const igual = (campo: string, gravado: string | undefined) => campo.trim() === (gravado ?? '').trim();
+    return (
+      c !== null &&
+      !(
+        igual(this.chavePix(), c.chavePix) &&
+        igual(this.pixNomeRecebedor(), c.pixNomeRecebedor) &&
+        igual(this.pixCidade(), c.pixCidade) &&
+        igual(this.whatsapp(), c.whatsappAssociacao)
+      )
+    );
+  });
 
   ngOnInit(): void {
     void this.carregar();
@@ -297,6 +324,8 @@ export class ConfiguracaoCobrancaTela implements OnInit {
   }
 
   private preencher(c: ConfiguracaoCobranca): void {
+    this.gravado.set(c);
+    this.senhaAtual.set('');
     this.valorPadrao.set(c.valorPadraoBox === undefined ? '' : valorParaCampo(c.valorPadraoBox));
     this.diaVencimento.set(c.diaVencimento === undefined ? '' : String(c.diaVencimento));
     this.tolerancia.set(String(c.toleranciaDias));
@@ -399,6 +428,13 @@ export class ConfiguracaoCobrancaTela implements OnInit {
         erros.whatsappAssociacao = 'WhatsApp inválido. Use DDD e número.';
       } else {
         corpo.whatsappAssociacao = whatsapp;
+      }
+    }
+    if (this.mudaPagamento()) {
+      if (!this.senhaAtual()) {
+        erros.senhaAtual = 'Digite a sua senha para confirmar esta mudança.';
+      } else {
+        corpo.senhaAtual = this.senhaAtual();
       }
     }
     return { corpo, erros };

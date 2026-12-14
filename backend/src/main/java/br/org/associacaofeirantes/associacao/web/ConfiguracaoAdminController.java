@@ -52,7 +52,8 @@ class ConfiguracaoAdminController {
             @Size(max = 20, message = "Escolha a regra de cobrança.") String regraCobranca,
             @DecimalMin(value = "0.01", message = "O valor precisa ser maior que zero.")
             @Digits(integer = 8, fraction = 2, message = "Use no máximo 2 casas depois da vírgula.")
-            BigDecimal valorPorFeira) {
+            BigDecimal valorPorFeira,
+            @Size(max = 200, message = "Senha inválida.") String senhaAtual) {
     }
 
     record ConfiguracaoResposta(BigDecimal valorPadraoBox, Integer diaVencimento, int toleranciaDias,
@@ -99,6 +100,16 @@ class ConfiguracaoAdminController {
         return ConfiguracaoResposta.de(servico.atualizar(new ConfiguracaoService.Alteracao(r.valorPadraoBox(),
                 r.diaVencimento(), r.toleranciaDias(), r.chavePix(), r.whatsappAssociacao(),
                 r.limiteReservasPendentes(), r.pixNomeRecebedor(), r.pixCidade(), r.regraCobranca(),
-                r.valorPorFeira()), Long.parseLong(jwt.getSubject())));
+                r.valorPorFeira(), r.senhaAtual()), Long.parseLong(jwt.getSubject())));
+    }
+
+    record MudancaSensivelResposta(java.time.Instant quando, List<String> campos) {
+    }
+
+    /** SEG-02: mudanças recentes no destino do Pix ou no WhatsApp, para o aviso em todas as telas da Diretoria. */
+    @GetMapping("/mudancas-recentes")
+    List<MudancaSensivelResposta> mudancasRecentes() {
+        return servico.mudancasSensiveisRecentes().stream()
+                .map(m -> new MudancaSensivelResposta(m.quando(), m.campos())).toList();
     }
 }

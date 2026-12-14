@@ -1,15 +1,35 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { SessaoService } from '../../core/auth/sessao.service';
+import { ApiService, MudancaSensivel } from '../../core/http/api.service';
 import { Botao } from '../../shared/ui/botao';
+import { FaixaAviso } from '../../shared/ui/faixa-aviso';
 import { Icone } from '../../shared/ui/icone';
 import { Marca, NOME_DA_FEIRA } from '../../shared/ui/marca';
+import { formatarDataHora } from '../../shared/util/data';
+
+const NOME_DO_CAMPO: Record<MudancaSensivel['campos'][number], string> = {
+  chavePix: 'a chave Pix',
+  pixNomeRecebedor: 'o nome do recebedor do Pix',
+  pixCidade: 'a cidade do Pix',
+  whatsappAssociacao: 'o WhatsApp da associação',
+};
+
+/** "a chave Pix e o WhatsApp da associação mudaram em 14/12/2026 às 10:32". */
+export function textoDaMudanca(m: MudancaSensivel): string {
+  const nomes = m.campos.map((c) => NOME_DO_CAMPO[c]);
+  const lista = nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}` : nomes[0];
+  const verbo = nomes.length > 1 ? 'mudaram' : 'mudou';
+  return `${lista.charAt(0).toUpperCase()}${lista.slice(1)} ${verbo} em ${formatarDataHora(m.quando)}.`;
+}
 
 /** Moldura das telas da Diretoria: título, menu (S2), "Minha conta" (F2-S1) e saída. Mesmos tokens, mais espaço a partir de 1024 px. */
 @Component({
   selector: 'app-diretoria-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Botao, Icone, Marca, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [Botao, FaixaAviso, Icone, Marca, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
     <header class="barra">
       <app-marca [sobreEscuro]="true">
@@ -37,6 +57,20 @@ import { Marca, NOME_DA_FEIRA } from '../../shared/ui/marca';
       <a routerLink="/diretoria/categorias" routerLinkActive="ativo" ariaCurrentWhenActive="page">Categorias</a>
       <a routerLink="/diretoria/contas" routerLinkActive="ativo" ariaCurrentWhenActive="page">Contas</a>
     </nav>
+    }
+    <!-- SEG-02: toda conta da Diretoria vê, por 7 dias, que o destino do Pix ou o WhatsApp mudou. Não dá para fechar. -->
+    @if (mudancas().length > 0) {
+      <div class="mudancas">
+        <app-faixa-aviso variante="alerta">
+          @for (m of mudancas(); track m.quando) {
+            <span class="linha">{{ textoDaMudanca(m) }}</span>
+          }
+          <span class="linha">
+            Se ninguém da Diretoria combinou isso, troque as senhas e confira em
+            <a routerLink="/diretoria/cobranca/configuracao">Configuração da cobrança</a>.
+          </span>
+        </app-faixa-aviso>
+      </div>
     }
     <router-outlet />
   `,
@@ -94,6 +128,12 @@ import { Marca, NOME_DA_FEIRA } from '../../shared/ui/marca';
       font-weight: 600;
       text-decoration: none;
     }
+    .mudancas {
+      padding: var(--feira-espaco-2) var(--feira-espaco-4) 0;
+    }
+    .mudancas .linha {
+      display: block;
+    }
     /* Item atual: pílula verde preenchida, mais forte, além do aria-current; nunca só pela cor. */
     .menu a.ativo {
       background: var(--feira-primaria);
@@ -105,8 +145,34 @@ import { Marca, NOME_DA_FEIRA } from '../../shared/ui/marca';
 export class DiretoriaLayout {
   private readonly sessoes = inject(SessaoService);
   private readonly router = inject(Router);
+  private readonly api = inject(ApiService);
   protected readonly nomeDaFeira = NOME_DA_FEIRA;
   protected readonly pendente = computed(() => this.sessoes.sessao()?.deveTrocarPin === true);
+  protected readonly mudancas = signal<MudancaSensivel[]>([]);
+  protected readonly textoDaMudanca = textoDaMudanca;
+
+  constructor() {
+    // Lê de novo a cada troca de tela: quem acabou de salvar a configuração já vê o aviso.
+    this.buscarMudancas();
+    this.router.events
+      .pipe(
+        filter((e) => e instanceof NavigationEnd),
+        takeUntilDestroyed(inject(DestroyRef)),
+      )
+      .subscribe(() => this.buscarMudancas());
+  }
+
+  private buscarMudancas(): void {
+    if (this.pendente()) {
+      this.mudancas.set([]);
+      return;
+    }
+    this.api.mudancasRecentesDoPagamento().subscribe({
+      next: (lista) => this.mudancas.set(lista.slice(0, 3)),
+      // Sem rede, o aviso que já estava continua; não há o que mostrar de novo.
+      error: () => undefined,
+    });
+  }
 
   protected sair(): void {
     this.sessoes.sair();

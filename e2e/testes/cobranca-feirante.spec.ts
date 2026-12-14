@@ -1,5 +1,6 @@
 import { APIRequestContext, Page, expect, test } from '@playwright/test';
 import {
+  DIRETORIA,
   FeiranteComBanca,
   PIX_CIDADE,
   PIX_NOME_RECEBEDOR,
@@ -46,7 +47,15 @@ async function configurarPagamento(api: APIRequestContext): Promise<void> {
   delete atual['pixComValor'];
   const r = await api.put('/api/v1/admin/configuracao', {
     headers,
-    data: { ...atual, chavePix: PIX, whatsappAssociacao: WHATSAPP, pixNomeRecebedor: PIX_NOME_RECEBEDOR, pixCidade: PIX_CIDADE },
+    data: {
+      ...atual,
+      chavePix: PIX,
+      whatsappAssociacao: WHATSAPP,
+      pixNomeRecebedor: PIX_NOME_RECEBEDOR,
+      pixCidade: PIX_CIDADE,
+      // SEG-02: mudar o destino do Pix ou o WhatsApp pede a senha.
+      senhaAtual: DIRETORIA.senha,
+    },
   });
   expect(r.status(), 'configuração de pagamento pela API').toBe(200);
 }

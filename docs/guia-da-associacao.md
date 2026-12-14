@@ -34,7 +34,7 @@ Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), d
 
    <img src="imagens/guias/diretoria-categorias.png" alt="Tela Categorias" width="614" height="588">
 
-4. **Cobrança, Configuração de cobrança:** a regra da mensalidade (**Mensal por box**, **Por dia de feira** ou **Por dia e por lugar**; veja a seção 4), o valor padrão por box ou o valor por feira, dia do vencimento (1 a 28), tolerância em dias, **chave Pix** e **WhatsApp** da associação, **nome do recebedor** e **cidade** (ligam o Pix com valor para o feirante; veja a seção 12 do manual da Diretoria), e o limite de reservas pendentes por telefone e banca.
+4. **Cobrança, Configuração de cobrança:** a regra da mensalidade (**Mensal por box**, **Por dia de feira** ou **Por dia e por lugar**; veja a seção 4), o valor padrão por box ou o valor por feira, dia do vencimento (1 a 28), tolerância em dias, **chave Pix** e **WhatsApp** da associação, **nome do recebedor** e **cidade** (ligam o Pix com valor para o feirante; veja a seção 12 do manual da Diretoria), e o limite de reservas pendentes por telefone e banca. Mudar a chave Pix, o recebedor, a cidade ou o WhatsApp pede a sua senha e deixa um aviso por 7 dias para todas as contas da Diretoria.
 
    <img src="imagens/guias/diretoria-configuracao-mensalidade.png" alt="Configuração: como a mensalidade é calculada" width="336" height="448">
 

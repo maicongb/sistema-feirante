@@ -56,6 +56,8 @@ describe('T-A8 configuração de cobrança (S6)', () => {
     digitar(el, 'Valor padrão por box (R$)', '1.234,50');
     digitar(el, 'Dia do vencimento (1 a 28)', '10');
     digitar(el, 'Chave Pix da associação', ' associacao@exemplo.org ');
+    await estabilizar(fixture);
+    digitar(el, 'Sua senha, para confirmar', 'senha da diretoria');
     submeter(el);
     const req = backend.expectOne(`${ADMIN}/configuracao`);
     expect(req.request.method).toBe('PUT');
@@ -66,11 +68,36 @@ describe('T-A8 configuração de cobrança (S6)', () => {
       chavePix: 'associacao@exemplo.org',
       limiteReservasPendentes: 3,
       regraCobranca: 'MENSAL_POR_BOX',
+      senhaAtual: 'senha da diretoria',
     });
     req.flush(configuracao({ valorPadraoBox: 1234.5, diaVencimento: 10, chavePix: 'associacao@exemplo.org' }));
     await rodar(fixture);
     expect(texto(el)).toContain('Configuração salva');
     expect(campoPorRotulo(el, 'Valor padrão por box (R$)').value).toBe('1234,50');
+    // Gravado: a senha some até a próxima mudança no pagamento.
+    expect(texto(el)).not.toContain('Sua senha, para confirmar');
+  });
+
+  it('SEG-02: mudar a chave Pix pede a senha antes de chamar a API; mudar só o valor, não', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend, configuracao({ chavePix: 'feira@associacao.org' }));
+    expect(texto(el)).not.toContain('Sua senha, para confirmar');
+    digitar(el, 'Chave Pix da associação', 'outra@associacao.org');
+    await estabilizar(fixture);
+    expect(texto(el)).toContain('Todas as contas da Diretoria vão ver um aviso');
+    submeter(el);
+    await rodar(fixture);
+    backend.expectNone(`${ADMIN}/configuracao`);
+    expect(texto(el)).toContain('Digite a sua senha para confirmar esta mudança.');
+
+    digitar(el, 'Chave Pix da associação', 'feira@associacao.org');
+    digitar(el, 'Valor padrão por box (R$)', '90');
+    await estabilizar(fixture);
+    expect(texto(el)).not.toContain('Sua senha, para confirmar');
+    submeter(el);
+    const req = backend.expectOne(`${ADMIN}/configuracao`);
+    expect(req.request.body.senhaAtual).toBeUndefined();
+    req.flush(configuracao({ chavePix: 'feira@associacao.org', valorPadraoBox: 90 }));
   });
 
   it('FI-S5: cobra por dia de feira com o valor por feira, sem caixa de arredondamento', async () => {
@@ -145,6 +172,8 @@ describe('T-A8 configuração de cobrança (S6)', () => {
     const backend = preparar();
     const { fixture, el } = await abrir(backend);
     digitar(el, 'WhatsApp da associação', '11987654321');
+    await estabilizar(fixture);
+    digitar(el, 'Sua senha, para confirmar', 'senha da diretoria');
     submeter(el);
     backend
       .expectOne(`${ADMIN}/configuracao`)
@@ -170,6 +199,8 @@ describe('T-A8 configuração de cobrança (S6)', () => {
     expect(texto(el)).toContain('Pix com valor: Desligado: falta o nome do recebedor e falta a cidade.');
     digitar(el, 'Nome do recebedor (como no banco)', '  Associação   dos Feirantes ');
     digitar(el, 'Cidade do recebedor', ' São Paulo ');
+    await estabilizar(fixture);
+    digitar(el, 'Sua senha, para confirmar', 'senha da diretoria');
     submeter(el);
     const req = backend.expectOne(`${ADMIN}/configuracao`);
     expect(req.request.body).toEqual({
@@ -179,6 +210,7 @@ describe('T-A8 configuração de cobrança (S6)', () => {
       pixNomeRecebedor: 'Associação dos Feirantes',
       pixCidade: 'São Paulo',
       regraCobranca: 'MENSAL_POR_BOX',
+      senhaAtual: 'senha da diretoria',
     });
     req.flush(
       configuracao({

@@ -103,7 +103,7 @@ class GeracaoMensalidadesIT extends CobrancaBase {
                 .andExpect(jsonPath("$.codigo").value("CONFIGURACAO_INCOMPLETA"));
         assertThat(contar("lancamento")).isZero();
 
-        colocar(ADMIN + "/configuracao", tokenDiretoria(), "{\"valorPadraoBox\":100}").andExpect(status().isOk());
+        colocar(ADMIN + "/configuracao", tokenDiretoria(), "{\"senhaAtual\":\"senha-de-teste-1234\",\"valorPadraoBox\":100}").andExpect(status().isOk());
         gerar(competenciaAtual()).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.faltando[0]").value("diaVencimento"));
         assertThat(contar("lancamento")).isZero();

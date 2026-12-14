@@ -97,7 +97,7 @@ class SituacaoFeiranteIT extends InadimplenciaBase {
                 .andExpect(jsonPath("$.whatsappAssociacao").doesNotExist());
 
         colocar(ADMIN + "/configuracao", tokenDiretoria(),
-                "{\"chavePix\":\"associacao@pix.org\",\"whatsappAssociacao\":\"11911112222\"}")
+                "{\"senhaAtual\":\"senha-de-teste-1234\",\"chavePix\":\"associacao@pix.org\",\"whatsappAssociacao\":\"11911112222\"}")
                 .andExpect(status().isOk());
 
         buscar(BASE + "/pagamento", token).andExpect(jsonPath("$.chavePix").value("associacao@pix.org"))
@@ -113,11 +113,15 @@ class SituacaoFeiranteIT extends InadimplenciaBase {
         buscar(BASE + "/lancamentos", tokenDiretoria()).andExpect(status().isForbidden());
     }
 
+    /** SEG-02: a chave nova vai para a auditoria (ela já aparece para todo feirante), a senha nunca. */
     @Test
-    void aChavePixNaoVaiParaAAuditoria() throws Exception {
-        colocar(ADMIN + "/configuracao", tokenDiretoria(), "{\"chavePix\":\"segredo-12345@pix.org\"}")
+    void aChavePixVaiParaAAuditoriaSemASenha() throws Exception {
+        colocar(ADMIN + "/configuracao", tokenDiretoria(),
+                "{\"senhaAtual\":\"senha-de-teste-1234\",\"chavePix\":\"associacao-12345@pix.org\"}")
                 .andExpect(status().isOk());
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM auditoria WHERE detalhe::text LIKE '%segredo-12345%'",
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM auditoria WHERE detalhe::text LIKE '%associacao-12345%'",
+                Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM auditoria WHERE detalhe::text LIKE '%senha-de-teste%'",
                 Integer.class)).isZero();
     }
 }

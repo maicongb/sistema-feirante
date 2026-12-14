@@ -223,6 +223,14 @@ export interface ConfiguracaoCobranca {
   regraCobranca?: RegraCobranca;
   /** FI-S5: valor de cada feira nas regras por dia. */
   valorPorFeira?: number;
+  /** SEG-02: só no envio. Senha de quem salva, exigida quando muda chave Pix, recebedor, cidade ou WhatsApp. */
+  senhaAtual?: string;
+}
+
+/** SEG-02: mudança recente na chave Pix, no recebedor, na cidade ou no WhatsApp (últimos 7 dias). */
+export interface MudancaSensivel {
+  quando: string;
+  campos: ('chavePix' | 'pixNomeRecebedor' | 'pixCidade' | 'whatsappAssociacao')[];
 }
 
 /** FI-S5: mensal por box (como antes), por dia de feira, ou por dia e por lugar. */
@@ -842,6 +850,11 @@ export class ApiService {
 
   salvarConfiguracaoCobranca(c: ConfiguracaoCobranca): Observable<ConfiguracaoCobranca> {
     return this.http.put<ConfiguracaoCobranca>(`${BASE}/admin/configuracao`, c);
+  }
+
+  /** SEG-02: aviso de mudança recente no destino do Pix ou no WhatsApp, para todas as contas da Diretoria. */
+  mudancasRecentesDoPagamento(): Observable<MudancaSensivel[]> {
+    return this.http.get<MudancaSensivel[]>(`${BASE}/admin/configuracao/mudancas-recentes`);
   }
 
   previaMensalidades(competencia: string): Observable<PreviaMensalidades> {

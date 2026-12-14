@@ -23,7 +23,7 @@ public abstract class CobrancaBase extends IntegracaoBase {
 
     protected void configurar(String valorPadrao, int diaVencimento) throws Exception {
         colocar(ADMIN + "/configuracao", tokenDiretoria(),
-                "{\"valorPadraoBox\":" + valorPadrao + ",\"diaVencimento\":" + diaVencimento + "}")
+                "{\"senhaAtual\":\"senha-de-teste-1234\",\"valorPadraoBox\":" + valorPadrao + ",\"diaVencimento\":" + diaVencimento + "}")
                 .andExpect(status().isOk());
     }
 
