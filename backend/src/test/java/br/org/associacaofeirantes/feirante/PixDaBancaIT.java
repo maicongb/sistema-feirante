@@ -112,7 +112,10 @@ class PixDaBancaIT extends IntegracaoBase {
         }
         definir(token, CPF, "Maria", PIN).andExpect(status().isLocked())
                 .andExpect(jsonPath("$.codigo").value("CONTA_BLOQUEADA"));
-        tentarLoginFeirante(TEL, PIN).andExpect(status().isLocked());
+        // SEG-05: com a conta travada, o login responde como erro comum, sem dizer que travou.
+        assertThat(jdbc.queryForObject("SELECT bloqueado_ate IS NOT NULL FROM usuario WHERE login = '+5511987654321'",
+                Boolean.class)).isTrue();
+        tentarLoginFeirante(TEL, PIN).andExpect(status().isUnauthorized());
         buscar(BANCA, token).andExpect(jsonPath("$.pix").doesNotExist());
     }
 

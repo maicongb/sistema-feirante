@@ -36,7 +36,7 @@ class ConfirmacaoDoPinImpl implements ConfirmacaoDoPin {
         Instant agora = relogio.instant();
         Usuario u = usuarios.buscarParaAtualizarPorId(usuarioId).orElseThrow(() -> new NegocioException(
                 HttpStatus.UNAUTHORIZED, "NAO_AUTENTICADO", "Sua sessão acabou. Entre de novo."));
-        if (u.perfil() != Perfil.FEIRANTE) {
+        if (u.perfil() != Perfil.FEIRANTE || !u.ativo()) {
             throw new NegocioException(HttpStatus.FORBIDDEN, "ACESSO_NEGADO", "Você não pode fazer isso.");
         }
         if (u.estaBloqueado(agora)) {
