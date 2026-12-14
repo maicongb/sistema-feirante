@@ -1,7 +1,7 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, throwError, timeout } from 'rxjs';
+import { catchError, tap, throwError, timeout } from 'rxjs';
 import { SessaoService } from '../auth/sessao.service';
 import { ConexaoService } from '../conexao.service';
 
@@ -35,13 +35,17 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const conexao = inject(ConexaoService);
   const atual = sessoes.sessao();
-  const requisicao =
-    atual && !ROTA_DE_LOGIN.test(req.url) && !ROTA_PUBLICA.test(req.url)
-      ? req.clone({ setHeaders: { Authorization: `Bearer ${atual.accessToken}` } })
-      : req;
+  const token = atual && !ROTA_DE_LOGIN.test(req.url) && !ROTA_PUBLICA.test(req.url) ? atual.accessToken : null;
+  const requisicao = token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
 
   return next(requisicao).pipe(
     timeout(ROTA_DE_DOCUMENTO.test(req.url) ? TEMPO_LIMITE_DO_DOCUMENTO_MS : TEMPO_LIMITE_MS),
+    // SEG-03: o servidor aceitou o token. Conta para o limite de 7 dias sem falar com o servidor.
+    tap((evento) => {
+      if (token && evento instanceof HttpResponse && sessoes.sessao()?.accessToken === token) {
+        sessoes.confirmar();
+      }
+    }),
     catchError((erro: unknown) => {
       // Falha de rede ou tempo esgotado: o aparelho pode dizer "online" sem rede útil (seção 6.4).
       if ((erro instanceof HttpErrorResponse && erro.status === 0) || (erro instanceof Error && erro.name === 'TimeoutError')) {

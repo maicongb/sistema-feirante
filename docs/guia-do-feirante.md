@@ -1,6 +1,6 @@
 # Guia do Feirante
 
-Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.13 (mensalidade no valor exato, sem arredondar, seção 7). Versão 1.12 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.11 (visual novo com as cores do cartaz da feira; no menu, **Minha banca** passa a se chamar **Banca**, seção 2). Versão 1.10 (feira itinerante completa: lugar do box na carteirinha e no cartaz, sua banca na vitrine por dia, seções 3 e 4). Versão 1.9: FI-S5, como a mensalidade foi calculada, seção 7. Versão 1.8: FI-S4, reservas com o lugar da feira, seção 6. Versão 1.7: FI-S3, seus dias na feira na carteirinha, seção 3. Versão 1.6: F2-S8, Pix com valor, seção 7. Versão 1.5: F2-S6, documento no comunicado, seções 8 e 9. Versão 1.4: F2-S5, foto na carteirinha, seções 3 e 11. Versão 1.3: F2-S4, comprovante do pagamento, seções 7 e 9. Versão 1.2: F2-S3, fotos da banca e dos produtos, seções 4, 5 e 9. Versão 1.1: cartaz da banca.
+Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.14 (segurança: sem sinal por mais de 7 dias, o app pede para entrar de novo, seção 9). Versão 1.13 (mensalidade no valor exato, sem arredondar, seção 7). Versão 1.12 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.11 (visual novo com as cores do cartaz da feira; no menu, **Minha banca** passa a se chamar **Banca**, seção 2). Versão 1.10 (feira itinerante completa: lugar do box na carteirinha e no cartaz, sua banca na vitrine por dia, seções 3 e 4). Versão 1.9: FI-S5, como a mensalidade foi calculada, seção 7. Versão 1.8: FI-S4, reservas com o lugar da feira, seção 6. Versão 1.7: FI-S3, seus dias na feira na carteirinha, seção 3. Versão 1.6: F2-S8, Pix com valor, seção 7. Versão 1.5: F2-S6, documento no comunicado, seções 8 e 9. Versão 1.4: F2-S5, foto na carteirinha, seções 3 e 11. Versão 1.3: F2-S4, comprovante do pagamento, seções 7 e 9. Versão 1.2: F2-S3, fotos da banca e dos produtos, seções 4, 5 e 9. Versão 1.1: cartaz da banca.
 
 ## 1. Primeiro acesso
 
@@ -122,6 +122,7 @@ Se a internet cair:
 
   <img src="imagens/guias/feirante-pendencias.png" alt="Tela Pendências" width="216" height="384">
 
+- **Sem sinal por mais de 7 dias**, o app pede para você entrar de novo com telefone e PIN e apaga do celular a banca, as reservas, a cobrança e os comunicados guardados. As ações pendentes ficam e são enviadas depois que você entrar. Isso protege seus dados e os telefones dos clientes se o celular for perdido. O mesmo acontece quando a sua sessão acaba.
 - Ao tocar em **Sair** com ação pendente, o app avisa que ela será perdida. Prefira esperar o envio.
 - **Para baixar o documento de um comunicado é preciso internet.** Sem sinal, o app avisa e não baixa nada; o PDF não fica guardado no celular.
 - **Fotos e comprovantes só sobem com internet.** O **Informar pagamento** funciona sem sinal; o print você manda depois, com conexão.

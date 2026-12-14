@@ -29,6 +29,11 @@ export class ComunicadosFeirante {
   readonly novos = computed(() => (this.lista() ?? []).filter((c) => !c.lido).length);
 
   private dono: number | null = null;
+
+  constructor() {
+    // SEG-03: quando a sessão acaba, o que estava na memória sai junto com o que estava no aparelho.
+    this.sessoes.aoEncerrar(() => this.limpar());
+  }
   /**
    * A leitura que está a caminho. O layout e a tela de comunicados pedem a lista ao mesmo tempo ao abrir: o
    * segundo pedido espera o primeiro, em vez de sair outro e a resposta que chegasse por último (talvez a mais

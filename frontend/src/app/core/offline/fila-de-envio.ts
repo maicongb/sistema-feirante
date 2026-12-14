@@ -18,6 +18,7 @@ import {
   AcaoPagamento,
   AcaoReserva,
   ArmazenamentoLocal,
+  CHAVE_DONO_DA_FILA,
   CHAVE_PRODUTOS,
   CHAVE_RESERVAS,
 } from './armazenamento-local';
@@ -28,7 +29,6 @@ export type SeloDaFila = 'pendente' | 'enviado' | 'falhou';
 export const ESPERAS_MS = [5_000, 30_000, 120_000, 300_000, 600_000];
 const TEMPO_LIMITE_MS = 10_000;
 const ENVIADO_VISIVEL_MS = 5_000;
-const CHAVE_DONO = 'dono';
 const MOTIVO_SEM_CONEXAO = 'Sem conexão. Não foi possível enviar.';
 const ESTADO_DA_ACAO: Record<AcaoDeReserva, EstadoReserva> = {
   confirmacao: 'CONFIRMADA',
@@ -102,11 +102,11 @@ export class FilaDeEnvio {
    */
   async iniciar(associadoId: number): Promise<void> {
     if (this.dono !== associadoId) {
-      const anterior = await this.armazenamento.lerDado<number>(CHAVE_DONO);
+      const anterior = await this.armazenamento.lerDado<number>(CHAVE_DONO_DA_FILA);
       if (anterior && anterior.valor !== associadoId) {
         await this.armazenamento.limparTudo();
       }
-      await this.armazenamento.gravarDado(CHAVE_DONO, { associadoId, valor: associadoId, gravadoEm: Date.now() });
+      await this.armazenamento.gravarDado(CHAVE_DONO_DA_FILA, { associadoId, valor: associadoId, gravadoEm: Date.now() });
       this.dono = associadoId;
     }
     this.pausada.set(false);

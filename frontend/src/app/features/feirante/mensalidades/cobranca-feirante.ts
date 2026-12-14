@@ -38,6 +38,11 @@ export class CobrancaFeirante {
 
   private dono: number | null = null;
 
+  constructor() {
+    // SEG-03: quando a sessão acaba, o que estava na memória sai junto com o que estava no aparelho.
+    this.sessoes.aoEncerrar(() => this.limpar());
+  }
+
   async carregar(): Promise<void> {
     const dono = this.sessoes.associadoId();
     if (dono !== this.dono) {

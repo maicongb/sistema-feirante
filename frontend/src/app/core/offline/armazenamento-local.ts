@@ -69,6 +69,9 @@ export const CHAVE_CARTEIRINHA = 'carteirinha';
 /** Foto da carteirinha (F2-S5): a miniatura em data URL, com o id dela. Sai com o resto ao sair do app. */
 export const CHAVE_FOTO_CARTEIRINHA = 'carteirinha-foto';
 
+/** Dono da fila (F2): fica no aparelho quando a sessão acaba, para só ele continuar o envio (SEG-03). */
+export const CHAVE_DONO_DA_FILA = 'dono';
+
 const BANCO = 'feira';
 const VERSAO = 1;
 const DADOS = 'dados';
@@ -149,6 +152,39 @@ export class ArmazenamentoLocal {
       return;
     }
     await pedir(db.transaction(FILA, 'readwrite').objectStore(FILA).delete(id));
+  }
+
+  /**
+   * SEG-03: a sessão acabou (401, token vencido ou muito tempo sem falar com o servidor). Apaga a banca, os produtos,
+   * as reservas (com telefones de clientes), a cobrança, os comunicados e a carteirinha com a foto. Ficam só a fila
+   * (ações com ids, sem dados pessoais) e o dono dela, para o mesmo feirante continuar o envio depois de entrar.
+   */
+  async limparDadosGuardados(manter: readonly string[]): Promise<void> {
+    for (const chave of [...this.memoriaDados.keys()]) {
+      if (!manter.includes(chave)) {
+        this.memoriaDados.delete(chave);
+      }
+    }
+    const db = await this.abrir();
+    if (!db) {
+      return;
+    }
+    const t = db.transaction(DADOS, 'readwrite');
+    const loja = t.objectStore(DADOS);
+    const leitura = loja.getAllKeys();
+    // Apaga dentro do próprio onsuccess: a transação segue ativa ali em qualquer navegador.
+    leitura.onsuccess = () => {
+      for (const chave of leitura.result) {
+        if (!manter.includes(String(chave))) {
+          loja.delete(chave);
+        }
+      }
+    };
+    await new Promise<void>((ok, falha) => {
+      t.oncomplete = () => ok();
+      t.onerror = () => falha(t.error);
+      t.onabort = () => falha(t.error);
+    });
   }
 
   /** Sair do app, ou entrar com outro feirante: nada do anterior fica no aparelho (seção 6.5). */

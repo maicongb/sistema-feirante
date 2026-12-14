@@ -29,7 +29,7 @@ describe('SessaoService (Diretoria)', () => {
     const primeira = TestBed.inject(SessaoService);
     primeira.entrar(sessao);
     primeira.emailDaEntrada = 'bruna@associacao.org';
-    const recarregada = new SessaoService();
+    const recarregada = TestBed.runInInjectionContext(() => new SessaoService());
     expect(recarregada.sessao()?.deveTrocarPin).toBe(true);
     expect(recarregada.emailDaEntrada).toBeNull();
   });

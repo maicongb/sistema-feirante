@@ -3,7 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, UrlTree, provideRouter } from '@angular/router';
 import { diretoriaGuard, feiranteGuard, trocaDePinGuard } from './auth/guards';
-import { Perfil, SessaoService } from './auth/sessao.service';
+import { AVISO_MUITO_TEMPO_SEM_SERVIDOR, LIMITE_SEM_SERVIDOR_MS, Perfil, SessaoService } from './auth/sessao.service';
+import { ArmazenamentoLocal, CHAVE_BANCA, CHAVE_DONO_DA_FILA, CHAVE_RESERVAS } from './offline/armazenamento-local';
 import { authInterceptor } from './http/auth.interceptor';
 import { paraErroApi } from './http/erro-api';
 
@@ -64,6 +65,58 @@ describe('guards', () => {
     expect(executar(feiranteGuard)).toBe('/entrar');
     expect(sessoes.sessao()).toBeNull();
     expect(sessoes.aviso()).toBe('Sua sessão acabou. Entre de novo.');
+  });
+
+  it('SEG-03: feirante há mais de 7 dias sem falar com o servidor entra de novo', () => {
+    const sessoes = TestBed.inject(SessaoService);
+    sessoes.entrar({ ...sessaoValida('FEIRANTE'), confirmadaEm: Date.now() - LIMITE_SEM_SERVIDOR_MS - 1000 });
+    expect(executar(feiranteGuard)).toBe('/entrar');
+    expect(sessoes.sessao()).toBeNull();
+    expect(sessoes.aviso()).toBe(AVISO_MUITO_TEMPO_SEM_SERVIDOR);
+  });
+
+  it('SEG-03: dentro dos 7 dias a sessão segue sem rede', () => {
+    TestBed.inject(SessaoService).entrar({ ...sessaoValida('FEIRANTE'), confirmadaEm: Date.now() - LIMITE_SEM_SERVIDOR_MS + 60_000 });
+    expect(executar(feiranteGuard)).toBe(true);
+  });
+});
+
+describe('SEG-03: dados do feirante no aparelho', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  });
+
+  async function guardarDados(armazenamento: ArmazenamentoLocal): Promise<void> {
+    for (const chave of [CHAVE_BANCA, CHAVE_RESERVAS, CHAVE_DONO_DA_FILA]) {
+      await armazenamento.gravarDado(chave, { associadoId: 7, valor: chave, gravadoEm: Date.now() });
+    }
+  }
+
+  it('sessão que acaba apaga banca e reservas, mas guarda o dono da fila', async () => {
+    const sessoes = TestBed.inject(SessaoService);
+    const armazenamento = TestBed.inject(ArmazenamentoLocal);
+    sessoes.entrar(sessaoValida('FEIRANTE'));
+    await guardarDados(armazenamento);
+    let limpou = false;
+    sessoes.aoEncerrar(() => (limpou = true));
+
+    sessoes.expirar();
+    await armazenamento.listarFila();
+
+    expect(limpou).toBe(true);
+    expect(await armazenamento.lerDado(CHAVE_BANCA)).toBeNull();
+    expect(await armazenamento.lerDado(CHAVE_RESERVAS)).toBeNull();
+    expect((await armazenamento.lerDado<string>(CHAVE_DONO_DA_FILA))?.valor).toBe(CHAVE_DONO_DA_FILA);
+  });
+
+  it('a resposta do servidor renova a contagem dos 7 dias', () => {
+    const sessoes = TestBed.inject(SessaoService);
+    const antiga = Date.now() - 3 * 24 * 60 * 60 * 1000;
+    sessoes.entrar({ ...sessaoValida('FEIRANTE'), confirmadaEm: antiga });
+    sessoes.confirmar();
+    expect(sessoes.sessao()?.confirmadaEm).toBeGreaterThan(antiga);
+    expect(JSON.parse(localStorage.getItem('feira.sessao') ?? '{}').confirmadaEm).toBe(sessoes.sessao()?.confirmadaEm);
   });
 });
 
@@ -129,6 +182,17 @@ describe('interceptor e erros da API', () => {
     expect(login.headers.has('Authorization')).toBe(false);
     expect(loginDiretoria.headers.has('Authorization')).toBe(false);
     expect(trocaDePin.headers.get('Authorization')).toBe('Bearer token-de-teste');
+  });
+
+  it('SEG-03: resposta autenticada conta como contato com o servidor', () => {
+    const antiga = Date.now() - 2 * 24 * 60 * 60 * 1000;
+    sessoes.entrar({ ...sessaoValida('FEIRANTE'), confirmadaEm: antiga });
+    http.get('/api/v1/public/vitrine').subscribe();
+    backend.expectOne('/api/v1/public/vitrine').flush({});
+    expect(sessoes.sessao()?.confirmadaEm).toBe(antiga);
+    http.get('/api/v1/feirante/carteirinha').subscribe();
+    backend.expectOne('/api/v1/feirante/carteirinha').flush({});
+    expect(sessoes.sessao()?.confirmadaEm).toBeGreaterThan(antiga);
   });
 
   it('401 de sessão encerrada limpa a sessão e leva à entrada certa', () => {
