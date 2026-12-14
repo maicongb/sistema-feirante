@@ -11,6 +11,7 @@ import { Campo } from '../../../shared/ui/campo';
 import { CampoFoto } from '../../../shared/ui/campo-foto';
 import { CampoTelefone } from '../../../shared/ui/campo-telefone';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
+import { formatarDataHora } from '../../../shared/util/data';
 import { focarPrimeiroErro } from '../../../shared/util/foco';
 import { formatarTelefoneGuardado } from '../../../shared/util/telefone';
 
@@ -22,7 +23,10 @@ const MOTIVOS: Record<MotivoOculta, string> = {
   SEM_PRODUTOS: 'Cadastre um produto para sua banca aparecer na vitrine.',
 };
 
-/** T-F4: nome, descrição e WhatsApp comercial da banca (US-26), e se ela aparece na vitrine. */
+/**
+ * T-F4: nome, descrição e WhatsApp comercial da banca (US-26), e se ela aparece na vitrine. Mostra também o Pix da
+ * banca, que se cadastra noutra tela, com o PIN (docs/pix-da-banca.md).
+ */
 @Component({
   selector: 'app-minha-banca',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,6 +79,23 @@ const MOTIVOS: Record<MotivoOculta, string> = {
           [apagar]="apagarFoto"
           (trocou)="fotoTrocada($event)"
         />
+        <section class="pix" aria-labelledby="pix-titulo">
+          <h2 id="pix-titulo">Pix da banca</h2>
+          @if (b.pix; as pix) {
+            <p class="chave" aria-label="Chave Pix">{{ pix.chave }}</p>
+            <p class="apoio">{{ pix.titular }} · {{ pix.cidade }}</p>
+          } @else {
+            <p class="apoio">Cadastre sua chave Pix para o cliente pagar a reserva pelo app do banco.</p>
+          }
+          @if (b.pixAlteradoEm; as momento) {
+            <p class="apoio">
+              Chave alterada em {{ dataHora(momento) }}. Se não foi você, troque o PIN e fale com a Diretoria.
+            </p>
+          }
+          <a appBotao variante="secundario" routerLink="/minha-banca/pix">
+            {{ b.pix ? 'Trocar chave Pix' : 'Cadastrar chave Pix' }}
+          </a>
+        </section>
         <a appBotao variante="secundario" routerLink="/minha-banca/cartaz">Cartaz da banca</a>
       } @else if (erro(); as mensagem) {
         <app-faixa-aviso [variante]="semConexao() ? 'offline' : 'erro'">{{ mensagem }}</app-faixa-aviso>
@@ -89,6 +110,14 @@ const MOTIVOS: Record<MotivoOculta, string> = {
       display: grid;
       gap: var(--feira-espaco-4);
       flex: 1;
+    }
+    .pix {
+      display: grid;
+      gap: var(--feira-espaco-2);
+    }
+    .chave {
+      font-weight: 700;
+      overflow-wrap: anywhere;
     }
   `,
 })
@@ -111,6 +140,7 @@ export class MinhaBanca {
   protected readonly salvando = signal(false);
   protected readonly salva = signal(false);
   protected readonly motivo = (m: MotivoOculta) => MOTIVOS[m];
+  protected readonly dataHora = formatarDataHora;
   private readonly associadoId = computed(() => this.sessoes.associadoId());
   /** Foto da banca (F2-S3): só com conexão, fora da fila de escrita (DF-7). */
   protected readonly carregarFoto = () => this.api.fotoDaBanca();

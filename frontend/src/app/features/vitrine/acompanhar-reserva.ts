@@ -8,8 +8,10 @@ import { Botao } from '../../shared/ui/botao';
 import { EstadoVazio } from '../../shared/ui/estado-vazio';
 import { FaixaAviso } from '../../shared/ui/faixa-aviso';
 import { FaixaConexao } from '../../shared/ui/faixa-conexao';
+import { Icone } from '../../shared/ui/icone';
 import { SeloReserva } from '../../shared/ui/selo-reserva';
 import { formatarData, formatarDataHora } from '../../shared/util/data';
+import { formatarDinheiro } from '../../shared/util/dinheiro';
 import { linkDoMapa } from '../../shared/util/mapa';
 
 /** Espera máxima pela resposta antes de mostrar a cópia guardada (F2-S9, P-2). */
@@ -85,11 +87,13 @@ function limparCopiasVencidas(agora: Date): void {
  * T-C4: o cliente acompanha a reserva pelo link com o código (US-49, F2-S9). Sem login, sem nome e sem
  * telefone na tela. A última leitura fica guardada no aparelho até o link vencer (C-8), para a tela abrir
  * com rede ruim mostrando "Atualizado em". Não atualiza sozinha (C-12).
+ * Pix da banca (docs/pix-da-banca.md): na reserva confirmada, o cliente copia a chave ou o Pix com valor e paga pelo
+ * app do banco. A cópia guardada não mostra o Pix: a chave pode ter mudado (C-7).
  */
 @Component({
   selector: 'app-acompanhar-reserva',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AtualizadoEm, Botao, EstadoVazio, FaixaAviso, FaixaConexao, RouterLink, SeloReserva],
+  imports: [AtualizadoEm, Botao, EstadoVazio, FaixaAviso, FaixaConexao, Icone, RouterLink, SeloReserva],
   template: `
     <app-faixa-conexao />
     <main class="tela">
@@ -129,6 +133,41 @@ function limparCopiasVencidas(agora: Date): void {
             <dd>{{ i.quantidade }} de {{ i.nome }}</dd>
           }
         </dl>
+        @if (r.pagamentoRecebido) {
+          <app-faixa-aviso variante="sucesso">A banca recebeu o seu pagamento.</app-faixa-aviso>
+        } @else if (r.pix; as pix) {
+          @if (gravadoEm()) {
+            <app-faixa-aviso variante="info">Para pagar por Pix, toque em Atualizar com internet.</app-faixa-aviso>
+          } @else {
+            <section class="pix" aria-labelledby="pix-titulo">
+              <h2 id="pix-titulo">Pagar por Pix (opcional)</h2>
+              @if (pix.valor; as valor) {
+                <p>Valor combinado com a banca: <strong>{{ dinheiro(valor) }}</strong></p>
+              }
+              <p>
+                Confira no app do banco se o nome é <strong>{{ pix.titular }}</strong>. Na mensagem do Pix, escreva o
+                código {{ r.codigo }}.
+              </p>
+              @if (pix.copiaECola; as codigo) {
+                <button appBotao type="button" (click)="copiar(codigo, 'PIX')">
+                  <app-icone nome="copiar" /> Copiar Pix com valor
+                </button>
+              }
+              <p class="chave" aria-label="Chave Pix">{{ pix.chave }}</p>
+              <button appBotao [variante]="pix.copiaECola ? 'secundario' : 'principal'" type="button" (click)="copiar(pix.chave, 'CHAVE')">
+                <app-icone nome="copiar" /> Copiar chave Pix
+              </button>
+              <p class="confirmacao" role="status">{{ confirmacao() }}</p>
+              @if (copiaFalhou()) {
+                <app-faixa-aviso variante="alerta">Não foi possível copiar. Toque e segure o texto para copiar.</app-faixa-aviso>
+                @if (pix.copiaECola; as codigo) {
+                  <p class="codigo-pix" aria-label="Pix Copia e Cola">{{ codigo }}</p>
+                }
+              }
+              <p class="apoio">A banca confere o extrato e marca aqui quando receber. Pode levar um tempo.</p>
+            </section>
+          }
+        }
         <p class="validade">Este link funciona até {{ formatarDataHora(r.disponivelAte) }}.</p>
         <div class="tela__acoes">
           <button
@@ -227,6 +266,35 @@ function limparCopiasVencidas(agora: Date): void {
       display: grid;
       gap: var(--feira-espaco-3);
     }
+    .pix {
+      display: grid;
+      gap: var(--feira-espaco-3);
+    }
+    .pix p {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    .chave,
+    .codigo-pix {
+      padding: var(--feira-espaco-3);
+      border-radius: var(--feira-raio);
+      background: var(--feira-superficie);
+      box-shadow: inset 0 0 0 1px var(--feira-superficie-borda);
+      font-weight: 700;
+      overflow-wrap: anywhere;
+      user-select: all;
+    }
+    .codigo-pix {
+      font-family: monospace;
+      font-weight: 400;
+    }
+    .confirmacao {
+      color: var(--feira-sucesso);
+      font-weight: 700;
+    }
+    .confirmacao:empty {
+      display: none;
+    }
   `,
 })
 export class AcompanharReserva {
@@ -249,6 +317,25 @@ export class AcompanharReserva {
   protected readonly formatarData = formatarData;
   protected readonly formatarDataHora = formatarDataHora;
   protected readonly mapa = linkDoMapa;
+  protected readonly dinheiro = formatarDinheiro;
+  protected readonly confirmacao = signal('');
+  protected readonly copiaFalhou = signal(false);
+
+  /** Nunca diz "copiado" sem ter copiado: sem permissão do aparelho, mostra o texto para selecionar. */
+  protected async copiar(texto: string, oQue: 'CHAVE' | 'PIX'): Promise<void> {
+    this.confirmacao.set('');
+    this.copiaFalhou.set(false);
+    try {
+      await navigator.clipboard.writeText(texto);
+      this.confirmacao.set(
+        oQue === 'PIX'
+          ? 'Pix com valor copiado. No app do banco, escolha Pix Copia e Cola e cole.'
+          : 'Chave Pix copiada. No app do banco, escolha pagar com chave Pix e cole.',
+      );
+    } catch {
+      this.copiaFalhou.set(true);
+    }
+  }
 
   constructor() {
     effect(() => {

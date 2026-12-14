@@ -8,7 +8,7 @@ import { ConexaoService } from '../../../core/conexao.service';
 import { ReservaDoFeirante } from '../../../core/http/api.service';
 import { ArmazenamentoLocal } from '../../../core/offline/armazenamento-local';
 import { FilaDeEnvio } from '../../../core/offline/fila-de-envio';
-import { botaoPorTexto, estabilizar, texto } from '../../../../testing/ajudas';
+import { botaoPorTexto, digitar, estabilizar, texto } from '../../../../testing/ajudas';
 import { Reserva } from './reserva';
 import { Reservas } from './reservas';
 
@@ -343,5 +343,94 @@ describe('S5 reservas vencidas e dados apagados', () => {
     expect(texto(el)).toContain('Falhou. Toque para tentar de novo');
     // O estado que a tela mostrava por antecipação sai de cena: volta o que o servidor tem.
     expect(el.querySelector('app-selo-reserva')?.textContent).not.toContain('Confirmada');
+  });
+});
+
+describe('Pix da banca na reserva', () => {
+  const BANCA = '/api/v1/feirante/banca';
+  const comPix = { id: 3, nome: 'Banca da Maria', visivelNaVitrine: true, primeiraAbertura: false,
+    pix: { chave: '52998224725', tipo: 'CPF', titular: 'Maria da Silva', cidade: 'Brasilia' } };
+
+  it('confirmada: põe o valor com desconto, a mensagem leva o link e o total, e marca como paga', async () => {
+    const { backend, el, assentar } = await abrir(Reserva, { id: '1' });
+    const confirmada = reserva(1, { estado: 'CONFIRMADA', mensagemSugerida: 'Pode retirar.' });
+    (await pedido(backend, '/api/v1/feirante/reservas/1')).flush(confirmada);
+    (await pedido(backend, BANCA)).flush(comPix);
+    await assentar();
+    expect(texto(el)).toContain('Pagamento por Pix');
+    expect(texto(el)).not.toContain('Cadastre a chave Pix');
+
+    digitar(el, 'Valor para o Pix (opcional)', '45,5x');
+    botaoPorTexto(el, 'Salvar valor').click();
+    await assentar();
+    expect(texto(el)).toContain('Digite o valor assim: 45,50.');
+    backend.expectNone('/api/v1/feirante/reservas/1/valor');
+
+    digitar(el, 'Valor para o Pix (opcional)', '45,50');
+    botaoPorTexto(el, 'Salvar valor').click();
+    const req = await pedido(backend, '/api/v1/feirante/reservas/1/valor', 'PUT');
+    expect(req.request.body).toEqual({ valor: 45.5 });
+    req.flush({ ...confirmada, valorPix: 45.5 });
+    await assentar();
+    expect(texto(el)).toContain('Valor salvo.');
+    const whatsapp = decodeURIComponent(el.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/"]')!.href);
+    expect(whatsapp).toContain('Pode retirar. Total: R$ 45,50. Para pagar por Pix, abra: ');
+    expect(whatsapp).toContain('/reserva/CODIGO1A');
+
+    botaoPorTexto(el, 'Marcar como paga').click();
+    await assentar();
+    expect(texto(el)).toContain('Confira no extrato do banco se o Pix chegou.');
+    backend.expectNone('/api/v1/feirante/reservas/1/pagamento');
+    botaoPorTexto(el.querySelector('app-dialogo-confirmacao')!, 'Marcar como paga').click();
+    (await pedido(backend, '/api/v1/feirante/reservas/1/pagamento', 'POST')).flush({
+      ...confirmada, valorPix: 45.5, pagoEm: '2026-12-12T12:30:00Z',
+    });
+    await assentar();
+    expect(texto(el)).toContain('Paga (R$ 45,50). Marcada em 12/12/2026 às 09:30.');
+    expect(el.querySelector('app-dialogo-confirmacao')).toBeNull();
+    // Depois de paga, a mensagem volta a ser só a do servidor.
+    expect(decodeURIComponent(el.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/"]')!.href)).not.toContain(
+      'Para pagar por Pix',
+    );
+
+    botaoPorTexto(el, 'Desfazer: não recebi').click();
+    (await pedido(backend, '/api/v1/feirante/reservas/1/pagamento', 'DELETE')).flush({ ...confirmada, valorPix: 45.5 });
+    await assentar();
+    expect(texto(el)).toContain('Marcar como paga');
+    expect((el.querySelector('input[inputmode="decimal"]') as HTMLInputElement).value).toBe('45,50');
+  });
+
+  it('sem chave cadastrada avisa e não põe link na mensagem; sem conexão não marca como paga', async () => {
+    const { backend, el, assentar, conexao } = await abrir(Reserva, { id: '1' });
+    (await pedido(backend, '/api/v1/feirante/reservas/1')).flush(
+      reserva(1, { estado: 'CONFIRMADA', mensagemSugerida: 'Pode retirar.' }),
+    );
+    (await pedido(backend, BANCA)).flush({ ...comPix, pix: undefined });
+    await assentar();
+    expect(texto(el)).toContain('Cadastre a chave Pix da banca para o cliente pagar pelo app do banco.');
+    expect(el.querySelector('a[href="/minha-banca/pix"]')).not.toBeNull();
+    expect(decodeURIComponent(el.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/"]')!.href)).not.toContain('Pix');
+
+    conexao.online.set(false);
+    botaoPorTexto(el, 'Marcar como paga').click();
+    await assentar();
+    botaoPorTexto(el.querySelector('app-dialogo-confirmacao')!, 'Marcar como paga').click();
+    (await pedido(backend, '/api/v1/feirante/reservas/1/pagamento', 'POST')).error(new ProgressEvent('error'), {
+      status: 0,
+      statusText: '',
+    });
+    await assentar();
+    expect(texto(el)).toContain('Sem conexão. Para isso é preciso internet.');
+  });
+
+  it('pendente ou recusada não mostram o pagamento', async () => {
+    for (const estado of ['PENDENTE', 'RECUSADA'] as const) {
+      TestBed.resetTestingModule();
+      const { backend, el, assentar } = await abrir(Reserva, { id: '1' });
+      (await pedido(backend, '/api/v1/feirante/reservas/1')).flush(reserva(1, { estado }));
+      (await pedido(backend, BANCA)).flush(comPix);
+      await assentar();
+      expect(texto(el)).not.toContain('Pagamento por Pix');
+    }
   });
 });

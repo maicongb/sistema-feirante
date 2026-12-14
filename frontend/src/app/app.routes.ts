@@ -85,6 +85,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/feirante/banca/minha-banca').then((m) => m.MinhaBanca),
       },
       {
+        path: 'minha-banca/pix',
+        title: 'Pix da banca',
+        loadComponent: () => import('./features/feirante/banca/pix-da-banca').then((m) => m.PixDaBanca),
+      },
+      {
         path: 'reservas',
         title: 'Reservas',
         loadComponent: () => import('./features/feirante/reservas/reservas').then((m) => m.Reservas),

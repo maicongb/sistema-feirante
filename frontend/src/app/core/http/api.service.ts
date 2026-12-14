@@ -476,6 +476,20 @@ export interface MinhaBanca {
   primeiraAbertura: boolean;
   /** Foto da banca (F2-S3, US-44); nula sem foto. */
   fotoId?: string | null;
+  /** Pix da banca (docs/pix-da-banca.md); ausente sem chave. */
+  pix?: PixDaBanca;
+  /** Última vez que a chave Pix foi cadastrada, trocada ou tirada; fica mesmo depois de tirar. */
+  pixAlteradoEm?: string;
+}
+
+export type TipoDeChavePix = 'ALEATORIA' | 'EMAIL' | 'TELEFONE' | 'CPF' | 'CNPJ';
+
+/** Chave no formato do padrão do Pix (CPF só números, celular com +55), nome do titular e cidade da conta. */
+export interface PixDaBanca {
+  chave: string;
+  tipo: TipoDeChavePix;
+  titular: string;
+  cidade: string;
 }
 
 export interface MeuProduto {
@@ -624,6 +638,19 @@ export interface AcompanhamentoDaReserva {
   local?: LocalPublico;
   /** FI-S4 (DI-2): a feira daquela data foi cancelada depois da reserva. */
   feiraCancelada?: boolean;
+  /** Pix da banca: só na reserva confirmada, ainda não paga, com a feira de pé e a chave cadastrada. */
+  pix?: PixParaOCliente;
+  /** O feirante marcou que recebeu o pagamento. */
+  pagamentoRecebido?: boolean;
+}
+
+/** `valor` e `copiaECola` só quando o feirante pôs o valor da reserva. */
+export interface PixParaOCliente {
+  chave: string;
+  tipo: TipoDeChavePix;
+  titular: string;
+  valor?: number;
+  copiaECola?: string;
 }
 
 /** Nome e telefone ficam ausentes depois da anonimização (S5). */
@@ -645,6 +672,10 @@ export interface ReservaDoFeirante {
   local?: LocalPublico;
   /** FI-S4 (DI-2): a feira daquela data foi cancelada, ou a banca não vai nela. O feirante avisa o cliente. */
   aviso?: 'FEIRA_CANCELADA' | 'NAO_VAI';
+  /** Pix da banca: o valor que o feirante pôs para o cliente pagar (com desconto, se quis). */
+  valorPix?: number;
+  /** Quando o feirante marcou que recebeu o pagamento. */
+  pagoEm?: string;
 }
 
 /** Quantas reservas em aberto uma data tem (FI-S4, DI-2), para a Diretoria ver antes de cancelar. */
@@ -1083,6 +1114,15 @@ export class ApiService {
     return this.http.put<MinhaBanca>(`${BASE}/feirante/banca`, { nome, descricao, whatsappComercial });
   }
 
+  /** Pix da banca: cadastrar ou trocar a chave. Pede o PIN; só com conexão (fora da fila de envio). */
+  definirPixDaBanca(chave: string, titular: string, cidade: string, pin: string): Observable<MinhaBanca> {
+    return this.http.put<MinhaBanca>(`${BASE}/feirante/banca/pix`, { chave, titular, cidade, pin });
+  }
+
+  removerPixDaBanca(pin: string): Observable<MinhaBanca> {
+    return this.http.post<MinhaBanca>(`${BASE}/feirante/banca/pix/remocao`, { pin });
+  }
+
   cartazDaMinhaBanca(): Observable<CartazDaBanca> {
     return this.http.get<CartazDaBanca>(`${BASE}/feirante/banca/cartaz`);
   }
@@ -1195,6 +1235,17 @@ export class ApiService {
   /** Repetir a ação já aplicada devolve a reserva sem mudar nada. Quem chama é a fila de envio. */
   responderReserva(id: number, acao: AcaoDeReserva): Observable<ReservaDoFeirante> {
     return this.http.post<ReservaDoFeirante>(`${BASE}/feirante/reservas/${id}/${acao}`, {});
+  }
+
+  /** Pix da banca: o valor que o cliente vai pagar; `null` tira. Só com conexão. */
+  definirValorDaReserva(id: number, valor: number | null): Observable<ReservaDoFeirante> {
+    return this.http.put<ReservaDoFeirante>(`${BASE}/feirante/reservas/${id}/valor`, { valor });
+  }
+
+  /** O feirante conferiu o extrato: marca (ou desfaz) que recebeu. Só com conexão. */
+  marcarReservaPaga(id: number, paga: boolean): Observable<ReservaDoFeirante> {
+    const url = `${BASE}/feirante/reservas/${id}/pagamento`;
+    return paga ? this.http.post<ReservaDoFeirante>(url, {}) : this.http.delete<ReservaDoFeirante>(url);
   }
 
   // ----- Diretoria: categorias (S3) -----
