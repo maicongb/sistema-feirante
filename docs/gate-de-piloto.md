@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 1.2 (2026-12-14: linha do teste do contador de vendas na seção 3, DC-1 de `docs/plano-contador-de-vendas.md`). Versão 1.1 (2026-12-12): seção 0 conferida de novo e seção 5 ajustada à Fase 2 completa |
+| Versão | 1.3 (2026-12-14: seção 5 sem a frase de que o preço é só informativo, desatualizada desde a etapa 2 do Pix da banca). Versão 1.2 (2026-12-14: linha do teste do contador de vendas na seção 3, DC-1 de `docs/plano-contador-de-vendas.md`). Versão 1.1 (2026-12-12): seção 0 conferida de novo e seção 5 ajustada à Fase 2 completa |
 | Base | `docs/operacao.md`, `docs/manual-diretoria.md`, `docs/s9-pendencias-e-operacao.md` (1.4, 6.5, 8, 9, 13), `docs/roadmap-fases.md` |
 | Natureza | Checklist de operação. Nenhum código novo. Marque cada item com data e responsável. |
 
@@ -92,7 +92,7 @@ Continua fora, segundo a seção 5 de `docs/fase-2-plano.md`:
 - **Avisos automáticos:** notificações push, SMS, e-mail e WhatsApp oficial (API paga), e recuperação de PIN por SMS. Quem perde o PIN pede à Diretoria; o WhatsApp é só o link que abre a conversa.
 - **Envio com o app fechado** (Background Sync), modo offline completo e aplicativo nativo. No piloto, ações offline só saem com o app aberto.
 - **Conta de cliente**, favoritos, avaliações, fiado e fidelidade. O cliente continua anônimo.
-- **Estoque**, quantidade e preço calculado, carrinho, PDV e reposição. A disponibilidade continua sim ou não e o preço é informativo.
+- **Estoque**, carrinho, PDV e reposição. A disponibilidade continua sim ou não. O preço em número com unidade e a soma da reserva já existem (etapa 2 de `docs/pix-da-banca.md`), mas o sistema não baixa estoque nem registra vendas.
 - **Entrega:** a reserva é sempre retirada na banca.
 - **Presença e ocorrências**, mapa da feira (F2-S11 só se houver planta).
 - **Comunicados avançados:** segmentação, agendamento, fixar, ciência, enquete e texto formatado. Ajustes pequenos de tela dos comunicados entram só quando o piloto mostrar a necessidade.
