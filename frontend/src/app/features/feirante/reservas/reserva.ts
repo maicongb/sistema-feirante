@@ -332,6 +332,19 @@ export class Reserva {
       this.id();
       untracked(() => void this.carregar());
     });
+    // Etapa 2: ao confirmar, o servidor já põe a soma dos itens no valor do Pix (C-15); o campo mostra esse valor.
+    effect(() => {
+      const r = this.reserva();
+      const confirmada = r ? this.fila.reservaConfirmada(r.id) : null;
+      const valorPix = confirmada?.valorPix;
+      if (valorPix != null) {
+        untracked(() => {
+          if (!this.valor().trim()) {
+            this.valor.set(valorParaCampo(valorPix));
+          }
+        });
+      }
+    });
   }
 
   protected telefone(r: ReservaDoFeirante): string {

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   PIN_ERRADO,
+  idDaCategoria,
   abrirFeiraTodoDia,
   criarFeiranteComBanca,
   entrarComoFeirante,
@@ -118,5 +119,61 @@ test.describe('Pix da banca', () => {
     expect(valor.status()).toBe(409);
     const paga = await request.post(`/api/v1/feirante/reservas/${reserva.id}/pagamento`, { headers });
     expect(paga.status()).toBe(409);
+  });
+
+  test('etapa 2: preço em número, soma da reserva e desconto do feirante', async ({ page, request, browser }) => {
+    const feirante = await criarFeiranteComBanca(request, []);
+    const headers = { Authorization: `Bearer ${feirante.token}` };
+    const categoriaId = await idDaCategoria(request, 'Hortifrúti');
+    for (const produto of [
+      { nome: 'Tomate E2E', preco: 8.5, unidade: 'KG' },
+      { nome: 'Alface E2E', preco: 3, unidade: 'MACO' },
+    ]) {
+      const r = await request.post('/api/v1/feirante/produtos', { headers, data: { ...produto, categoriaId } });
+      expect(r.status()).toBe(201);
+    }
+    const pix = await request.put('/api/v1/feirante/banca/pix', {
+      headers,
+      data: { chave: crypto.randomUUID(), titular: 'Maria da Silva', cidade: 'Brasilia', pin: feirante.pin },
+    });
+    expect(pix.status()).toBe(200);
+
+    // O cliente escolhe na unidade do preço e vê a conta.
+    const cliente = await browser.newPage();
+    await cliente.goto(`/bancas/${feirante.bancaId}/reservar`);
+    await expect(cliente.getByText('R$ 8,50 o kg. Ex.: 1,5.')).toBeVisible();
+    await cliente.getByLabel('Quantidade de Tomate E2E (kg)').fill('1,5');
+    await cliente.getByLabel('Quantidade de Alface E2E (maços)').fill('2');
+    await expect(cliente.getByText('Total estimado: R$ 18,75')).toBeVisible();
+    await cliente.getByLabel('Seu nome').fill('Joana Cliente');
+    await cliente.getByLabel('Seu WhatsApp').fill('11977778888');
+    await cliente.getByLabel('Horário de retirada').fill('12:00');
+    await semRolagemLateral(cliente);
+    await cliente.getByRole('button', { name: 'Reservar', exact: true }).click();
+    await expect(cliente.getByRole('heading', { name: 'Reserva enviada' })).toBeVisible();
+    await expect(cliente.getByText('1,5 kg de Tomate E2E: R$ 12,75')).toBeVisible();
+    await expect(cliente.getByText('R$ 18,75')).toBeVisible();
+    const codigo = (await cliente.getByLabel('Código da reserva').textContent())!.trim();
+
+    // O feirante confirma: o valor do Pix já vem com a soma, e ele dá desconto.
+    await entrarComoFeirante(page, feirante.telefone.mascarado, feirante.pin);
+    await expect(page).toHaveURL(/\/carteirinha$/);
+    const lista = await request.get('/api/v1/feirante/reservas', { headers });
+    const id = ((await lista.json()) as { id: number; codigo: string }[]).find((x) => x.codigo === codigo)!.id;
+    await page.goto(`/reservas/${id}`);
+    await expect(page.getByText('2 maços de Alface E2E: R$ 6,00')).toBeVisible();
+    await expect(page.getByText('Soma dos itens: R$ 18,75')).toBeVisible();
+    await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
+    await expect(page.getByText('Enviado')).toBeVisible();
+    await expect(page.getByLabel('Valor para o Pix (opcional)')).toHaveValue('18,75');
+    await page.getByLabel('Valor para o Pix (opcional)').fill('17,00');
+    await page.getByRole('button', { name: 'Salvar valor' }).click();
+    await expect(page.getByText('Valor salvo.')).toBeVisible();
+    await semRolagemLateral(page);
+
+    await cliente.goto(`/reserva/${codigo}`);
+    await expect(cliente.getByRole('heading', { name: 'Pagar por Pix (opcional)' })).toBeVisible();
+    await expect(cliente.getByText('Valor combinado com a banca: R$ 17,00')).toBeVisible();
+    await cliente.close();
   });
 });

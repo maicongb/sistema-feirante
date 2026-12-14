@@ -30,13 +30,15 @@ test.describe('Banca e produtos do feirante (US-26, US-27, critério 1 da S3)', 
     await expect(page).toHaveURL(/\/produtos\/novo$/);
     await page.getByLabel('Nome do produto').fill(produto);
     await page.getByLabel('Categoria').selectOption({ label: 'Hortifrúti' });
-    await page.getByLabel('Preço (opcional)').fill('R$ 8,00/kg');
+    // Etapa 2 do Pix da banca: preço em número com a unidade, para a reserva ser somada.
+    await page.getByLabel('Preço em número (opcional)').fill('8');
+    await page.getByLabel('Unidade do preço').selectOption({ label: 'Quilo (kg)' });
     await semRolagemLateral(page);
     await page.getByRole('button', { name: 'Salvar' }).click();
 
     await expect(page).toHaveURL(/\/produtos$/);
     const item = page.getByRole('listitem').filter({ hasText: produto });
-    await expect(item).toContainText('Hortifrúti · R$ 8,00/kg');
+    await expect(item).toContainText('Hortifrúti · R$ 8,00 o kg');
     await expect(item.getByRole('button', { name: comProduto('Disponível', produto) })).toHaveAttribute('aria-pressed', 'true');
 
     await navegacao.getByRole('link', { name: 'Banca', exact: true }).click();
@@ -71,7 +73,8 @@ test.describe('Banca e produtos do feirante (US-26, US-27, critério 1 da S3)', 
     await page.getByRole('link', { name: produto }).click();
     await expect(page.getByRole('heading', { name: 'Editar produto' })).toBeVisible();
     await expect(page.getByLabel('Nome do produto')).toHaveValue(produto);
-    await page.getByLabel('Preço (opcional)').fill('R$ 4,00 o pé');
+    await expect(page.getByLabel('Preço em número (opcional)')).toHaveValue('');
+    await page.getByLabel('Texto do preço (opcional)').fill('R$ 4,00 o pé');
     await page.getByRole('button', { name: 'Salvar' }).click();
     await expect(page).toHaveURL(/\/produtos$/);
     await expect(page.getByRole('listitem').filter({ hasText: produto })).toContainText('R$ 4,00 o pé');
