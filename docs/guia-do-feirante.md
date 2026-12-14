@@ -1,6 +1,6 @@
 # Guia do Feirante
 
-Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.15 (segurança: quem erra o PIN no próprio celular espera 15 minutos, seção 1). Versão 1.14 (segurança: sem sinal por mais de 7 dias, o app pede para entrar de novo, seção 9). Versão 1.13 (mensalidade no valor exato, sem arredondar, seção 7). Versão 1.12 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.11 (visual novo com as cores do cartaz da feira; no menu, **Minha banca** passa a se chamar **Banca**, seção 2). Versão 1.10 (feira itinerante completa: lugar do box na carteirinha e no cartaz, sua banca na vitrine por dia, seções 3 e 4). Versão 1.9: FI-S5, como a mensalidade foi calculada, seção 7. Versão 1.8: FI-S4, reservas com o lugar da feira, seção 6. Versão 1.7: FI-S3, seus dias na feira na carteirinha, seção 3. Versão 1.6: F2-S8, Pix com valor, seção 7. Versão 1.5: F2-S6, documento no comunicado, seções 8 e 9. Versão 1.4: F2-S5, foto na carteirinha, seções 3 e 11. Versão 1.3: F2-S4, comprovante do pagamento, seções 7 e 9. Versão 1.2: F2-S3, fotos da banca e dos produtos, seções 4, 5 e 9. Versão 1.1: cartaz da banca.
+Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.16 (Pix da banca: o cliente paga a reserva por Pix direto na sua conta, seções 4 e 6). Versão 1.15 (segurança: quem erra o PIN no próprio celular espera 15 minutos, seção 1). Versão 1.14 (segurança: sem sinal por mais de 7 dias, o app pede para entrar de novo, seção 9). Versão 1.13 (mensalidade no valor exato, sem arredondar, seção 7). Versão 1.12 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.11 (visual novo com as cores do cartaz da feira; no menu, **Minha banca** passa a se chamar **Banca**, seção 2). Versão 1.10 (feira itinerante completa: lugar do box na carteirinha e no cartaz, sua banca na vitrine por dia, seções 3 e 4). Versão 1.9: FI-S5, como a mensalidade foi calculada, seção 7. Versão 1.8: FI-S4, reservas com o lugar da feira, seção 6. Versão 1.7: FI-S3, seus dias na feira na carteirinha, seção 3. Versão 1.6: F2-S8, Pix com valor, seção 7. Versão 1.5: F2-S6, documento no comunicado, seções 8 e 9. Versão 1.4: F2-S5, foto na carteirinha, seções 3 e 11. Versão 1.3: F2-S4, comprovante do pagamento, seções 7 e 9. Versão 1.2: F2-S3, fotos da banca e dos produtos, seções 4, 5 e 9. Versão 1.1: cartaz da banca.
 
 ## 1. Primeiro acesso
 
@@ -46,6 +46,7 @@ Se a Diretoria colocou sua **foto**, ela aparece ao lado do seu nome, também se
 
   <img src="imagens/guias/cliente-vitrine-por-data.png" alt="Vitrine com uma data escolhida e as bancas daquele dia" width="216" height="600">
 
+- **Pix da banca (opcional):** em **Pix da banca**, toque em **Cadastrar chave Pix**. Digite a **chave Pix**, o **nome do titular** como aparece no app do banco, a **cidade da conta** (ex.: Brasilia) e o seu **PIN**, e toque em **Salvar chave Pix**. O dinheiro cai direto na sua conta: o app não recebe nem guarda dinheiro. O cliente só vê a chave depois que você confirma a reserva. Chave aleatória ou CNPJ mostram menos dados seus; CPF e celular aparecem inteiros para o cliente. Para trocar, **Trocar chave Pix**; para tirar, **Tirar chave Pix** (as duas pedem o PIN). A tela mostra quando a chave mudou: se não foi você, troque o PIN e fale com a Diretoria. Precisa de internet.
 - Se a tela avisar que a banca não aparece na vitrine, quem ler o QR vai ver "Banca não encontrada" até a banca voltar. O motivo está em **Minha banca**.
 
 ## 5. Produtos
@@ -82,6 +83,12 @@ Um cliente reserva produtos da sua banca pela vitrine, sem cadastro. Você vê a
 - **O cliente acompanha pelo link:** depois de reservar, o cliente recebe um link com o código e vê ali se você confirmou, recusou ou se a reserva foi retirada. A página não avisa sozinha: ele precisa abrir o link de novo. Avisar pelo WhatsApp continua sendo um jeito mais rápido.
 
   <img src="imagens/guias/cliente-acompanhar-reserva.png" alt="O que o cliente vê no link da reserva" width="216" height="508">
+
+- **Pagamento por Pix (opcional):** com a chave cadastrada (seção 4), a reserva confirmada mostra **Pagamento por Pix**.
+  1. Em **Valor para o Pix (opcional)**, digite o total que o cliente paga, já com desconto se quiser (ex.: 45,50), e toque em **Salvar valor**. Sem valor, o cliente copia só a chave e digita o valor no banco.
+  2. A mensagem de confirmação no WhatsApp já leva o total e o link da reserva. No link, o cliente toca em **Copiar Pix com valor** (ou **Copiar chave Pix**) e paga no app do banco, escrevendo o código da reserva na mensagem do Pix.
+  3. Confira no **extrato do seu banco** se o Pix chegou. Só então toque em **Marcar como paga** e confirme. O cliente passa a ver "A banca recebeu o seu pagamento." Se marcou por engano, **Desfazer: não recebi**.
+  4. Valor e **Marcar como paga** precisam de internet. Depois de marcar, o valor não muda; desfaça a marca para mudar.
 
 ## 7. Mensalidades
 
