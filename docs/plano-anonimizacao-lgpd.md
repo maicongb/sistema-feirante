@@ -1,8 +1,8 @@
 # Plano: anonimizar o associado que pede exclusão (LGPD)
 
 Estado: **plano, nada construído.** Escrito em 14/12/2026 sobre a main em f906b12, como o passo seguinte da revisão de
-segurança (`docs/correcoes-revisao-seguranca.md`, seção 4, e CR-5). As perguntas da seção 7 decidem o desenho antes de
-qualquer código.
+segurança (`docs/correcoes-revisao-seguranca.md`, seção 4, e CR-5). P-2, P-3 e P-4 respondidas por ele em 14/12/2026;
+P-1 ainda aberta (seção 7).
 
 ## 1. O que existe hoje
 
@@ -50,7 +50,8 @@ escrito pela Diretoria e também ficam; o manual passa a pedir que não se escre
    {data}" e as contas antigas continuam no relatório.
 5. A auditoria grava `ASSOCIADO_ANONIMIZADO` com quem fez e quando, sem nenhum dado da pessoa.
 
-Bloqueio sugerido: não deixa apagar enquanto houver mensalidade em aberto, para a dívida não ficar sem dono (P-2).
+Bloqueio (P-2, decidido): não deixa apagar enquanto houver cobrança em aberto (mensalidade ou taxa, vencida ou não), para a dívida não
+ficar sem dono. A tela diz quantas cobranças estão em aberto e que a Diretoria precisa receber ou cancelar antes.
 
 ## 5. Como fica por dentro
 
@@ -80,14 +81,12 @@ Bloqueio sugerido: não deixa apagar enquanto houver mensalidade em aberto, para
 
 Tamanho estimado: uma fatia (migration, serviço, rota, tela, `restaurar.sh`, `verificar-lgpd.sql`, guias e manual).
 
-## 7. Perguntas antes de construir
+## 7. Perguntas e decisões
 
 - **P-1. Nome nos registros de pagamento.** O contador precisa do nome de quem pagou depois da exclusão? Se sim, por
   quanto tempo? Sugestão: perguntar junto com a R-1 (recorte do relatório pelo mês). Sem resposta, o nome sai junto
   com o resto e o relatório mostra o número.
-- **P-2. Dívida em aberto.** Pode apagar os dados de quem ainda deve? Sugestão: não, a Diretoria cancela ou recebe a
-  dívida antes.
-- **P-3. Apagar sem pedido.** Além do pedido da pessoa, apagar sozinho quem está desligado há muito tempo (por exemplo,
-  depois do prazo do contador)? Sugestão: só por pedido nesta primeira versão.
-- **P-4. Contas da Diretoria.** Ex-membros da Diretoria também têm nome e e-mail no sistema. Entram nesta fatia ou numa
-  depois? Sugestão: depois; hoje a conta desativada já não entra.
+- **P-2. Dívida em aberto.** Decidido em 14/12/2026: **não pode apagar** os dados de quem tem cobrança em aberto. A
+  Diretoria recebe ou cancela antes (seção 4).
+- **P-3. Apagar sem pedido.** Decidido em 14/12/2026: **só por pedido** da pessoa nesta primeira versão.
+- **P-4. Contas da Diretoria.** Decidido em 14/12/2026: **fica para depois**; hoje a conta desativada já não entra.
