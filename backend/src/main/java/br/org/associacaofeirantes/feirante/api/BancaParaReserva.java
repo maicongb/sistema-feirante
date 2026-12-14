@@ -10,6 +10,13 @@ public interface BancaParaReserva {
     /** Id e nome da banca, mesmo oculta na vitrine: o cliente acompanha a própria reserva (F2-S9, C-5). */
     Optional<Banca> porId(long bancaId);
 
+    /** Pix da banca, para a página da reserva confirmada. Vazio quando o feirante não cadastrou chave. */
+    Optional<Pix> pixDaBanca(long bancaId);
+
     record Banca(long id, String nome) {
+    }
+
+    /** {@code chave} no formato do padrão do Pix; {@code tipo}: ALEATORIA, EMAIL, TELEFONE, CPF ou CNPJ. */
+    record Pix(String chave, String tipo, String titular) {
     }
 }

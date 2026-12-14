@@ -3,19 +3,26 @@ package br.org.associacaofeirantes.feirante.service;
 import br.org.associacaofeirantes.arquivo.api.Arquivos;
 import br.org.associacaofeirantes.arquivo.api.Finalidade;
 import br.org.associacaofeirantes.associacao.api.DadosDoAssociado;
+import br.org.associacaofeirantes.auth.api.ConfirmacaoDoPin;
 import br.org.associacaofeirantes.feirante.domain.Banca;
 import br.org.associacaofeirantes.feirante.domain.Categoria;
 import br.org.associacaofeirantes.feirante.domain.Produto;
 import br.org.associacaofeirantes.feirante.repository.BancaRepository;
 import br.org.associacaofeirantes.feirante.repository.CategoriaRepository;
 import br.org.associacaofeirantes.feirante.repository.ProdutoRepository;
+import br.org.associacaofeirantes.shared.auditoria.AuditoriaService;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
+import br.org.associacaofeirantes.shared.util.ChavePix;
 import br.org.associacaofeirantes.shared.util.Telefone;
 import br.org.associacaofeirantes.shared.util.TextoDeBusca;
+import br.org.associacaofeirantes.shared.util.TextoDoPix;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -31,6 +38,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class BancaService {
 
     private static final int NOME_MAXIMO = 60;
+    /** Nome do titular do Pix: até 25, como o campo 59 do BR Code (o mesmo do Pix da associação, F2-S8). */
+    private static final int TITULAR_MAXIMO = 25;
 
     private final BancaRepository bancas;
     private final ProdutoRepository produtos;
@@ -39,9 +48,12 @@ public class BancaService {
     private final Arquivos arquivos;
     private final JdbcClient jdbc;
     private final Clock relogio;
+    private final ConfirmacaoDoPin confirmacaoDoPin;
+    private final AuditoriaService auditoria;
 
     BancaService(BancaRepository bancas, ProdutoRepository produtos, CategoriaRepository categorias,
-            DadosDoAssociado associados, Arquivos arquivos, JdbcClient jdbc, Clock relogio) {
+            DadosDoAssociado associados, Arquivos arquivos, JdbcClient jdbc, Clock relogio,
+            ConfirmacaoDoPin confirmacaoDoPin, AuditoriaService auditoria) {
         this.bancas = bancas;
         this.produtos = produtos;
         this.categorias = categorias;
@@ -49,6 +61,8 @@ public class BancaService {
         this.arquivos = arquivos;
         this.jdbc = jdbc;
         this.relogio = relogio;
+        this.confirmacaoDoPin = confirmacaoDoPin;
+        this.auditoria = auditoria;
     }
 
     /** Por que a banca não aparece na vitrine; nulo quando aparece. */
@@ -72,6 +86,62 @@ public class BancaService {
         banca.alterar(nome.trim(), vazio(descricao), e164, agora());
         bancas.saveAndFlush(banca);
         return comSituacao(banca);
+    }
+
+    /**
+     * Pix da banca: cadastra ou troca a chave Pix e o nome do titular. Os campos são conferidos antes do PIN (um erro
+     * de digitação não gasta tentativa); o PIN errado conta para o bloqueio. A auditoria guarda a chave antiga e a
+     * nova mascaradas, para a Diretoria poder conferir um golpe sem expor o CPF ou o telefone inteiro.
+     */
+    @Transactional
+    public BancaDoFeirante definirPix(long associadoId, long usuarioId, String chave, String titular, String pin) {
+        ChavePix.Reconhecida reconhecida = ChavePix.reconhecer(chave).orElseThrow(() -> NegocioException.campoInvalido(
+                "chave", "Chave não reconhecida. Use CPF, CNPJ, e-mail, celular com +55 ou chave aleatória."));
+        String nome = TextoDoPix.limpar(titular).orElseThrow(() -> NegocioException.campoInvalido("titular",
+                "Informe o nome que aparece no app do banco."));
+        if (nome.length() > TITULAR_MAXIMO) {
+            throw NegocioException.campoInvalido("titular", "Use até 25 letras. Pode abreviar o sobrenome.");
+        }
+        if (!TextoDoPix.aceito(nome)) {
+            throw NegocioException.campoInvalido("titular", "Use só letras, números, espaço, ponto e hífen.");
+        }
+        confirmarPin(usuarioId, pin);
+        Banca banca = garantirBanca(associadoId);
+        if (Objects.equals(banca.pixChave(), reconhecida.valor()) && Objects.equals(banca.pixTitular(), nome)) {
+            return comSituacao(banca);
+        }
+        String anterior = banca.definirPix(reconhecida.valor(), nome, agora());
+        bancas.saveAndFlush(banca);
+        Map<String, Object> detalhe = new HashMap<>();
+        detalhe.put("tipo", reconhecida.tipo().name());
+        detalhe.put("de", ChavePix.mascarar(anterior));
+        detalhe.put("para", ChavePix.mascarar(reconhecida.valor()));
+        detalhe.put("chaveMudou", !Objects.equals(anterior, reconhecida.valor()));
+        auditoria.registrar("banca", banca.id(), "PIX_DA_BANCA_DEFINIDO", usuarioId, detalhe);
+        return comSituacao(banca);
+    }
+
+    /** Pix da banca: tira a chave. Também pede o PIN, para ninguém desligar o Pix de outra pessoa sem querer. */
+    @Transactional
+    public BancaDoFeirante removerPix(long associadoId, long usuarioId, String pin) {
+        confirmarPin(usuarioId, pin);
+        Banca banca = garantirBanca(associadoId);
+        if (banca.pixChave() == null) {
+            return comSituacao(banca);
+        }
+        String anterior = banca.definirPix(null, null, agora());
+        bancas.saveAndFlush(banca);
+        Map<String, Object> detalhe = new HashMap<>();
+        detalhe.put("de", ChavePix.mascarar(anterior));
+        auditoria.registrar("banca", banca.id(), "PIX_DA_BANCA_REMOVIDO", usuarioId, detalhe);
+        return comSituacao(banca);
+    }
+
+    private void confirmarPin(long usuarioId, String pin) {
+        if (pin == null || pin.isBlank()) {
+            throw NegocioException.campoInvalido("pin", "Digite seu PIN para confirmar.");
+        }
+        confirmacaoDoPin.confirmar(usuarioId, pin);
     }
 
     @Transactional

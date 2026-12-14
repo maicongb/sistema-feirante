@@ -46,10 +46,12 @@ public class ReservaFeiranteService {
      * Telefone e nome ficam nulos depois da anonimização (S5). {@code local}: onde retirar, nulo nas reservas antigas
      * (FI-S4). {@code aviso}: {@code FEIRA_CANCELADA} quando a feira daquela data foi cancelada depois, ou
      * {@code NAO_VAI} quando a Diretoria marcou que a banca não vai nela; o feirante avisa o cliente (DI-2).
+     * {@code pagoEm}: quando o feirante marcou que recebeu o pagamento (Pix da banca); nulo se não marcou.
      */
     public record Reserva(long id, String codigo, String estado, LocalDate diaFeira, String retiradaHorario,
             String clienteNome, String clienteTelefone, String observacao, List<Item> itens, Instant criadoEm,
-            Instant fechamentoEm, String mensagemSugerida, ReservaClienteService.Lugar local, String aviso) {
+            Instant fechamentoEm, String mensagemSugerida, ReservaClienteService.Lugar local, String aviso,
+            Instant pagoEm) {
     }
 
     @Transactional(readOnly = true)
@@ -61,7 +63,7 @@ public class ReservaFeiranteService {
         String filtroEstado = estado == null || estado.isBlank() ? null : estadoValido(estado).name();
         List<Linha> linhas = jdbc.sql("""
                 SELECT id, codigo, estado, dia_feira, retirada_horario, cliente_nome, cliente_telefone, observacao,
-                       criado_em, fechamento_em, local_nome, local_endereco
+                       criado_em, fechamento_em, local_nome, local_endereco, pago_em
                 FROM reserva
                 WHERE banca_id = :banca
                   AND (CAST(:estado AS varchar) IS NULL OR estado = :estado)
@@ -115,6 +117,35 @@ public class ReservaFeiranteService {
         return montarDe(id, associadoId, banca.id(), banca.nome());
     }
 
+    /**
+     * Pix da banca: o feirante confere o extrato e marca que recebeu (ou desfaz a marca). O sistema não confere o
+     * Pix. Vale para reserva confirmada, retirada ou encerrada: as outras nunca mostraram a chave ao cliente.
+     * Repetir a marca devolve a reserva sem mudar a data. Fica fora da fila de envio: só com conexão.
+     */
+    @Transactional
+    public Reserva marcarPagamento(long associadoId, long id, boolean pago) {
+        var banca = bancas.doAssociado(associadoId).orElseThrow(ReservaFeiranteService::naoEncontrada);
+        var atual = jdbc.sql("SELECT estado, pago_em FROM reserva WHERE id = :id AND banca_id = :banca FOR UPDATE")
+                .param("id", id).param("banca", banca.id())
+                .query((rs, i) -> new Object[] {EstadoReserva.valueOf(rs.getString("estado")),
+                        rs.getTimestamp("pago_em")})
+                .optional().orElseThrow(ReservaFeiranteService::naoEncontrada);
+        EstadoReserva estado = (EstadoReserva) atual[0];
+        boolean jaPaga = atual[1] != null;
+        if (jaPaga != pago) {
+            if (pago && estado != EstadoReserva.CONFIRMADA && estado != EstadoReserva.CONCLUIDA
+                    && estado != EstadoReserva.ENCERRADA) {
+                throw new NegocioException(HttpStatus.CONFLICT, "RESERVA_ESTADO_INCOMPATIVEL",
+                        "Só dá para marcar como paga uma reserva confirmada.");
+            }
+            Instant agora = relogio.instant();
+            jdbc.sql("UPDATE reserva SET pago_em = :pago, atualizado_em = :agora WHERE id = :id")
+                    .param("pago", pago ? Timestamp.from(agora) : null)
+                    .param("agora", Timestamp.from(agora)).param("id", id).update();
+        }
+        return montarDe(id, associadoId, banca.id(), banca.nome());
+    }
+
     /** Só reserva que ainda pode ser retirada ganha aviso; data passada não interessa mais. */
     private String aviso(long associadoId, LocalDate dia) {
         if (dia.isBefore(LocalDate.now(relogio))) {
@@ -129,7 +160,7 @@ public class ReservaFeiranteService {
     private Reserva montarDe(long id, long associadoId, long bancaId, String bancaNome) {
         Linha linha = jdbc.sql("""
                 SELECT id, codigo, estado, dia_feira, retirada_horario, cliente_nome, cliente_telefone, observacao,
-                       criado_em, fechamento_em, local_nome, local_endereco
+                       criado_em, fechamento_em, local_nome, local_endereco, pago_em
                 FROM reserva WHERE id = :id AND banca_id = :banca
                 """)
                 .param("id", id).param("banca", bancaId).query(ReservaFeiranteService::linha).optional()
@@ -155,7 +186,7 @@ public class ReservaFeiranteService {
 
     private record Linha(long id, String codigo, EstadoReserva estado, LocalDate dia, LocalTime retirada, String nome,
             String telefone, String observacao, Instant criadoEm, Instant fechamentoEm, String localNome,
-            String localEndereco) {
+            String localEndereco, Instant pagoEm) {
     }
 
     private static Linha linha(java.sql.ResultSet rs, int i) throws java.sql.SQLException {
@@ -163,7 +194,8 @@ public class ReservaFeiranteService {
                 rs.getObject("dia_feira", LocalDate.class), rs.getObject("retirada_horario", LocalTime.class),
                 rs.getString("cliente_nome"), rs.getString("cliente_telefone"), rs.getString("observacao"),
                 rs.getTimestamp("criado_em").toInstant(), rs.getTimestamp("fechamento_em").toInstant(),
-                rs.getString("local_nome"), rs.getString("local_endereco"));
+                rs.getString("local_nome"), rs.getString("local_endereco"),
+                rs.getTimestamp("pago_em") == null ? null : rs.getTimestamp("pago_em").toInstant());
     }
 
     private static Reserva montar(Linha l, List<Item> itens, String bancaNome, String aviso) {
@@ -174,7 +206,7 @@ public class ReservaFeiranteService {
                         l.localNome(), l.localEndereco());
         return new Reserva(l.id(), l.codigo(), l.estado().name(), l.dia(), horario, l.nome(), l.telefone(),
                 l.observacao(), itens, l.criadoEm(), l.fechamentoEm(), mensagem,
-                ReservaClienteService.Lugar.de(l.localNome(), l.localEndereco()), aviso);
+                ReservaClienteService.Lugar.de(l.localNome(), l.localEndereco()), aviso, l.pagoEm());
     }
 
     private static EstadoReserva estadoValido(String texto) {

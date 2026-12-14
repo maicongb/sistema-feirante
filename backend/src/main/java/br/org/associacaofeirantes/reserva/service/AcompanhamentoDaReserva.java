@@ -44,14 +44,20 @@ public class AcompanhamentoDaReserva {
     /**
      * O que o cliente vê. Nunca ganha nome, telefone, observação nem o id interno da reserva. {@code local}: onde
      * retirar, nulo nas reservas antigas (FI-S4). {@code feiraCancelada}: a feira daquela data foi cancelada depois
-     * da reserva (DI-2).
+     * da reserva (DI-2). {@code pix}: a chave Pix da banca, só na reserva confirmada, ainda não paga, com a feira
+     * de pé e a chave cadastrada. {@code pagamentoRecebido}: o feirante marcou que recebeu.
      */
     public record Situacao(String codigo, String estado, Banca banca, LocalDate diaFeira, String retiradaHorario,
-            List<Item> itens, Instant disponivelAte, ReservaClienteService.Lugar local, boolean feiraCancelada) {
+            List<Item> itens, Instant disponivelAte, ReservaClienteService.Lugar local, boolean feiraCancelada,
+            Pix pix, boolean pagamentoRecebido) {
+    }
+
+    /** Pix da banca como o cliente vê: chave, tipo e nome do titular para conferir no app do banco. */
+    public record Pix(String chave, String tipo, String titular) {
     }
 
     private record Linha(long id, String codigo, String estado, long bancaId, LocalDate diaFeira,
-            LocalTime retirada, Instant criadoEm, String localNome, String localEndereco) {
+            LocalTime retirada, Instant criadoEm, String localNome, String localEndereco, boolean pago) {
     }
 
     @Transactional(readOnly = true)
@@ -60,7 +66,7 @@ public class AcompanhamentoDaReserva {
         Instant agora = relogio.instant();
         Linha linha = jdbc.sql("""
                 SELECT id, codigo, estado, banca_id, dia_feira, retirada_horario, criado_em, local_nome,
-                       local_endereco
+                       local_endereco, pago_em
                 FROM reserva
                 WHERE codigo = :codigo AND anonimizado_em IS NULL AND criado_em > :limite
                 """)
@@ -69,7 +75,7 @@ public class AcompanhamentoDaReserva {
                 .query((rs, i) -> new Linha(rs.getLong("id"), rs.getString("codigo").trim(), rs.getString("estado"),
                         rs.getLong("banca_id"), rs.getObject("dia_feira", LocalDate.class),
                         rs.getObject("retirada_horario", LocalTime.class), rs.getTimestamp("criado_em").toInstant(),
-                        rs.getString("local_nome"), rs.getString("local_endereco")))
+                        rs.getString("local_nome"), rs.getString("local_endereco"), rs.getTimestamp("pago_em") != null))
                 .optional().orElseThrow(AcompanhamentoDaReserva::naoEncontrada);
         BancaParaReserva.Banca banca = bancas.porId(linha.bancaId())
                 .orElseThrow(AcompanhamentoDaReserva::naoEncontrada);
@@ -77,11 +83,15 @@ public class AcompanhamentoDaReserva {
                         "SELECT nome_produto, quantidade FROM reserva_item WHERE reserva_id = :id ORDER BY ordem")
                 .param("id", linha.id())
                 .query((rs, i) -> new Item(rs.getString("nome_produto"), rs.getString("quantidade"))).list();
+        boolean feiraCancelada = !linha.diaFeira().isBefore(LocalDate.now(relogio)) && agenda.cancelada(linha.diaFeira());
+        Pix pix = "CONFIRMADA".equals(linha.estado()) && !linha.pago() && !feiraCancelada
+                ? bancas.pixDaBanca(banca.id()).map(p -> new Pix(p.chave(), p.tipo(), p.titular())).orElse(null)
+                : null;
         return new Situacao(linha.codigo(), linha.estado(), new Banca(banca.id(), banca.nome()), linha.diaFeira(),
                 linha.retirada().format(ReservaClienteService.HORA), itens,
                 linha.criadoEm().plus(CicloDeVidaDaReserva.RETENCAO),
-                ReservaClienteService.Lugar.de(linha.localNome(), linha.localEndereco()),
-                !linha.diaFeira().isBefore(LocalDate.now(relogio)) && agenda.cancelada(linha.diaFeira()));
+                ReservaClienteService.Lugar.de(linha.localNome(), linha.localEndereco()), feiraCancelada, pix,
+                linha.pago());
     }
 
     private static NegocioException naoEncontrada() {

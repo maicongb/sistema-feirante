@@ -60,6 +60,20 @@ public final class ChavePix {
         return Optional.empty();
     }
 
+    /**
+     * Pix da banca: a chave para a auditoria, sem mostrar tudo. Ficam os 3 primeiros e os 2 últimos caracteres
+     * (por exemplo {@code 123******09}); chave curta vira só asteriscos.
+     */
+    public static String mascarar(String chave) {
+        if (chave == null) {
+            return null;
+        }
+        if (chave.length() <= 8) {
+            return "*".repeat(chave.length());
+        }
+        return chave.substring(0, 3) + "*".repeat(chave.length() - 5) + chave.substring(chave.length() - 2);
+    }
+
     static boolean cpfValido(String d) {
         if (d.chars().distinct().count() == 1) {
             return false;
