@@ -43,12 +43,15 @@ public class Banca {
     /** Foto no módulo {@code arquivo} (F2-S3). Uma só; trocar apaga a antiga. */
     private UUID fotoArquivoId;
 
-    /** Pix da banca: chave no formato do padrão (ChavePix) e nome do titular. Os dois juntos ou nenhum (V18). */
+    /** Pix da banca: chave no formato do padrão (ChavePix), nome do titular e cidade. Os três juntos ou nenhum (V18). */
     @Column(length = 77)
     private String pixChave;
 
     @Column(length = 25)
     private String pixTitular;
+
+    @Column(length = 15)
+    private String pixCidade;
 
     private Instant pixAlteradoEm;
 
@@ -113,16 +116,21 @@ public class Banca {
         return pixTitular;
     }
 
+    public String pixCidade() {
+        return pixCidade;
+    }
+
     /** Quando a chave Pix foi cadastrada, trocada ou tirada pela última vez (o feirante vê na tela). */
     public Instant pixAlteradoEm() {
         return pixAlteradoEm;
     }
 
     /** Cadastra ou troca a chave Pix. Devolve a chave anterior (nula se não havia). */
-    public String definirPix(String chave, String titular, Instant agora) {
+    public String definirPix(String chave, String titular, String cidade, Instant agora) {
         String anterior = this.pixChave;
         this.pixChave = chave;
         this.pixTitular = titular;
+        this.pixCidade = cidade;
         this.pixAlteradoEm = agora;
         return anterior;
     }

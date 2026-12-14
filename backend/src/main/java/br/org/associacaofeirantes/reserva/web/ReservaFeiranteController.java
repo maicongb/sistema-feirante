@@ -3,6 +3,7 @@ package br.org.associacaofeirantes.reserva.web;
 import br.org.associacaofeirantes.reserva.domain.AcaoDoFeirante;
 import br.org.associacaofeirantes.reserva.service.ReservaFeiranteService;
 import br.org.associacaofeirantes.reserva.service.ReservaFeiranteService.Reserva;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -12,6 +13,8 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -51,6 +54,16 @@ class ReservaFeiranteController {
     @PostMapping("/{id}/conclusao")
     Reserva concluir(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
         return servico.responder(AssociadoDoToken.de(jwt), id, AcaoDoFeirante.CONCLUIR);
+    }
+
+    /** {@code valor} nulo tira o valor. */
+    record ValorRequisicao(BigDecimal valor) {
+    }
+
+    /** Pix da banca: o valor que o cliente vai pagar, com desconto se o feirante quiser. */
+    @PutMapping("/{id}/valor")
+    Reserva definirValor(@AuthenticationPrincipal Jwt jwt, @PathVariable long id, @RequestBody ValorRequisicao r) {
+        return servico.definirValor(AssociadoDoToken.de(jwt), id, r.valor());
     }
 
     /** Pix da banca: o feirante conferiu o extrato e marca a reserva como paga. */

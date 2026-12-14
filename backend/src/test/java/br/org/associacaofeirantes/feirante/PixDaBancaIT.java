@@ -29,7 +29,12 @@ class PixDaBancaIT extends IntegracaoBase {
     }
 
     private ResultActions definir(String token, String chave, String titular, String pin) throws Exception {
-        return colocar(PIX, token, json("chave", chave, "titular", titular, "pin", pin));
+        return definir(token, chave, titular, "Brasília", pin);
+    }
+
+    private ResultActions definir(String token, String chave, String titular, String cidade, String pin)
+            throws Exception {
+        return colocar(PIX, token, json("chave", chave, "titular", titular, "cidade", cidade, "pin", pin));
     }
 
     private List<Map<String, Object>> auditoria() {
@@ -47,6 +52,7 @@ class PixDaBancaIT extends IntegracaoBase {
                 .andExpect(jsonPath("$.pix.chave").value("52998224725"))
                 .andExpect(jsonPath("$.pix.tipo").value("CPF"))
                 .andExpect(jsonPath("$.pix.titular").value("Maria da Silva"))
+                .andExpect(jsonPath("$.pix.cidade").value("Brasília"))
                 .andExpect(jsonPath("$.pixAlteradoEm").exists())
                 .andExpect(jsonPath("$.pin").doesNotExist());
         buscar(BANCA, token).andExpect(jsonPath("$.pix.chave").value("52998224725"));
@@ -76,6 +82,10 @@ class PixDaBancaIT extends IntegracaoBase {
         definir(token, "52998224725", "Maria", PIN).andExpect(status().isOk())
                 .andExpect(jsonPath("$.pixAlteradoEm").value(alteradoEm));
         assertThat(auditoria()).hasSize(1);
+        definir(token, CPF, "Maria", "Ceilândia", PIN).andExpect(status().isOk())
+                .andExpect(jsonPath("$.pix.cidade").value("Ceilândia"));
+        assertThat(auditoria()).hasSize(2);
+        assertThat(auditoria().get(1).get("detalhe").toString()).contains("\"chaveMudou\": false");
     }
 
     @Test
@@ -119,6 +129,10 @@ class PixDaBancaIT extends IntegracaoBase {
                 .andExpect(jsonPath("$.campos.titular").exists());
         definir(token, CPF, "Maria Aparecida dos Santos Silva", PIN).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campos.titular").value("Use até 25 letras. Pode abreviar o sobrenome."));
+        definir(token, CPF, "Maria", "", PIN).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.cidade").value("Informe a cidade da sua conta. Ex.: Brasilia."));
+        definir(token, CPF, "Maria", "Santo Antônio do Descoberto", PIN).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.cidade").value("Use até 15 letras. Ex.: Brasilia ou Ceilandia."));
         assertThat(jdbc.queryForObject("SELECT tentativas_falhas FROM usuario WHERE login = '+5511987654321'",
                 Integer.class)).isZero();
         definir(token, "+55 (11) 98765-4321", "Maria Conceição", PIN).andExpect(status().isOk())
@@ -133,7 +147,7 @@ class PixDaBancaIT extends IntegracaoBase {
         definir(token, CPF, "Maria", PIN).andExpect(status().isOk());
         colocar(BANCA, token, json("nome", "Banca da Maria")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.pix.chave").value("52998224725"));
-        colocar(PIX, tokenDiretoria(), json("chave", CPF, "titular", "Maria", "pin", PIN))
+        colocar(PIX, tokenDiretoria(), json("chave", CPF, "titular", "Maria", "cidade", "Brasilia", "pin", PIN))
                 .andExpect(status().isForbidden());
     }
 }

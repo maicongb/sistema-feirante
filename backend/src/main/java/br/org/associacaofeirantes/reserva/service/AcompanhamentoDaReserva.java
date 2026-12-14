@@ -4,6 +4,8 @@ import br.org.associacaofeirantes.associacao.api.AgendaDasBancas;
 import br.org.associacaofeirantes.feirante.api.BancaParaReserva;
 import br.org.associacaofeirantes.reserva.domain.CodigoDeReserva;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
+import br.org.associacaofeirantes.shared.util.PixCopiaECola;
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
@@ -52,12 +54,17 @@ public class AcompanhamentoDaReserva {
             Pix pix, boolean pagamentoRecebido) {
     }
 
-    /** Pix da banca como o cliente vê: chave, tipo e nome do titular para conferir no app do banco. */
-    public record Pix(String chave, String tipo, String titular) {
+    /**
+     * Pix da banca como o cliente vê: chave, tipo e nome do titular para conferir no app do banco. {@code valor} e
+     * {@code copiaECola} só quando o feirante pôs o valor da reserva; o código leva {@code RES} e o código da reserva
+     * como identificador, para o feirante achar no extrato.
+     */
+    public record Pix(String chave, String tipo, String titular, BigDecimal valor, String copiaECola) {
     }
 
     private record Linha(long id, String codigo, String estado, long bancaId, LocalDate diaFeira,
-            LocalTime retirada, Instant criadoEm, String localNome, String localEndereco, boolean pago) {
+            LocalTime retirada, Instant criadoEm, String localNome, String localEndereco, boolean pago,
+            BigDecimal valor) {
     }
 
     @Transactional(readOnly = true)
@@ -66,7 +73,7 @@ public class AcompanhamentoDaReserva {
         Instant agora = relogio.instant();
         Linha linha = jdbc.sql("""
                 SELECT id, codigo, estado, banca_id, dia_feira, retirada_horario, criado_em, local_nome,
-                       local_endereco, pago_em
+                       local_endereco, pago_em, valor_pix
                 FROM reserva
                 WHERE codigo = :codigo AND anonimizado_em IS NULL AND criado_em > :limite
                 """)
@@ -75,7 +82,8 @@ public class AcompanhamentoDaReserva {
                 .query((rs, i) -> new Linha(rs.getLong("id"), rs.getString("codigo").trim(), rs.getString("estado"),
                         rs.getLong("banca_id"), rs.getObject("dia_feira", LocalDate.class),
                         rs.getObject("retirada_horario", LocalTime.class), rs.getTimestamp("criado_em").toInstant(),
-                        rs.getString("local_nome"), rs.getString("local_endereco"), rs.getTimestamp("pago_em") != null))
+                        rs.getString("local_nome"), rs.getString("local_endereco"), rs.getTimestamp("pago_em") != null,
+                        rs.getBigDecimal("valor_pix")))
                 .optional().orElseThrow(AcompanhamentoDaReserva::naoEncontrada);
         BancaParaReserva.Banca banca = bancas.porId(linha.bancaId())
                 .orElseThrow(AcompanhamentoDaReserva::naoEncontrada);
@@ -85,13 +93,19 @@ public class AcompanhamentoDaReserva {
                 .query((rs, i) -> new Item(rs.getString("nome_produto"), rs.getString("quantidade"))).list();
         boolean feiraCancelada = !linha.diaFeira().isBefore(LocalDate.now(relogio)) && agenda.cancelada(linha.diaFeira());
         Pix pix = "CONFIRMADA".equals(linha.estado()) && !linha.pago() && !feiraCancelada
-                ? bancas.pixDaBanca(banca.id()).map(p -> new Pix(p.chave(), p.tipo(), p.titular())).orElse(null)
+                ? bancas.pixDaBanca(banca.id()).map(p -> paraOCliente(p, linha)).orElse(null)
                 : null;
         return new Situacao(linha.codigo(), linha.estado(), new Banca(banca.id(), banca.nome()), linha.diaFeira(),
                 linha.retirada().format(ReservaClienteService.HORA), itens,
                 linha.criadoEm().plus(CicloDeVidaDaReserva.RETENCAO),
                 ReservaClienteService.Lugar.de(linha.localNome(), linha.localEndereco()), feiraCancelada, pix,
                 linha.pago());
+    }
+
+    private static Pix paraOCliente(BancaParaReserva.Pix p, Linha linha) {
+        String copiaECola = linha.valor() == null ? null
+                : PixCopiaECola.gerar(p.chave(), p.titular(), p.cidade(), linha.valor(), "RES" + linha.codigo());
+        return new Pix(p.chave(), p.tipo(), p.titular(), linha.valor(), copiaECola);
     }
 
     private static NegocioException naoEncontrada() {
