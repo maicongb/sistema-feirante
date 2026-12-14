@@ -1,6 +1,7 @@
 package br.org.associacaofeirantes.feirante.service;
 
 import br.org.associacaofeirantes.feirante.api.BancaParaReserva;
+import br.org.associacaofeirantes.shared.util.ChavePix;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -32,5 +33,15 @@ class BancaParaReservaJdbc implements BancaParaReserva {
                 .param("id", bancaId)
                 .query((rs, i) -> new Banca(rs.getLong("id"), rs.getString("nome")))
                 .optional();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Pix> pixDaBanca(long bancaId) {
+        return jdbc.sql("SELECT pix_chave, pix_titular FROM banca WHERE id = :id AND pix_chave IS NOT NULL")
+                .param("id", bancaId)
+                .query((rs, i) -> new String[] {rs.getString("pix_chave"), rs.getString("pix_titular")})
+                .optional()
+                .flatMap(l -> ChavePix.reconhecer(l[0]).map(r -> new Pix(r.valor(), r.tipo().name(), l[1])));
     }
 }

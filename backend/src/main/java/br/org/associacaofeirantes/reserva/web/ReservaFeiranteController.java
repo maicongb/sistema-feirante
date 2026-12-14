@@ -8,6 +8,7 @@ import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -50,5 +51,17 @@ class ReservaFeiranteController {
     @PostMapping("/{id}/conclusao")
     Reserva concluir(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
         return servico.responder(AssociadoDoToken.de(jwt), id, AcaoDoFeirante.CONCLUIR);
+    }
+
+    /** Pix da banca: o feirante conferiu o extrato e marca a reserva como paga. */
+    @PostMapping("/{id}/pagamento")
+    Reserva marcarPaga(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+        return servico.marcarPagamento(AssociadoDoToken.de(jwt), id, true);
+    }
+
+    /** Desfaz a marca de paga (toque errado). */
+    @DeleteMapping("/{id}/pagamento")
+    Reserva desfazerPaga(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+        return servico.marcarPagamento(AssociadoDoToken.de(jwt), id, false);
     }
 }

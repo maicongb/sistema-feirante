@@ -2,13 +2,16 @@ package br.org.associacaofeirantes.feirante.web;
 
 import br.org.associacaofeirantes.feirante.service.BancaService;
 import br.org.associacaofeirantes.feirante.service.BancaService.BancaDoFeirante;
+import br.org.associacaofeirantes.shared.util.ChavePix;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.time.Instant;
 import java.util.UUID;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,13 +34,37 @@ class BancaController {
             @Size(max = 30, message = "Número inválido. Use DDD e número.") String whatsappComercial) {
     }
 
+    /** Pix da banca. O PIN vai junto e nunca volta na resposta. */
+    record PixRequisicao(@Size(max = 100, message = "Chave não reconhecida.") String chave,
+            @Size(max = 60, message = "Use até 25 letras.") String titular,
+            @Size(max = 12, message = "PIN incorreto.") String pin) {
+    }
+
+    record RemocaoDoPixRequisicao(@Size(max = 12, message = "PIN incorreto.") String pin) {
+    }
+
+    /**
+     * Pix da banca. {@code pix} nulo quando não há chave; {@code pixAlteradoEm} fica mesmo depois de tirar a chave,
+     * para o feirante ver a última mudança.
+     */
+    record PixResposta(String chave, String tipo, String titular) {
+        static PixResposta de(String chave, String titular) {
+            if (chave == null) {
+                return null;
+            }
+            String tipo = ChavePix.reconhecer(chave).map(r -> r.tipo().name()).orElse(null);
+            return new PixResposta(chave, tipo, titular);
+        }
+    }
+
     record BancaResposta(Long id, String nome, String descricao, String whatsappComercial, boolean visivelNaVitrine,
-            String motivoOculta, boolean primeiraAbertura, UUID fotoId) {
+            String motivoOculta, boolean primeiraAbertura, UUID fotoId, PixResposta pix, Instant pixAlteradoEm) {
         static BancaResposta de(BancaDoFeirante b) {
             return new BancaResposta(b.banca().id(), b.banca().nome(), b.banca().descricao(),
                     b.banca().whatsappComercial(), b.motivoOculta() == null,
                     b.motivoOculta() == null ? null : b.motivoOculta().name(), !b.banca().revisada(),
-                    b.banca().fotoArquivoId());
+                    b.banca().fotoArquivoId(), PixResposta.de(b.banca().pixChave(), b.banca().pixTitular()),
+                    b.banca().pixAlteradoEm());
         }
     }
 
@@ -51,5 +78,19 @@ class BancaController {
     BancaResposta alterar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody BancaRequisicao r) {
         return BancaResposta.de(servico.alterarBanca(AssociadoDoToken.de(jwt), r.nome(), r.descricao(),
                 r.whatsappComercial()));
+    }
+
+    /** Pix da banca: cadastrar ou trocar a chave, com o PIN. Só com conexão (fora da fila de envio). */
+    @PutMapping("/pix")
+    BancaResposta definirPix(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PixRequisicao r) {
+        return BancaResposta.de(servico.definirPix(AssociadoDoToken.de(jwt), Long.parseLong(jwt.getSubject()),
+                r.chave(), r.titular(), r.pin()));
+    }
+
+    /** Pix da banca: tirar a chave, com o PIN. */
+    @PostMapping("/pix/remocao")
+    BancaResposta removerPix(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody RemocaoDoPixRequisicao r) {
+        return BancaResposta.de(servico.removerPix(AssociadoDoToken.de(jwt), Long.parseLong(jwt.getSubject()),
+                r.pin()));
     }
 }
