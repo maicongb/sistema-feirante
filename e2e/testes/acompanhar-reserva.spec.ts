@@ -91,6 +91,7 @@ test.describe('Acompanhamento da reserva pelo cliente (F2-S9)', () => {
         'feiraCancelada',
         'itens',
         'local',
+        'pagamentoRecebido',
         'retiradaHorario',
       ].sort(),
     );
