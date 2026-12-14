@@ -11,7 +11,7 @@ spring:
 feira:
   seguranca:
     jwt-segredo: segredo-de-teste-com-pelo-menos-32-bytes-aaaa
-    pepper-pin: pepper-de-teste
+    pepper-pin: pepper-de-teste-com-pelo-menos-32-bytes-aaaa
   limite-login-por-minuto: 1000
   limite-publico-por-minuto: 100000
   limite-reserva-por-minuto: 100000

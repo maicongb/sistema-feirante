@@ -1,9 +1,10 @@
 import { request } from '@playwright/test';
-import { DIRETORIA, URL_BASE } from './testes/ajudas';
+import { URL_BASE, prepararContaDaDiretoria } from './testes/ajudas';
 
 /**
  * Espera a stack ficar pronta: o nginx responde antes do backend, então só segue quando o login
- * da Diretoria (conta inicial criada pelo ambiente) funciona de ponta a ponta.
+ * da Diretoria (conta inicial criada pelo ambiente) funciona de ponta a ponta. Na primeira rodada de cada stack, faz
+ * também a troca de senha obrigatória da conta inicial (SEG-01).
  */
 export default async function globalSetup(): Promise<void> {
   const api = await request.newContext({ baseURL: URL_BASE });
@@ -12,13 +13,11 @@ export default async function globalSetup(): Promise<void> {
   try {
     while (Date.now() < limite) {
       try {
-        const r = await api.post('/api/v1/auth/diretoria/login', {
-          data: { email: DIRETORIA.email, senha: DIRETORIA.senha },
-        });
-        if (r.ok()) {
+        const status = await prepararContaDaDiretoria(api);
+        if (status === 200) {
           return;
         }
-        ultimo = `HTTP ${r.status()}`;
+        ultimo = `HTTP ${status}`;
       } catch (erro) {
         ultimo = String(erro);
       }

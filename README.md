@@ -25,7 +25,7 @@ mvn -f backend/pom.xml verify
 
 Os testes de integração usam Testcontainers: o Docker Desktop precisa estar ligado.
 
-Variáveis de ambiente (modelo em `deploy/.env.example`, sem valores reais): `FEIRA_DB_*`, `FEIRA_JWT_SEGREDO` (32 bytes ou mais), `FEIRA_PEPPER_PIN`, `FEIRA_DIRETORIA_EMAIL`, `FEIRA_DIRETORIA_SENHA` (10 caracteres ou mais).
+Variáveis de ambiente (modelo em `deploy/.env.example`, sem valores reais): `FEIRA_DB_*`, `FEIRA_JWT_SEGREDO` (32 bytes ou mais), `FEIRA_PEPPER_PIN` (32 bytes ou mais, diferente do JWT), `FEIRA_DIRETORIA_EMAIL`, `FEIRA_DIRETORIA_SENHA` (10 caracteres ou mais; a conta inicial troca no primeiro acesso). No perfil de produção (o do Docker Compose), o backend não sobe com os valores do `.env.example` nem do `e2e/.env.e2e`: gere valores novos mesmo para testar no seu computador (SEG-01, `docs/correcoes-revisao-seguranca.md`).
 
 ## Testes E2E
 

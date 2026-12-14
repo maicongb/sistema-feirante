@@ -15,7 +15,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * AR-2: cria a primeira conta da Diretoria a partir do ambiente, só se não existir nenhuma.
+ * AR-2: cria a primeira conta da Diretoria a partir do ambiente, só se não existir nenhuma, com a troca de senha
+ * obrigatória no primeiro acesso (SEG-01).
  * A senha nunca fica em migration nem no repositório, e nunca vai para o log.
  */
 @Component
@@ -60,8 +61,9 @@ public class DiretoriaInicializador implements ApplicationRunner {
                     "A senha inicial da Diretoria precisa ter ao menos " + SENHA_MINIMA + " caracteres.");
         }
         String email = conta.email().trim().toLowerCase(Locale.ROOT);
-        // Q-4: a conta inicial não é obrigada a trocar a senha; o manual e o gate de piloto pedem a troca.
-        usuarios.save(Usuario.daDiretoria(NOME_INICIAL, email, hasher.hash(conta.senha()), false, relogio.instant()));
+        // SEG-01 (revê Q-4): a senha inicial fica no .env do servidor, então a conta nasce com a troca obrigatória.
+        // Até trocar, o token não abre nada de /admin (TrocaPendenteFiltro) e o app leva direto a "Minha conta".
+        usuarios.save(Usuario.daDiretoria(NOME_INICIAL, email, hasher.hash(conta.senha()), true, relogio.instant()));
         LOG.info("Conta inicial da Diretoria criada.");
         return true;
     }

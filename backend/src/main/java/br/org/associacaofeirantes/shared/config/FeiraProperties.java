@@ -38,6 +38,9 @@ public record FeiraProperties(
         }
     }
 
+    /** SEG-10 (revisão de segurança de 13/12/2026): o pepper tem o mesmo mínimo do segredo do JWT. */
+    public static final int TAMANHO_MINIMO_DO_PEPPER = 32;
+
     public record Seguranca(
             String jwtSegredo,
             String pepperPin,
@@ -50,8 +53,13 @@ public record FeiraProperties(
             if (jwtSegredo == null || jwtSegredo.getBytes(StandardCharsets.UTF_8).length < 32) {
                 throw new IllegalStateException("O segredo do JWT precisa ter ao menos 32 bytes (256 bits).");
             }
-            if (pepperPin == null || pepperPin.isBlank()) {
-                throw new IllegalStateException("O pepper do PIN não foi informado.");
+            if (pepperPin == null || pepperPin.getBytes(StandardCharsets.UTF_8).length < TAMANHO_MINIMO_DO_PEPPER) {
+                throw new IllegalStateException(
+                        "O pepper do PIN precisa ter ao menos " + TAMANHO_MINIMO_DO_PEPPER + " bytes.");
+            }
+            // SEG-10: com o mesmo valor, quem descobre um dos dois segredos tem os dois.
+            if (pepperPin.equals(jwtSegredo)) {
+                throw new IllegalStateException("O pepper do PIN precisa ser diferente do segredo do JWT.");
             }
             proxiesConfiaveis = proxiesConfiaveis == null ? List.of() : List.copyOf(proxiesConfiaveis);
         }

@@ -47,7 +47,7 @@ Quando o feirante muda a disponibilidade de um produto, confirma ou recusa uma r
 
 - **Uma conta por pessoa.** Cada pessoa da Diretoria entra com o próprio e-mail e a própria senha. Assim o sistema registra quem fez cada coisa. Não empreste a sua senha.
 - **Tenha pelo menos duas contas ativas.** Se uma pessoa esquecer a senha, a outra redefine. Com uma conta só, quem esquece a senha fica sem acesso e só a ajuda técnica resolve (`docs/operacao.md`, seção 9).
-- **Trocar a sua senha:** toque em **Minha conta**, no alto da tela. Digite a senha atual, a nova duas vezes e toque em **Trocar senha**. A senha precisa ter pelo menos 10 caracteres; uma frase curta, como "feira de domingo cedo", é uma boa senha. Quem instalou o sistema deve trocar a senha da conta inicial no primeiro acesso.
+- **Trocar a sua senha:** toque em **Minha conta**, no alto da tela. Digite a senha atual, a nova duas vezes e toque em **Trocar senha**. A senha precisa ter pelo menos 10 caracteres; uma frase curta, como "feira de domingo cedo", é uma boa senha. No primeiro acesso da conta inicial (a de quem instalou o sistema), o sistema leva direto a **Minha conta** e só libera o resto depois da troca.
 
   <img src="imagens/guias/diretoria-minha-conta.png" alt="Tela Minha conta" width="614" height="460">
 

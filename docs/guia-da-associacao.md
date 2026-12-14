@@ -9,7 +9,7 @@ Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), d
 <img src="imagens/guias/diretoria-entrar.png" alt="Entrada da Diretoria" width="614" height="460">
 
 **Contas da Diretoria:** uma conta por pessoa, com o próprio e-mail e a própria senha, para o sistema registrar quem fez cada coisa. Tenha pelo menos duas contas ativas: se alguém esquecer a senha, a outra pessoa redefine.
-- **Trocar a sua senha:** **Minha conta**, senha atual, a nova duas vezes e **Trocar senha** (pelo menos 10 caracteres). Quem instalou o sistema troca a senha da conta inicial no primeiro acesso.
+- **Trocar a sua senha:** **Minha conta**, senha atual, a nova duas vezes e **Trocar senha** (pelo menos 10 caracteres). A conta inicial (a de quem instalou o sistema) é levada a **Minha conta** no primeiro acesso e só usa o resto depois de trocar a senha.
 
   <img src="imagens/guias/diretoria-minha-conta.png" alt="Tela Minha conta" width="614" height="460">
 

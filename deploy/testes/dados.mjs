@@ -37,9 +37,23 @@ function exigir(r, esperado, o_que) {
   return r.json;
 }
 
+// A conta inicial nasce com a troca de senha obrigatória (SEG-01): na primeira vez troca para `senhaTrocada` e daí
+// em diante entra com ela. Tenta a trocada primeiro para não somar erros de senha na conta.
+const senhaTrocada = `${senha}-trocada`;
+
 async function tokenDaDiretoria() {
-  return exigir(await chamar('POST', '/api/v1/auth/diretoria/login', { corpo: { email, senha } }), 200, 'login da Diretoria')
-    .accessToken;
+  const login = (s) => chamar('POST', '/api/v1/auth/diretoria/login', { corpo: { email, senha: s } });
+  const trocada = await login(senhaTrocada);
+  if (trocada.status !== 401) {
+    return exigir(trocada, 200, 'login da Diretoria').accessToken;
+  }
+  const inicial = exigir(await login(senha), 200, 'login da Diretoria com a senha inicial');
+  exigir(
+    await chamar('PUT', '/api/v1/auth/senha', { token: inicial.accessToken, corpo: { senhaAtual: senha, senhaNova: senhaTrocada } }),
+    204,
+    'troca obrigatória da senha inicial',
+  );
+  return exigir(await login(senhaTrocada), 200, 'login da Diretoria com a senha trocada').accessToken;
 }
 
 async function criar() {

@@ -80,6 +80,9 @@ public abstract class IntegracaoBase {
                     c.get("ativa"));
         }
         inicializador.garantirContaInicial();
+        // A conta inicial nasce com a troca de senha obrigatória (SEG-01). Os testes em geral partem dela já trocada;
+        // DiretoriaInicializadorIT e PrimeiroAcessoDiretoriaIT conferem a troca pendente.
+        jdbc.update("UPDATE usuario SET deve_trocar_senha = false WHERE perfil = 'DIRETORIA'");
     }
 
     /** Id da categoria inicial pelo nome (ids 1 a 6 na ordem da migration). */

@@ -4,10 +4,47 @@ import { randomBytes, randomInt } from 'node:crypto';
 export const URL_BASE = process.env['E2E_URL'] ?? 'http://localhost:8090';
 
 /** Conta inicial da Diretoria. Os padrões são os de e2e/.env.e2e (valores só de teste). */
+const SENHA_INICIAL_DA_DIRETORIA = process.env['E2E_DIRETORIA_SENHA'] ?? 'senha-e2e-diretoria';
+
+/**
+ * A conta inicial nasce com a troca de senha obrigatória (SEG-01). `prepararContaDaDiretoria` faz essa troca uma vez
+ * por stack; depois dela os testes entram com `senha`, e `senhaInicial` não serve mais.
+ */
 export const DIRETORIA = {
   email: process.env['E2E_DIRETORIA_EMAIL'] ?? 'diretoria@e2e.local',
-  senha: process.env['E2E_DIRETORIA_SENHA'] ?? 'senha-e2e-diretoria',
+  senhaInicial: SENHA_INICIAL_DA_DIRETORIA,
+  senha: `${SENHA_INICIAL_DA_DIRETORIA}-trocada`,
 };
+
+/**
+ * Deixa a conta inicial pronta para os testes e diz se a stack respondeu: tenta a senha já trocada e, se ainda não
+ * valer, entra com a inicial e faz a troca obrigatória. Devolve o status do último login (200 quando ficou pronta).
+ * Tenta a trocada primeiro para não somar erros de senha na conta a cada rodada.
+ */
+export async function prepararContaDaDiretoria(api: APIRequestContext): Promise<number> {
+  const entrar = (senha: string) =>
+    api.post('/api/v1/auth/diretoria/login', { data: { email: DIRETORIA.email, senha } });
+  const trocada = await entrar(DIRETORIA.senha);
+  if (trocada.ok() || trocada.status() !== 401) {
+    return trocada.status();
+  }
+  const inicial = await entrar(DIRETORIA.senhaInicial);
+  if (!inicial.ok()) {
+    return inicial.status();
+  }
+  const { accessToken, deveTrocarSenha } = (await inicial.json()) as { accessToken: string; deveTrocarSenha: boolean };
+  if (!deveTrocarSenha) {
+    throw new Error('A conta inicial da Diretoria deveria nascer com a troca de senha obrigatória (SEG-01).');
+  }
+  const troca = await api.put('/api/v1/auth/senha', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    data: { senhaAtual: DIRETORIA.senhaInicial, senhaNova: DIRETORIA.senha },
+  });
+  if (troca.status() !== 204) {
+    throw new Error(`A troca de senha da conta inicial falhou (HTTP ${troca.status()}).`);
+  }
+  return (await entrar(DIRETORIA.senha)).status();
+}
 
 /**
  * F2-S8: nome do recebedor e cidade do Pix com valor. A configuração é única da feira e vários testes a gravam em

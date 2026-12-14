@@ -4,6 +4,10 @@
 services:
   backend:
     environment:
+      # SEG-01: em produção o backend recusa os segredos do repositório. Só esta stack descartável aceita os de
+      # e2e/.env.e2e; os de deploy/.env.example são recusados sempre. O deploy/docker-compose.yml não repassa esta
+      # variável, então o .env de produção não consegue ligá-la.
+      FEIRA_ACEITAR_SEGREDOS_DE_TESTE: "true"
       # Todos os testes saem do mesmo IP. Com os limites reais (10 logins e 120 leituras públicas por minuto)
       # a suíte esbarraria neles. Cada limite tem teste próprio no backend (LimiteDeLoginIT e LimitePublicoIT);
       # o bloqueio por conta continua valendo aqui.

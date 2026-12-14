@@ -18,6 +18,42 @@ valor_do_env() {
   sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1
 }
 
+# SEG-01: confere os segredos do .env antes de subir. Recusa (sai com 2) valor vazio, que comece com "troque" ou
+# igual aos de deploy/.env.example ou e2e/.env.e2e (que estão no repositório público), pepper igual ao segredo do
+# JWT e segredo do JWT ou pepper com menos de 32 caracteres. Só imprime os NOMES das variáveis, nunca os valores.
+# O backend faz a mesma conferência ao iniciar no perfil prod (SegredosDeProducao).
+conferir_segredos() {
+  _seg_ruins=""
+  for _seg_nome in FEIRA_DB_SENHA FEIRA_JWT_SEGREDO FEIRA_PEPPER_PIN FEIRA_DIRETORIA_SENHA; do
+    _seg_valor=$(valor_do_env "$_seg_nome")
+    _seg_ruim=0
+    case $(printf '%s' "$_seg_valor" | tr 'A-Z' 'a-z') in
+      "" | troque*) _seg_ruim=1 ;;
+    esac
+    for _seg_ref in "$DEPLOY_DIR/.env.example" "$DEPLOY_DIR/../e2e/.env.e2e"; do
+      [ -f "$_seg_ref" ] || continue
+      sed -n 's/^FEIRA_[A-Z_]*=//p' "$_seg_ref" | grep -qxF -- "$_seg_valor" && _seg_ruim=1
+    done
+    [ "$_seg_ruim" = 1 ] && _seg_ruins="$_seg_ruins $_seg_nome"
+  done
+  _seg_jwt=$(valor_do_env FEIRA_JWT_SEGREDO)
+  _seg_pepper=$(valor_do_env FEIRA_PEPPER_PIN)
+  if [ -n "$_seg_ruins" ]; then
+    echo "Segredo de exemplo, de teste ou vazio no $ENV_FILE:$_seg_ruins." >&2
+    echo "Gere valores novos e aleatórios (por exemplo: openssl rand -hex 32). Ver docs/operacao.md, seção 1." >&2
+    return 2
+  fi
+  if [ "${#_seg_jwt}" -lt 32 ] || [ "${#_seg_pepper}" -lt 32 ]; then
+    echo "FEIRA_JWT_SEGREDO e FEIRA_PEPPER_PIN precisam ter ao menos 32 caracteres cada." >&2
+    return 2
+  fi
+  if [ "$_seg_jwt" = "$_seg_pepper" ]; then
+    echo "FEIRA_PEPPER_PIN precisa ser diferente de FEIRA_JWT_SEGREDO." >&2
+    return 2
+  fi
+  return 0
+}
+
 # Avisa o operador: sempre no erro padrão; se houver comando configurado, ele também recebe o texto.
 # O destino (e-mail, mensagem) é do operador e vem de FEIRA_ALERTA_COMANDO (ver .env.example).
 alertar() {

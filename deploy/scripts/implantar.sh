@@ -13,6 +13,9 @@ if [ -n "$modo" ] && [ "$modo" != "600" ] && [ "${FEIRA_PERMITE_ENV_ABERTO:-0}" 
   exit 2
 fi
 
+# Segredos de exemplo, de teste ou fracos não sobem (SEG-01). Nada é tocado se recusar.
+conferir_segredos || exit 2
+
 # 1. Backup antes de mexer (se já existe um banco no ar).
 if [ -n "$(compose ps -q db 2> /dev/null)" ]; then
   echo "Backup antes da atualização..."

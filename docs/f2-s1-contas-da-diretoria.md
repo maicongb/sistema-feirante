@@ -174,7 +174,7 @@ A senha atual errada em `PUT /auth/senha` responde `401 CREDENCIAIS_INVALIDAS` (
 - Desativar a própria conta é recusado (Q-3). Isso também evita se trancar fora por engano.
 
 ### 6.4 Troca pendente
-- Conta criada pela Diretoria nasce com `deve_trocar_senha = true`. A conta inicial, criada pela variável de ambiente, **não** (Q-4).
+- Conta criada pela Diretoria nasce com `deve_trocar_senha = true`. A conta inicial, criada pela variável de ambiente, **não** (Q-4). *Revisto em 14/12/2026 (SEG-01, `docs/correcoes-revisao-seguranca.md`): a conta inicial também nasce com a troca obrigatória.*
 - O frontend leva a pessoa para "Trocar senha" antes de qualquer outra tela. Com a Q-1, o servidor também recusa as rotas de `/admin/**` enquanto a troca estiver pendente, porque quem criou a conta conhece a senha inicial.
 
 ### 6.5 E-mail
@@ -280,7 +280,7 @@ Todos os E2E da Fase 1 entram com a **conta inicial** e a senha de `e2e/.env.e2e
 | **Q-1** | O **servidor** também bloqueia a Diretoria enquanto a troca de senha está pendente? | **Sim.** Quem criou a conta conhece a senha inicial; só o bloqueio na tela deixaria a API aberta com ela. Vale só para a Diretoria, para não mexer no feirante |
 | **Q-2** | Uma pessoa da Diretoria pode **redefinir a senha** de outra (esqueceu a senha)? | **Sim.** Sem isso, quem esquece a senha só volta se alguém mexer no servidor. Funciona como o PIN: senha nova mostrada uma vez e troca obrigatória. Se aprovada, entra também como critério na US-41 do PRD |
 | **Q-3** | Pode **desativar a própria conta**? | **Não.** Evita se trancar fora por engano; outra pessoa desativa |
-| **Q-4** | A **conta inicial** (da variável de ambiente) é obrigada a trocar a senha no primeiro acesso? | **Não forçar**, e o manual e o gate pedem a troca. Forçar quebraria os E2E e o ensaio de restauração, que usam essa conta pela API, sem ganho real: quem instala é a própria Diretoria |
+| **Q-4** | A **conta inicial** (da variável de ambiente) é obrigada a trocar a senha no primeiro acesso? | **Não forçar**, e o manual e o gate pedem a troca. Forçar quebraria os E2E e o ensaio de restauração, que usam essa conta pela API, sem ganho real: quem instala é a própria Diretoria. *Revista pela SEG-01: agora força; os E2E e o ensaio de restauração fazem a troca pela API.* |
 | **Q-5** | A senha inicial pode ser **digitada** além de gerada? | **Sim, os dois, com "Gerar" como padrão**, como o PIN da S1 |
 | **Q-6** | **Mudar o e-mail** de uma conta? | **Fora desta fatia.** Quem troca de e-mail ganha uma conta nova e a antiga é desativada |
 | **Q-7** | Todas as contas da Diretoria têm o **mesmo poder**? | **Sim.** Papéis diferentes (tesoureiro, secretário) só se a associação pedir |

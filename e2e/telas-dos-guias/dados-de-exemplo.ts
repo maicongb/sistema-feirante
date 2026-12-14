@@ -2,7 +2,7 @@ import { APIRequestContext, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { DIRETORIA, pdfDeTeste } from '../testes/ajudas';
+import { DIRETORIA, pdfDeTeste, prepararContaDaDiretoria } from '../testes/ajudas';
 
 /**
  * Dados de exemplo FICTÍCIOS para os prints dos guias. Nenhum nome, telefone, chave Pix ou endereço é de pessoa real:
@@ -77,6 +77,7 @@ export async function criarDadosDeExemplo(
   api: APIRequestContext,
   comprovante: (valor: string) => Promise<Buffer>,
 ): Promise<DadosDeExemplo> {
+  expect(await prepararContaDaDiretoria(api), 'troca de senha da conta inicial').toBe(200);
   const tokenInicial = await login(api, DIRETORIA.email, DIRETORIA.senha);
 
   // Conta da Diretoria usada nos prints (a inicial continua existindo, como no sistema de verdade).

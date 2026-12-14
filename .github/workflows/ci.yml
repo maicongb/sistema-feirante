@@ -101,6 +101,8 @@ jobs:
         with:
           node-version: 24
       - run: chmod +x deploy/scripts/*.sh deploy/testes/*.sh
+      # SEG-01: o implantar.sh recusa segredos de exemplo ou fracos (sem Docker, antes de qualquer build).
+      - run: sh deploy/testes/segredos.sh
       # Primeiro o backup/restauração (faz login da Diretoria); a fumaça por último, porque o teste do IP real
       # consome o limite de login do minuto.
       - run: sh deploy/testes/backup-restore.sh
