@@ -27,10 +27,19 @@ import { EstadoVazio } from '../../shared/ui/estado-vazio';
 import { FaixaAviso } from '../../shared/ui/faixa-aviso';
 import { FaixaConexao } from '../../shared/ui/faixa-conexao';
 import { Icone } from '../../shared/ui/icone';
+import { formatarDinheiro } from '../../shared/util/dinheiro';
 import { linkDoMapa } from '../../shared/util/mapa';
 import { formatarData, nomeDoDia } from '../../shared/util/data';
 import { focarPrimeiroErro } from '../../shared/util/foco';
 import { telefoneValido } from '../../shared/util/telefone';
+import {
+  dadosDaUnidade,
+  lerQuantidade,
+  precoPorUnidade,
+  quantidadeComUnidade,
+  subtotal,
+  textoDoPreco,
+} from '../../shared/util/unidade';
 
 /** Reenvios automáticos depois da primeira tentativa, com espera crescente (Arquitetura 5.4). */
 export const ESPERAS_DO_REENVIO_MS = [800, 1_500, 2_500];
@@ -86,9 +95,20 @@ function novaChave(): string {
           }
           <dt>Itens</dt>
           @for (i of r.itens; track $index) {
-            <dd>{{ i.quantidade }} de {{ i.nome }}</dd>
+            <dd>
+              {{ i.quantidade }} de {{ i.nome }}@if (i.subtotal != null) {: {{ dinheiro(i.subtotal) }} }
+            </dd>
+          }
+          @if (r.somaDosItens != null) {
+            <dt>{{ r.itensSemPreco ? 'Soma dos itens com preço' : 'Total estimado' }}</dt>
+            <dd class="total">{{ dinheiro(r.somaDosItens) }}</dd>
           }
         </dl>
+        @if (r.somaDosItens != null) {
+          <p class="apoio">
+            {{ r.itensSemPreco ? 'O feirante informa o total dos outros itens ao confirmar.' : 'O feirante confirma o total e pode dar desconto.' }}
+          </p>
+        }
         <div class="acompanhar">
           <p>Guarde este link para ver se o feirante confirmou:</p>
           <p class="link" aria-label="Link da reserva">{{ linkAcompanhar() }}</p>
@@ -116,16 +136,36 @@ function novaChave(): string {
             <fieldset class="produtos">
               <legend>Quanto você quer de cada produto?</legend>
               @for (p of disponiveis(); track p.id) {
-                <app-campo
-                  [rotulo]="'Quantidade de ' + p.nome"
-                  [valor]="quantidades()[p.id] ?? ''"
-                  (valorChange)="definirQuantidade(p.id, $event)"
-                  [maximo]="30"
-                  dica="Ex.: 2 kg. Deixe em branco se não quer."
-                />
+                @if (comPreco(p); as u) {
+                  <app-campo
+                    [rotulo]="'Quantidade de ' + p.nome + ' (' + u.plural + ')'"
+                    [valor]="quantidades()[p.id] ?? ''"
+                    (valorChange)="definirQuantidade(p.id, $event)"
+                    modoDeEntrada="decimal"
+                    [maximo]="8"
+                    [dica]="dicaComPreco(p)"
+                    [erro]="erros()['quantidade-' + p.id] ?? null"
+                  />
+                } @else {
+                  <app-campo
+                    [rotulo]="'Quantidade de ' + p.nome"
+                    [valor]="quantidades()[p.id] ?? ''"
+                    (valorChange)="definirQuantidade(p.id, $event)"
+                    [maximo]="30"
+                    [dica]="dicaSemPreco(p)"
+                  />
+                }
               }
               @if (erros()['itens']; as mensagem) {
                 <p class="erro-itens" role="alert">{{ mensagem }}</p>
+              }
+              @if (conta(); as c) {
+                <p class="conta" aria-live="polite">
+                  {{ c.semPreco ? 'Soma dos itens com preço' : 'Total estimado' }}: <strong>{{ dinheiro(c.soma) }}</strong>
+                  @if (c.semPreco) {
+                    <span class="apoio">O feirante informa o total dos outros itens.</span>
+                  }
+                </p>
               }
             </fieldset>
             <app-campo
@@ -229,6 +269,14 @@ function novaChave(): string {
       padding: 0;
       font-weight: 700;
     }
+    .conta {
+      display: grid;
+      gap: var(--feira-espaco-1);
+      margin: 0;
+    }
+    .total {
+      font-size: var(--feira-fonte-destaque);
+    }
     .erro-itens {
       color: var(--feira-erro);
       font-weight: 600;
@@ -326,6 +374,49 @@ export class Reservar {
   protected readonly disponiveis = computed<ProdutoDaBanca[]>(
     () => this.banca()?.produtos.filter((p) => p.disponivel) ?? [],
   );
+
+  protected readonly dinheiro = formatarDinheiro;
+
+  /** Etapa 2 do Pix da banca: produto com preço em número pede a quantidade em número, na unidade do preço. */
+  protected comPreco(p: ProdutoDaBanca) {
+    return p.preco != null ? dadosDaUnidade(p.unidade) : null;
+  }
+
+  protected dicaComPreco(p: ProdutoDaBanca): string {
+    const exemplo = this.comPreco(p)?.fracionaria ? '1,5' : '2';
+    const extra = p.precoInfo ? ` (${p.precoInfo})` : '';
+    return `${precoPorUnidade(p.preco!, p.unidade!)}${extra}. Ex.: ${exemplo}. Deixe em branco se não quer.`;
+  }
+
+  protected dicaSemPreco(p: ProdutoDaBanca): string {
+    const preco = textoDoPreco(p);
+    return (preco ? `${preco}. ` : '') + 'Ex.: 2 kg. Deixe em branco se não quer.';
+  }
+
+  /**
+   * Conta ao vivo dos itens com preço em número (C-14). O servidor faz a mesma conta com o preço guardado;
+   * esta é só para o cliente ver enquanto escolhe. Sem item com preço preenchido, não aparece.
+   */
+  protected readonly conta = computed(() => {
+    const q = this.quantidades();
+    let soma = 0;
+    let comPreco = 0;
+    let semPreco = 0;
+    for (const p of this.disponiveis()) {
+      const texto = (q[p.id] ?? '').trim();
+      if (!texto) {
+        continue;
+      }
+      const leitura = this.comPreco(p) ? lerQuantidade(texto, p.unidade!) : null;
+      if (leitura && 'valor' in leitura) {
+        soma += subtotal(p.preco!, leitura.valor);
+        comPreco++;
+      } else {
+        semPreco++;
+      }
+    }
+    return comPreco ? { soma: Math.round(soma * 100) / 100, semPreco } : null;
+  });
 
   /** FI-S4 (DI-9): a reserva vai para a próxima data da banca; sem ela, a próxima feira (como antes). */
   private readonly proxima = computed(() => this.banca()?.proximaData ?? this.feira()?.proximaFeira ?? null);
@@ -496,17 +587,40 @@ export class Reservar {
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(this.horario())) {
       erros['retiradaHorario'] = 'Escolha o horário de retirada.';
     }
+    const q = this.quantidades();
+    for (const p of this.disponiveis()) {
+      const leitura = this.comPreco(p) ? lerQuantidade(q[p.id] ?? '', p.unidade!) : null;
+      if (leitura && 'erro' in leitura) {
+        erros['quantidade-' + p.id] = leitura.erro;
+      }
+    }
     if (this.itens().length === 0) {
       erros['itens'] = 'Informe a quantidade de pelo menos um produto.';
     }
     return erros;
   }
 
-  private itens(): { produtoId: number; quantidade: string }[] {
+  private itens(): PedidoDeReserva['itens'] {
     const q = this.quantidades();
-    return this.disponiveis()
-      .map((p) => ({ produtoId: p.id, quantidade: (q[p.id] ?? '').trim() }))
-      .filter((i) => i.quantidade);
+    const itens: PedidoDeReserva['itens'] = [];
+    for (const p of this.disponiveis()) {
+      const texto = (q[p.id] ?? '').trim();
+      if (!texto) {
+        continue;
+      }
+      const leitura = this.comPreco(p) ? lerQuantidade(texto, p.unidade!) : null;
+      if (leitura && 'valor' in leitura) {
+        // O texto vai pronto ("1,5 kg") para quem lê a reserva; a conta usa o número.
+        itens.push({
+          produtoId: p.id,
+          quantidade: quantidadeComUnidade(leitura.valor, p.unidade!),
+          quantidadeNumero: leitura.valor,
+        });
+      } else {
+        itens.push({ produtoId: p.id, quantidade: texto });
+      }
+    }
+    return itens;
   }
 
   private montar(): PedidoDeReserva {

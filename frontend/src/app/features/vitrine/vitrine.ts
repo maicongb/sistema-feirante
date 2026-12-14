@@ -28,6 +28,7 @@ import { SeloDisponibilidade } from '../../shared/ui/selo-disponibilidade';
 import { formatarData, nomeDoDia } from '../../shared/util/data';
 import { linkDoMapa } from '../../shared/util/mapa';
 import { momentoDoCarimbo } from './recente';
+import { textoDoPreco } from '../../shared/util/unidade';
 
 const TAMANHO = 20;
 const BUSCA_INVALIDA = 'Digite de 2 a 60 letras para buscar.';
@@ -188,7 +189,7 @@ interface Lista<T> {
                         <img class="miniatura" [src]="foto(p.fotoId)" alt="" width="56" height="56" loading="lazy" decoding="async" />
                       }
                       <span class="nome">{{ p.nome }}</span>
-                      <span class="apoio">{{ p.categoria }}@if (p.precoInfo) { · {{ p.precoInfo }} }</span>
+                      <span class="apoio">{{ p.categoria }}@if (textoDoPreco(p); as preco) { · {{ preco }} }</span>
                       <app-selo-disponibilidade [disponivel]="p.disponivel" />
                       <a class="link" [routerLink]="['/bancas', p.banca.id]">{{ p.banca.nome }}</a>
                     </li>
@@ -448,6 +449,8 @@ export class Vitrine {
   /** Miniatura pública da foto (F2-S3): só aparece quando há `fotoId`. */
   protected readonly foto = (id: string) => enderecoDaFoto(id);
   private readonly conexao = inject(ConexaoService);
+  /** Preço em número e unidade (etapa 2 do Pix da banca), com o texto livre ao lado. */
+  protected readonly textoDoPreco = textoDoPreco;
 
   /** Parâmetros do endereço (`withComponentInputBinding`). */
   readonly q = input<string>();

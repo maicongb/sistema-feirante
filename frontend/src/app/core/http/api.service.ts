@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
+import type { Unidade } from '../../shared/util/unidade';
 
 const BASE = '/api/v1';
 const CABECALHO_JPEG = { 'Content-Type': 'image/jpeg' };
@@ -499,6 +500,9 @@ export interface MeuProduto {
   categoria: string;
   descricaoCurta?: string;
   precoInfo?: string;
+  /** Etapa 2 do Pix da banca: preço em número e unidade, os dois ou nenhum. */
+  preco?: number;
+  unidade?: Unidade;
   disponivel: boolean;
   /** Foto do produto (F2-S3, US-43); nula sem foto. */
   fotoId?: string | null;
@@ -509,6 +513,9 @@ export interface DadosDoProduto {
   categoriaId: number;
   descricaoCurta?: string;
   precoInfo?: string;
+  /** Sem preço, a unidade é ignorada. */
+  preco?: number;
+  unidade?: Unidade;
 }
 
 export interface CategoriaAdmin {
@@ -554,6 +561,8 @@ export interface ProdutoDaBanca {
   categoria: string;
   descricaoCurta?: string;
   precoInfo?: string;
+  preco?: number;
+  unidade?: Unidade;
   disponivel: boolean;
   fotoId?: string | null;
 }
@@ -597,6 +606,19 @@ export type AcaoDeReserva = 'confirmacao' | 'recusa' | 'conclusao';
 export interface ItemDaReserva {
   nome: string;
   quantidade: string;
+  /** Etapa 2 do Pix da banca: só no item com preço em número (preço da hora do pedido). */
+  precoUnitario?: number;
+  unidade?: Unidade;
+  subtotal?: number;
+}
+
+/**
+ * A conta dos itens (etapa 2 do Pix da banca). `somaDosItens`: dos itens com preço em número, ausente se nenhum
+ * tem; `itensSemPreco`: quantos ficaram de fora. Com zero, a soma é o total estimado.
+ */
+export interface ContaDosItens {
+  somaDosItens?: number;
+  itensSemPreco?: number;
 }
 
 export interface PedidoDeReserva {
@@ -605,13 +627,14 @@ export interface PedidoDeReserva {
   /** "HH:mm". */
   retiradaHorario: string;
   observacao?: string;
-  itens: { produtoId: number; quantidade: string }[];
+  /** `quantidadeNumero`: na unidade do preço do produto, só em produto com preço em número. */
+  itens: { produtoId: number; quantidade: string; quantidadeNumero?: number }[];
   /** Campo isca: sempre vazio para gente. */
   contato?: string;
 }
 
 /** O que o cliente recebe ao reservar: o código, sem nome nem telefone de volta. */
-export interface ReservaCriada {
+export interface ReservaCriada extends ContaDosItens {
   codigo: string;
   estado: EstadoReserva;
   diaFeira: string;
@@ -626,7 +649,7 @@ export interface ReservaCriada {
  * O que o cliente vê ao abrir o link da reserva (US-49, F2-S9). Nunca traz nome, telefone nem observação.
  * `disponivelAte`: instante em que o link para de funcionar (30 dias depois da reserva).
  */
-export interface AcompanhamentoDaReserva {
+export interface AcompanhamentoDaReserva extends ContaDosItens {
   codigo: string;
   estado: EstadoReserva;
   banca: { id: number; nome: string };
@@ -654,7 +677,7 @@ export interface PixParaOCliente {
 }
 
 /** Nome e telefone ficam ausentes depois da anonimização (S5). */
-export interface ReservaDoFeirante {
+export interface ReservaDoFeirante extends ContaDosItens {
   id: number;
   codigo: string;
   estado: EstadoReserva;
@@ -690,6 +713,8 @@ export interface ProdutoPublico {
   nome: string;
   categoria: string;
   precoInfo?: string;
+  preco?: number;
+  unidade?: Unidade;
   disponivel: boolean;
   banca: { id: number; nome: string };
   fotoId?: string | null;

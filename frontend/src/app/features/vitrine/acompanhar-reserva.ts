@@ -130,7 +130,11 @@ function limparCopiasVencidas(agora: Date): void {
           }
           <dt>Itens</dt>
           @for (i of r.itens; track $index) {
-            <dd>{{ i.quantidade }} de {{ i.nome }}</dd>
+            <dd>{{ i.quantidade }} de {{ i.nome }}@if (i.subtotal != null) {: {{ dinheiro(i.subtotal) }} }</dd>
+          }
+          @if (r.somaDosItens != null && !r.pix?.valor) {
+            <dt>{{ r.itensSemPreco ? 'Soma dos itens com preço' : 'Total estimado' }}</dt>
+            <dd>{{ dinheiro(r.somaDosItens) }}</dd>
           }
         </dl>
         @if (r.pagamentoRecebido) {

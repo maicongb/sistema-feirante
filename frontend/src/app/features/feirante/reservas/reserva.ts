@@ -75,9 +75,17 @@ import { AVISO_DA_RESERVA } from './aviso-da-reserva';
           <h2 id="titulo-itens">Itens</h2>
           <ul class="itens">
             @for (i of r.itens; track $index) {
-              <li>{{ i.quantidade }} de {{ i.nome }}</li>
+              <li>{{ i.quantidade }} de {{ i.nome }}@if (i.subtotal != null) {: {{ dinheiro(i.subtotal) }} }</li>
             }
           </ul>
+          @if (r.somaDosItens != null) {
+            <p class="soma">
+              {{ r.itensSemPreco ? 'Soma dos itens com preço' : 'Soma dos itens' }}: <strong>{{ dinheiro(r.somaDosItens) }}</strong>
+              @if (r.itensSemPreco) {
+                <span class="apoio">{{ r.itensSemPreco === 1 ? '1 item não tem preço em número: some você.' : r.itensSemPreco + ' itens não têm preço em número: some você.' }}</span>
+              }
+            </p>
+          }
         </section>
         @if (fila.seloReserva(r.id) === 'falhou') {
           <div class="falhou" role="alert">
@@ -235,6 +243,11 @@ import { AVISO_DA_RESERVA } from './aviso-da-reserva';
       gap: var(--feira-espaco-3);
     }
     .pagamento,
+    .soma {
+      display: grid;
+      gap: var(--feira-espaco-1);
+      margin: var(--feira-espaco-2) 0 0;
+    }
     .valor {
       display: grid;
       gap: var(--feira-espaco-3);

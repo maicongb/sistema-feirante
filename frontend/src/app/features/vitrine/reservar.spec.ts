@@ -265,4 +265,74 @@ describe('T-C3 reservar', () => {
     // Nada vai para armazenamento durável (P-6).
     expect(localStorage.getItem('feira:reserva:5')).toBeNull();
   });
+
+  describe('etapa 2 do Pix da banca: preço em número', () => {
+    const COM_PRECO = {
+      ...BANCA,
+      produtos: [
+        { id: 1, nome: 'Tomate', categoria: 'Hortifrúti', disponivel: true, preco: 8.5, unidade: 'KG' },
+        { id: 3, nome: 'Alface', categoria: 'Hortifrúti', disponivel: true, preco: 3, unidade: 'MACO', precoInfo: '2 por R$ 5,00' },
+        { id: 4, nome: 'Queijo', categoria: 'Laticínios', disponivel: true, precoInfo: 'R$ 40,00/kg' },
+      ],
+    };
+
+    it('pede a quantidade na unidade do preço e soma ao vivo', async () => {
+      const { fixture, el } = await abrir(COM_PRECO);
+      expect(texto(el)).toContain('R$ 8,50 o kg. Ex.: 1,5.');
+      expect(texto(el)).toContain('R$ 3,00 o maço (2 por R$ 5,00). Ex.: 2.');
+      expect(texto(el)).toContain('R$ 40,00/kg. Ex.: 2 kg.');
+      digitar(el, 'Quantidade de Tomate (kg)', '1,5');
+      digitar(el, 'Quantidade de Alface (maços)', '2');
+      await estabilizar(fixture);
+      expect(el.querySelector('.conta')?.textContent).toContain('Total estimado: R$ 18,75');
+      digitar(el, 'Quantidade de Queijo', '300 g');
+      await estabilizar(fixture);
+      expect(el.querySelector('.conta')?.textContent).toContain('Soma dos itens com preço: R$ 18,75');
+      expect(el.querySelector('.conta')?.textContent).toContain('O feirante informa o total dos outros itens.');
+    });
+
+    it('envia o número e o texto pronto, e mostra os subtotais e o total na reserva enviada', async () => {
+      const { el, backend, assentar } = await abrir(COM_PRECO);
+      digitar(el, 'Quantidade de Tomate (kg)', '1,5');
+      digitar(el, 'Quantidade de Alface (maços)', '2');
+      digitar(el, 'Seu nome', 'Joana Souza');
+      digitar(el, 'Seu WhatsApp', '11977778888');
+      digitar(el, 'Horário de retirada', '09:30');
+      enviar(el);
+      const req = await pedido(backend, URL_RESERVA, 'POST');
+      expect(req.request.body.itens).toEqual([
+        { produtoId: 1, quantidade: '1,5 kg', quantidadeNumero: 1.5 },
+        { produtoId: 3, quantidade: '2 maços', quantidadeNumero: 2 },
+      ]);
+      req.flush(
+        {
+          ...CRIADA,
+          itens: [
+            { nome: 'Tomate', quantidade: '1,5 kg', precoUnitario: 8.5, unidade: 'KG', subtotal: 12.75 },
+            { nome: 'Alface', quantidade: '2 maços', precoUnitario: 3, unidade: 'MACO', subtotal: 6 },
+          ],
+          somaDosItens: 18.75,
+          itensSemPreco: 0,
+        },
+        { status: 201, statusText: 'Created' },
+      );
+      await assentar();
+      expect(texto(el)).toContain('1,5 kg de Tomate: R$ 12,75');
+      expect(texto(el)).toContain('Total estimado');
+      expect(texto(el)).toContain('R$ 18,75');
+      expect(texto(el)).toContain('O feirante confirma o total e pode dar desconto.');
+    });
+
+    it('quantidade fora da regra da unidade não sai do aparelho', async () => {
+      const { el, backend, assentar } = await abrir(COM_PRECO);
+      digitar(el, 'Quantidade de Alface (maços)', '1,5');
+      digitar(el, 'Seu nome', 'Joana Souza');
+      digitar(el, 'Seu WhatsApp', '11977778888');
+      digitar(el, 'Horário de retirada', '09:30');
+      enviar(el);
+      await assentar();
+      expect(texto(el)).toContain('Use um número inteiro de maços.');
+      expect(backend.match((r) => r.method === 'POST')).toHaveLength(0);
+    });
+  });
 });

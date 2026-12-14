@@ -13,6 +13,7 @@ import { EstadoVazio } from '../../../shared/ui/estado-vazio';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
 import { Icone } from '../../../shared/ui/icone';
 import { SeloFila } from '../../../shared/ui/selo-fila';
+import { textoDoPreco } from '../../../shared/util/unidade';
 
 /**
  * T-F5: produtos do feirante com o controle de disponibilidade de um toque (US-28). Sem rede, a lista vem
@@ -37,7 +38,7 @@ import { SeloFila } from '../../../shared/ui/selo-fila';
               <li class="produto">
                 <div class="dados">
                   <a class="nome" [routerLink]="['/produtos', p.id]">{{ p.nome }}</a>
-                  <span class="apoio">{{ p.categoria }}@if (p.precoInfo) { · {{ p.precoInfo }} }</span>
+                  <span class="apoio">{{ p.categoria }}@if (textoDoPreco(p); as preco) { · {{ preco }} }</span>
                   @switch (fila.selo(p.id)) {
                     @case ('pendente') {
                       <app-selo-fila estado="pendente" />
@@ -124,6 +125,8 @@ export class MeusProdutos {
   private readonly armazenamento = inject(ArmazenamentoLocal);
   private readonly sessoes = inject(SessaoService);
   protected readonly fila = inject(FilaDeEnvio);
+  /** Preço em número e unidade (etapa 2 do Pix da banca), com o texto livre ao lado. */
+  protected readonly textoDoPreco = textoDoPreco;
 
   protected readonly produtos = signal<MeuProduto[] | null>(null);
   protected readonly guardadoEm = signal<Date | null>(null);

@@ -7,7 +7,7 @@ import { SessaoService } from '../../core/auth/sessao.service';
 import { ConexaoService } from '../../core/conexao.service';
 import { ArmazenamentoLocal, CHAVE_BANCA, CHAVE_PRODUTOS } from '../../core/offline/armazenamento-local';
 import { FilaDeEnvio } from '../../core/offline/fila-de-envio';
-import { botaoPorTexto, digitar, enviar, estabilizar, texto } from '../../../testing/ajudas';
+import { botaoPorTexto, campoPorRotulo, digitar, enviar, estabilizar, texto } from '../../../testing/ajudas';
 import { MinhaBanca, SEM_CONEXAO_PARA_SALVAR } from './banca/minha-banca';
 import { MeusProdutos } from './produtos/meus-produtos';
 import { Produto } from './produtos/produto';
@@ -289,6 +289,37 @@ describe('T-F6 produto', () => {
     req.flush(produto(9));
     await assentar();
     expect(navegar).toHaveBeenCalledWith('/produtos');
+  });
+
+  it('etapa 2 do Pix da banca: preço em número pede a unidade e vai junto', async () => {
+    const { backend, el, assentar } = await abrir(Produto);
+    (await pedido(backend, '/api/v1/public/categorias')).flush(CATEGORIAS);
+    await assentar();
+    digitar(el, 'Nome do produto', 'Tomate');
+    const select = el.querySelector<HTMLSelectElement>('select#categoria')!;
+    select.value = '1';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    digitar(el, 'Preço em número (opcional)', '8,50');
+    enviar(el);
+    await assentar();
+    expect(texto(el)).toContain('Escolha a unidade do preço.');
+    backend.expectNone('/api/v1/feirante/produtos');
+    const unidade = el.querySelector<HTMLSelectElement>('select#unidade')!;
+    unidade.value = 'KG';
+    unidade.dispatchEvent(new Event('change', { bubbles: true }));
+    enviar(el);
+    const req = await pedido(backend, '/api/v1/feirante/produtos', 'POST');
+    expect(req.request.body).toMatchObject({ nome: 'Tomate', categoriaId: 1, preco: 8.5, unidade: 'KG' });
+    req.flush(produto(9));
+  });
+
+  it('etapa 2 do Pix da banca: ao editar, mostra o preço e a unidade guardados', async () => {
+    const { backend, el, assentar } = await abrir(Produto, { id: '1' });
+    (await pedido(backend, '/api/v1/public/categorias')).flush(CATEGORIAS);
+    (await pedido(backend, '/api/v1/feirante/produtos')).flush([{ ...produto(1), preco: 3, unidade: 'MACO' }]);
+    await assentar();
+    expect(campoPorRotulo(el, 'Preço em número (opcional)').value).toBe('3,00');
+    expect(el.querySelector<HTMLSelectElement>('select#unidade')!.value).toBe('MACO');
   });
 
   it('nome repetido mostra o erro no campo', async () => {

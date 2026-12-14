@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { SessaoService } from '../../../core/auth/sessao.service';
-import { ApiService, Categoria, MeuProduto } from '../../../core/http/api.service';
+import { ApiService, Categoria, DadosDoProduto, MeuProduto } from '../../../core/http/api.service';
 import { paraErroApi } from '../../../core/http/erro-api';
 import { ArmazenamentoLocal, CHAVE_PRODUTOS } from '../../../core/offline/armazenamento-local';
 import { Botao } from '../../../shared/ui/botao';
@@ -10,7 +10,9 @@ import { Campo } from '../../../shared/ui/campo';
 import { CampoFoto } from '../../../shared/ui/campo-foto';
 import { DialogoConfirmacao } from '../../../shared/ui/dialogo-confirmacao';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
+import { lerDinheiro, valorParaCampo } from '../../../shared/util/dinheiro';
 import { focarPrimeiroErro } from '../../../shared/util/foco';
+import { UNIDADES, Unidade } from '../../../shared/util/unidade';
 import { SEM_CONEXAO_PARA_SALVAR } from '../banca/minha-banca';
 
 /** T-F6: cadastrar (`/produtos/novo`) ou editar (`/produtos/:id`) um produto (US-27). Salvar exige internet. */
@@ -63,10 +65,39 @@ import { SEM_CONEXAO_PARA_SALVAR } from '../banca/minha-banca';
             [erro]="erros()['descricaoCurta'] ?? null"
           />
           <app-campo
-            rotulo="Preço (opcional)"
+            rotulo="Preço em número (opcional)"
+            [(valor)]="preco"
+            modoDeEntrada="decimal"
+            [maximo]="10"
+            dica="Com ele, o sistema soma a reserva do cliente. Ex.: 8,50"
+            [erro]="erros()['preco'] ?? null"
+          />
+          <div class="campo">
+            <label for="unidade">Unidade do preço</label>
+            <select
+              id="unidade"
+              class="controle"
+              [value]="unidade()"
+              [attr.aria-invalid]="erros()['unidade'] ? 'true' : null"
+              [attr.aria-describedby]="erros()['unidade'] ? 'unidade-erro' : 'unidade-dica'"
+              (change)="unidade.set($any($event.target).value)"
+            >
+              <option value="">Escolha a unidade</option>
+              @for (u of unidades; track u.valor) {
+                <option [value]="u.valor" [selected]="u.valor === unidade()">{{ u.rotulo }}</option>
+              }
+            </select>
+            @if (erros()['unidade']; as mensagem) {
+              <p class="erro" id="unidade-erro" role="alert">{{ mensagem }}</p>
+            } @else {
+              <p class="apoio" id="unidade-dica">O cliente pede nesta unidade. Quilo e litro aceitam 1,5.</p>
+            }
+          </div>
+          <app-campo
+            rotulo="Texto do preço (opcional)"
             [(valor)]="precoInfo"
             [maximo]="40"
-            dica="Só informativo. Ex.: R$ 15,00/kg"
+            dica="Aparece ao lado do preço. Ex.: 3 por R$ 10,00"
             [erro]="erros()['precoInfo'] ?? null"
           />
           @if (erro(); as mensagem) {
@@ -138,6 +169,10 @@ export class Produto {
   protected readonly categoriaId = signal('');
   protected readonly descricaoCurta = signal('');
   protected readonly precoInfo = signal('');
+  /** Etapa 2 do Pix da banca: preço em número e unidade, para a reserva ser somada. */
+  protected readonly preco = signal('');
+  protected readonly unidade = signal<Unidade | ''>('');
+  protected readonly unidades = UNIDADES;
   protected readonly erros = signal<Record<string, string>>({});
   protected readonly erro = signal<string | null>(null);
   protected readonly semConexao = signal(false);
@@ -170,6 +205,8 @@ export class Produto {
         this.categoriaId.set(String(produto.categoriaId));
         this.descricaoCurta.set(produto.descricaoCurta ?? '');
         this.precoInfo.set(produto.precoInfo ?? '');
+        this.preco.set(produto.preco != null ? valorParaCampo(produto.preco) : '');
+        this.unidade.set(produto.unidade ?? '');
         this.fotoId.set(produto.fotoId ?? null);
       }
       this.pronto.set(true);
@@ -210,17 +247,28 @@ export class Produto {
     if (!this.categoriaId()) {
       erros['categoriaId'] = 'Escolha uma categoria da lista.';
     }
+    const textoDoPreco = this.preco().trim();
+    const preco = textoDoPreco ? lerDinheiro(textoDoPreco) : null;
+    if (textoDoPreco && (preco === null || preco <= 0)) {
+      erros['preco'] = 'Use só o número, com até 2 casas. Ex.: 8,50';
+    } else if (preco !== null && !this.unidade()) {
+      erros['unidade'] = 'Escolha a unidade do preço.';
+    }
     this.erros.set(erros);
     if (Object.keys(erros).length) {
       focarPrimeiroErro(this.host.nativeElement);
       return;
     }
-    const dados = {
+    const dados: DadosDoProduto = {
       nome: this.nome().trim(),
       categoriaId: Number(this.categoriaId()),
       descricaoCurta: this.descricaoCurta(),
       precoInfo: this.precoInfo(),
     };
+    if (preco !== null && this.unidade()) {
+      dados.preco = preco;
+      dados.unidade = this.unidade() as Unidade;
+    }
     this.salvando.set(true);
     try {
       const id = Number(this.id());

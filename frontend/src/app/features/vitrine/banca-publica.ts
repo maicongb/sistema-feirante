@@ -14,6 +14,7 @@ import { SeloDisponibilidade } from '../../shared/ui/selo-disponibilidade';
 import { formatarData, nomeDoDia } from '../../shared/util/data';
 import { linkDoMapa } from '../../shared/util/mapa';
 import { momentoDoCarimbo } from './recente';
+import { textoDoPreco } from '../../shared/util/unidade';
 
 /**
  * T-C2: página pública da banca (US-25). "Falar no WhatsApp" só aparece quando a banca tem número.
@@ -90,7 +91,7 @@ import { momentoDoCarimbo } from './recente';
                   <img class="miniatura" [src]="foto(p.fotoId)" alt="" width="80" height="80" loading="lazy" decoding="async" />
                 }
                 <span class="nome">{{ p.nome }}</span>
-                <span class="apoio">{{ p.categoria }}@if (p.precoInfo) { · {{ p.precoInfo }} }</span>
+                <span class="apoio">{{ p.categoria }}@if (textoDoPreco(p); as preco) { · {{ preco }} }</span>
                 @if (p.descricaoCurta) {
                   <span class="apoio">{{ p.descricaoCurta }}</span>
                 }
@@ -202,6 +203,8 @@ export class BancaPublica {
   protected readonly mapa = linkDoMapa;
   protected readonly nomeDoDia = nomeDoDia;
   protected readonly formatarData = formatarData;
+  /** Preço em número e unidade (etapa 2 do Pix da banca), com o texto livre ao lado. */
+  protected readonly textoDoPreco = textoDoPreco;
 
   protected readonly banca = signal<DadosDaBanca | null>(null);
   protected readonly naoEncontrada = signal(false);
