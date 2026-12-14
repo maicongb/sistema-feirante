@@ -1,6 +1,8 @@
 # SEG-07: o Dependabot abre PRs quando sai versão nova ou correção de segurança das dependências.
 # Uma vez por semana, com as atualizações pequenas (minor e patch) agrupadas num PR só por pasta, para não lotar.
 # Os alertas de falha conhecida (Dependabot alerts) se ligam em Settings > Security do repositório.
+# Versão grande (major) não abre PR sozinha: a pedido do dono, só quando ele pedir. Correção de segurança
+# (Dependabot security updates) não passa por esse filtro.
 version: 2
 updates:
   - package-ecosystem: maven
@@ -10,6 +12,9 @@ updates:
     groups:
       pequenas:
         update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /frontend
@@ -18,6 +23,9 @@ updates:
     groups:
       pequenas:
         update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /e2e
@@ -26,18 +34,30 @@ updates:
     groups:
       pequenas:
         update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
     directories: [/backend, /frontend]
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker-compose
     directory: /deploy
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
