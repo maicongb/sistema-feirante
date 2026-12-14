@@ -175,7 +175,10 @@ public class LimitePorIpFilter extends OncePerRequestFilter {
     /** Tira do mapa os IPs sem tentativas na janela. Roda no máximo uma vez por minuto (ou por janela, se menor). */
     private void limparSeChegouAHora(long agora) {
         long prevista = proximaLimpeza.get();
-        if (agora < prevista || !proximaLimpeza.compareAndSet(prevista, agora + intervaloDeLimpezaMs)) {
+        // Relógio que voltou (ajuste de hora no servidor, ou o relógio dos testes) também dispara a limpeza.
+        boolean relogioVoltou = prevista - agora > intervaloDeLimpezaMs;
+        if ((agora < prevista && !relogioVoltou)
+                || !proximaLimpeza.compareAndSet(prevista, agora + intervaloDeLimpezaMs)) {
             return;
         }
         for (String ip : acessos.keySet()) {
@@ -187,6 +190,11 @@ public class LimitePorIpFilter extends OncePerRequestFilter {
     }
 
     private static void descartarVencidos(Deque<Long> fila, long agora, long janelaMs) {
+        // Tentativas marcadas "no futuro" só existem se o relógio voltou; sem isso elas nunca venceriam.
+        if (!fila.isEmpty() && fila.peekLast() > agora) {
+            fila.clear();
+            return;
+        }
         while (!fila.isEmpty() && agora - fila.peekFirst() >= janelaMs) {
             fila.pollFirst();
         }

@@ -170,6 +170,17 @@ class LimitePorIpFilterTest {
         assertThat(reservas.ipsContados()).isEqualTo(2);
     }
 
+    @Test
+    void relogioQueVoltaNaoDeixaTentativasPresasNoFuturo() throws Exception {
+        LimitePorIpFilter filtro = LimitePorIpFilter.paraLogin(relogio, 3, List.of());
+        relogio.avancar(Duration.ofDays(2));
+        for (int i = 0; i < 3; i++) {
+            assertThat(tentar(filtro, "10.0.0.1").getStatus()).isEqualTo(200);
+        }
+        relogio.avancar(Duration.ofDays(-2));
+        assertThat(tentar(filtro, "10.0.0.1").getStatus()).isEqualTo(200);
+    }
+
     private static MockHttpServletResponse tentar(LimitePorIpFilter filtro, String ip) throws Exception {
         return pedir(filtro, "POST", "/api/v1/auth/feirante/login", ip);
     }

@@ -1,6 +1,6 @@
 # Guia do Feirante
 
-Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.14 (segurança: sem sinal por mais de 7 dias, o app pede para entrar de novo, seção 9). Versão 1.13 (mensalidade no valor exato, sem arredondar, seção 7). Versão 1.12 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.11 (visual novo com as cores do cartaz da feira; no menu, **Minha banca** passa a se chamar **Banca**, seção 2). Versão 1.10 (feira itinerante completa: lugar do box na carteirinha e no cartaz, sua banca na vitrine por dia, seções 3 e 4). Versão 1.9: FI-S5, como a mensalidade foi calculada, seção 7. Versão 1.8: FI-S4, reservas com o lugar da feira, seção 6. Versão 1.7: FI-S3, seus dias na feira na carteirinha, seção 3. Versão 1.6: F2-S8, Pix com valor, seção 7. Versão 1.5: F2-S6, documento no comunicado, seções 8 e 9. Versão 1.4: F2-S5, foto na carteirinha, seções 3 e 11. Versão 1.3: F2-S4, comprovante do pagamento, seções 7 e 9. Versão 1.2: F2-S3, fotos da banca e dos produtos, seções 4, 5 e 9. Versão 1.1: cartaz da banca.
+Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.15 (segurança: quem erra o PIN no próprio celular espera 15 minutos, seção 1). Versão 1.14 (segurança: sem sinal por mais de 7 dias, o app pede para entrar de novo, seção 9). Versão 1.13 (mensalidade no valor exato, sem arredondar, seção 7). Versão 1.12 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.11 (visual novo com as cores do cartaz da feira; no menu, **Minha banca** passa a se chamar **Banca**, seção 2). Versão 1.10 (feira itinerante completa: lugar do box na carteirinha e no cartaz, sua banca na vitrine por dia, seções 3 e 4). Versão 1.9: FI-S5, como a mensalidade foi calculada, seção 7. Versão 1.8: FI-S4, reservas com o lugar da feira, seção 6. Versão 1.7: FI-S3, seus dias na feira na carteirinha, seção 3. Versão 1.6: F2-S8, Pix com valor, seção 7. Versão 1.5: F2-S6, documento no comunicado, seções 8 e 9. Versão 1.4: F2-S5, foto na carteirinha, seções 3 e 11. Versão 1.3: F2-S4, comprovante do pagamento, seções 7 e 9. Versão 1.2: F2-S3, fotos da banca e dos produtos, seções 4, 5 e 9. Versão 1.1: cartaz da banca.
 
 ## 1. Primeiro acesso
 
@@ -15,7 +15,7 @@ Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.14 (seg
 
 4. Pronto. Você cai na **Carteirinha**.
 
-Esqueceu o PIN ou errou muitas vezes e a conta bloqueou? Fale com a Diretoria: ela gera um PIN novo para você.
+Errou o PIN 5 vezes seguidas? O app pede para esperar 15 minutos antes de tentar de novo naquele celular. Esqueceu o PIN? Fale com a Diretoria: ela gera um PIN novo para você.
 
 ## 2. O menu
 

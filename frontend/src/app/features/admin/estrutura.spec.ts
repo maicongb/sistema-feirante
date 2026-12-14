@@ -134,7 +134,7 @@ describe('T-A4 ficha do associado (S2)', () => {
     const { fixture, el } = await abrirDetalhe(backend);
     botaoPorTexto(el, 'Desligar acesso').click();
     await rodar(fixture);
-    const dialogo = el.querySelector('[role="dialog"]')!;
+    const dialogo = el.querySelector<HTMLElement>('[role="dialog"]')!;
     expect(texto(dialogo)).toContain('não consegue entrar de novo');
     digitar(el, 'Motivo (opcional)', 'Saiu da associação');
     botaoPorTexto(dialogo, 'Desligar acesso').click();
