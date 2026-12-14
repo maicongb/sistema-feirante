@@ -89,7 +89,10 @@ class AssociadoAdminController {
     record AssociadoDetalhe(Long id, String nome, String telefone, String status, Instant criadoEm,
             Instant atualizadoEm, List<BoxDoAssociado> boxes, BigDecimal valorEmAberto, BigDecimal valorVencido,
             boolean emAtraso, boolean pagamentoInformado, LocalDate inadimplenteDesde,
-            boolean visivelNaVitrine, UUID fotoId) {
+            boolean visivelNaVitrine, UUID fotoId, boolean acessoAtivo) {
+    }
+
+    record DesligamentoRequisicao(@Size(max = 300, message = "Use até 300 letras.") String motivo) {
     }
 
     record MudancaDeStatusResposta(Long id, String statusAnterior, String statusNovo, String origem,
@@ -151,6 +154,21 @@ class AssociadoAdminController {
         return detalhe(servico.detalhe(id));
     }
 
+    /** SEG-04: o feirante perde o acesso ao app e fica suspenso. */
+    @PostMapping("/{id}/acesso/desligar")
+    AssociadoDetalhe desligarAcesso(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+            @Valid @RequestBody(required = false) DesligamentoRequisicao r) {
+        servico.desligarAcesso(id, r == null ? null : r.motivo(), Long.parseLong(jwt.getSubject()));
+        return detalhe(servico.detalhe(id));
+    }
+
+    /** SEG-04: o feirante volta a entrar com o mesmo PIN. O status continua o que estava. */
+    @PostMapping("/{id}/acesso/religar")
+    AssociadoDetalhe religarAcesso(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+        servico.religarAcesso(id, Long.parseLong(jwt.getSubject()));
+        return detalhe(servico.detalhe(id));
+    }
+
     @GetMapping("/{id}/historico-status")
     List<MudancaDeStatusResposta> historico(@PathVariable long id) {
         return servico.historicoDeStatus(id).stream().map(AssociadoAdminController::mudanca).toList();
@@ -192,7 +210,8 @@ class AssociadoAdminController {
         var resumo = servico.resumoFinanceiro(a.id());
         return new AssociadoDetalhe(a.id(), a.nome(), a.telefone(), a.status().valor(), a.criadoEm(),
                 a.atualizadoEm(), boxes, resumo.emAberto(), resumo.vencido(), resumo.emAtraso(),
-                resumo.pagamentoInformado(), a.inadimplenteDesde(), a.visivelVitrine(), a.fotoArquivoId());
+                resumo.pagamentoInformado(), a.inadimplenteDesde(), a.visivelVitrine(), a.fotoArquivoId(),
+                servico.acessoAtivo(a));
     }
 
     private static MudancaDeStatusResposta mudanca(MudancaDeStatus m) {

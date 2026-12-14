@@ -118,6 +118,17 @@ const TEXTOS_DA_FOTO_DO_ASSOCIADO: TextosDoCampoFoto = {
           }
         </section>
 
+        <section aria-labelledby="sec-acesso">
+          <h2 id="sec-acesso">Acesso ao app</h2>
+          @if (a.acessoAtivo) {
+            <p class="apoio">Para quem saiu ou foi afastado da associação. O feirante não entra mais no app e fica suspenso.</p>
+            <button appBotao variante="perigo" type="button" (click)="abrirAcesso('desligar')">Desligar acesso</button>
+          } @else {
+            <p>Acesso desligado: o feirante não entra no app.</p>
+            <button appBotao variante="secundario" type="button" (click)="abrirAcesso('religar')">Religar acesso</button>
+          }
+        </section>
+
         <section aria-labelledby="sec-cobranca">
           <h2 id="sec-cobranca">Cobrança</h2>
           <p>
@@ -248,6 +259,25 @@ const TEXTOS_DA_FOTO_DO_ASSOCIADO: TextosDoCampoFoto = {
         (cancelar)="statusPedido.set(null)"
       >
         <app-campo rotulo="Motivo (opcional)" [(valor)]="motivo" [maximo]="300" autocompletar="off" />
+      </app-dialogo-confirmacao>
+    }
+
+    @if (acessoPedido(); as pedido) {
+      <app-dialogo-confirmacao
+        [titulo]="(pedido === 'desligar' ? 'Desligar o acesso de ' : 'Religar o acesso de ') + (associado()?.nome ?? '') + '?'"
+        [texto]="pedido === 'desligar'
+          ? 'O feirante sai do app agora e não consegue entrar de novo. O associado fica suspenso: a banca some da vitrine e a mensalidade deixa de ser gerada. O cadastro e as cobranças ficam guardados.'
+          : 'O feirante volta a entrar com o mesmo PIN. O status continua suspenso até você reativar o associado.'"
+        [rotuloConfirmar]="pedido === 'desligar' ? 'Desligar acesso' : 'Religar acesso'"
+        [variante]="pedido === 'desligar' ? 'perigo' : 'principal'"
+        [erro]="erroAcesso()"
+        [carregando]="mudandoAcesso()"
+        (confirmada)="confirmarAcesso()"
+        (cancelar)="acessoPedido.set(null)"
+      >
+        @if (pedido === 'desligar') {
+          <app-campo rotulo="Motivo (opcional)" [(valor)]="motivoAcesso" [maximo]="300" autocompletar="off" />
+        }
       </app-dialogo-confirmacao>
     }
 
@@ -386,6 +416,11 @@ export class DetalheAssociado implements OnInit {
   protected readonly erroStatus = signal<string | null>(null);
   protected readonly mudandoStatus = signal(false);
 
+  protected readonly acessoPedido = signal<'desligar' | 'religar' | null>(null);
+  protected readonly motivoAcesso = signal('');
+  protected readonly erroAcesso = signal<string | null>(null);
+  protected readonly mudandoAcesso = signal(false);
+
   protected readonly boxEscolhido = signal('');
   protected readonly erroVinculo = signal<string | null>(null);
   protected readonly erroBoxes = signal<string | null>(null);
@@ -503,6 +538,43 @@ export class DetalheAssociado implements OnInit {
       this.erroStatus.set(paraErroApi(e).mensagem);
     } finally {
       this.mudandoStatus.set(false);
+    }
+  }
+
+  protected abrirAcesso(pedido: 'desligar' | 'religar'): void {
+    this.aviso.set(null);
+    this.motivoAcesso.set('');
+    this.erroAcesso.set(null);
+    this.acessoPedido.set(pedido);
+  }
+
+  /** SEG-04: desligar suspende junto; religar só devolve a entrada no app. */
+  protected async confirmarAcesso(): Promise<void> {
+    const pedido = this.acessoPedido();
+    if (!pedido || this.mudandoAcesso()) {
+      return;
+    }
+    this.mudandoAcesso.set(true);
+    this.erroAcesso.set(null);
+    try {
+      const motivo = this.motivoAcesso().trim();
+      const atualizado = await firstValueFrom(
+        pedido === 'desligar'
+          ? this.api.desligarAcesso(this.numero(), motivo || undefined)
+          : this.api.religarAcesso(this.numero()),
+      );
+      this.associado.set(atualizado);
+      this.historico.set(await firstValueFrom(this.api.historicoDeStatus(this.numero())));
+      this.acessoPedido.set(null);
+      this.aviso.set(
+        pedido === 'desligar'
+          ? 'Acesso desligado. O associado está suspenso.'
+          : 'Acesso religado. Para a banca voltar à vitrine, reative o associado.',
+      );
+    } catch (e) {
+      this.erroAcesso.set(paraErroApi(e).mensagem);
+    } finally {
+      this.mudandoAcesso.set(false);
     }
   }
 

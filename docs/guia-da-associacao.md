@@ -67,6 +67,7 @@ Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), d
   <img src="imagens/guias/diretoria-ficha-dias.png" alt="Dias na feira na ficha do associado" width="595" height="563">
 
 - **Redefinir PIN:** quando o feirante esquece o PIN ou a conta bloqueia. Gera um PIN novo (também mostrado uma vez) e derruba as sessões abertas dele.
+- **Desligar acesso:** para quem saiu ou foi afastado da associação. O feirante sai do app na hora e não entra mais; o associado fica suspenso (some da vitrine e a mensalidade deixa de ser gerada). O cadastro e as cobranças ficam guardados. **Religar acesso** devolve a entrada com o mesmo PIN; para a banca voltar, reative o associado. Passo a passo no `manual-diretoria.md`, seção 19.
 - Histórico de mudanças de status e atalho **Ver lançamentos**.
 - **Foto do associado** (logo abaixo de **Dados**, opcional): **Tirar ou escolher foto**, confira a prévia e **Salvar foto**. **Remover foto** tira. Ela aparece só na carteirinha dele e na ficha, nunca na vitrine nem no cartaz. Peça licença antes de fotografar. Passo a passo no `manual-diretoria.md`, seção 9.
 

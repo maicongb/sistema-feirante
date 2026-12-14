@@ -50,6 +50,7 @@ const detalhe = (extra: Record<string, unknown> = {}) => ({
   valorEmAberto: 0,
   valorVencido: 0,
   emAtraso: false,
+  acessoAtivo: true,
   ...extra,
 });
 const boxLivre = { id: 3, numero: '12', setorId: 1, setor: 'Hortifrúti' };
@@ -126,6 +127,39 @@ describe('T-A4 ficha do associado (S2)', () => {
     expect(texto(el)).toContain('Motivo: Mensalidade atrasada');
     expect(texto(el)).toContain('10/12/2026 às 10:30');
     expect(botaoPorTexto(el, 'Reativar associado')).toBeTruthy();
+  });
+
+  it('SEG-04: desliga o acesso com motivo e depois religa', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrirDetalhe(backend);
+    botaoPorTexto(el, 'Desligar acesso').click();
+    await rodar(fixture);
+    const dialogo = el.querySelector('[role="dialog"]')!;
+    expect(texto(dialogo)).toContain('não consegue entrar de novo');
+    digitar(el, 'Motivo (opcional)', 'Saiu da associação');
+    botaoPorTexto(dialogo, 'Desligar acesso').click();
+    const req = backend.expectOne(`${ADMIN}/associados/7/acesso/desligar`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ motivo: 'Saiu da associação' });
+    req.flush(detalhe({ status: 'suspenso', acessoAtivo: false }));
+    await rodar(fixture);
+    backend.expectOne(`${ADMIN}/associados/7/historico-status`).flush([]);
+    await rodar(fixture);
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
+    expect(texto(el)).toContain('Acesso desligado. O associado está suspenso.');
+    expect(texto(el)).toContain('Acesso desligado: o feirante não entra no app.');
+
+    botaoPorTexto(el, 'Religar acesso').click();
+    await rodar(fixture);
+    botaoPorTexto(el.querySelector('[role="dialog"]')!, 'Religar acesso').click();
+    const religar = backend.expectOne(`${ADMIN}/associados/7/acesso/religar`);
+    expect(religar.request.method).toBe('POST');
+    religar.flush(detalhe({ status: 'suspenso', acessoAtivo: true }));
+    await rodar(fixture);
+    backend.expectOne(`${ADMIN}/associados/7/historico-status`).flush([]);
+    await rodar(fixture);
+    expect(texto(el)).toContain('Acesso religado. Para a banca voltar à vitrine, reative o associado.');
+    expect(botaoPorTexto(el, 'Desligar acesso')).toBeTruthy();
   });
 
   it('US-09: vincula um box livre e passa a mostrá-lo', async () => {

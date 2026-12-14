@@ -15,6 +15,17 @@ public interface GestaoDeAcessoFeirante {
      */
     void alterarTelefone(long usuarioId, String telefoneE164);
 
+    /**
+     * SEG-04: o feirante saiu ou foi afastado da associação. O login passa a falhar e o token aberto deixa de valer
+     * na próxima requisição (a versão do token sobe). Desligar quem já está desligado não muda nada.
+     */
+    void desligarAcesso(long usuarioId);
+
+    /** SEG-04: volta a entrar com o mesmo PIN, sem bloqueio herdado. Tokens de antes do desligamento não voltam. */
+    void religarAcesso(long usuarioId);
+
+    boolean acessoAtivo(long usuarioId);
+
     record AcessoCriado(long usuarioId, String pinGerado) {
     }
 }

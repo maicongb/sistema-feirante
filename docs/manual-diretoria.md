@@ -243,3 +243,10 @@ A mensalidade pode ser calculada de três jeitos. Escolha em **Cobrança**, **Co
 
 - **Cancelou uma data depois de gerar:** ao marcar a data como cancelada em **Lugares**, a mensagem diz quantas mensalidades daquele mês estão em aberto e quais já foram pagas. As em aberto você cancela em **Cobranças** e gera de novo: a nova conta já tira a data. As pagas você acerta com o feirante (por exemplo, com desconto no mês seguinte). Nada muda sozinho.
 - **Mudar dias ou lugares depois de gerar:** vale o mesmo. A mensalidade gerada guarda a conta do dia em que foi gerada.
+
+## 19. Quem sai da associação e celular perdido
+
+- **Feirante saiu ou foi afastado:** na ficha do associado, em **Acesso ao app**, toque em **Desligar acesso**, escreva o motivo se quiser e confirme. Ele sai do app na hora e não consegue entrar de novo. O associado fica **suspenso**: a banca some da vitrine e a mensalidade deixa de ser gerada. O cadastro e as cobranças ficam guardados, porque o contador pode precisar deles.
+- **Voltou:** toque em **Religar acesso**. Ele entra com o mesmo PIN. O status continua suspenso: quando a banca puder voltar à vitrine, toque em **Reativar associado**.
+- **Pediu para apagar os dados (LGPD):** o sistema ainda não faz isso sozinho. Anote o pedido, desligue o acesso e combine com quem cuida do servidor.
+- **Celular perdido ou roubado:** toque em **Redefinir PIN**. Na próxima vez que o celular perdido falar com o servidor, o app sai sozinho e apaga a banca, as reservas, a cobrança e os comunicados guardados. Sem internet, o app pede para entrar de novo depois de 7 dias.

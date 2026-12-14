@@ -170,6 +170,8 @@ export interface AssociadoDetalhe extends AssociadoResumo {
   boxes: BoxDoAssociado[];
   /** Foto da carteirinha (F2-S5); só a Diretoria põe, troca e remove. */
   fotoId?: string | null;
+  /** SEG-04: false quando a Diretoria desligou o acesso do feirante ao app. */
+  acessoAtivo: boolean;
 }
 
 export interface MudancaDeStatus {
@@ -794,6 +796,16 @@ export class ApiService {
 
   mudarStatus(id: number, status: 'ativo' | 'suspenso', motivo?: string): Observable<AssociadoDetalhe> {
     return this.http.patch<AssociadoDetalhe>(`${BASE}/admin/associados/${id}/status`, motivo ? { status, motivo } : { status });
+  }
+
+  /** SEG-04: o feirante perde o acesso ao app e fica suspenso. */
+  desligarAcesso(id: number, motivo?: string): Observable<AssociadoDetalhe> {
+    return this.http.post<AssociadoDetalhe>(`${BASE}/admin/associados/${id}/acesso/desligar`, motivo ? { motivo } : {});
+  }
+
+  /** SEG-04: o feirante volta a entrar com o mesmo PIN; o status não muda. */
+  religarAcesso(id: number): Observable<AssociadoDetalhe> {
+    return this.http.post<AssociadoDetalhe>(`${BASE}/admin/associados/${id}/acesso/religar`, {});
   }
 
   historicoDeStatus(id: number): Observable<MudancaDeStatus[]> {

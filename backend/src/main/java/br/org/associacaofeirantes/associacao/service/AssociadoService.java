@@ -202,6 +202,53 @@ public class AssociadoService {
         return associado;
     }
 
+    /**
+     * SEG-04: quem saiu ou foi afastado da associação perde o acesso ao app. O login falha, o token aberto cai na
+     * próxima requisição e o associado fica suspenso: a banca some da vitrine e a mensalidade deixa de ser gerada
+     * (escolha conservadora). O cadastro e o histórico financeiro ficam, por obrigação contábil; a exclusão por
+     * pedido de LGPD é outro passo (docs/correcoes-revisao-seguranca.md).
+     */
+    @Transactional
+    public void desligarAcesso(long associadoId, String motivo, long autorUsuarioId) {
+        Associado associado = buscar(associadoId);
+        if (!acesso.acessoAtivo(associado.usuarioId())) {
+            return;
+        }
+        acesso.desligarAcesso(associado.usuarioId());
+        String motivoLimpo = motivo == null || motivo.isBlank() ? null : motivo.trim();
+        StatusAssociado anterior = associado.status();
+        if (anterior != StatusAssociado.SUSPENSO) {
+            associado.mudarStatus(StatusAssociado.SUSPENSO, relogio.instant());
+            associados.saveAndFlush(associado);
+            historico.save(MudancaDeStatus.registrar(associado.id(), anterior, StatusAssociado.SUSPENSO,
+                    OrigemMudancaStatus.DIRETORIA, autorUsuarioId,
+                    motivoLimpo == null ? "Acesso desligado." : "Acesso desligado: " + motivoLimpo,
+                    relogio.instant()));
+            auditoria.registrar("associado", associado.id(), "STATUS_ALTERADO", autorUsuarioId,
+                    Map.of("de", anterior.valor(), "para", StatusAssociado.SUSPENSO.valor()));
+        }
+        auditoria.registrar("associado", associado.id(), "ACESSO_DESLIGADO", autorUsuarioId, Map.of());
+    }
+
+    /**
+     * SEG-04: devolve o acesso com o mesmo PIN. O status não muda: a Diretoria reativa o associado à parte, quando
+     * quiser que a banca volte à vitrine e a mensalidade volte a ser gerada.
+     */
+    @Transactional
+    public void religarAcesso(long associadoId, long autorUsuarioId) {
+        Associado associado = buscar(associadoId);
+        if (acesso.acessoAtivo(associado.usuarioId())) {
+            return;
+        }
+        acesso.religarAcesso(associado.usuarioId());
+        auditoria.registrar("associado", associado.id(), "ACESSO_RELIGADO", autorUsuarioId, Map.of());
+    }
+
+    @Transactional(readOnly = true)
+    public boolean acessoAtivo(Associado associado) {
+        return acesso.acessoAtivo(associado.usuarioId());
+    }
+
     @Transactional(readOnly = true)
     public List<MudancaDeStatus> historicoDeStatus(long associadoId) {
         Associado associado = buscar(associadoId);

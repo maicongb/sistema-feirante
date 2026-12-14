@@ -67,4 +67,33 @@ class GestaoDeAcessoFeiranteImpl implements GestaoDeAcessoFeirante {
         }
         u.trocarLogin(telefoneE164, relogio.instant());
     }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void desligarAcesso(long usuarioId) {
+        Usuario u = feirante(usuarioId);
+        if (u.ativo()) {
+            u.desativar(relogio.instant());
+        }
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void religarAcesso(long usuarioId) {
+        Usuario u = feirante(usuarioId);
+        if (!u.ativo()) {
+            u.reativar(relogio.instant());
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean acessoAtivo(long usuarioId) {
+        return usuarios.findById(usuarioId).map(Usuario::ativo).orElse(false);
+    }
+
+    private Usuario feirante(long usuarioId) {
+        return usuarios.buscarParaAtualizarPorId(usuarioId).filter(u -> u.perfil() == Perfil.FEIRANTE)
+                .orElseThrow(() -> NegocioException.naoEncontrado("Associado não encontrado."));
+    }
 }
