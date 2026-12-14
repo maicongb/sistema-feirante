@@ -1,0 +1,43 @@
+# SEG-07: o Dependabot abre PRs quando sai versão nova ou correção de segurança das dependências.
+# Uma vez por semana, com as atualizações pequenas (minor e patch) agrupadas num PR só por pasta, para não lotar.
+# Os alertas de falha conhecida (Dependabot alerts) se ligam em Settings > Security do repositório.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /backend
+    schedule:
+      interval: weekly
+    groups:
+      pequenas:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      pequenas:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /e2e
+    schedule:
+      interval: weekly
+    groups:
+      pequenas:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories: [/backend, /frontend]
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker-compose
+    directory: /deploy
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

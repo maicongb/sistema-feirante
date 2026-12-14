@@ -1,0 +1,5 @@
+# Achados antigos já fora da árvore (commit 018a7be apagou CLAUDE_files): arquivos de uma página web salva,
+# com chaves públicas do próprio Google embutidas no JavaScript dele. Não são segredos do projeto.
+026714ed3da6cd11a9806893af45fa988011c2d5:CLAUDE_files/lazy.min.js.download:gcp-api-key:234
+026714ed3da6cd11a9806893af45fa988011c2d5:CLAUDE_files/lazy.min.js.download:generic-api-key:168
+026714ed3da6cd11a9806893af45fa988011c2d5:CLAUDE_files/rs=AA2YrTuMmM1AxljPUID87Zog2kS-YuCrzg:gcp-api-key:681
