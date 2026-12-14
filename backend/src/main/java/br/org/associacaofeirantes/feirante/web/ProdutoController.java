@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -36,17 +37,20 @@ class ProdutoController {
             String nome,
             @NotNull(message = "Escolha uma categoria.") Long categoriaId,
             @Size(max = 140, message = "Use até 140 letras.") String descricaoCurta,
-            @Size(max = 40, message = "Use até 40 letras.") String precoInfo) {
+            @Size(max = 40, message = "Use até 40 letras.") String precoInfo,
+            BigDecimal preco,
+            @Size(max = 10, message = "Escolha uma unidade da lista.") String unidade) {
     }
 
     record DisponibilidadeRequisicao(@NotNull(message = "Informe se está disponível.") Boolean disponivel) {
     }
 
     record ProdutoResposta(Long id, String nome, Long categoriaId, String categoria, String descricaoCurta,
-            String precoInfo, boolean disponivel, UUID fotoId) {
+            String precoInfo, BigDecimal preco, String unidade, boolean disponivel, UUID fotoId) {
         static ProdutoResposta de(Produto p) {
             return new ProdutoResposta(p.id(), p.nome(), p.categoria().id(), p.categoria().nome(), p.descricaoCurta(),
-                    p.precoInfo(), p.disponivel(), p.fotoArquivoId());
+                    p.precoInfo(), p.preco(), p.unidade() == null ? null : p.unidade().name(), p.disponivel(),
+                    p.fotoArquivoId());
         }
     }
 
@@ -59,7 +63,7 @@ class ProdutoController {
     ResponseEntity<ProdutoResposta> cadastrar(@AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody ProdutoRequisicao r) {
         Produto p = servico.cadastrarProduto(AssociadoDoToken.de(jwt), r.nome(), r.categoriaId(), r.descricaoCurta(),
-                r.precoInfo());
+                r.precoInfo(), r.preco(), r.unidade());
         return ResponseEntity.status(HttpStatus.CREATED).body(ProdutoResposta.de(p));
     }
 
@@ -67,7 +71,7 @@ class ProdutoController {
     ProdutoResposta alterar(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
             @Valid @RequestBody ProdutoRequisicao r) {
         return ProdutoResposta.de(servico.alterarProduto(AssociadoDoToken.de(jwt), id, r.nome(), r.categoriaId(),
-                r.descricaoCurta(), r.precoInfo()));
+                r.descricaoCurta(), r.precoInfo(), r.preco(), r.unidade()));
     }
 
     /** Desativa, não apaga. */

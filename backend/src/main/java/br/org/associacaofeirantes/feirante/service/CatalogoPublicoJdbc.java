@@ -3,6 +3,7 @@ package br.org.associacaofeirantes.feirante.service;
 import br.org.associacaofeirantes.feirante.api.CatalogoPublico;
 import br.org.associacaofeirantes.shared.util.Pagina;
 import br.org.associacaofeirantes.shared.util.TextoDeBusca;
+import br.org.associacaofeirantes.shared.util.Unidade;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -64,15 +65,16 @@ class CatalogoPublicoJdbc implements CatalogoPublico {
             return Optional.empty();
         }
         List<ProdutoDaBanca> produtos = jdbc.sql("""
-                        SELECT p.id, p.nome, c.nome AS categoria, p.descricao_curta, p.preco_info, p.disponivel,
-                               p.foto_arquivo_id
+                        SELECT p.id, p.nome, c.nome AS categoria, p.descricao_curta, p.preco_info, p.preco,
+                               p.unidade, p.disponivel, p.foto_arquivo_id
                         FROM produto p JOIN categoria c ON c.id = p.categoria_id
                         WHERE p.banca_id = :banca AND p.ativo
                         ORDER BY p.disponivel DESC, p.nome_busca, p.id
                         """)
                 .param("banca", bancaId)
                 .query((rs, i) -> new ProdutoDaBanca(rs.getLong("id"), rs.getString("nome"), rs.getString("categoria"),
-                        rs.getString("descricao_curta"), rs.getString("preco_info"), rs.getBoolean("disponivel"),
+                        rs.getString("descricao_curta"), rs.getString("preco_info"), rs.getBigDecimal("preco"),
+                        unidade(rs.getString("unidade")), rs.getBoolean("disponivel"),
                         rs.getObject("foto_arquivo_id", UUID.class)))
                 .list();
         if (produtos.isEmpty()) {
@@ -109,13 +111,14 @@ class CatalogoPublicoJdbc implements CatalogoPublico {
                 .param("visiveis", associadosVisiveis).param("categoria", categoriaId).param("termo", padrao)
                 .query(Long.class).single();
         List<ProdutoPublico> itens = jdbc.sql("""
-                        SELECT p.id, p.nome, c.nome AS categoria, p.preco_info, p.disponivel,
+                        SELECT p.id, p.nome, c.nome AS categoria, p.preco_info, p.preco, p.unidade, p.disponivel,
                                b.id AS banca_id, b.nome AS banca_nome, p.foto_arquivo_id
                         """ + filtro + " ORDER BY p.disponivel DESC, p.nome_busca, p.id LIMIT :limite OFFSET :inicio")
                 .param("visiveis", associadosVisiveis).param("categoria", categoriaId).param("termo", padrao)
                 .param("limite", size).param("inicio", (long) page * size)
                 .query((rs, i) -> new ProdutoPublico(rs.getLong("id"), rs.getString("nome"), rs.getString("categoria"),
-                        rs.getString("preco_info"), rs.getBoolean("disponivel"), rs.getLong("banca_id"),
+                        rs.getString("preco_info"), rs.getBigDecimal("preco"), unidade(rs.getString("unidade")),
+                        rs.getBoolean("disponivel"), rs.getLong("banca_id"),
                         rs.getString("banca_nome"), rs.getObject("foto_arquivo_id", UUID.class)))
                 .list();
         return new Pagina<>(itens, page, size, total);
@@ -142,5 +145,9 @@ class CatalogoPublicoJdbc implements CatalogoPublico {
 
     private static String padrao(String termo) {
         return termo == null ? null : TextoDeBusca.padraoContem(TextoDeBusca.normalizar(termo));
+    }
+
+    private static Unidade unidade(String texto) {
+        return texto == null ? null : Unidade.valueOf(texto);
     }
 }

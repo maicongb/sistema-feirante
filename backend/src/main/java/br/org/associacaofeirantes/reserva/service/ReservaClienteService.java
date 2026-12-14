@@ -9,6 +9,8 @@ import br.org.associacaofeirantes.feirante.api.CatalogoPublico.ProdutoDaBanca;
 import br.org.associacaofeirantes.reserva.domain.CodigoDeReserva;
 import br.org.associacaofeirantes.reserva.domain.EstadoReserva;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
+import br.org.associacaofeirantes.shared.util.Unidade;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -79,10 +81,20 @@ public class ReservaClienteService {
             List<ItemPedido> itens, boolean isca) {
     }
 
-    public record ItemPedido(long produtoId, String quantidade) {
+    /**
+     * {@code quantidadeNumero}: a quantidade em número, na unidade do preço do produto (etapa 2 do Pix da banca).
+     * Vale só para produto com preço em número; aí o texto da quantidade é montado aqui ("1,5 kg"). Sem ela, ou em
+     * produto sem preço, o item fica só com o texto, como antes.
+     */
+    public record ItemPedido(long produtoId, String quantidade, BigDecimal quantidadeNumero) {
+        public ItemPedido(long produtoId, String quantidade) {
+            this(produtoId, quantidade, null);
+        }
     }
 
-    public record ItemCriado(String nome, String quantidade) {
+    /** {@code precoUnitario}, {@code unidade} e {@code subtotal}: só no item com preço em número. */
+    public record ItemCriado(String nome, String quantidade, BigDecimal precoUnitario, String unidade,
+            BigDecimal subtotal) {
     }
 
     /** Onde retirar (FI-S4): o lugar da feira naquela data. O endereço pode faltar. */
@@ -92,9 +104,14 @@ public class ReservaClienteService {
         }
     }
 
-    /** {@code local}: nulo nas reservas feitas antes da feira itinerante. */
+    /**
+     * {@code local}: nulo nas reservas feitas antes da feira itinerante. {@code somaDosItens}: soma dos itens com
+     * preço em número, nula se nenhum tem; {@code itensSemPreco}: quantos ficaram fora da soma. Com zero, a soma é o
+     * total estimado da reserva; o feirante ainda pode dar desconto no valor do Pix.
+     */
     public record Criada(String codigo, String estado, LocalDate diaFeira, String retiradaHorario,
-            List<ItemCriado> itens, String whatsappBanca, boolean repetida, Lugar local) {
+            List<ItemCriado> itens, String whatsappBanca, boolean repetida, Lugar local, BigDecimal somaDosItens,
+            int itensSemPreco) {
     }
 
     @Transactional
@@ -143,6 +160,12 @@ public class ReservaClienteService {
                 throw indisponivel(p == null ? "Um dos produtos não está mais na banca."
                         : p.nome() + " não está disponível agora. Tire da reserva e tente de novo.");
             }
+            if (p.preco() != null && item.quantidadeNumero() != null) {
+                String problema = p.unidade().problemaNaQuantidade(item.quantidadeNumero());
+                if (problema != null) {
+                    throw NegocioException.campoInvalido("itens", p.nome() + ": " + problema);
+                }
+            }
         }
 
         int limite = jdbc.sql("SELECT limite_reservas_pendentes FROM configuracao_associacao WHERE id = 1")
@@ -177,13 +200,21 @@ public class ReservaClienteService {
 
         int ordem = 0;
         for (ItemPedido item : pedido.itens()) {
+            ProdutoDaBanca p = produtos.get(item.produtoId());
+            // Etapa 2 do Pix da banca: o preço e a unidade vêm do produto, nunca do pedido.
+            boolean comPreco = p.preco() != null && item.quantidadeNumero() != null;
             jdbc.sql("""
-                    INSERT INTO reserva_item (reserva_id, produto_id, nome_produto, quantidade, ordem)
-                    VALUES (:reserva, :produto, :nome, :quantidade, :ordem)
+                    INSERT INTO reserva_item (reserva_id, produto_id, nome_produto, quantidade, ordem,
+                        preco_unitario, unidade, quantidade_numero)
+                    VALUES (:reserva, :produto, :nome, :quantidade, :ordem, :preco, :unidade, :numero)
                     """)
-                    .param("reserva", id).param("produto", item.produtoId())
-                    .param("nome", produtos.get(item.produtoId()).nome()).param("quantidade", item.quantidade())
-                    .param("ordem", ordem++).update();
+                    .param("reserva", id).param("produto", item.produtoId()).param("nome", p.nome())
+                    .param("quantidade", comPreco ? p.unidade().quantidade(item.quantidadeNumero()) : item.quantidade())
+                    .param("ordem", ordem++)
+                    .param("preco", comPreco ? p.preco() : null)
+                    .param("unidade", comPreco ? p.unidade().name() : null)
+                    .param("numero", comPreco ? item.quantidadeNumero().stripTrailingZeros() : null)
+                    .update();
         }
         return carregar(id, banca, false);
     }
@@ -198,12 +229,13 @@ public class ReservaClienteService {
                         rs.getObject("dia_feira", LocalDate.class), rs.getObject("retirada_horario", LocalTime.class),
                         Lugar.de(rs.getString("local_nome"), rs.getString("local_endereco"))})
                 .single();
-        List<ItemCriado> itens = jdbc.sql(
-                        "SELECT nome_produto, quantidade FROM reserva_item WHERE reserva_id = :id ORDER BY ordem")
-                .param("id", id)
-                .query((rs, i) -> new ItemCriado(rs.getString("nome_produto"), rs.getString("quantidade"))).list();
+        List<ItensDaReserva.Lido> lidos = ItensDaReserva.ler(jdbc, id);
+        List<ItemCriado> itens = lidos.stream().map(i -> new ItemCriado(i.nome(), i.quantidade(), i.precoUnitario(),
+                i.nomeDaUnidade(), i.subtotal())).toList();
+        ItensDaReserva.Conta conta = ItensDaReserva.Conta.de(lidos);
         return new Criada((String) linha[0], (String) linha[1], (LocalDate) linha[2],
-                ((LocalTime) linha[3]).format(HORA), itens, banca.whatsappComercial(), repetida, (Lugar) linha[4]);
+                ((LocalTime) linha[3]).format(HORA), itens, banca.whatsappComercial(), repetida, (Lugar) linha[4],
+                conta.soma(), conta.semPreco());
     }
 
     /** Campo isca preenchido: responde como se tivesse criado, sem gravar nada (Arquitetura 4.4). */
@@ -211,9 +243,10 @@ public class ReservaClienteService {
         var proxima = agenda.proximaData(banca.associadoId());
         LocalDate dia = proxima.map(ProximoDiaDeFeira.Dia::data).orElse(LocalDate.now(relogio));
         Lugar lugar = proxima.map(d -> Lugar.de(d.localNome(), d.localEndereco())).orElse(null);
-        List<ItemCriado> itens = pedido.itens().stream().map(i -> new ItemCriado("Item", i.quantidade())).toList();
+        List<ItemCriado> itens = pedido.itens().stream()
+                .map(i -> new ItemCriado("Item", i.quantidade(), null, null, null)).toList();
         return new Criada(CodigoDeReserva.novo(), EstadoReserva.PENDENTE.name(), dia, pedido.retirada().format(HORA),
-                itens, banca.whatsappComercial(), false, lugar);
+                itens, banca.whatsappComercial(), false, lugar, null, itens.size());
     }
 
     private static void validarItens(Pedido pedido) {
@@ -254,6 +287,10 @@ public class ReservaClienteService {
                 .append(p.observacao() == null ? "" : p.observacao());
         for (ItemPedido i : ordenados) {
             sb.append('\u0002').append(i.produtoId()).append(':').append(i.quantidade());
+            if (i.quantidadeNumero() != null) {
+                // Só entra quando vem: a impressão dos pedidos de antes da etapa 2 não muda.
+                sb.append('\u0003').append(i.quantidadeNumero().stripTrailingZeros().toPlainString());
+            }
         }
         try {
             byte[] resumo = MessageDigest.getInstance("SHA-256").digest(sb.toString().getBytes(StandardCharsets.UTF_8));

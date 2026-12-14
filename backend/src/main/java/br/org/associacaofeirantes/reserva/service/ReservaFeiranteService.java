@@ -12,7 +12,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,7 +39,8 @@ public class ReservaFeiranteService {
         this.relogio = relogio;
     }
 
-    public record Item(String nome, String quantidade) {
+    /** {@code precoUnitario}, {@code unidade} e {@code subtotal}: só no item com preço em número (etapa 2). */
+    public record Item(String nome, String quantidade, BigDecimal precoUnitario, String unidade, BigDecimal subtotal) {
     }
 
     /**
@@ -49,11 +49,13 @@ public class ReservaFeiranteService {
      * {@code NAO_VAI} quando a Diretoria marcou que a banca não vai nela; o feirante avisa o cliente (DI-2).
      * {@code valorPix}: o valor que o feirante pôs para o cliente pagar no Pix da banca (com desconto, se quis);
      * {@code pagoEm}: quando o feirante marcou que recebeu o pagamento; nulos se não pôs ou não marcou.
+     * {@code somaDosItens}: soma dos itens com preço em número, nula se nenhum tem; {@code itensSemPreco}: quantos
+     * ficaram fora da soma (etapa 2).
      */
     public record Reserva(long id, String codigo, String estado, LocalDate diaFeira, String retiradaHorario,
             String clienteNome, String clienteTelefone, String observacao, List<Item> itens, Instant criadoEm,
             Instant fechamentoEm, String mensagemSugerida, ReservaClienteService.Lugar local, String aviso,
-            BigDecimal valorPix, Instant pagoEm) {
+            BigDecimal valorPix, Instant pagoEm, BigDecimal somaDosItens, int itensSemPreco) {
     }
 
     /** Teto do valor do Pix de uma reserva: um engano de vírgula (4550 em vez de 45,50) para aqui. */
@@ -77,7 +79,7 @@ public class ReservaFeiranteService {
                 """)
                 .param("banca", banca.get().id()).param("estado", filtroEstado).param("dia", diaFeira)
                 .query(ReservaFeiranteService::linha).list();
-        Map<Long, List<Item>> itens = itensDe(linhas.stream().map(Linha::id).toList());
+        Map<Long, List<ItensDaReserva.Lido>> itens = ItensDaReserva.ler(jdbc, linhas.stream().map(Linha::id).toList());
         Map<LocalDate, String> avisos = new HashMap<>();
         return linhas.stream().map(l -> montar(l, itens.getOrDefault(l.id(), List.of()), banca.get().nome(),
                 avisos.computeIfAbsent(l.dia(), d -> aviso(associadoId, d)))).toList();
@@ -112,13 +114,21 @@ public class ReservaFeiranteService {
             // Defesa na consulta: vencida é tratada como expirada ou encerrada mesmo antes da rotina rodar (S5, Q-3).
             throw acao.origem() == EstadoReserva.PENDENTE ? expirada() : encerrada();
         }
+        // Etapa 2 do Pix da banca: ao confirmar, se todos os itens têm preço em número, a soma vira o valor do Pix.
+        // O feirante pode trocar depois (desconto); um valor que ele já pôs nunca é apagado.
+        BigDecimal soma = acao == AcaoDoFeirante.CONFIRMAR
+                ? ItensDaReserva.Conta.de(ItensDaReserva.ler(jdbc, id)).total() : null;
+        BigDecimal valorAutomatico = soma != null && soma.signum() > 0 && soma.compareTo(VALOR_MAXIMO) <= 0
+                ? soma : null;
         jdbc.sql("""
                 UPDATE reserva SET estado = :novo, atualizado_em = :agora,
-                       respondido_em = CASE WHEN :responde THEN :agora ELSE respondido_em END
+                       respondido_em = CASE WHEN :responde THEN :agora ELSE respondido_em END,
+                       valor_pix = COALESCE(valor_pix, CAST(:valor AS numeric))
                 WHERE id = :id
                 """)
                 .param("novo", acao.destino().name()).param("agora", Timestamp.from(agora))
-                .param("responde", acao != AcaoDoFeirante.CONCLUIR).param("id", id).update();
+                .param("responde", acao != AcaoDoFeirante.CONCLUIR).param("valor", valorAutomatico).param("id", id)
+                .update();
         return montarDe(id, associadoId, banca.id(), banca.nome());
     }
 
@@ -201,23 +211,7 @@ public class ReservaFeiranteService {
                 """)
                 .param("id", id).param("banca", bancaId).query(ReservaFeiranteService::linha).optional()
                 .orElseThrow(ReservaFeiranteService::naoEncontrada);
-        return montar(linha, itensDe(List.of(id)).getOrDefault(id, List.of()), bancaNome,
-                aviso(associadoId, linha.dia()));
-    }
-
-    private Map<Long, List<Item>> itensDe(List<Long> ids) {
-        Map<Long, List<Item>> mapa = new HashMap<>();
-        if (ids.isEmpty()) {
-            return mapa;
-        }
-        jdbc.sql("SELECT reserva_id, nome_produto, quantidade FROM reserva_item WHERE reserva_id IN (:ids) ORDER BY reserva_id, ordem")
-                .param("ids", ids)
-                .query((rs, i) -> {
-                    mapa.computeIfAbsent(rs.getLong("reserva_id"), k -> new ArrayList<>())
-                            .add(new Item(rs.getString("nome_produto"), rs.getString("quantidade")));
-                    return 0;
-                }).list();
-        return mapa;
+        return montar(linha, ItensDaReserva.ler(jdbc, id), bancaNome, aviso(associadoId, linha.dia()));
     }
 
     private record Linha(long id, String codigo, EstadoReserva estado, LocalDate dia, LocalTime retirada, String nome,
@@ -234,7 +228,10 @@ public class ReservaFeiranteService {
                 rs.getTimestamp("pago_em") == null ? null : rs.getTimestamp("pago_em").toInstant());
     }
 
-    private static Reserva montar(Linha l, List<Item> itens, String bancaNome, String aviso) {
+    private static Reserva montar(Linha l, List<ItensDaReserva.Lido> lidos, String bancaNome, String aviso) {
+        List<Item> itens = lidos.stream().map(i -> new Item(i.nome(), i.quantidade(), i.precoUnitario(),
+                i.nomeDaUnidade(), i.subtotal())).toList();
+        ItensDaReserva.Conta conta = ItensDaReserva.Conta.de(lidos);
         String horario = l.retirada().format(ReservaClienteService.HORA);
         String mensagem = l.telefone() == null ? null
                 : MensagemDeReserva.para(l.estado(), l.nome(), bancaNome, l.codigo(), l.dia(), horario,
@@ -242,7 +239,8 @@ public class ReservaFeiranteService {
                         l.localNome(), l.localEndereco());
         return new Reserva(l.id(), l.codigo(), l.estado().name(), l.dia(), horario, l.nome(), l.telefone(),
                 l.observacao(), itens, l.criadoEm(), l.fechamentoEm(), mensagem,
-                ReservaClienteService.Lugar.de(l.localNome(), l.localEndereco()), aviso, l.valorPix(), l.pagoEm());
+                ReservaClienteService.Lugar.de(l.localNome(), l.localEndereco()), aviso, l.valorPix(), l.pagoEm(),
+                conta.soma(), conta.semPreco());
     }
 
     private static EstadoReserva estadoValido(String texto) {

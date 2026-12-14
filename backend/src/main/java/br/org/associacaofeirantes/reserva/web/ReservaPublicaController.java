@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
@@ -39,7 +40,9 @@ class ReservaPublicaController {
     record ItemRequisicao(
             @NotNull(message = "Escolha o produto.") Long produtoId,
             @NotBlank(message = "Informe a quantidade.") @Size(max = 30, message = "Use até 30 letras.")
-            String quantidade) {
+            String quantidade,
+            /** Etapa 2 do Pix da banca: a quantidade em número, na unidade do preço do produto. */
+            BigDecimal quantidadeNumero) {
     }
 
     record ReservaRequisicao(
@@ -55,15 +58,20 @@ class ReservaPublicaController {
             String contato) {
     }
 
-    record ItemResposta(String nome, String quantidade) {
+    record ItemResposta(String nome, String quantidade, BigDecimal precoUnitario, String unidade,
+            BigDecimal subtotal) {
         static ItemResposta de(ItemCriado i) {
-            return new ItemResposta(i.nome(), i.quantidade());
+            return new ItemResposta(i.nome(), i.quantidade(), i.precoUnitario(), i.unidade(), i.subtotal());
         }
     }
 
-    /** {@code local}: onde retirar (FI-S4); não vem nas reservas antigas. */
+    /**
+     * {@code local}: onde retirar (FI-S4); não vem nas reservas antigas. {@code somaDosItens}: não vem quando nenhum
+     * item tem preço em número; com {@code itensSemPreco} zero, é o total estimado.
+     */
     record ReservaResposta(String codigo, String estado, LocalDate diaFeira, String retiradaHorario,
-            List<ItemResposta> itens, String whatsappBanca, ReservaClienteService.Lugar local) {
+            List<ItemResposta> itens, String whatsappBanca, ReservaClienteService.Lugar local,
+            BigDecimal somaDosItens, int itensSemPreco) {
     }
 
     @PostMapping("/{bancaId}/reservas")
@@ -75,7 +83,8 @@ class ReservaPublicaController {
                 () -> NegocioException.campoInvalido("clienteTelefone", "Telefone inválido. Use DDD e número."));
         Pedido pedido = new Pedido(r.clienteNome().trim(), telefone, horario(r.retiradaHorario()),
                 r.observacao() == null || r.observacao().isBlank() ? null : r.observacao().trim(),
-                r.itens().stream().map(i -> new ItemPedido(i.produtoId(), i.quantidade().trim())).toList(),
+                r.itens().stream().map(i -> new ItemPedido(i.produtoId(), i.quantidade().trim(),
+                        i.quantidadeNumero())).toList(),
                 r.contato() != null && !r.contato().isBlank());
         Criada c = servico.criar(bancaId, uuid, pedido);
         ResponseEntity.BodyBuilder b = ResponseEntity.status(HttpStatus.CREATED);
@@ -83,7 +92,8 @@ class ReservaPublicaController {
             b.header("Idempotent-Replayed", "true");
         }
         return b.body(new ReservaResposta(c.codigo(), c.estado(), c.diaFeira(), c.retiradaHorario(),
-                c.itens().stream().map(ItemResposta::de).toList(), c.whatsappBanca(), c.local()));
+                c.itens().stream().map(ItemResposta::de).toList(), c.whatsappBanca(), c.local(), c.somaDosItens(),
+                c.itensSemPreco()));
     }
 
     private static UUID chaveValida(String chave) {

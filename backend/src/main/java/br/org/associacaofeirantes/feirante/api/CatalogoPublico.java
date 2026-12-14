@@ -1,6 +1,8 @@
 package br.org.associacaofeirantes.feirante.api;
 
 import br.org.associacaofeirantes.shared.util.Pagina;
+import br.org.associacaofeirantes.shared.util.Unidade;
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -40,11 +42,12 @@ public interface CatalogoPublico {
             List<ProdutoDaBanca> produtos, UUID fotoId) {
     }
 
+    /** {@code preco} e {@code unidade}: os dois ou nenhum (etapa 2 do Pix da banca). */
     record ProdutoDaBanca(long id, String nome, String categoria, String descricaoCurta, String precoInfo,
-            boolean disponivel, UUID fotoId) {
+            BigDecimal preco, Unidade unidade, boolean disponivel, UUID fotoId) {
     }
 
-    record ProdutoPublico(long id, String nome, String categoria, String precoInfo, boolean disponivel,
-            long bancaId, String bancaNome, UUID fotoId) {
+    record ProdutoPublico(long id, String nome, String categoria, String precoInfo, BigDecimal preco,
+            Unidade unidade, boolean disponivel, long bancaId, String bancaNome, UUID fotoId) {
     }
 }

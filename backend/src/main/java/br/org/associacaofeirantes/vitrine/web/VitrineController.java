@@ -9,6 +9,7 @@ import br.org.associacaofeirantes.vitrine.service.VitrineService;
 import br.org.associacaofeirantes.vitrine.service.VitrineService.BancaCompleta;
 import br.org.associacaofeirantes.vitrine.service.VitrineService.BancaResumo;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -46,11 +47,12 @@ class VitrineController {
         }
     }
 
+    /** {@code preco} e {@code unidade}: os dois ou nenhum; a tela escreve "R$ 8,50 o kg" (etapa 2 do Pix). */
     record ProdutoDaBancaResposta(long id, String nome, String categoria, String descricaoCurta, String precoInfo,
-            boolean disponivel, UUID fotoId) {
+            BigDecimal preco, String unidade, boolean disponivel, UUID fotoId) {
         static ProdutoDaBancaResposta de(ProdutoDaBanca p) {
             return new ProdutoDaBancaResposta(p.id(), p.nome(), p.categoria(), p.descricaoCurta(), p.precoInfo(),
-                    p.disponivel(), p.fotoId());
+                    p.preco(), p.unidade() == null ? null : p.unidade().name(), p.disponivel(), p.fotoId());
         }
     }
 
@@ -95,10 +97,11 @@ class VitrineController {
     record BancaDoProduto(long id, String nome) {
     }
 
-    record ProdutoResposta(long id, String nome, String categoria, String precoInfo, boolean disponivel,
-            BancaDoProduto banca, UUID fotoId) {
+    record ProdutoResposta(long id, String nome, String categoria, String precoInfo, BigDecimal preco,
+            String unidade, boolean disponivel, BancaDoProduto banca, UUID fotoId) {
         static ProdutoResposta de(ProdutoPublico p) {
-            return new ProdutoResposta(p.id(), p.nome(), p.categoria(), p.precoInfo(), p.disponivel(),
+            return new ProdutoResposta(p.id(), p.nome(), p.categoria(), p.precoInfo(), p.preco(),
+                    p.unidade() == null ? null : p.unidade().name(), p.disponivel(),
                     new BancaDoProduto(p.bancaId(), p.bancaNome()), p.fotoId());
         }
     }

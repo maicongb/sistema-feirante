@@ -24,15 +24,15 @@ class MigracaoIT extends IntegracaoBase {
     }
 
     @Test
-    void aplicaAsMigrations1a18() {
+    void aplicaAsMigrations1a19() {
         Integer sucesso = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9',"
-                        + " '10', '11', '12', '13', '14', '15', '16', '17', '18')"
+                        + " '10', '11', '12', '13', '14', '15', '16', '17', '18', '19')"
                         + " AND success",
                 Integer.class);
-        assertThat(sucesso).isEqualTo(18);
+        assertThat(sucesso).isEqualTo(19);
         assertThat(jdbc.queryForObject("SELECT max(version::int) FROM flyway_schema_history", Integer.class))
-                .isEqualTo(18);
+                .isEqualTo(19);
         assertThat(tabelas()).contains("usuario", "associado", "associado_status_hist", "setor", "box",
                 "box_vinculo", "feira_dia", "auditoria", "banca", "categoria", "produto",
                 "configuracao_associacao", "reserva", "reserva_item", "lancamento", "comunicado",
@@ -104,6 +104,44 @@ class MigracaoIT extends IntegracaoBase {
                 .isInstanceOf(DataIntegrityViolationException.class);
         jdbc.update("UPDATE reserva SET estado = 'CONFIRMADA', valor_pix = 45.50, pago_em = now() WHERE id = ?",
                 reserva);
+    }
+
+    /** Etapa 2 do Pix da banca: preço e unidade juntos no produto; no item, preço, unidade e número juntos. */
+    @Test
+    void migration19GuardaPrecoEQuantidadeEmNumero() throws Exception {
+        long maria = cadastrar("Maria", "11987654321", "483915");
+        jdbc.update("INSERT INTO banca (associado_id, nome, nome_busca, atualizado_em) VALUES (?, 'B', 'b', now())"
+                + " ON CONFLICT (associado_id) DO NOTHING", maria);
+        long banca = jdbc.queryForObject("SELECT id FROM banca WHERE associado_id = ?", Long.class, maria);
+        jdbc.update("""
+                INSERT INTO produto (banca_id, categoria_id, nome, nome_busca, criado_em, atualizado_em)
+                VALUES (?, (SELECT min(id) FROM categoria), 'Tomate', 'tomate', now(), now())
+                """, banca);
+        long produto = jdbc.queryForObject("SELECT id FROM produto WHERE banca_id = ?", Long.class, banca);
+        assertThatThrownBy(() -> jdbc.update("UPDATE produto SET preco = 8.5 WHERE id = ?", produto))
+                .as("preço sem unidade").isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("UPDATE produto SET preco = 8.5, unidade = 'CAIXA' WHERE id = ?",
+                produto)).isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("UPDATE produto SET preco = 0, unidade = 'KG' WHERE id = ?", produto))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        jdbc.update("UPDATE produto SET preco = 8.5, unidade = 'KG' WHERE id = ?", produto);
+
+        jdbc.update("""
+                INSERT INTO reserva (codigo, banca_id, dia_feira, retirada_horario, fechamento_em, estado,
+                                     cliente_nome, cliente_telefone, chave_idempotencia, hash_requisicao,
+                                     criado_em, atualizado_em)
+                VALUES ('ABCD2345', ?, DATE '2027-04-22', '08:00', now(), 'PENDENTE', 'Ana', '+5511977778888',
+                        gen_random_uuid(), repeat('a', 64), now(), now())
+                """, banca);
+        long reserva = jdbc.queryForObject("SELECT id FROM reserva", Long.class);
+        String item = "INSERT INTO reserva_item (reserva_id, produto_id, nome_produto, quantidade, ordem,"
+                + " preco_unitario, unidade, quantidade_numero) VALUES (?, ?, 'Tomate', '1,5 kg', 0, ?, ?, ?)";
+        assertThatThrownBy(() -> jdbc.update(item, reserva, produto, 8.5, "KG", null))
+                .as("preço sem número").isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update(item, reserva, produto, 8.5, "KG", 0))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        jdbc.update(item, reserva, produto, 8.5, "KG", 1.5);
+        jdbc.update(item, reserva, produto, null, null, null);
     }
 
     /**
@@ -327,7 +365,7 @@ class MigracaoIT extends IntegracaoBase {
                 Integer.class);
         assertThat(total).isEqualTo(1);
         // A migration em si não insere nenhum usuário.
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(18);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(19);
     }
 
     /** F2-S4: comprovante só com prazo de apagar depois da baixa ou do cancelamento, e um por lançamento. */

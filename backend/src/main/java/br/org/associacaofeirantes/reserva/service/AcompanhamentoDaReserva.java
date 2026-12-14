@@ -40,18 +40,20 @@ public class AcompanhamentoDaReserva {
     public record Banca(long id, String nome) {
     }
 
-    public record Item(String nome, String quantidade) {
+    /** {@code precoUnitario}, {@code unidade} e {@code subtotal}: só no item com preço em número (etapa 2). */
+    public record Item(String nome, String quantidade, BigDecimal precoUnitario, String unidade, BigDecimal subtotal) {
     }
 
     /**
      * O que o cliente vê. Nunca ganha nome, telefone, observação nem o id interno da reserva. {@code local}: onde
      * retirar, nulo nas reservas antigas (FI-S4). {@code feiraCancelada}: a feira daquela data foi cancelada depois
      * da reserva (DI-2). {@code pix}: a chave Pix da banca, só na reserva confirmada, ainda não paga, com a feira
-     * de pé e a chave cadastrada. {@code pagamentoRecebido}: o feirante marcou que recebeu.
+     * de pé e a chave cadastrada. {@code pagamentoRecebido}: o feirante marcou que recebeu. {@code somaDosItens} e
+     * {@code itensSemPreco}: a conta dos itens com preço em número (etapa 2); o valor a pagar é o do Pix.
      */
     public record Situacao(String codigo, String estado, Banca banca, LocalDate diaFeira, String retiradaHorario,
             List<Item> itens, Instant disponivelAte, ReservaClienteService.Lugar local, boolean feiraCancelada,
-            Pix pix, boolean pagamentoRecebido) {
+            Pix pix, boolean pagamentoRecebido, BigDecimal somaDosItens, int itensSemPreco) {
     }
 
     /**
@@ -87,10 +89,10 @@ public class AcompanhamentoDaReserva {
                 .optional().orElseThrow(AcompanhamentoDaReserva::naoEncontrada);
         BancaParaReserva.Banca banca = bancas.porId(linha.bancaId())
                 .orElseThrow(AcompanhamentoDaReserva::naoEncontrada);
-        List<Item> itens = jdbc.sql(
-                        "SELECT nome_produto, quantidade FROM reserva_item WHERE reserva_id = :id ORDER BY ordem")
-                .param("id", linha.id())
-                .query((rs, i) -> new Item(rs.getString("nome_produto"), rs.getString("quantidade"))).list();
+        List<ItensDaReserva.Lido> lidos = ItensDaReserva.ler(jdbc, linha.id());
+        List<Item> itens = lidos.stream().map(i -> new Item(i.nome(), i.quantidade(), i.precoUnitario(),
+                i.nomeDaUnidade(), i.subtotal())).toList();
+        ItensDaReserva.Conta conta = ItensDaReserva.Conta.de(lidos);
         boolean feiraCancelada = !linha.diaFeira().isBefore(LocalDate.now(relogio)) && agenda.cancelada(linha.diaFeira());
         Pix pix = "CONFIRMADA".equals(linha.estado()) && !linha.pago() && !feiraCancelada
                 ? bancas.pixDaBanca(banca.id()).map(p -> paraOCliente(p, linha)).orElse(null)
@@ -99,7 +101,7 @@ public class AcompanhamentoDaReserva {
                 linha.retirada().format(ReservaClienteService.HORA), itens,
                 linha.criadoEm().plus(CicloDeVidaDaReserva.RETENCAO),
                 ReservaClienteService.Lugar.de(linha.localNome(), linha.localEndereco()), feiraCancelada, pix,
-                linha.pago());
+                linha.pago(), conta.soma(), conta.semPreco());
     }
 
     private static Pix paraOCliente(BancaParaReserva.Pix p, Linha linha) {

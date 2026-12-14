@@ -16,6 +16,8 @@ import br.org.associacaofeirantes.shared.util.ChavePix;
 import br.org.associacaofeirantes.shared.util.Telefone;
 import br.org.associacaofeirantes.shared.util.TextoDeBusca;
 import br.org.associacaofeirantes.shared.util.TextoDoPix;
+import br.org.associacaofeirantes.shared.util.Unidade;
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
@@ -164,7 +166,8 @@ public class BancaService {
 
     @Transactional
     public Produto cadastrarProduto(long associadoId, String nome, long categoriaId, String descricaoCurta,
-            String precoInfo) {
+            String precoInfo, BigDecimal preco, String unidade) {
+        PrecoEmNumero numero = PrecoEmNumero.validar(preco, unidade);
         Banca banca = garantirBanca(associadoId);
         Categoria categoria = categoriaAtiva(categoriaId);
         String nomeLimpo = nome.trim();
@@ -172,12 +175,13 @@ public class BancaService {
             throw produtoRepetido();
         }
         return produtos.saveAndFlush(Produto.novo(banca.id(), categoria, nomeLimpo, vazio(descricaoCurta),
-                vazio(precoInfo), agora()));
+                vazio(precoInfo), numero.preco(), numero.unidade(), agora()));
     }
 
     @Transactional
     public Produto alterarProduto(long associadoId, long produtoId, String nome, long categoriaId,
-            String descricaoCurta, String precoInfo) {
+            String descricaoCurta, String precoInfo, BigDecimal preco, String unidade) {
+        PrecoEmNumero numero = PrecoEmNumero.validar(preco, unidade);
         Banca banca = garantirBanca(associadoId);
         Produto produto = produtoDaBanca(produtoId, banca);
         String nomeLimpo = nome.trim();
@@ -186,8 +190,38 @@ public class BancaService {
             throw produtoRepetido();
         }
         Categoria categoria = produto.categoria().id() == categoriaId ? produto.categoria() : categoriaAtiva(categoriaId);
-        produto.alterar(categoria, nomeLimpo, vazio(descricaoCurta), vazio(precoInfo), agora());
+        produto.alterar(categoria, nomeLimpo, vazio(descricaoCurta), vazio(precoInfo), numero.preco(), numero.unidade(),
+                agora());
         return produtos.saveAndFlush(produto);
+    }
+
+    /**
+     * Preço em número (etapa 2 do Pix da banca). Sem preço, a unidade é ignorada: a tela pode mandar a unidade que
+     * ficou escolhida. Com preço, a unidade é obrigatória. Teto igual ao do valor do Pix da reserva.
+     */
+    private record PrecoEmNumero(BigDecimal preco, Unidade unidade) {
+        static final BigDecimal PRECO_MAXIMO = new BigDecimal("9999.99");
+
+        static PrecoEmNumero validar(BigDecimal preco, String unidade) {
+            if (preco == null) {
+                return new PrecoEmNumero(null, null);
+            }
+            if (preco.signum() <= 0) {
+                throw NegocioException.campoInvalido("preco", "Informe um preço maior que zero.");
+            }
+            if (preco.stripTrailingZeros().scale() > 2) {
+                throw NegocioException.campoInvalido("preco", "Use no máximo 2 casas depois da vírgula.");
+            }
+            if (preco.compareTo(PRECO_MAXIMO) > 0) {
+                throw NegocioException.campoInvalido("preco", "Preço alto demais. Confira a vírgula.");
+            }
+            if (unidade == null || unidade.isBlank()) {
+                throw NegocioException.campoInvalido("unidade", "Escolha a unidade do preço.");
+            }
+            Unidade u = Unidade.de(unidade).orElseThrow(
+                    () -> NegocioException.campoInvalido("unidade", "Escolha uma unidade da lista."));
+            return new PrecoEmNumero(preco.setScale(2, java.math.RoundingMode.UNNECESSARY), u);
+        }
     }
 
     @Transactional

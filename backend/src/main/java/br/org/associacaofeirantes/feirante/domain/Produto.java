@@ -1,8 +1,11 @@
 package br.org.associacaofeirantes.feirante.domain;
 
 import br.org.associacaofeirantes.shared.util.TextoDeBusca;
+import br.org.associacaofeirantes.shared.util.Unidade;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -10,10 +13,14 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Produto da banca. Removido fica inativo; {@code precoInfo} é texto livre, sem cálculo (PM-7). */
+/**
+ * Produto da banca. Removido fica inativo. {@code precoInfo} é texto livre, sem cálculo (PM-7); {@code preco} e
+ * {@code unidade}, quando o feirante põe, deixam o sistema somar a reserva (etapa 2 do Pix da banca).
+ */
 @Entity
 @Table(name = "produto")
 public class Produto {
@@ -41,6 +48,12 @@ public class Produto {
     @Column(length = 40)
     private String precoInfo;
 
+    private BigDecimal preco;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 10)
+    private Unidade unidade;
+
     private boolean disponivel;
 
     private boolean ativo;
@@ -58,22 +71,26 @@ public class Produto {
     }
 
     public static Produto novo(long bancaId, Categoria categoria, String nome, String descricaoCurta,
-            String precoInfo, Instant agora) {
+            String precoInfo, BigDecimal preco, Unidade unidade, Instant agora) {
         Produto p = new Produto();
         p.bancaId = bancaId;
         p.disponivel = true;
         p.ativo = true;
         p.criadoEm = agora;
-        p.alterar(categoria, nome, descricaoCurta, precoInfo, agora);
+        p.alterar(categoria, nome, descricaoCurta, precoInfo, preco, unidade, agora);
         return p;
     }
 
-    public void alterar(Categoria categoria, String nome, String descricaoCurta, String precoInfo, Instant agora) {
+    /** {@code preco} e {@code unidade}: os dois ou nenhum, já validados. */
+    public void alterar(Categoria categoria, String nome, String descricaoCurta, String precoInfo, BigDecimal preco,
+            Unidade unidade, Instant agora) {
         this.categoria = categoria;
         this.nome = nome;
         this.nomeBusca = TextoDeBusca.normalizar(nome);
         this.descricaoCurta = descricaoCurta;
         this.precoInfo = precoInfo;
+        this.preco = preco;
+        this.unidade = unidade;
         this.atualizadoEm = agora;
     }
 
@@ -116,6 +133,14 @@ public class Produto {
 
     public String precoInfo() {
         return precoInfo;
+    }
+
+    public BigDecimal preco() {
+        return preco;
+    }
+
+    public Unidade unidade() {
+        return unidade;
     }
 
     public boolean disponivel() {
