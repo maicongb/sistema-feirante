@@ -11,6 +11,14 @@ import { DIRETORIA, pdfDeTeste, prepararContaDaDiretoria } from '../testes/ajuda
  */
 
 const IMAGENS = join(__dirname, 'imagens-de-exemplo');
+
+/** Preço em número e unidade dos produtos da Maria (etapa 2 do Pix da banca). */
+const PRECOS_EM_NUMERO: Record<string, [number, string]> = {
+  Tomate: [8, 'KG'],
+  'Alface crespa': [3, 'UNIDADE'],
+  'Laranja pera': [6, 'KG'],
+  'Cheiro-verde': [2, 'MACO'],
+};
 export const imagem = (arquivo: string): Buffer => readFileSync(join(IMAGENS, arquivo));
 
 export const CONTA_DA_DIRETORIA = {
@@ -237,10 +245,10 @@ export async function criarDadosDeExemplo(
         foto: 'banca-horta-da-maria.jpg',
       },
       produtos: [
-        ['Tomate', 'Hortifrúti', 'Tomate italiano maduro', 'R$ 8,00/kg', 'produto-tomate.jpg'],
-        ['Alface crespa', 'Hortifrúti', 'Pé grande, colhido ontem', 'R$ 3,00 o pé', 'produto-alface.jpg'],
-        ['Laranja pera', 'Hortifrúti', 'Boa para suco', 'R$ 6,00/kg', 'produto-laranja.jpg'],
-        ['Cheiro-verde', 'Hortifrúti', 'Salsinha e cebolinha', 'R$ 2,00 o maço'],
+        ['Tomate', 'Hortifrúti', 'Tomate italiano maduro', '', 'produto-tomate.jpg'],
+        ['Alface crespa', 'Hortifrúti', 'Pé grande, colhido ontem', '2 por R$ 5,00', 'produto-alface.jpg'],
+        ['Laranja pera', 'Hortifrúti', 'Boa para suco', '', 'produto-laranja.jpg'],
+        ['Cheiro-verde', 'Hortifrúti', 'Salsinha e cebolinha', ''],
       ],
     },
     {
@@ -365,10 +373,18 @@ export async function criarDadosDeExemplo(
         );
       }
       for (const [nome, cat, descricaoCurta, precoInfo, foto] of p.produtos ?? []) {
+        // Etapa 2 do Pix da banca: os produtos da Maria têm preço em número, para a reserva ser somada.
+        const preco = PRECOS_EM_NUMERO[nome];
         const pr = (await ok(
           await api.post('/api/v1/feirante/produtos', {
             headers: auth(f.token),
-            data: { nome, categoriaId: categoria(cat), descricaoCurta, precoInfo },
+            data: {
+              nome,
+              categoriaId: categoria(cat),
+              descricaoCurta,
+              precoInfo: precoInfo || undefined,
+              ...(preco ? { preco: preco[0], unidade: preco[1] } : {}),
+            },
           }),
           `produto ${nome}`,
         )) as { id: number };
@@ -514,8 +530,22 @@ export async function criarDadosDeExemplo(
     'leitura do Pedro',
   );
 
+  // Pix da banca da Maria: chave aleatória de exemplo, inventada (não é de ninguém).
+  await ok(
+    await api.put('/api/v1/feirante/banca/pix', {
+      headers: auth(maria.token),
+      data: {
+        chave: '3b9e1d42-7a6c-4f05-8e2d-91c4b7a0f6e8',
+        titular: 'Maria das Gracas Lima',
+        cidade: 'Brasilia',
+        pin: PIN_DOS_FEIRANTES,
+      },
+    }),
+    'Pix da banca da Maria',
+  );
+
   // Reservas de clientes (fictícios) na banca da Maria: uma esperando resposta e uma confirmada.
-  const reservar = async (nome: string, telefone: string, itens: [string, string][]): Promise<string> => {
+  const reservar = async (nome: string, telefone: string, itens: [string, number][]): Promise<string> => {
     const r = (await ok(
       await api.post(`/api/v1/public/bancas/${maria.bancaId}/reservas`, {
         headers: { 'Idempotency-Key': randomUUID() },
@@ -524,7 +554,11 @@ export async function criarDadosDeExemplo(
           clienteTelefone: telefone,
           retiradaHorario: '09:00',
           observacao: 'Se puder, tomates mais firmes.',
-          itens: itens.map(([produto, quantidade]) => ({ produtoId: maria.produtos[produto], quantidade })),
+          itens: itens.map(([produto, quantidadeNumero]) => ({
+            produtoId: maria.produtos[produto],
+            quantidade: String(quantidadeNumero),
+            quantidadeNumero,
+          })),
         },
       }),
       'reserva',
@@ -532,12 +566,12 @@ export async function criarDadosDeExemplo(
     return r.codigo;
   };
   const reservaConfirmada = await reservar('Luiza Cliente', '+5561990000201', [
-    ['Laranja pera', '3 kg'],
-    ['Alface crespa', '2 pés'],
+    ['Laranja pera', 3],
+    ['Alface crespa', 2],
   ]);
   const reservaPendente = await reservar('Joana Cliente', '+5561990000202', [
-    ['Tomate', '2 kg'],
-    ['Alface crespa', '1 pé'],
+    ['Tomate', 1.5],
+    ['Alface crespa', 1],
   ]);
   const lista = (await ok(await api.get('/api/v1/feirante/reservas', { headers: auth(maria.token) }), 'reservas')) as {
     id: number;

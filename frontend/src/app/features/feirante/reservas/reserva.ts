@@ -80,7 +80,7 @@ import { AVISO_DA_RESERVA } from './aviso-da-reserva';
           </ul>
           @if (r.somaDosItens != null) {
             <p class="soma">
-              {{ r.itensSemPreco ? 'Soma dos itens com preço' : 'Soma dos itens' }}: <strong>{{ dinheiro(r.somaDosItens) }}</strong>
+              <span>{{ r.itensSemPreco ? 'Soma dos itens com preço' : 'Soma dos itens' }}: <strong>{{ dinheiro(r.somaDosItens) }}</strong></span>
               @if (r.itensSemPreco) {
                 <span class="apoio">{{ r.itensSemPreco === 1 ? '1 item não tem preço em número: some você.' : r.itensSemPreco + ' itens não têm preço em número: some você.' }}</span>
               }

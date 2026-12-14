@@ -251,7 +251,7 @@ erDiagram
 |---|---|---|
 | `banca` | `id` PK · `associado_id` FK · `nome` · `nome_busca` · `descricao` · `whatsapp_comercial` null · `atualizado_em` | `UNIQUE (associado_id)` · índice **GIN trigram** em `nome_busca` |
 | `categoria` | `id` PK · `nome` · `ordem` · `ativa` bool | `UNIQUE (nome)` |
-| `produto` | `id` PK · `banca_id` FK · `categoria_id` FK · `nome` · `nome_busca` · `descricao_curta` · `preco_info` varchar(40) null · `disponivel` bool default true · `ativo` bool default true · `criado_em`, `atualizado_em` | índice `(banca_id) WHERE ativo` · índice `(categoria_id) WHERE ativo` · índice **GIN trigram** em `nome_busca` · `preco_info` é **texto livre informativo**, sem cálculo (PM-7) |
+| `produto` | `id` PK · `banca_id` FK · `categoria_id` FK · `nome` · `nome_busca` · `descricao_curta` · `preco_info` varchar(40) null · `disponivel` bool default true · `ativo` bool default true · `criado_em`, `atualizado_em` | índice `(banca_id) WHERE ativo` · índice `(categoria_id) WHERE ativo` · índice **GIN trigram** em `nome_busca` · `preco_info` é **texto livre informativo**, sem cálculo (PM-7) · **V19:** `preco` numeric(8,2) e `unidade` varchar(10), juntos ou vazios, para a soma da reserva (`docs/pix-da-banca.md` seção 11) |
 
 `nome_busca` guarda o nome em minúsculas e sem acentos, calculado pela aplicação. Assim a busca ignora maiúsculas e acentos (RN-VIT-06) sem depender de funções não imutáveis do PostgreSQL em índices.
 
@@ -273,7 +273,7 @@ erDiagram
 | Tabela | Colunas principais | Constraints e índices |
 |---|---|---|
 | `reserva` | `id` PK · `codigo` char(8) (código legível, sem caracteres ambíguos) · `banca_id` FK · `dia_feira` date · `retirada_horario` time · `fechamento_em` timestamptz · `estado` (`PENDENTE`/`CONFIRMADA`/`RECUSADA`/`EXPIRADA`/`CONCLUIDA`/`ENCERRADA`) · `cliente_nome` null · `cliente_telefone` null · `observacao` varchar(300) null · `anonimizado_em` timestamptz null · `chave_idempotencia` uuid · `hash_requisicao` char(64) · `criado_em`, `atualizado_em`, `respondido_em` | `UNIQUE (codigo)` · **`UNIQUE (chave_idempotencia)`** · `CHECK ((anonimizado_em IS NULL AND cliente_nome IS NOT NULL AND cliente_telefone IS NOT NULL) OR (anonimizado_em IS NOT NULL AND cliente_nome IS NULL AND cliente_telefone IS NULL AND observacao IS NULL))` · índice `(banca_id, estado, dia_feira)` · índice parcial `(estado, fechamento_em) WHERE estado IN ('PENDENTE','CONFIRMADA')` (job de expiração) · índice parcial `(criado_em) WHERE anonimizado_em IS NULL` (job LGPD) · índice parcial `(cliente_telefone, banca_id) WHERE estado = 'PENDENTE'` (limite anti-abuso, RN-RES-08) |
-| `reserva_item` | `id` PK · `reserva_id` FK · `produto_id` FK · `nome_produto` (cópia do nome na hora da reserva) · `quantidade` varchar(30) (texto livre, ex.: "2 kg") · `ordem` | índice `(reserva_id)` · a cópia do nome mantém o histórico mesmo se o produto for desativado |
+| `reserva_item` | `id` PK · `reserva_id` FK · `produto_id` FK · `nome_produto` (cópia do nome na hora da reserva) · `quantidade` varchar(30) (texto livre, ex.: "2 kg") · `ordem` | índice `(reserva_id)` · a cópia do nome mantém o histórico mesmo se o produto for desativado · **V19:** `preco_unitario`, `unidade` e `quantidade_numero`, os três juntos ou vazios (preço guardado na hora do pedido) |
 
 **Transversal (`shared`)**
 

@@ -251,8 +251,8 @@ test('cliente (celular)', async ({ browser }) => {
   await page.goto(`/bancas/${dados.maria.bancaId}`);
   await print(page, 'cliente-banca', 1300);
   await page.goto(`/bancas/${dados.maria.bancaId}/reservar`);
-  await page.getByLabel('Quantidade de Tomate').fill('2 kg');
-  await page.getByLabel('Quantidade de Alface crespa').fill('1 pé');
+  await page.getByLabel('Quantidade de Tomate (kg)').fill('1,5');
+  await page.getByLabel('Quantidade de Alface crespa (unidades)').fill('2');
   await page.getByLabel('Seu nome').fill('Cliente de Exemplo');
   await page.getByLabel('Seu WhatsApp').fill('(61) 99000-0299');
   await page.getByLabel('Horário de retirada').fill('09:30');

@@ -161,7 +161,7 @@ function novaChave(): string {
               }
               @if (conta(); as c) {
                 <p class="conta" aria-live="polite">
-                  {{ c.semPreco ? 'Soma dos itens com preço' : 'Total estimado' }}: <strong>{{ dinheiro(c.soma) }}</strong>
+                  <span>{{ c.semPreco ? 'Soma dos itens com preço' : 'Total estimado' }}: <strong>{{ dinheiro(c.soma) }}</strong></span>
                   @if (c.semPreco) {
                     <span class="apoio">O feirante informa o total dos outros itens.</span>
                   }

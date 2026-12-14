@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 1.0 |
+| Versão | 1.1 |
 | Data | 2026-12-14 |
 | Autoria | Pedido do usuário na conversa da revisão de segurança: "Pode implementar apenas a sugestão Pix da própria banca." (14/12) e "Sim" às duas etapas (14/12) |
 | Base | `docs/f2-s8-pix-copia-e-cola.md` (Pix Copia e Cola da mensalidade), `docs/f2-s9-acompanhamento-da-reserva.md` (página da reserva), `docs/correcoes-revisao-seguranca.md` (SEG-02, SEG-03, SEG-05) |
 | Decisão do usuário | Sem intermediário de pagamento (nada de Mercado Pago ou PagBank). O feirante cadastra a própria chave Pix, o cliente paga no app do banco e o feirante confere o extrato e marca como paga. O total vem em duas etapas (seção 1.3) |
-| Estado | Etapa 1 pronta na branch `claude/pix-da-banca`. As escolhas que os pedidos não decidiam foram feitas pela opção mais conservadora (seção 9, C-1 a C-12) e ficam para a revisão do usuário |
+| Estado | Etapa 1 na `main` ("Direto na main", 14/12). Etapa 2 pronta na branch `claude/pix-da-banca-etapa-2` (seção 11), esperando o "direto na main" dela. As escolhas que os pedidos não decidiam foram feitas pela opção mais conservadora (C-1 a C-12 na seção 9, C-13 a C-22 na seção 11.6) e ficam para a revisão do usuário |
 | Convenção | **C-n** = escolha de produto feita pela opção mais conservadora, a confirmar |
 
 ---
@@ -29,8 +29,8 @@ O sistema não recebe dinheiro nem consulta banco: quem confirma o pagamento é 
 - Mostrar a chave na página pública da banca (C-1).
 
 ### 1.3 As duas etapas do total (resposta "Sim" do usuário)
-- **Etapa 1 (esta):** o feirante digita o valor do Pix na reserva confirmada (com desconto, se quiser). O cliente copia o Pix já com esse valor.
-- **Etapa 2 (depois, outra ida à main):** preço e quantidade viram números no cadastro e na reserva; o sistema soma e preenche sozinho esse mesmo campo de valor, que o feirante ainda pode ajustar (desconto). Nada do cadastro de preço muda na etapa 1.
+- **Etapa 1:** o feirante digita o valor do Pix na reserva confirmada (com desconto, se quiser). O cliente copia o Pix já com esse valor.
+- **Etapa 2 (seção 11, outra ida à main):** preço e quantidade viram números no cadastro e na reserva; o sistema soma e preenche sozinho esse mesmo campo de valor, que o feirante ainda pode ajustar (desconto). Nada do cadastro de preço muda na etapa 1.
 
 ## 2. Banco de dados (`V18__pix_da_banca.sql`)
 
@@ -117,3 +117,63 @@ A fatia foi refeita sobre a `main` depois das correções de segurança (SEG-01 
 - A chave é do feirante: se ele digitar errado, o dinheiro vai para outra pessoa. A tela mostra o titular para o cliente conferir no banco.
 - O "pago" depende do feirante conferir o extrato; o sistema não confirma sozinho.
 - O teste em dois apps de banco reais fica para o gate de piloto, como na F2-S8.
+
+---
+
+## 11. Etapa 2: preço e quantidade em número, com soma automática
+
+### 11.1 Jornada
+1. O feirante, no cadastro do produto, informa o **preço em número** (ex.: 8,50) e a **unidade** (quilo, unidade, maço, dúzia, bandeja, pacote ou litro). O texto livre de antes continua, agora como "Texto do preço (opcional)", para coisas como "3 por R$ 10,00".
+2. Na vitrine, na página da banca e na lista do feirante, o produto mostra "R$ 8,50 o kg", seguido do texto livre, se houver.
+3. Na reserva, produto com preço pede a quantidade em número na unidade dele ("Quantidade de Tomate (kg)": 1,5). A tela mostra o total estimado enquanto o cliente escolhe. Produto sem preço continua com a quantidade em texto livre.
+4. A reserva enviada mostra o subtotal de cada item e o total estimado. Se algum item não tem preço, mostra "Soma dos itens com preço" e avisa que o feirante informa o resto.
+5. O feirante vê os subtotais e a soma na reserva. Ao confirmar, o servidor põe a soma no valor do Pix, se todos os itens têm preço e o valor ainda está vazio. O feirante pode trocar o valor (desconto) como na etapa 1.
+
+### 11.2 Banco de dados (`V19__preco_e_quantidade_em_numero.sql`)
+- `produto`: `preco numeric(8,2)` e `unidade varchar(10)`, os dois juntos ou os dois vazios; preço maior que zero e até R$ 9.999,99; unidade só da lista.
+- `reserva_item`: `preco_unitario numeric(8,2)`, `unidade varchar(10)` e `quantidade_numero numeric(7,3)`, os três juntos ou os três vazios; quantidade maior que zero e até 999. O texto `quantidade` continua e, nos itens com preço, guarda a quantidade escrita pelo servidor ("1,5 kg").
+
+### 11.3 Backend
+- `shared/util/Unidade`: a lista de unidades, a regra de fração (quilo e litro aceitam até 3 casas; as outras, só inteiro) e o texto "1,5 kg" / "2 maços".
+- Produto: `preco` e `unidade` no cadastro e na edição, validados com mensagens por campo.
+- Reserva pública: cada item aceita `quantidadeNumero`. O preço e a unidade vêm sempre do produto, nunca do cliente, e ficam guardados no item na hora do pedido.
+- Respostas (cliente, feirante e página da reserva): itens com `precoUnitario`, `unidade` e `subtotal`; a reserva com `somaDosItens` e `itensSemPreco`.
+- Confirmar: `valor_pix = COALESCE(valor_pix, soma)` quando não há item sem preço.
+
+### 11.4 Interface
+- `shared/util/unidade.ts`: as mesmas regras e mensagens do servidor, para avisar antes de enviar.
+- Produto: "Preço em número (opcional)", "Unidade do preço" e "Texto do preço (opcional)".
+- Reservar: rótulo com a unidade, dica com o preço, total ao vivo, subtotais e total na reserva enviada.
+- Reserva do feirante: subtotais, soma e quantos itens ficaram sem preço; o campo "Valor para o Pix" já vem com a soma depois de confirmar.
+- Página da reserva: subtotais e total estimado enquanto não há valor combinado.
+
+### 11.5 Critérios de aceite e onde são provados
+| Critério | Prova |
+|---|---|
+| Preço e unidade validados e mostrados na vitrine | `PrecoEQuantidadeIT`, `banca-e-produtos.spec.ts` (frontend e E2E) |
+| Soma 1,5 kg × R$ 8,50 + 2 maços × R$ 3,00 = R$ 18,75, com o preço guardado na hora do pedido | `PrecoEQuantidadeIT`, `reservar.spec.ts`, E2E `pix-da-banca.spec.ts` |
+| Confirmar põe a soma no valor do Pix; desconto do feirante fica; confirmar de novo não apaga o desconto | `PrecoEQuantidadeIT`, E2E `pix-da-banca.spec.ts` (R$ 18,75 vira R$ 17,00) |
+| Item sem preço: sem valor automático, aviso para o feirante | `PrecoEQuantidadeIT`, `reservar.spec.ts` |
+| Quantidade fora da regra da unidade é recusada no aparelho e no servidor | `UnidadeTest`, `unidade.spec.ts`, `reservar.spec.ts`, `PrecoEQuantidadeIT` |
+| Reenviar com a mesma chave e outra quantidade é outro pedido | `PrecoEQuantidadeIT` |
+| Banco recusa dados incoerentes | `MigracaoIT.migration19GuardaPrecoEQuantidadeEmNumero` |
+
+### 11.6 Escolhas feitas pela opção mais conservadora (C-13 a C-22), a confirmar
+- **C-13.** Unidades: quilo, unidade, maço, dúzia, bandeja, pacote e litro. Outra unidade fica no texto livre, sem soma.
+- **C-14.** O total que o cliente vê enquanto escolhe é só uma estimativa da tela; vale a conta do servidor, com o preço guardado.
+- **C-15.** O valor do Pix só é preenchido sozinho ao confirmar, e só se estiver vazio: o desconto que o feirante já pôs nunca é trocado.
+- **C-16.** Se um item não tem preço em número, o sistema não preenche o valor do Pix: a soma ficaria menor que o total. O feirante soma e digita.
+- **C-17.** O preço fica guardado no item na hora do pedido: se o feirante mudar o preço depois, a reserva feita continua com o preço antigo.
+- **C-18.** Preço em número é opcional. Produto sem preço continua como antes, com a quantidade em texto livre.
+- **C-19.** Quilo e litro aceitam até 3 casas depois da vírgula (0,250 kg); as outras unidades, só número inteiro. Até 999 de qualquer unidade.
+- **C-20.** Cada subtotal é arredondado para o centavo mais próximo (meio centavo sobe); a soma é a dos subtotais.
+- **C-21.** Reservas feitas antes desta etapa e itens com quantidade só em texto ficam sem preço e sem soma.
+- **C-22.** O texto livre de preço continua e aparece depois do preço em número, para ofertas como "3 por R$ 10,00".
+
+### 11.7 Decisão que muda o PRD
+O PRD dizia que o preço era só informativo, em texto livre, sem cálculo (PM-7), e que a quantidade da reserva era livre (PM-9). O usuário pediu a soma com desconto ("O sistema calcula sozinho podendo o feirante dar um desconto", 14/12) e disse "Sim" às duas etapas. O plano do contador de vendas (`claude/plano-contador-de-vendas`, DC-3) sugeria manter o preço em texto; esta etapa segue o pedido mais novo do usuário. O PRD e a arquitetura receberam uma nota apontando para esta seção.
+
+### 11.8 Riscos
+- Preço errado no cadastro vira soma errada. O feirante vê a soma antes de confirmar e pode trocar o valor.
+- Promoções do tipo "3 por R$ 10,00" não entram na soma; ficam no texto livre, e o feirante ajusta o valor.
+

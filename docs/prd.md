@@ -574,9 +574,9 @@ As decisões D1 a D7 estão fechadas. As premissas abaixo foram **aprovadas como
 | PM-4 | O valor mensal do associado é a soma dos valores dos seus boxes, e o ajuste individual é **por box**. Suspensos não recebem mensalidade automática. | RN-MEN-02/03 | Se o ajuste for por associado, muda o modelo de cobrança. |
 | PM-5 | PIN numérico de 6 dígitos, sessão de 30 dias, bloqueio de 15 min após 5 erros. | RN-ASS-06/07, US-03 | |
 | PM-6 | Uma banca por associado, reunindo todos os seus boxes. | RN-BOX-05 | Se cada box tiver banca própria, muda vitrine e produtos. |
-| PM-7 | Preço informativo opcional (texto livre) no produto. | RN-VIT-03 | O Brief exclui preços dinâmicos, e este campo não calcula nada. |
+| PM-7 | Preço informativo opcional (texto livre) no produto. | RN-VIT-03 | O Brief exclui preços dinâmicos, e este campo não calcula nada. **Mudou em 14/12/2026:** a pedido do usuário, o produto também pode ter preço em número com unidade, e a reserva soma (`docs/pix-da-banca.md`, seção 11). O texto livre continua. |
 | PM-8 | ~~Foto opcional na carteirinha~~ **Movida para a Fase 2 e reativada** (US-07, F2-S5): só a Diretoria põe a foto. | RN-VIT-08, US-07 | MVP com zero upload. |
-| PM-9 | Reserva por banca, itens com quantidade livre e produtos indisponíveis não reserváveis. | RN-RES-02, RN-VIT-04 | |
+| PM-9 | Reserva por banca, itens com quantidade livre e produtos indisponíveis não reserváveis. | RN-RES-02, RN-VIT-04 | **Mudou em 14/12/2026:** em produto com preço em número, a quantidade é em número na unidade do preço (`docs/pix-da-banca.md`, seção 11). |
 | PM-10 | Limite de 3 reservas pendentes por telefone e por banca. | RN-RES-08 | |
 | PM-11 | Aviso ao cliente só por WhatsApp acionado pelo feirante. ~~Sem página de acompanhamento.~~ **Fase 2 (DF-12):** página por código (US-49, feita na F2-S9), ainda sem aviso automático. | RN-RES-05 | Entrou a nova história US-49. |
 | PM-12 | Lista inicial de categorias gerida pela Diretoria. | RN-VIT-05 | |

@@ -1,6 +1,6 @@
 # Guia do Feirante
 
-Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.16 (Pix da banca: o cliente paga a reserva por Pix direto na sua conta, seções 4 e 6). Versão 1.15 (segurança: quem erra o PIN no próprio celular espera 15 minutos, seção 1). Versão 1.14 (segurança: sem sinal por mais de 7 dias, o app pede para entrar de novo, seção 9). Versão 1.13 (mensalidade no valor exato, sem arredondar, seção 7). Versão 1.12 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.11 (visual novo com as cores do cartaz da feira; no menu, **Minha banca** passa a se chamar **Banca**, seção 2). Versão 1.10 (feira itinerante completa: lugar do box na carteirinha e no cartaz, sua banca na vitrine por dia, seções 3 e 4). Versão 1.9: FI-S5, como a mensalidade foi calculada, seção 7. Versão 1.8: FI-S4, reservas com o lugar da feira, seção 6. Versão 1.7: FI-S3, seus dias na feira na carteirinha, seção 3. Versão 1.6: F2-S8, Pix com valor, seção 7. Versão 1.5: F2-S6, documento no comunicado, seções 8 e 9. Versão 1.4: F2-S5, foto na carteirinha, seções 3 e 11. Versão 1.3: F2-S4, comprovante do pagamento, seções 7 e 9. Versão 1.2: F2-S3, fotos da banca e dos produtos, seções 4, 5 e 9. Versão 1.1: cartaz da banca.
+Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.17 (preço em número: o app soma a reserva e já põe o total no Pix ao confirmar, seções 5 e 6). Versão 1.16 (Pix da banca: o cliente paga a reserva por Pix direto na sua conta, seções 4 e 6). Versão 1.15 (segurança: quem erra o PIN no próprio celular espera 15 minutos, seção 1). Versão 1.14 (segurança: sem sinal por mais de 7 dias, o app pede para entrar de novo, seção 9). Versão 1.13 (mensalidade no valor exato, sem arredondar, seção 7). Versão 1.12 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.11 (visual novo com as cores do cartaz da feira; no menu, **Minha banca** passa a se chamar **Banca**, seção 2). Versão 1.10 (feira itinerante completa: lugar do box na carteirinha e no cartaz, sua banca na vitrine por dia, seções 3 e 4). Versão 1.9: FI-S5, como a mensalidade foi calculada, seção 7. Versão 1.8: FI-S4, reservas com o lugar da feira, seção 6. Versão 1.7: FI-S3, seus dias na feira na carteirinha, seção 3. Versão 1.6: F2-S8, Pix com valor, seção 7. Versão 1.5: F2-S6, documento no comunicado, seções 8 e 9. Versão 1.4: F2-S5, foto na carteirinha, seções 3 e 11. Versão 1.3: F2-S4, comprovante do pagamento, seções 7 e 9. Versão 1.2: F2-S3, fotos da banca e dos produtos, seções 4, 5 e 9. Versão 1.1: cartaz da banca.
 
 ## 1. Primeiro acesso
 
@@ -35,7 +35,7 @@ Se a Diretoria colocou sua **foto**, ela aparece ao lado do seu nome, também se
 - Escreva o **nome da banca** (aparece na vitrine), uma **descrição** e o **WhatsApp da banca**, se quiser (os dois últimos são opcionais).
 - Toque em **Salvar**.
 
-  <img src="imagens/guias/feirante-minha-banca.png" alt="Tela Minha banca" width="216" height="640">
+  <img src="imagens/guias/feirante-minha-banca.png" alt="Tela Minha banca" width="216" height="660">
 
 - **Foto da banca:** em **Foto da banca**, toque em **Escolher foto**, tire a foto ou escolha da galeria, confira a prévia e toque em **Salvar foto**. Ela aparece no topo da sua página e ao lado do nome da banca na vitrine. O app diminui a foto antes de enviar, para gastar pouco 4G, e tira a localização que o celular grava nela. Para trocar, escolha outra; para tirar, **Remover foto**. Precisa de internet.
 - **Cartaz da banca:** toque em **Cartaz da banca** e depois em **Imprimir**. Sai uma folha com o nome da banca, o box e o setor de cada lugar (com o nome do lugar) e um QR Code. Quem aponta a câmera do celular para o QR abre a sua página na vitrine e pode reservar. Para guardar o arquivo em vez de imprimir, escolha **Salvar como PDF** na tela de impressão. Precisa de internet.
@@ -51,10 +51,12 @@ Se a Diretoria colocou sua **foto**, ela aparece ao lado do seu nome, também se
 
 ## 5. Produtos
 
-- **Novo produto:** nome, categoria, descrição curta e preço (descrição e preço são opcionais; o preço é só informação, ex.: "R$ 5,00/kg"). Toque em **Salvar**.
+- **Novo produto:** nome, categoria, descrição curta e preço (descrição e preço são opcionais). Toque em **Salvar**.
+- **Preço em número (opcional):** digite só o número (ex.: 8,50) e escolha a **Unidade do preço** (quilo, unidade, maço, dúzia, bandeja, pacote ou litro). Com ele, o cliente pede na sua unidade (ex.: 1,5 kg) e o app soma a reserva. A vitrine mostra "R$ 8,50 o kg". Mudar o preço não muda as reservas já feitas.
+- **Texto do preço (opcional):** para o que não cabe no número, como "2 por R$ 5,00". Aparece ao lado do preço; não entra na soma.
 - **Disponível ou indisponível:** na lista, um toque no botão do produto troca entre **Disponível** e **Indisponível**. É o que você mais vai usar no dia da feira: acabou o tomate, marque indisponível e a vitrine mostra na hora.
 
-  <img src="imagens/guias/feirante-produtos.png" alt="Lista de produtos com Disponível e Indisponível" width="216" height="454">
+  <img src="imagens/guias/feirante-produtos.png" alt="Lista de produtos com Disponível e Indisponível" width="216" height="469">
 
 - Para mudar ou tirar um produto, toque no nome dele: **Salvar** ou **Remover produto**.
 - **Foto do produto:** abra o produto já salvo e use **Foto do produto** do mesmo jeito que a foto da banca (**Escolher foto**, **Salvar foto**, **Remover foto**). Produto novo: salve primeiro, depois abra de novo para pôr a foto. A foto aparece pequena ao lado do produto na vitrine. Remover o produto apaga a foto dele.
@@ -65,16 +67,17 @@ Se a Diretoria colocou sua **foto**, ela aparece ao lado do seu nome, também se
 
 Um cliente reserva produtos da sua banca pela vitrine, sem cadastro. Você vê a reserva em **Reservas**, com um código.
 
-<img src="imagens/guias/cliente-reservar.png" alt="O cliente reservando pela vitrine" width="216" height="734">
+<img src="imagens/guias/cliente-reservar.png" alt="O cliente reservando pela vitrine" width="216" height="750">
 
 - **Confirmar:** você vai separar os produtos.
+- **Soma dos itens:** nos produtos com preço em número, a reserva mostra quanto dá cada item e a soma. Se algum item não tem preço em número, o app avisa: some você esse item.
 
   <img src="imagens/guias/feirante-reservas.png" alt="Lista de reservas pendentes" width="216" height="384">
 
 - **Recusar:** o app pergunta antes. O cliente **não é avisado sozinho**: depois de recusar, você pode avisá-lo pelo WhatsApp.
 - **Marcar como retirada:** quando o cliente buscar na banca (ele mostra o código).
 
-  <img src="imagens/guias/feirante-reserva.png" alt="Uma reserva com Confirmar e Recusar" width="216" height="517">
+  <img src="imagens/guias/feirante-reserva.png" alt="Uma reserva com Confirmar e Recusar" width="216" height="538">
 
 - Se a feira fechar sem você responder, a reserva **expira** sozinha ("Esta reserva expirou: a feira fechou sem resposta").
 - **Dia e lugar:** a reserva é para a próxima data em que a sua banca vai, e mostra o lugar. A mensagem de confirmação no WhatsApp já diz ao cliente onde retirar.
@@ -82,10 +85,10 @@ Um cliente reserva produtos da sua banca pela vitrine, sem cadastro. Você vê a
 - **Privacidade:** o nome e o telefone do cliente somem sozinhos **30 dias** depois da reserva.
 - **O cliente acompanha pelo link:** depois de reservar, o cliente recebe um link com o código e vê ali se você confirmou, recusou ou se a reserva foi retirada. A página não avisa sozinha: ele precisa abrir o link de novo. Avisar pelo WhatsApp continua sendo um jeito mais rápido.
 
-  <img src="imagens/guias/cliente-acompanhar-reserva.png" alt="O que o cliente vê no link da reserva" width="216" height="508">
+  <img src="imagens/guias/cliente-acompanhar-reserva.png" alt="O que o cliente vê no link da reserva" width="216" height="540">
 
 - **Pagamento por Pix (opcional):** com a chave cadastrada (seção 4), a reserva confirmada mostra **Pagamento por Pix**.
-  1. Em **Valor para o Pix (opcional)**, digite o total que o cliente paga, já com desconto se quiser (ex.: 45,50), e toque em **Salvar valor**. Sem valor, o cliente copia só a chave e digita o valor no banco.
+  1. Se todos os itens têm preço em número, ao confirmar o campo **Valor para o Pix (opcional)** já vem com a soma. Para dar desconto, troque o valor e toque em **Salvar valor**. Se algum item não tem preço, digite o total você mesmo (ex.: 45,50) e toque em **Salvar valor**. Sem valor, o cliente copia só a chave e digita o valor no banco.
   2. A mensagem de confirmação no WhatsApp já leva o total e o link da reserva. No link, o cliente toca em **Copiar Pix com valor** (ou **Copiar chave Pix**) e paga no app do banco, escrevendo o código da reserva na mensagem do Pix.
   3. Confira no **extrato do seu banco** se o Pix chegou. Só então toque em **Marcar como paga** e confirme. O cliente passa a ver "A banca recebeu o seu pagamento." Se marcou por engano, **Desfazer: não recebi**.
   4. Valor e **Marcar como paga** precisam de internet. Depois de marcar, o valor não muda; desfaça a marca para mudar.
