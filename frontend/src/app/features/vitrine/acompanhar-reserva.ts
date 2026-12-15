@@ -128,6 +128,10 @@ function limparCopiasVencidas(agora: Date): void {
               }
             </dd>
           }
+          @if (r.boxes?.length) {
+            <dt>{{ r.boxes!.length > 1 ? 'Boxes' : 'Box' }}</dt>
+            <dd>{{ r.boxes!.join(', ') }}</dd>
+          }
           <dt>Itens</dt>
           @for (i of r.itens; track $index) {
             <dd>{{ i.quantidade }} de {{ i.nome }}@if (i.subtotal != null) {: {{ dinheiro(i.subtotal) }} }</dd>

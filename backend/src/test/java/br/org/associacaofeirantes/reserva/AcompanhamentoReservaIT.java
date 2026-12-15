@@ -79,8 +79,10 @@ class AcompanhamentoReservaIT extends IntegracaoBase {
         Map<String, Object> json = JsonPath.read(corpo, "$");
         // Pronto 1: só estes campos. Um campo novo precisa passar por aqui de propósito.
         assertThat(json.keySet()).containsExactlyInAnyOrder("codigo", "estado", "banca", "diaFeira",
-                "retiradaHorario", "itens", "disponivelAte", "local",
+                "retiradaHorario", "itens", "disponivelAte", "local", "boxes",
                 "feiraCancelada", "pagamentoRecebido", "itensSemPreco");
+        // Sem box vinculado, a lista vai vazia (a tela não mostra a linha).
+        assertThat((List<?>) JsonPath.read(corpo, "$.boxes")).isEmpty();
         Map<String, Object> dadosDaBanca = JsonPath.read(corpo, "$.banca");
         assertThat(dadosDaBanca.keySet()).containsExactlyInAnyOrder("id", "nome");
         List<Map<String, Object>> itens = JsonPath.read(corpo, "$.itens");
@@ -88,6 +90,29 @@ class AcompanhamentoReservaIT extends IntegracaoBase {
         assertThat(corpo).doesNotContain("Joana").doesNotContain("77778888").doesNotContain("madurinho");
         assertThat(Instant.parse(JsonPath.read(corpo, "$.disponivelAte")))
                 .isEqualTo(criadoEm.plus(Duration.ofDays(30)));
+    }
+
+    @Test
+    void mostraOBoxDaBancaNoLugarDaRetiradaESoDeLa() throws Exception {
+        long[] ids = bancaComDoisProdutos("11987654321");
+        long associado = jdbc.queryForObject("SELECT associado_id FROM banca WHERE id = ?", Long.class, ids[0]);
+        String token = tokenDiretoria();
+        long setor = criarSetor(token, "Hortifrúti", 1);
+        vincular(token, criarBox(token, "12", setor), associado).andExpect(status().isCreated());
+        // Um box em outro lugar não entra: a reserva é no lugar de costume do dia (o primeiro lugar).
+        long outroLugar = Long.parseLong(lerCampo(postar("/api/v1/admin/lugares", token,
+                json("nome", "Praça do Riacho Fundo")).andExpect(status().isCreated()), "$.id"));
+        long setorDeLa = Long.parseLong(lerCampo(postar("/api/v1/admin/setores", token,
+                "{\"nome\":\"Frutas\",\"ordem\":1,\"localId\":" + outroLugar + "}").andExpect(status().isCreated()),
+                "$.id"));
+        vincular(token, criarBox(token, "7", setorDeLa), associado).andExpect(status().isCreated());
+
+        Criada reserva = novaReserva(ids, "11977778888");
+
+        consultar(reserva.codigo()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.local.nome").value("Local da feira"))
+                .andExpect(jsonPath("$.boxes.length()").value(1))
+                .andExpect(jsonPath("$.boxes[0]").value("12"));
     }
 
     @Test

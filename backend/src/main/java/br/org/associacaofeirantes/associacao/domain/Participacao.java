@@ -43,6 +43,11 @@ public class Participacao {
         this.fim = fim;
     }
 
+    /** Desfaz o encerramento: o período volta a ficar aberto, sem data final. */
+    public void reabrir() {
+        this.fim = null;
+    }
+
     /** Vai nesta data: o dia da semana bate e a data está dentro do período. */
     public boolean valeEm(LocalDate data) {
         return data.getDayOfWeek().getValue() == diaSemana && !data.isBefore(inicio)

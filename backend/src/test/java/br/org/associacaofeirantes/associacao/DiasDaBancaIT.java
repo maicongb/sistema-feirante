@@ -116,6 +116,52 @@ class DiasDaBancaIT extends IntegracaoBase {
     }
 
     @Test
+    void desfazerOEncerramentoReabreOPeriodoSoEnquantoOFimNaoPassouENaoFoiRemarcado() throws Exception {
+        String token = tokenDiretoria();
+        feiraEmDoisDias(token, samambaia(token));
+        int quinta = hoje().plusDays(2).getDayOfWeek().getValue();
+        long ana = cadastrar("Ana", "11987654324", "483915");
+        long id = Long.parseLong(lerCampo(postar(participacoes(ana), token, dia(quinta, hoje()))
+                .andExpect(status().isCreated()), "$.id"));
+        String fim = participacoes(ana) + "/" + id + "/fim";
+
+        apagar(fim, token).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("DIA_NAO_ENCERRADO"));
+
+        // Encerrado hoje: o último dia é hoje, então ainda dá para desfazer.
+        colocar(fim, token, "{\"fim\":\"" + hoje() + "\"}").andExpect(status().isOk());
+        apagar(fim, token).andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.fim").doesNotExist());
+        buscar(participacoes(ana), token).andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].fim").doesNotExist());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM auditoria WHERE acao = 'DIA_DA_BANCA_REABERTO'",
+                Long.class)).isEqualTo(1);
+
+        // Depois de desfeito, encerra de novo normalmente.
+        colocar(fim, token, "{\"fim\":\"" + hoje().plusDays(10) + "\"}").andExpect(status().isOk());
+
+        // Marcado de novo depois do fim: reabrir sobreporia os dois períodos.
+        postar(participacoes(ana), token, dia(quinta, hoje().plusDays(11))).andExpect(status().isCreated());
+        apagar(fim, token).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("DIA_JA_REMARCADO"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("a partir de "
+                        + hoje().plusDays(11).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")))));
+
+        // Encerramento que já passou fica como histórico.
+        long bia = cadastrar("Bia", "11987654325", "483915");
+        long antigo = Long.parseLong(lerCampo(postar(participacoes(bia), token, dia(quinta, hoje().minusDays(20)))
+                .andExpect(status().isCreated()), "$.id"));
+        colocar(participacoes(bia) + "/" + antigo + "/fim", token, "{\"fim\":\"" + hoje().minusDays(5) + "\"}")
+                .andExpect(status().isOk());
+        apagar(participacoes(bia) + "/" + antigo + "/fim", token).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("ENCERRAMENTO_PASSADO"));
+
+        // Outro associado não mexe no dia alheio.
+        apagar(participacoes(bia) + "/" + id + "/fim", token).andExpect(status().isNotFound());
+    }
+
+    @Test
     void naoVaiNestaDataSoEmDataFuturaEmQueEleVaiESemRepetir() throws Exception {
         String token = tokenDiretoria();
         feiraEmDoisDias(token, samambaia(token));

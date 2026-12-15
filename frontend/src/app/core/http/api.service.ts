@@ -659,6 +659,8 @@ export interface AcompanhamentoDaReserva extends ContaDosItens {
   disponivelAte: string;
   /** FI-S4: onde retirar; ausente nas reservas antigas. */
   local?: LocalPublico;
+  /** Números dos boxes da banca nesse lugar; vazio quando a feira foi para outro lugar ou a banca não tem box lá. */
+  boxes?: string[];
   /** FI-S4 (DI-2): a feira daquela data foi cancelada depois da reserva. */
   feiraCancelada?: boolean;
   /** Pix da banca: só na reserva confirmada, ainda não paga, com a feira de pé e a chave cadastrada. */
@@ -1084,6 +1086,11 @@ export class ApiService {
 
   encerrarDiaDaBanca(associadoId: number, id: number, fim: string): Observable<DiaDaBanca> {
     return this.http.put<DiaDaBanca>(`${BASE}/admin/associados/${associadoId}/participacoes/${id}/fim`, { fim });
+  }
+
+  /** Desfaz o encerramento de um dia da banca (o servidor só aceita se o último dia ainda não passou). */
+  desfazerEncerramentoDaBanca(associadoId: number, id: number): Observable<DiaDaBanca> {
+    return this.http.delete<DiaDaBanca>(`${BASE}/admin/associados/${associadoId}/participacoes/${id}/fim`);
   }
 
   ausencias(associadoId: number): Observable<AusenciaDoAssociado[]> {

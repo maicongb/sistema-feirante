@@ -1,5 +1,6 @@
 import { mascararTelefone, telefoneValido, formatarTelefoneGuardado } from './telefone';
 import { pinFraco, validarPinNovo } from './pin';
+import { diaSeguinte } from './data';
 
 describe('telefone', () => {
   it('aplica a máscara enquanto digita', () => {
@@ -46,5 +47,13 @@ describe('pin', () => {
     expect(validarPinNovo('12')).toBe('O PIN precisa ter 6 números.');
     expect(validarPinNovo('123456')).toContain('muito fácil');
     expect(validarPinNovo('483915')).toBeNull();
+  });
+});
+
+describe('diaSeguinte', () => {
+  it('soma um dia, inclusive na virada de mês e de ano', () => {
+    expect(diaSeguinte('2026-12-15')).toBe('2026-12-16');
+    expect(diaSeguinte('2026-12-31')).toBe('2027-01-01');
+    expect(diaSeguinte('2028-02-28')).toBe('2028-02-29');
   });
 });

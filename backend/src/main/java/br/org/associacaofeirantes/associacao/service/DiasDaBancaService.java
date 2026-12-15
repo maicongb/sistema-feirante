@@ -14,6 +14,7 @@ import br.org.associacaofeirantes.shared.erro.NegocioException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +32,8 @@ public class DiasDaBancaService {
 
     /** Quantas das próximas datas sem ir a carteirinha mostra. */
     private static final int AUSENCIAS_NA_CARTEIRINHA = 3;
+
+    private static final DateTimeFormatter FORMATO_DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final AssociadoRepository associados;
     private final ParticipacaoRepository participacoes;
@@ -106,6 +109,40 @@ public class DiasDaBancaService {
         participacoes.saveAndFlush(p);
         auditoria.registrar("participacao", p.id(), "DIA_DA_BANCA_ENCERRADO", autorUsuarioId,
                 Map.of("associadoId", associadoId, "diaSemana", p.diaSemana(), "fim", fim.toString()));
+        return comLugar(List.of(p)).getFirst();
+    }
+
+    /**
+     * Desfaz um encerramento feito por engano. Só vale enquanto o último dia ainda não passou (hoje ou depois): um
+     * período que já terminou fica como histórico, e quem quiser voltar marca o dia de novo. Também não reabre se o
+     * dia já foi marcado de novo depois do fim, para não sobrepor dois períodos.
+     */
+    @Transactional
+    public DiaDaBanca reabrirDia(long associadoId, long participacaoId, long autorUsuarioId) {
+        Participacao p = participacoes.findById(participacaoId)
+                .filter(x -> x.associadoId() == associadoId)
+                .orElseThrow(() -> NegocioException.naoEncontrado("Dia da banca não encontrado."));
+        LocalDate fimAnterior = p.fim();
+        if (fimAnterior == null) {
+            throw new NegocioException(HttpStatus.CONFLICT, "DIA_NAO_ENCERRADO", "Este dia não está encerrado.");
+        }
+        if (fimAnterior.isBefore(LocalDate.now(relogio))) {
+            throw new NegocioException(HttpStatus.CONFLICT, "ENCERRAMENTO_PASSADO",
+                    "Este encerramento já passou e fica no histórico. Para ele voltar, marque o dia de novo a partir de "
+                            + "uma data depois de " + FORMATO_DATA.format(fimAnterior) + ".");
+        }
+        Optional<Participacao> remarcado = participacoes.findAllByAssociadoIdAndDiaSemana(associadoId,
+                (short) p.diaSemana()).stream().filter(x -> !x.id().equals(p.id()) && x.inicio().isAfter(fimAnterior))
+                .findFirst();
+        if (remarcado.isPresent()) {
+            throw new NegocioException(HttpStatus.CONFLICT, "DIA_JA_REMARCADO",
+                    "Este dia já foi marcado de novo a partir de " + FORMATO_DATA.format(remarcado.get().inicio())
+                            + ". Não dá para desfazer este encerramento.");
+        }
+        p.reabrir();
+        participacoes.saveAndFlush(p);
+        auditoria.registrar("participacao", p.id(), "DIA_DA_BANCA_REABERTO", autorUsuarioId,
+                Map.of("associadoId", associadoId, "diaSemana", p.diaSemana(), "fimAnterior", fimAnterior.toString()));
         return comLugar(List.of(p)).getFirst();
     }
 

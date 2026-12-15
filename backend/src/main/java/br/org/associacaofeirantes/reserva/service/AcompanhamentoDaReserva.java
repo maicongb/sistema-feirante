@@ -1,6 +1,8 @@
 package br.org.associacaofeirantes.reserva.service;
 
 import br.org.associacaofeirantes.associacao.api.AgendaDasBancas;
+import br.org.associacaofeirantes.associacao.api.DadosDoAssociado;
+import br.org.associacaofeirantes.associacao.api.DiretorioPublico;
 import br.org.associacaofeirantes.feirante.api.BancaParaReserva;
 import br.org.associacaofeirantes.reserva.domain.CodigoDeReserva;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
@@ -27,12 +29,15 @@ public class AcompanhamentoDaReserva {
 
     private final BancaParaReserva bancas;
     private final AgendaDasBancas agenda;
+    private final DadosDoAssociado associados;
     private final JdbcClient jdbc;
     private final Clock relogio;
 
-    AcompanhamentoDaReserva(BancaParaReserva bancas, AgendaDasBancas agenda, JdbcClient jdbc, Clock relogio) {
+    AcompanhamentoDaReserva(BancaParaReserva bancas, AgendaDasBancas agenda, DadosDoAssociado associados,
+            JdbcClient jdbc, Clock relogio) {
         this.bancas = bancas;
         this.agenda = agenda;
+        this.associados = associados;
         this.jdbc = jdbc;
         this.relogio = relogio;
     }
@@ -46,14 +51,15 @@ public class AcompanhamentoDaReserva {
 
     /**
      * O que o cliente vê. Nunca ganha nome, telefone, observação nem o id interno da reserva. {@code local}: onde
-     * retirar, nulo nas reservas antigas (FI-S4). {@code feiraCancelada}: a feira daquela data foi cancelada depois
+     * retirar, nulo nas reservas antigas (FI-S4). {@code boxes}: os números dos boxes da banca nesse lugar, hoje
+     * (vazio quando a feira foi para outro lugar ou a banca não tem box lá). {@code feiraCancelada}: a feira daquela data foi cancelada depois
      * da reserva (DI-2). {@code pix}: a chave Pix da banca, só na reserva confirmada, ainda não paga, com a feira
      * de pé e a chave cadastrada. {@code pagamentoRecebido}: o feirante marcou que recebeu. {@code somaDosItens} e
      * {@code itensSemPreco}: a conta dos itens com preço em número (etapa 2); o valor a pagar é o do Pix.
      */
     public record Situacao(String codigo, String estado, Banca banca, LocalDate diaFeira, String retiradaHorario,
-            List<Item> itens, Instant disponivelAte, ReservaClienteService.Lugar local, boolean feiraCancelada,
-            Pix pix, boolean pagamentoRecebido, BigDecimal somaDosItens, int itensSemPreco) {
+            List<Item> itens, Instant disponivelAte, ReservaClienteService.Lugar local, List<String> boxes,
+            boolean feiraCancelada, Pix pix, boolean pagamentoRecebido, BigDecimal somaDosItens, int itensSemPreco) {
     }
 
     /**
@@ -100,8 +106,18 @@ public class AcompanhamentoDaReserva {
         return new Situacao(linha.codigo(), linha.estado(), new Banca(banca.id(), banca.nome()), linha.diaFeira(),
                 linha.retirada().format(ReservaClienteService.HORA), itens,
                 linha.criadoEm().plus(CicloDeVidaDaReserva.RETENCAO),
-                ReservaClienteService.Lugar.de(linha.localNome(), linha.localEndereco()), feiraCancelada, pix,
+                ReservaClienteService.Lugar.de(linha.localNome(), linha.localEndereco()),
+                boxesNoLugar(banca.associadoId(), linha.localNome()), feiraCancelada, pix,
                 linha.pago(), conta.soma(), conta.semPreco());
+    }
+
+    /** Os boxes do dono da banca no lugar da retirada, como a vitrine e o cartaz mostram (sem lugar, sem box). */
+    private List<String> boxesNoLugar(long associadoId, String lugar) {
+        if (lugar == null) {
+            return List.of();
+        }
+        return associados.boxesComSetor(List.of(associadoId)).getOrDefault(associadoId, List.of()).stream()
+                .filter(b -> lugar.equalsIgnoreCase(b.local())).map(DiretorioPublico.BoxPublico::numero).toList();
     }
 
     private static Pix paraOCliente(BancaParaReserva.Pix p, Linha linha) {

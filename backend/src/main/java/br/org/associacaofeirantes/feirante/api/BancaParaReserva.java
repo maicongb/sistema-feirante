@@ -13,7 +13,8 @@ public interface BancaParaReserva {
     /** Pix da banca, para a página da reserva confirmada. Vazio quando o feirante não cadastrou chave. */
     Optional<Pix> pixDaBanca(long bancaId);
 
-    record Banca(long id, String nome) {
+    /** {@code associadoId}: o dono da banca, para a reserva achar o box dele no lugar da retirada. */
+    record Banca(long id, String nome, long associadoId) {
     }
 
     /**

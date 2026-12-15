@@ -105,6 +105,36 @@ describe('T-C4 acompanhar a reserva', () => {
     expect(texto(el)).toContain('A feira deste dia foi cancelada.');
   });
 
+  it('mostra o número do box da banca no lugar da retirada, e "Boxes" quando são vários', async () => {
+    const { el, backend, assentar } = await abrir();
+    (await pedido(backend)).flush(
+      reserva('CONFIRMADA', { local: { nome: 'Feira de Samambaia' }, boxes: ['1'] }),
+    );
+    await assentar();
+    const rotulos = Array.from(el.querySelectorAll('dt')).map((d) => d.textContent?.trim());
+    expect(rotulos).toEqual(['Banca', 'Retirada', 'Onde', 'Box', 'Itens']);
+    expect(el.querySelector('dt:nth-of-type(4) + dd')?.textContent?.trim()).toBe('1');
+  });
+
+  it('vários boxes no mesmo lugar aparecem juntos', async () => {
+    const { el, backend, assentar } = await abrir();
+    (await pedido(backend)).flush(
+      reserva('CONFIRMADA', { local: { nome: 'Feira de Samambaia' }, boxes: ['1', '2'] }),
+    );
+    await assentar();
+    expect(Array.from(el.querySelectorAll('dt')).map((d) => d.textContent?.trim())).toContain('Boxes');
+    expect(texto(el)).toContain('1, 2');
+  });
+
+  it('sem box no lugar da retirada, a linha do box não aparece', async () => {
+    const { el, backend, assentar } = await abrir();
+    (await pedido(backend)).flush(reserva('CONFIRMADA', { local: { nome: 'Feira de Samambaia' }, boxes: [] }));
+    await assentar();
+    const rotulos = Array.from(el.querySelectorAll('dt')).map((d) => d.textContent?.trim());
+    expect(rotulos).not.toContain('Box');
+    expect(rotulos).not.toContain('Boxes');
+  });
+
   it('FI-S4: reserva antiga sem lugar segue como antes', async () => {
     const { el, backend, assentar } = await abrir();
     (await pedido(backend)).flush(reserva('PENDENTE'));

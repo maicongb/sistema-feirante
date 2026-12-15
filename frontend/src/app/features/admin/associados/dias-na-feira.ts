@@ -12,7 +12,7 @@ import { Botao } from '../../../shared/ui/botao';
 import { Campo } from '../../../shared/ui/campo';
 import { DialogoConfirmacao } from '../../../shared/ui/dialogo-confirmacao';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
-import { formatarData, hojeIso, nomeDoDia } from '../../../shared/util/data';
+import { diaSeguinte, formatarData, hojeIso, nomeDoDia } from '../../../shared/util/data';
 import { focarPrimeiroErro } from '../../../shared/util/foco';
 
 /**
@@ -49,6 +49,13 @@ import { focarPrimeiroErro } from '../../../shared/util/foco';
                   <button appBotao variante="secundario" type="button" (click)="pedirEncerramento(d)">
                     Encerrar <span class="oculto">{{ nomeDoDia(d.diaSemana) }}</span>
                   </button>
+                } @else {
+                  <span class="acoes-dia">
+                    <span class="selo-encerrado">Encerrado</span>
+                    <button appBotao variante="secundario" type="button" (click)="pedirDesfazer(d)">
+                      Desfazer encerramento <span class="oculto">de {{ nomeDoDia(d.diaSemana) }}</span>
+                    </button>
+                  </span>
                 }
               </li>
             }
@@ -123,7 +130,7 @@ import { focarPrimeiroErro } from '../../../shared/util/foco';
     @if (encerrando(); as d) {
       <app-dialogo-confirmacao
         [titulo]="'Encerrar ' + nomeDoDia(d.diaSemana) + '?'"
-        texto="Informe o último dia em que ele vai neste dia da semana. O histórico é guardado."
+        [texto]="textoEncerramento(d)"
         rotuloConfirmar="Encerrar"
         textoCarregando="Encerrando..."
         [erro]="erroEncerrar()"
@@ -133,6 +140,19 @@ import { focarPrimeiroErro } from '../../../shared/util/foco';
       >
         <app-campo rotulo="Até" tipo="date" [(valor)]="fim" />
       </app-dialogo-confirmacao>
+    }
+
+    @if (desfazendo(); as d) {
+      <app-dialogo-confirmacao
+        [titulo]="'Desfazer o encerramento de ' + nomeDoDia(d.diaSemana) + '?'"
+        [texto]="textoDesfazer(d)"
+        rotuloConfirmar="Desfazer encerramento"
+        textoCarregando="Desfazendo..."
+        [erro]="erroDesfazer()"
+        [carregando]="salvando()"
+        (confirmada)="desfazer(d)"
+        (cancelar)="desfazendo.set(null)"
+      />
     }
   `,
   styles: `
@@ -185,6 +205,20 @@ import { focarPrimeiroErro } from '../../../shared/util/foco';
     .historico {
       padding-top: var(--feira-espaco-2);
     }
+    .acoes-dia {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--feira-espaco-2);
+      align-items: center;
+    }
+    /* Vermelho e com texto: o estado não depende só da cor. */
+    .selo-encerrado {
+      padding: var(--feira-espaco-1) var(--feira-espaco-2);
+      border: 2px solid var(--feira-erro);
+      border-radius: var(--feira-raio);
+      color: var(--feira-erro);
+      font-weight: 700;
+    }
     summary {
       min-height: var(--feira-alvo);
       display: flex;
@@ -231,6 +265,8 @@ export class DiasNaFeira implements OnInit {
   protected readonly encerrando = signal<DiaDaBanca | null>(null);
   protected readonly fim = signal('');
   protected readonly erroEncerrar = signal<string | null>(null);
+  protected readonly desfazendo = signal<DiaDaBanca | null>(null);
+  protected readonly erroDesfazer = signal<string | null>(null);
 
   protected readonly nomeDoDia = nomeDoDia;
   protected readonly data = formatarData;
@@ -348,6 +384,57 @@ export class DiasNaFeira implements OnInit {
     } catch (e) {
       const erro = paraErroApi(e);
       this.erroEncerrar.set(erro.campos?.['fim'] ?? erro.mensagem);
+    } finally {
+      this.salvando.set(false);
+    }
+  }
+
+  /** "às segundas", "aos sábados": para as frases dos diálogos. */
+  private aoDia(diaSemana: number): string {
+    return `${diaSemana >= 6 ? 'aos' : 'às'} ${nomeDoDia(diaSemana).toLowerCase()}s`;
+  }
+
+  /** O último dia vale (a data "até" é inclusiva): ele só deixa de ir a partir do dia seguinte. */
+  protected textoEncerramento(d: DiaDaBanca): string {
+    const fim = this.fim();
+    if (!fim) {
+      return 'Informe o último dia em que ele vai neste dia da semana. O histórico é guardado.';
+    }
+    const dia = this.aoDia(d.diaSemana);
+    return (
+      `Ele vai ${dia} até ${formatarData(fim)}; esse dia ainda vale. ` +
+      `A partir de ${formatarData(diaSeguinte(fim))}, deixa de ir ${dia}: sai da carteirinha, ` +
+      'da vitrine nesse dia e da cobrança por dia. O histórico é guardado.'
+    );
+  }
+
+  protected textoDesfazer(d: DiaDaBanca): string {
+    const dia = this.aoDia(d.diaSemana);
+    return (
+      `Hoje o último dia dele ${dia} é ${formatarData(d.fim ?? '')}. Ao desfazer, o dia volta a valer sem data final: ` +
+      `ele continua indo ${dia} depois dessa data, com a banca na carteirinha, na vitrine e na cobrança por dia.`
+    );
+  }
+
+  protected pedirDesfazer(d: DiaDaBanca): void {
+    this.aviso.set(null);
+    this.erroDesfazer.set(null);
+    this.desfazendo.set(d);
+  }
+
+  protected async desfazer(d: DiaDaBanca): Promise<void> {
+    if (this.salvando()) {
+      return;
+    }
+    this.salvando.set(true);
+    this.erroDesfazer.set(null);
+    try {
+      const reaberto = await firstValueFrom(this.api.desfazerEncerramentoDaBanca(this.associadoId(), d.id));
+      this.dias.update((lista) => lista.map((x) => (x.id === reaberto.id ? reaberto : x)));
+      this.desfazendo.set(null);
+      this.aviso.set(`Encerramento desfeito: ${nomeDoDia(d.diaSemana)} volta a valer, sem data final.`);
+    } catch (e) {
+      this.erroDesfazer.set(paraErroApi(e).mensagem);
     } finally {
       this.salvando.set(false);
     }

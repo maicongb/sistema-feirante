@@ -28,6 +28,12 @@ export function hojeIso(agora: Date = new Date()): string {
   return agora.toLocaleDateString('sv-SE', { timeZone: FUSO });
 }
 
+/** "2026-12-15" → "2026-12-16": o dia seguinte, sem passar por fuso. */
+export function diaSeguinte(iso: string): string {
+  const [ano, mes, dia] = iso.slice(0, 10).split('-').map(Number);
+  return new Date(Date.UTC(ano, mes - 1, dia + 1)).toISOString().slice(0, 10);
+}
+
 /** Mês de hoje na feira ("2026-12"). */
 export function competenciaAtual(agora: Date = new Date()): string {
   return hojeIso(agora).slice(0, 7);

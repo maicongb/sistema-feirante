@@ -73,6 +73,13 @@ class DiasDaBancaAdminController {
                 Long.parseLong(jwt.getSubject())));
     }
 
+    /** Desfaz o encerramento (o fim some). Só enquanto o último dia não passou e o dia não foi marcado de novo. */
+    @DeleteMapping("/participacoes/{participacaoId}/fim")
+    DiaResposta reabrirDia(@AuthenticationPrincipal Jwt jwt, @PathVariable long associadoId,
+            @PathVariable long participacaoId) {
+        return DiaResposta.de(servico.reabrirDia(associadoId, participacaoId, Long.parseLong(jwt.getSubject())));
+    }
+
     @GetMapping("/ausencias")
     List<AusenciaResposta> ausencias(@PathVariable long associadoId) {
         return servico.ausencias(associadoId).stream().map(AusenciaResposta::de).toList();

@@ -48,12 +48,13 @@ export function textoDaMudanca(m: MudancaSensivel): string {
     <!-- F2-S1: com a troca de senha pendente, sem menu; só "Sair" fica disponível. -->
     @if (!pendente()) {
     <nav class="menu" aria-label="Diretoria">
-      <a routerLink="/diretoria/associados" routerLinkActive="ativo" ariaCurrentWhenActive="page">Associados</a>
+      <!-- Na ordem em que a Diretoria cadastra: primeiro o lugar, depois os dias, os boxes e só então os associados. -->
+      <a routerLink="/diretoria/lugares" routerLinkActive="ativo" ariaCurrentWhenActive="page">Lugares</a>
+      <a routerLink="/diretoria/feira" routerLinkActive="ativo" ariaCurrentWhenActive="page">Dias de feira</a>
       <a routerLink="/diretoria/setores" routerLinkActive="ativo" ariaCurrentWhenActive="page">Setores e boxes</a>
+      <a routerLink="/diretoria/associados" routerLinkActive="ativo" ariaCurrentWhenActive="page">Associados</a>
       <a routerLink="/diretoria/cobranca" routerLinkActive="ativo" ariaCurrentWhenActive="page">Cobrança</a>
       <a routerLink="/diretoria/comunicados" routerLinkActive="ativo" ariaCurrentWhenActive="page">Comunicados</a>
-      <a routerLink="/diretoria/feira" routerLinkActive="ativo" ariaCurrentWhenActive="page">Dias de feira</a>
-      <a routerLink="/diretoria/lugares" routerLinkActive="ativo" ariaCurrentWhenActive="page">Lugares</a>
       <a routerLink="/diretoria/categorias" routerLinkActive="ativo" ariaCurrentWhenActive="page">Categorias</a>
       <a routerLink="/diretoria/contas" routerLinkActive="ativo" ariaCurrentWhenActive="page">Contas</a>
     </nav>

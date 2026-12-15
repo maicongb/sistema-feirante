@@ -718,6 +718,59 @@ describe('FI-S3 dias na feira, na ficha do associado', () => {
     expect(texto(el)).toContain('até 29/04/2099');
   });
 
+  it('a mensagem de encerrar diz que o último dia vale e o que muda no dia seguinte', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend, [QUINTA]);
+    botaoPorTexto(el, 'Encerrar').click();
+    await rodar(fixture);
+    const dialogo = el.querySelector<HTMLElement>('[role="dialog"]')!;
+    digitar(dialogo, 'Até', '2099-04-29');
+    await rodar(fixture);
+    const frase = texto(dialogo);
+    expect(frase).toContain('Ele vai às quintas até 29/04/2099; esse dia ainda vale.');
+    expect(frase).toContain('A partir de 30/04/2099, deixa de ir às quintas');
+    expect(frase).toContain('sai da carteirinha, da vitrine nesse dia e da cobrança por dia');
+  });
+
+  it('dia encerrado mostra o selo vermelho e o desfazer volta o dia a valer sem data final', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend, [{ ...QUINTA, fim: '2099-04-29' }]);
+    expect(el.querySelector('.selo-encerrado')?.textContent?.trim()).toBe('Encerrado');
+    expect(() => botaoPorTexto(el, 'Encerrar ')).toThrow();
+
+    botaoPorTexto(el, 'Desfazer encerramento').click();
+    await rodar(fixture);
+    const dialogo = el.querySelector<HTMLElement>('[role="dialog"]')!;
+    expect(texto(dialogo)).toContain('Desfazer o encerramento de Quinta?');
+    expect(texto(dialogo)).toContain('o último dia dele às quintas é 29/04/2099');
+    botaoPorTexto(dialogo, 'Desfazer encerramento').click();
+    const req = backend.expectOne(`${ADMIN}/associados/7/participacoes/5/fim`);
+    expect(req.request.method).toBe('DELETE');
+    req.flush(QUINTA);
+    await rodar(fixture);
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
+    expect(el.querySelector('.selo-encerrado')).toBeNull();
+    expect(texto(el)).toContain('Encerramento desfeito: Quinta volta a valer, sem data final.');
+    expect(botaoPorTexto(el, 'Encerrar')).toBeTruthy();
+  });
+
+  it('desfazer recusado pelo servidor mostra o motivo e mantém o encerramento', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend, [{ ...QUINTA, fim: '2099-04-29' }]);
+    botaoPorTexto(el, 'Desfazer encerramento').click();
+    await rodar(fixture);
+    botaoPorTexto(el.querySelector<HTMLElement>('[role="dialog"]')!, 'Desfazer encerramento').click();
+    backend.expectOne(`${ADMIN}/associados/7/participacoes/5/fim`).flush(
+      { codigo: 'DIA_JA_REMARCADO', detail: 'Este dia já foi marcado de novo a partir de 30/04/2099.' },
+      { status: 409, statusText: 'x' },
+    );
+    await rodar(fixture);
+    expect(texto(el.querySelector<HTMLElement>('[role="dialog"]')!)).toContain(
+      'Este dia já foi marcado de novo a partir de 30/04/2099.',
+    );
+    expect(el.querySelector('.selo-encerrado')).not.toBeNull();
+  });
+
   it('marca e tira uma data em que ele não vai', async () => {
     const backend = preparar();
     const { fixture, el } = await abrir(backend, [QUINTA], [{ id: 9, data: '2099-04-23', diaSemana: 4 }]);

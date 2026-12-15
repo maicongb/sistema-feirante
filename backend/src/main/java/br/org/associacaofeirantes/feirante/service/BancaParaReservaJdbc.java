@@ -20,18 +20,18 @@ class BancaParaReservaJdbc implements BancaParaReserva {
     @Override
     @Transactional(readOnly = true)
     public Optional<Banca> doAssociado(long associadoId) {
-        return jdbc.sql("SELECT id, nome FROM banca WHERE associado_id = :associado")
+        return jdbc.sql("SELECT id, nome, associado_id FROM banca WHERE associado_id = :associado")
                 .param("associado", associadoId)
-                .query((rs, i) -> new Banca(rs.getLong("id"), rs.getString("nome")))
+                .query((rs, i) -> new Banca(rs.getLong("id"), rs.getString("nome"), rs.getLong("associado_id")))
                 .optional();
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<Banca> porId(long bancaId) {
-        return jdbc.sql("SELECT id, nome FROM banca WHERE id = :id")
+        return jdbc.sql("SELECT id, nome, associado_id FROM banca WHERE id = :id")
                 .param("id", bancaId)
-                .query((rs, i) -> new Banca(rs.getLong("id"), rs.getString("nome")))
+                .query((rs, i) -> new Banca(rs.getLong("id"), rs.getString("nome"), rs.getLong("associado_id")))
                 .optional();
     }
 
