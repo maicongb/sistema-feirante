@@ -1,10 +1,10 @@
 # Guia da Associação (Diretoria)
 
-Como administrar o sistema da feira. Funciona no computador (recomendado) e no celular. Versão 1.14 (preço em número no produto e soma da reserva, seção 6). Versão 1.13 (Pix da banca: o feirante pode receber o pagamento da reserva por Pix na própria conta, seção 6). Versão 1.12 (segurança: troca da senha da conta inicial no primeiro acesso, seção 1; senha para mudar o Pix e aviso de 7 dias, seção 2; desligar e religar o acesso, seção 3). Versão 1.11 (mensalidade por dia no valor exato, sem arredondar, seção 4). Versão 1.10 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.9 (feira itinerante completa: ordem da montagem com os lugares primeiro e o primeiro passo de renomear "Local da feira", seção 2; box por lugar e dias do associado novo, seção 3; vitrine e reservas por data, seção 6). Versão 1.8: FI-S5, cobrança por dia de feira, seções 2 e 4. Versão 1.7: FI-S4, vitrine e reservas por dia, seção 2. Versão 1.6: FI-S3, dias na feira de cada associado, seção 3. Versão 1.5: FI-S2, setores e boxes de cada lugar, seção 2. Versão 1.4: FI-S1, lugares da feira e mudanças por data, seção 2. Versão 1.3 (Fase 2 completa: contas da Diretoria e Minha conta, seção 1; cartaz da banca e foto na carteirinha, seção 3; comprovante na baixa e resumo do mês, seção 4). Versão 1.2: F2-S10, quem leu o comunicado, seção 5. Versão 1.1: F2-S6, documento em PDF no comunicado, seção 5.
+Como administrar o sistema da feira. Funciona no computador (recomendado) e no celular. Versão 1.15 (montagem da feira em passos na ordem do menu, com exemplos: lugares, dias de feira, setores e boxes, associados, categorias, cobrança e conferência, seção 2; menu na ordem de cadastro, seção 1; desfazer encerramento de dia e box na página da reserva, seções 3 e 6). Versão 1.14 (preço em número no produto e soma da reserva, seção 6). Versão 1.13 (Pix da banca: o feirante pode receber o pagamento da reserva por Pix na própria conta, seção 6). Versão 1.12 (segurança: troca da senha da conta inicial no primeiro acesso, seção 1; senha para mudar o Pix e aviso de 7 dias, seção 2; desligar e religar o acesso, seção 3). Versão 1.11 (mensalidade por dia no valor exato, sem arredondar, seção 4). Versão 1.10 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.9 (feira itinerante completa: ordem da montagem com os lugares primeiro e o primeiro passo de renomear "Local da feira", seção 2; box por lugar e dias do associado novo, seção 3; vitrine e reservas por data, seção 6). Versão 1.8: FI-S5, cobrança por dia de feira, seções 2 e 4. Versão 1.7: FI-S4, vitrine e reservas por dia, seção 2. Versão 1.6: FI-S3, dias na feira de cada associado, seção 3. Versão 1.5: FI-S2, setores e boxes de cada lugar, seção 2. Versão 1.4: FI-S1, lugares da feira e mudanças por data, seção 2. Versão 1.3 (Fase 2 completa: contas da Diretoria e Minha conta, seção 1; cartaz da banca e foto na carteirinha, seção 3; comprovante na baixa e resumo do mês, seção 4). Versão 1.2: F2-S10, quem leu o comunicado, seção 5. Versão 1.1: F2-S6, documento em PDF no comunicado, seção 5.
 
 ## 1. Entrar
 
-Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), digite **e-mail** e **senha** e toque em **Entrar**. O menu tem: **Associados, Setores e boxes, Cobrança, Comunicados, Dias de feira, Lugares, Categorias, Contas**. No alto ficam **Minha conta** e **Sair**.
+Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), digite **e-mail** e **senha** e toque em **Entrar**. O menu está na ordem em que você cadastra: **Lugares, Dias de feira, Setores e boxes, Associados, Cobrança, Comunicados, Categorias, Contas**. No alto ficam **Minha conta** e **Sair**. Na primeira vez, siga a seção 2, passo a passo.
 
 <img src="imagens/guias/diretoria-entrar.png" alt="Entrada da Diretoria" width="614" height="460">
 
@@ -22,21 +22,69 @@ Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), d
 
 ## 2. Montar a feira (faça nesta ordem, uma vez)
 
-1. **Lugares e dias de feira:** **primeiro passo:** o sistema começa com um lugar chamado "Local da feira", já ligado a todos os dias de feira e com os setores e boxes que já existiam. Toque em **Editar** e troque pelo nome do lugar de verdade. Depois, em **Lugares**, cadastre os outros lugares onde a feira acontece (nome e, se quiser, endereço para o **Ver no mapa**). Depois, em **Dias de feira**, marque os dias, os horários de **Abre** e **Fecha** e o **Lugar** de cada dia, e toque em **Salvar dias de feira**. O fechamento precisa ser depois da abertura. Quando uma data for cancelada ou mudar de lugar, marque em **Lugares**, **Nova mudança** (passo a passo no `manual-diretoria.md`, seção 14). Ao cancelar, a mensagem diz quantas reservas a data tinha; o feirante e o cliente veem o aviso (seção 17 do manual).
+A ordem é a do menu, da esquerda para a direita: **Lugares**, **Dias de feira**, **Setores e boxes** e **Associados**. Cada passo depende do anterior: o dia de feira usa o lugar, o box usa o lugar, e o associado usa o box e os dias. Os exemplos abaixo são fictícios; troque pelos dados da sua feira. No fim, o passo 7 diz como conferir.
 
-   <img src="imagens/guias/diretoria-lugares.png" alt="Tela Lugares" width="595" height="592">
+**O exemplo:** uma feira que acontece na **segunda** em Samambaia e na **terça** no Riacho Fundo I, com a banca da Maria no box 1 de Samambaia e no box 5 do Riacho Fundo I.
 
-2. **Setores e boxes:** escolha o **Lugar** no alto, crie os setores ("Nome do novo setor") e depois os boxes, cada um dentro de um setor. Cada lugar tem os seus setores e boxes, e o mesmo número de box pode existir em outro lugar. Setor só sai se não tiver boxes. É aqui também que você pode definir um **valor próprio para um box** (zero isenta o box; vale para as próximas mensalidades).
+### Passo 1. Lugares
 
-   <img src="imagens/guias/diretoria-setores-e-boxes.png" alt="Tela Setores e boxes com o lugar escolhido" width="614" height="839">
+O sistema já começa com um lugar chamado **"Local da feira"**. Use-o para o primeiro lugar e cadastre os outros.
 
-3. **Categorias:** as categorias dos produtos (hortifrúti etc.). Dá para criar, renomear e remover; categoria em uso não sai.
+1. **Lugares**, no "Local da feira", toque em **Editar**. Nome: `Feira de Samambaia`. Endereço: `QS 1, Samambaia, DF`. Salve.
+2. Em **Novo lugar**: nome `Riacho Fundo I`, endereço `QN 5, Riacho Fundo I, DF`. Toque em **Adicionar lugar**.
+3. O endereço é opcional, mas com ele a vitrine mostra o botão **Ver no mapa**. Confira tocando em **Ver no mapa** na própria lista.
 
-   <img src="imagens/guias/diretoria-categorias.png" alt="Tela Categorias" width="614" height="588">
+<img src="imagens/guias/diretoria-lugares.png" alt="Tela Lugares" width="595" height="592">
 
-4. **Cobrança, Configuração de cobrança:** a regra da mensalidade (**Mensal por box**, **Por dia de feira** ou **Por dia e por lugar**; veja a seção 4), o valor padrão por box ou o valor por feira, dia do vencimento (1 a 28), tolerância em dias, **chave Pix** e **WhatsApp** da associação, **nome do recebedor** e **cidade** (ligam o Pix com valor para o feirante; veja a seção 12 do manual da Diretoria), e o limite de reservas pendentes por telefone e banca. Mudar a chave Pix, o recebedor, a cidade ou o WhatsApp pede a sua senha e deixa um aviso por 7 dias para todas as contas da Diretoria.
+### Passo 2. Dias de feira
 
-   <img src="imagens/guias/diretoria-configuracao-mensalidade.png" alt="Configuração: como a mensalidade é calculada" width="336" height="448">
+1. **Dias de feira**: marque **Segunda**, com **Abre** `07:00`, **Fecha** `13:00` e **Lugar** `Feira de Samambaia`.
+2. Marque **Terça**, com `07:00`, `13:00` e **Lugar** `Riacho Fundo I`.
+3. Toque em **Salvar dias de feira**. O fechamento precisa ser depois da abertura.
+4. Depois, quando uma data for cancelada ou mudar de lugar, marque em **Lugares**, **Nova mudança** (`manual-diretoria.md`, seção 14). Ao cancelar, a mensagem diz quantas reservas a data tinha.
+
+### Passo 3. Setores e boxes
+
+Aqui é fácil errar: o setor e o box ficam **no lugar que estiver escolhido** no campo **Lugar**, no alto da tela. Escolha o lugar **antes** de criar. Um box não muda de lugar depois de criado.
+
+1. **Setores e boxes**, **Lugar**: `Feira de Samambaia`. Crie o setor `Hortifrúti` e, dentro dele, o box `1`.
+2. Troque o **Lugar** para `Riacho Fundo I`. Crie o setor `Hortifrúti` (o mesmo nome pode existir em outro lugar) e o box `5`.
+3. No mesmo lugar, o número do box e o nome do setor não se repetem. O box `1` de Samambaia e o box `1` do Riacho Fundo I são boxes diferentes.
+4. Setor só sai se não tiver boxes. Aqui também dá para definir um **valor próprio para um box** (zero isenta o box; vale para as próximas mensalidades).
+
+<img src="imagens/guias/diretoria-setores-e-boxes.png" alt="Tela Setores e boxes com o lugar escolhido" width="614" height="839">
+
+### Passo 4. Associados
+
+Detalhes na seção 3. Resumo com o exemplo:
+
+1. **Associados**, **Novo associado**: nome `Maria da Silva`, telefone `(61) 98765-4321`. Toque em **Cadastrar associado** e **anote o PIN**: ele aparece uma única vez.
+2. Na ficha, **Vincular box**: escolha `Box 1 · Hortifrúti · Feira de Samambaia`, depois `Box 5 · Hortifrúti · Riacho Fundo I`. Confira que o último nome de cada linha é o **lugar certo**.
+3. Em **Dias na feira**: **Dia da semana** `Segunda · Feira de Samambaia` e **Marcar dia**; depois `Terça · Riacho Fundo I`. Sem dias marcados, a banca aparece em todas as datas da vitrine e, na cobrança por dia, fica sem mensalidade.
+
+### Passo 5. Categorias
+
+O sistema já traz Alimentos, Hortifrúti, Cosméticos, Roupas, Utilidades e Outros. Em **Categorias**, crie só o que faltar (por exemplo, `Frutas`). Dá para renomear e remover; categoria em uso não sai.
+
+<img src="imagens/guias/diretoria-categorias.png" alt="Tela Categorias" width="614" height="588">
+
+### Passo 6. Configuração de cobrança
+
+**Cobrança**, **Configuração de cobrança**. Exemplo:
+
+- **Como a mensalidade é calculada:** `Por dia de feira`, **Valor por feira** `R$ 32,50` (outras regras: **Mensal por box** e **Por dia e por lugar**; veja a seção 4).
+- **Dia do vencimento** `10` (de 1 a 28) e **tolerância** `15` dias.
+- **Chave Pix** e **WhatsApp** da associação, **nome do recebedor** e **cidade** (ligam o Pix com valor para o feirante; `manual-diretoria.md`, seção 12) e o limite de reservas pendentes por telefone e banca.
+- Mudar a chave Pix, o recebedor, a cidade ou o WhatsApp pede a sua senha e deixa um aviso por 7 dias para todas as contas da Diretoria.
+
+<img src="imagens/guias/diretoria-configuracao-mensalidade.png" alt="Configuração: como a mensalidade é calculada" width="336" height="448">
+
+### Passo 7. Conferir
+
+1. Abra a vitrine (o endereço do app, sem entrar). O aviso "Próxima feira" deve mostrar o dia, o horário e o lugar.
+2. Escolha a data de uma segunda: a banca da Maria só aparece se ela tiver **produto** (o feirante cadastra, depois de abrir **Minha banca**) e deve mostrar `Box 1 · Hortifrúti · Feira de Samambaia`. Numa terça: `Box 5 · Hortifrúti · Riacho Fundo I`.
+3. A vitrine só oferece as datas dos **próximos 7 dias**. Numa quarta não há feira, então nenhuma banca aparece.
+4. Se a banca aparecer sem box, o box foi criado no lugar errado: desvincule, crie o box no lugar certo (Passo 3) e vincule de novo.
 
 ## 3. Associados
 
@@ -62,7 +110,7 @@ Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), d
 
   <img src="imagens/guias/diretoria-ficha-boxes.png" alt="Boxes na ficha do associado" width="595" height="235">
 
-- **Dias na feira:** marque em quais dias da semana a banca vai (**Dia da semana**, **A partir de** e **Marcar dia**) e, quando ele avisar, as datas em que não vai (**Adicionar data**). **Encerrar** tira um dia guardando o histórico. Passo a passo no `manual-diretoria.md`, seção 16. **Associado novo começa sem dias marcados:** marque os dias dele. Sem dias, a banca aparece em todas as datas da vitrine e, na cobrança por dia, fica sem mensalidade ("sem feira no mês").
+- **Dias na feira:** marque em quais dias da semana a banca vai (**Dia da semana**, **A partir de** e **Marcar dia**) e, quando ele avisar, as datas em que não vai (**Adicionar data**). **Encerrar** tira um dia guardando o histórico: o **último dia ainda vale** (quem encerra em 15/12 ainda vai no dia 15 e deixa de ir a partir do dia 16), e a tela explica isso antes de confirmar. Se marcou errado, enquanto o último dia não passou o dia mostra o selo vermelho **Encerrado** e o botão **Desfazer encerramento**. Passo a passo no `manual-diretoria.md`, seção 16. **Associado novo começa sem dias marcados:** marque os dias dele. Sem dias, a banca aparece em todas as datas da vitrine e, na cobrança por dia, fica sem mensalidade ("sem feira no mês").
 
   <img src="imagens/guias/diretoria-ficha-dias.png" alt="Dias na feira na ficha do associado" width="595" height="563">
 
@@ -122,7 +170,7 @@ Abra o endereço do app, vá em **Sou da Diretoria** (ou `/diretoria/entrar`), d
 
 - Reservas pendentes **expiram** sozinhas quando a feira fecha.
 - Nome, telefone e observação do cliente são **apagados após 30 dias** (LGPD). Itens, estado e datas ficam.
-- O cliente acompanha a reserva pelo **link com o código** que aparece depois de reservar (`/reserva/CODIGO`). A página mostra o estado, a banca, os itens e o horário, nunca o nome nem o telefone, e funciona por 30 dias. Ninguém recebe aviso automático: o feirante continua podendo avisar pelo WhatsApp.
+- O cliente acompanha a reserva pelo **link com o código** que aparece depois de reservar (`/reserva/CODIGO`). A página mostra o estado, a banca, o lugar, o **box**, os itens e o horário, nunca o nome nem o telefone, e funciona por 30 dias. Ninguém recebe aviso automático: o feirante continua podendo avisar pelo WhatsApp.
 - **Pix da banca:** cada feirante pode cadastrar a própria chave Pix (com o PIN dele). Na reserva confirmada, o cliente copia a chave ou o Pix com o valor que o feirante pôs e paga direto na conta do feirante; o feirante confere o extrato e marca como paga. A associação não recebe, não guarda e não confere esse dinheiro, e a chave da banca não aparece na vitrine.
 - **Preço em número:** o feirante pode pôr no produto o preço em número com a unidade (ex.: R$ 8,50 o kg). O cliente pede na unidade, o app soma a reserva e, ao confirmar, põe a soma no valor do Pix; o feirante pode dar desconto. O preço em texto continua para ofertas como "2 por R$ 5,00".
 - Inadimplência e visibilidade da vitrine são reavaliadas todo dia.

@@ -1,6 +1,47 @@
 # Guia do Feirante
 
-Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.17 (preço em número: o app soma a reserva e já põe o total no Pix ao confirmar, seções 5 e 6). Versão 1.16 (Pix da banca: o cliente paga a reserva por Pix direto na sua conta, seções 4 e 6). Versão 1.15 (segurança: quem erra o PIN no próprio celular espera 15 minutos, seção 1). Versão 1.14 (segurança: sem sinal por mais de 7 dias, o app pede para entrar de novo, seção 9). Versão 1.13 (mensalidade no valor exato, sem arredondar, seção 7). Versão 1.12 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.11 (visual novo com as cores do cartaz da feira; no menu, **Minha banca** passa a se chamar **Banca**, seção 2). Versão 1.10 (feira itinerante completa: lugar do box na carteirinha e no cartaz, sua banca na vitrine por dia, seções 3 e 4). Versão 1.9: FI-S5, como a mensalidade foi calculada, seção 7. Versão 1.8: FI-S4, reservas com o lugar da feira, seção 6. Versão 1.7: FI-S3, seus dias na feira na carteirinha, seção 3. Versão 1.6: F2-S8, Pix com valor, seção 7. Versão 1.5: F2-S6, documento no comunicado, seções 8 e 9. Versão 1.4: F2-S5, foto na carteirinha, seções 3 e 11. Versão 1.3: F2-S4, comprovante do pagamento, seções 7 e 9. Versão 1.2: F2-S3, fotos da banca e dos produtos, seções 4, 5 e 9. Versão 1.1: cartaz da banca.
+Como usar o app da feira, passo a passo. Feito para o celular. Versão 1.18 ("Comece por aqui": o que fazer primeiro, segundo, terceiro, do primeiro acesso à primeira reserva e à mensalidade, com exemplos; a página da reserva mostra o box ao cliente, seção 6). Versão 1.17 (preço em número: o app soma a reserva e já põe o total no Pix ao confirmar, seções 5 e 6). Versão 1.16 (Pix da banca: o cliente paga a reserva por Pix direto na sua conta, seções 4 e 6). Versão 1.15 (segurança: quem erra o PIN no próprio celular espera 15 minutos, seção 1). Versão 1.14 (segurança: sem sinal por mais de 7 dias, o app pede para entrar de novo, seção 9). Versão 1.13 (mensalidade no valor exato, sem arredondar, seção 7). Versão 1.12 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.11 (visual novo com as cores do cartaz da feira; no menu, **Minha banca** passa a se chamar **Banca**, seção 2). Versão 1.10 (feira itinerante completa: lugar do box na carteirinha e no cartaz, sua banca na vitrine por dia, seções 3 e 4). Versão 1.9: FI-S5, como a mensalidade foi calculada, seção 7. Versão 1.8: FI-S4, reservas com o lugar da feira, seção 6. Versão 1.7: FI-S3, seus dias na feira na carteirinha, seção 3. Versão 1.6: F2-S8, Pix com valor, seção 7. Versão 1.5: F2-S6, documento no comunicado, seções 8 e 9. Versão 1.4: F2-S5, foto na carteirinha, seções 3 e 11. Versão 1.3: F2-S4, comprovante do pagamento, seções 7 e 9. Versão 1.2: F2-S3, fotos da banca e dos produtos, seções 4, 5 e 9. Versão 1.1: cartaz da banca.
+
+## Comece por aqui: o que fazer primeiro, segundo, terceiro
+
+Faça nesta ordem na primeira vez. Cada passo diz onde tocar e dá um exemplo (os nomes e valores são fictícios; use os seus). Depois, o resto do guia serve de consulta, por assunto.
+
+**Antes de tudo:** a Diretoria precisa ter cadastrado você, o seu box e os seus dias na feira, e te entregue o **telefone** e o **PIN**. Sem isso, você não entra.
+
+**1. Instalar e entrar.** Abra o endereço do app que a associação passou. No Android, toque em **Instalar**; no iPhone, no botão de compartilhar e em **Adicionar à Tela de Início**. Entre com o seu telefone, por exemplo `(61) 98765-4321`, e o PIN que a Diretoria entregou. (Seção 1.)
+
+**2. Trocar o PIN.** No primeiro acesso o app pede um PIN novo. Use **6 números**, que só você saiba. Não vale `123456`, `654321` nem números repetidos como `111111` ou `121212`: o app recusa. Exemplo de PIN aceito: `481926`. Anote em lugar seguro, porque só a Diretoria consegue gerar outro. (Seção 1.)
+
+**3. Conferir a Carteirinha.** Você cai nela. Confira se estão certos o seu **box**, o **lugar** de cada box e os **dias da semana** em que você vai. Exemplo: "Box 1 · Hortifrúti · Feira de Samambaia" e "Segunda · Feira de Samambaia". **Se algo estiver errado, fale com a Diretoria antes de continuar**: só ela muda box e dias, e é por eles que a sua banca aparece para o cliente. (Seção 3.)
+
+**4. Preencher a sua banca.** No menu de baixo, toque em **Banca**. Escreva o **nome da banca**, por exemplo `Hortifrúti da Maria`, uma **descrição**, por exemplo `Frutas e verduras fresquinhas, direto do produtor`, e o **WhatsApp da banca**, por exemplo `(61) 98765-4321`. Toque em **Salvar**. A sua banca só passa a existir depois deste passo. (Seção 4.)
+
+**5. Cadastrar os produtos.** No menu de baixo, toque em **Produtos** e em **Novo produto**. Cadastre pelo menos um, para a banca aparecer na vitrine:
+
+| Nome | Categoria | Preço em número | Unidade | Texto do preço |
+|---|---|---|---|---|
+| Banana prata | Hortifrúti | `6,50` | quilo | |
+| Alface crespa | Hortifrúti | `3,00` | maço | |
+| Tomate | Hortifrúti | (vazio) | | `Preço do dia` |
+
+Com o **preço em número** e a **unidade**, o cliente pede na sua unidade (por exemplo, 2 quilos) e o app soma a reserva. Toque em **Salvar**. Na lista, um toque no botão do produto troca entre **Disponível** e **Indisponível**. (Seção 5.)
+
+**6. Ver como o cliente vê.** Abra o endereço do app em outra janela, sem entrar, e toque na data da sua feira. Sua banca deve aparecer com o box daquele dia, por exemplo "Box 1 · Hortifrúti · Feira de Samambaia", e com os seus produtos. Em dia em que você não vai, ela não aparece. Se ela não aparecer, volte ao passo 5 (falta produto) ou fale com a Diretoria (dias da banca). (Seção 4.)
+
+**7. Imprimir o cartaz.** Em **Banca**, toque em **Cartaz da banca** e depois em **Imprimir**. Cole na banca: quem apontar a câmera para o QR Code abre a sua página e pode reservar. (Seção 4.)
+
+**8. Cadastrar o seu Pix (opcional).** Em **Banca**, **Pix da banca**, toque em **Cadastrar chave Pix**: chave, nome do titular como no app do banco, cidade da conta (por exemplo, `Brasilia`) e o seu PIN. Com a chave, o cliente paga a reserva direto na sua conta. O app não recebe nem guarda dinheiro. (Seção 4.)
+
+**9. No dia da feira.**
+- Acabou um produto? **Produtos**, um toque em **Disponível** para virar **Indisponível**. A vitrine muda na hora.
+- Chegou reserva? Abra **Reservas** e toque na reserva. Confira os itens e o horário e escolha **Confirmar** (você vai separar) ou **Recusar**. O cliente não é avisado sozinho: toque em **Avisar cliente no WhatsApp** para mandar a mensagem pronta.
+- O cliente buscou? Toque em **Marcar como retirada**.
+- Se ele pagou por Pix, confira no **extrato do banco** e só então toque em **Marcar como paga**.
+- Sem sinal? Tudo bem: as ações ficam **Pendentes de envio** e seguem sozinhas quando a internet voltar, com o app aberto. (Seções 6 e 9.)
+
+**10. Todo mês.** Em **Carteirinha**, **Mensalidades**, veja o que está em aberto e como a conta foi feita. Pague e toque em **Informar pagamento**; se quiser, anexe o print. Quem dá a baixa é a Diretoria. Mensalidade vencida além da tolerância tira a sua banca da vitrine até você regularizar. (Seção 7.)
+
+**11. De vez em quando.** Leia os **Comunicados** da associação. Quando aparecer "Há uma versão nova do app", toque em **Atualizar** assim que puder. Em celular emprestado, toque em **Sair**. (Seções 8, 10 e 11.)
 
 ## 1. Primeiro acesso
 
@@ -83,7 +124,7 @@ Um cliente reserva produtos da sua banca pela vitrine, sem cadastro. Você vê a
 - **Dia e lugar:** a reserva é para a próxima data em que a sua banca vai, e mostra o lugar. A mensagem de confirmação no WhatsApp já diz ao cliente onde retirar.
 - **Feira cancelada ou data sem ir:** se a Diretoria cancelar a feira da data ou marcar que você não vai, a reserva mostra o aviso "Avise o cliente". Fale com ele pelo WhatsApp.
 - **Privacidade:** o nome e o telefone do cliente somem sozinhos **30 dias** depois da reserva.
-- **O cliente acompanha pelo link:** depois de reservar, o cliente recebe um link com o código e vê ali se você confirmou, recusou ou se a reserva foi retirada. A página não avisa sozinha: ele precisa abrir o link de novo. Avisar pelo WhatsApp continua sendo um jeito mais rápido.
+- **O cliente acompanha pelo link:** depois de reservar, o cliente recebe um link com o código e vê ali se você confirmou, recusou ou se a reserva foi retirada. A página também mostra o lugar e o **número do seu box** naquele lugar, para ele achar a banca. A página não avisa sozinha: ele precisa abrir o link de novo. Avisar pelo WhatsApp continua sendo um jeito mais rápido.
 
   <img src="imagens/guias/cliente-acompanhar-reserva.png" alt="O que o cliente vê no link da reserva" width="216" height="540">
 

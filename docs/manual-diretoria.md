@@ -202,7 +202,8 @@ Nem todo feirante vai a todos os dias. Na ficha do associado, a seção **Dias n
 
 - **Quem já estava no sistema:** quem tinha box quando a feira passou a ter dias da banca ficou marcado em todos os dias de feira, desde o dia 1º daquele mês. Desmarque os dias em que ele não vai.
 - **Marcar um dia:** em **Dia da semana**, escolha o dia (aparece com o lugar de costume, como "Quinta · Estacionamento de Samambaia"). Em **A partir de**, deixe hoje ou escolha outra data. Toque em **Marcar dia**. Um dia já marcado não aparece de novo na escolha.
-- **Tirar um dia:** toque em **Encerrar** ao lado do dia e informe **Até**, o último dia em que ele vai. O dia sai da carteirinha depois dessa data, e o período fica guardado em **Dias encerrados**. Para ele voltar, marque o dia de novo com uma data depois do fim.
+- **Tirar um dia:** toque em **Encerrar** ao lado do dia e informe **Até**, o último dia em que ele vai. A tela explica o que vai acontecer antes de confirmar. O **último dia ainda vale**: quem encerra em 15/12 ainda vai no dia 15 e deixa de ir a partir do dia 16, saindo da carteirinha, da vitrine nesse dia e da cobrança por dia. Depois da última data, o período fica guardado em **Dias encerrados**.
+- **Marcou o encerramento errado:** enquanto o último dia ainda não passou (hoje ou depois), o dia aparece com o selo vermelho **Encerrado** e o botão **Desfazer encerramento**. Ao confirmar, o dia volta a valer sem data final. Não dá para desfazer se o dia já foi marcado de novo depois do fim (a tela diz a partir de quando) nem depois que o último dia passou; nesses casos, marque o dia de novo com uma data depois do fim.
 - **Mudança no meio do mês:** marque o dia novo com **A partir de** na data em que ele começa. Ex.: a Maria vai às quintas e, a partir de 19/04, também às segundas: marque **Segunda** a partir de 19/04.
 - **Associado novo:** ao cadastrar e vincular o box, marque também os dias dele. Sem dias marcados, a ficha avisa "Sem dias marcados".
 - **Não vai numa data:** quando o feirante avisa que não vai, em **Não vai nestas datas** escolha a **Data em que não vai** e toque em **Adicionar data**. Só dá para marcar hoje ou datas futuras em que ele vai. Para desfazer, toque em **Tirar** ao lado da data. A falta continua paga: a banca só sai da vitrine daquela data, e as reservas novas vão para a data seguinte dela.
@@ -223,6 +224,7 @@ A vitrine e as reservas seguem os dias de cada banca e o lugar de cada data.
 
   <img src="imagens/guias/cliente-reservar.png" alt="Reservar com a data e o lugar da retirada" width="216" height="750">
 
+- **Box na página "Sua reserva":** o link que o cliente recebe (`/reserva/CODIGO`) mostra a linha **Box**, com o número do box da banca no lugar da retirada. O sistema olha os boxes vinculados à banca **hoje**: se a Diretoria trocar o box antes da feira, o cliente vê o novo. Se a banca tiver mais de um box no lugar, aparecem todos ("Boxes: 1, 2"). Se a banca não tiver box nesse lugar, ou a feira daquela data foi para outro lugar, a linha não aparece. Reservas antigas, sem lugar, também não mostram o box.
 - **Banca sem dias marcados:** aparece em todas as datas e reserva para a próxima feira, como antes.
 - **Feira cancelada com reservas:** ao marcar a data como cancelada, a mensagem diz quantas reservas aquela data tinha. Nada muda nelas sozinho: o feirante vê o aviso em cada reserva para avisar o cliente, e o cliente vê "A feira deste dia foi cancelada" no link da reserva.
 
