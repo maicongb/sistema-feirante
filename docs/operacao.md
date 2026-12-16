@@ -2,14 +2,37 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 1.0 (S9) |
+| Versão | 1.1 (2026-12-16: seção 0, preparar o servidor do zero com `scripts/preparar-servidor.sh`; agendamento pelo script, com log em `/var/log/feira/`; comandos de cópia e alerta sem aspas em volta). Versão 1.0 (S9) |
 | Para quem | Quem cuida do servidor do piloto |
 | Base | `docs/s9-pendencias-e-operacao.md` (seções 6.5, 8 e 9), `docs/architecture.md` (3.3, 4.5, 4.6) |
 | Arquivos | `deploy/` (`docker-compose.yml`, `docker-compose.prod.yml`, `Caddyfile`, `.env.example`, `verificar-lgpd.sql`, `scripts/`, `testes/`) |
+| Guia para leigos | Escolha de servidor e domínio, com preços, e o passo a passo em linguagem simples: documento "Como colocar o sistema-feirante no ar com segurança" (fora do repositório) |
 
 > **O que está pronto e provado, e o que falta.** Os scripts abaixo são exercitados a cada mudança na CI (job `operacao`: implantação com proxy TLS, fumaça, backup, restauração a partir de um banco vazio, conferência LGPD) e foram executados no Docker local. **Falta o gate de piloto**: escolher o servidor, o domínio e quem recebe os alertas (variáveis do `.env`, sem mudar código) e repetir `scripts/verificar.sh` no servidor real.
 
 Os scripts são shell POSIX para um servidor Linux com Docker Compose v2.24+ e `curl`.
+
+## 0. Preparar o servidor do zero
+
+Para um VPS novo com Ubuntu ou Debian, com a sua chave SSH já cadastrada no root pelo painel do provedor. Tudo como root, uma vez:
+
+```sh
+apt-get update && apt-get install -y git
+git clone https://github.com/maicongb/sistema-feirante.git /opt/feira
+sh /opt/feira/deploy/scripts/preparar-servidor.sh preparar operador
+```
+
+O `preparar` atualiza o sistema, liga as atualizações automáticas de segurança (com reinício às 05:30 quando uma atualização pedir; os contêineres voltam sozinhos), acerta o fuso para `America/Sao_Paulo`, cria o usuário `operador` com a mesma chave SSH do root (e pede uma senha, que só vale para o `sudo`), liga 2 GB de swap (a primeira implantação compila o backend e o frontend no servidor), instala o Docker pelo instalador oficial, liga o firewall só com SSH, 80 e 443 e cria `/var/backups/feira` (700) e `/var/log/feira`, do `operador`. O repositório em `/opt/feira` passa a ser do `operador`.
+
+Depois:
+
+1. **Numa outra janela**, sem fechar a do root, confira que entra: `ssh operador@<IP>`.
+2. Deu certo? Feche o SSH para root e senha: `sudo sh /opt/feira/deploy/scripts/preparar-servidor.sh fechar-ssh operador`. O script recusa se o `operador` não tiver chave.
+3. Como `operador`, siga a seção 1.
+4. Depois da primeira implantação: `sudo sh /opt/feira/deploy/scripts/preparar-servidor.sh agendar operador` (seção 3).
+5. Para o gate (INC-03): `sudo sh /opt/feira/deploy/scripts/preparar-servidor.sh conferir` mostra portas abertas, firewall, SSH, atualizações automáticas, permissão do `.env` e relógio.
+
+Cada etapa pode ser repetida sem estragar nada. As portas que o Docker publica passam por fora do `ufw`; no sistema, só o proxy publica, e só a 80 e a 443. **DNS:** crie só o registro A do domínio, sem AAAA, enquanto a rede do Docker não tiver IPv6 (INC-01, `docs/gate-de-piloto.md`, seção 1, item 8).
 
 ## 1. Primeira implantação
 
@@ -34,12 +57,14 @@ Para testar o procedimento sem domínio, `FEIRA_DOMINIO=localhost` usa um certif
 
 ## 3. Backup
 
-`./scripts/backup.sh` grava `feira-<data>.dump` (`pg_dump -Fc`) em `FEIRA_BACKUP_DIR`, com soma SHA-256, permissão 600 (diretório 700), confere com `pg_restore --list` e apaga os mais velhos que `FEIRA_BACKUP_RETENCAO_DIAS` (14). Agende **04:30**, depois da anonimização das 03:30 e da rotina que apaga comprovantes vencidos às 03:45 (F2-S4, roda sozinha dentro do backend):
+`./scripts/backup.sh` grava `feira-<data>.dump` (`pg_dump -Fc`) em `FEIRA_BACKUP_DIR`, com soma SHA-256, permissão 600 (diretório 700), confere com `pg_restore --list` e apaga os mais velhos que `FEIRA_BACKUP_RETENCAO_DIAS` (14). Agende **04:30**, depois da anonimização das 03:30 e da rotina que apaga comprovantes vencidos às 03:45 (F2-S4, roda sozinha dentro do backend). O `scripts/preparar-servidor.sh agendar operador` (seção 0) grava em `/etc/cron.d/feira`, no horário do servidor, e roda o log em `/var/log/feira/` uma vez por semana:
 
 ```
-30 4 * * *  cd /opt/feira/deploy && ./scripts/backup.sh >> /var/log/feira-backup.log 2>&1
-45 4 * * *  cd /opt/feira/deploy && ./scripts/verificar-lgpd.sh >> /var/log/feira-lgpd.log 2>&1
+30 4 * * * operador cd /opt/feira/deploy && ./scripts/backup.sh >> /var/log/feira/backup.log 2>&1
+45 4 * * * operador cd /opt/feira/deploy && ./scripts/verificar-lgpd.sh >> /var/log/feira/lgpd.log 2>&1
 ```
+
+- **Comandos no `.env`:** escreva `FEIRA_BACKUP_COPIA_COMANDO` e `FEIRA_ALERTA_COMANDO` como estão, sem aspas em volta (por exemplo `FEIRA_BACKUP_COPIA_COMANDO=rclone copy "$1" destino:backups-feira/`). Aspas em volta da linha inteira também são aceitas: os scripts as tiram, como o Docker Compose.
 
 - **Cópia fora do servidor:** defina `FEIRA_BACKUP_COPIA_COMANDO` com o comando que envia o arquivo para outro lugar; ele recebe o caminho do `.dump.gpg` como `$1`. Sem cópia externa, um disco perdido leva os backups junto.
 - **A cópia sai sempre criptografada (SEG-09).** O `backup.sh` cifra o dump com a chave pública GPG de `FEIRA_BACKUP_CHAVE_PUBLICA` antes de chamar o comando de cópia e apaga o `.gpg` depois. Sem a chave, o backup local é feito, mas a cópia **não** sai e vem o alerta. Para criar a chave, **fora do servidor** (no computador de quem guarda os backups): `gpg --quick-generate-key "Backup da feira" default encrypt never` e `gpg --export --armor "Backup da feira" > backup-feira.pub.asc`; leve só o `.pub.asc` ao servidor (por exemplo `/opt/feira/deploy/backup-feira.pub.asc`) e aponte `FEIRA_BACKUP_CHAVE_PUBLICA` para ele. A chave privada (e a senha dela) fica com essa pessoa, nunca no servidor: perdida, as cópias externas não abrem mais.

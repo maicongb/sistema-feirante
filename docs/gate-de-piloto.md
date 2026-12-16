@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 1.3 (2026-12-14: seção 5 sem a frase de que o preço é só informativo, desatualizada desde a etapa 2 do Pix da banca). Versão 1.2 (2026-12-14: linha do teste do contador de vendas na seção 3, DC-1 de `docs/plano-contador-de-vendas.md`). Versão 1.1 (2026-12-12): seção 0 conferida de novo e seção 5 ajustada à Fase 2 completa |
+| Versão | 1.4 (2026-12-16: passos 1.1, 1.2 e 2.3 apontam para `scripts/preparar-servidor.sh`, seção 0 de `docs/operacao.md`). Versão 1.3 (2026-12-14: seção 5 sem a frase de que o preço é só informativo, desatualizada desde a etapa 2 do Pix da banca). Versão 1.2 (2026-12-14: linha do teste do contador de vendas na seção 3, DC-1 de `docs/plano-contador-de-vendas.md`). Versão 1.1 (2026-12-12): seção 0 conferida de novo e seção 5 ajustada à Fase 2 completa |
 | Base | `docs/operacao.md`, `docs/manual-diretoria.md`, `docs/s9-pendencias-e-operacao.md` (1.4, 6.5, 8, 9, 13), `docs/roadmap-fases.md` |
 | Natureza | Checklist de operação. Nenhum código novo. Marque cada item com data e responsável. |
 
@@ -21,8 +21,8 @@ As pendências da versão 1.0 estão resolvidas na `main`:
 
 ## 1. Servidor, domínio e TLS
 
-1. Servidor Linux com Docker e Compose v2.24+, `curl`, relógio sincronizado (NTP). Dimensionar com a medição de capacidade (`node e2e/desempenho/capacidade.mjs`: p95 de 68 a 244 ms com 100 simultâneas, num computador de desenvolvimento).
-2. Domínio com registro A/AAAA para o IP do servidor. Portas **80 e 443 abertas** (a 80 é necessária ao certificado automático). Nenhuma outra porta pública (o PostgreSQL não publica porta).
+1. Servidor Linux com Docker e Compose v2.24+, `curl`, relógio sincronizado (NTP). Num VPS novo, `scripts/preparar-servidor.sh preparar` e `fechar-ssh` fazem isso, mais firewall, SSH só com chave e atualizações automáticas (`docs/operacao.md`, seção 0). Dimensionar com a medição de capacidade (`node e2e/desempenho/capacidade.mjs`: p95 de 68 a 244 ms com 100 simultâneas, num computador de desenvolvimento).
+2. Domínio com registro A para o IP do servidor (AAAA só depois de ligar o IPv6 na rede do Docker, ver INC-01). Portas **80 e 443 abertas** (a 80 é necessária ao certificado automático). Nenhuma outra porta pública (o PostgreSQL não publica porta).
 3. `git clone` do repositório e, por garantia, `chmod +x deploy/scripts/*.sh`.
 4. `cd deploy && cp .env.example .env && chmod 600 .env`. Preencher, **sem copiar valores para chat, e-mail ou repositório**:
    - `FEIRA_DB_SENHA`, `FEIRA_JWT_SEGREDO` (≥ 32 caracteres), `FEIRA_PEPPER_PIN` (diferente do JWT), gerados aleatoriamente no servidor (`head -c 48 /dev/urandom | od -An -tx1 | tr -d ' \n'`).
@@ -40,7 +40,7 @@ As pendências da versão 1.0 estão resolvidas na `main`:
 
 1. **Definir a pessoa responsável pelos alertas** (decisão sua; ainda não existe) e o canal. Configurar `FEIRA_ALERTA_COMANDO` no `.env` (recebe o texto do alerta em `$1`). Testar: `FEIRA_ALERTA_COMANDO='...' sh -c 'echo teste'` no canal escolhido. Sem isso, falha de backup só aparece no log e no código de saída do `cron`.
 2. **Cópia de backup fora do servidor:** criar a chave GPG **fora do servidor** e levar só a parte pública (`docs/operacao.md`, seção 3), definir `FEIRA_BACKUP_CHAVE_PUBLICA` e `FEIRA_BACKUP_COPIA_COMANDO` (recebe o `.dump.gpg` em `$1`). Sem a chave, a cópia não sai e vem o alerta. Testar uma vez abrindo uma cópia com `gpg --decrypt` no computador que tem a chave privada. Sem cópia externa, um disco perdido leva os backups junto.
-3. Agendar no `cron` do servidor (horário do servidor; o relógio da rotina de anonimização é `America/Sao_Paulo`):
+3. Agendar no `cron` do servidor com `sudo sh deploy/scripts/preparar-servidor.sh agendar operador` (horário do servidor, que o `preparar` acerta para `America/Sao_Paulo`, o mesmo relógio da rotina de anonimização):
    - **03:30**: anonimização LGPD (já é automática, dentro do backend; nada a agendar).
    - **04:30**: `./scripts/backup.sh` (`pg_dump -Fc`, SHA-256, permissão 600, retenção de 14 dias).
    - **04:45**: `./scripts/verificar-lgpd.sh` (zero violações = rotinas em dia; senão alerta).

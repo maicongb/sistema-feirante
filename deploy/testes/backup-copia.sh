@@ -57,6 +57,21 @@ else
 fi
 [ -z "$(ls "$FEIRA_BACKUP_DIR"/*.gpg 2> /dev/null)" ] && ok "o .gpg temporário foi apagado" || falha "sobrou .gpg no servidor"
 
+echo "== Comando de cópia escrito no .env, com e sem aspas em volta =="
+# O backup do cron lê o comando do .env (não do ambiente). Com aspas simples em volta, como no exemplo antigo do
+# .env.example, o comando virava uma palavra só e falhava com "not found".
+for forma in sem-aspas aspas-simples; do
+  rm -rf "$FEIRA_BACKUP_DIR" "$DIR/fora" && mkdir -p "$DIR/fora"
+  comando='cp "$1" '"$DIR/fora/"
+  [ "$forma" = aspas-simples ] && comando="'$comando'"
+  printf 'FEIRA_BACKUP_CHAVE_PUBLICA=%s\nFEIRA_BACKUP_COPIA_COMANDO=%s\n' "$DIR/chave-publica.asc" "$comando" > "$FEIRA_ENV_FILE"
+  env -u FEIRA_BACKUP_COPIA_COMANDO -u FEIRA_BACKUP_CHAVE_PUBLICA sh "$RAIZ/deploy/scripts/backup.sh" > "$DIR/saida" 2>&1 \
+    || { cat "$DIR/saida" >&2; falha "backup.sh falhou com o comando no .env ($forma)"; }
+  ls "$DIR/fora"/feira-*.dump.gpg > /dev/null 2>&1 && ok "cópia saiu com o comando no .env ($forma)" \
+    || falha "a cópia não saiu com o comando no .env ($forma)"
+done
+: > "$FEIRA_ENV_FILE"
+
 echo "== Nenhum backup entra no git =="
 for arq in deploy/backups/feira-1.dump feira-2.dump deploy/feira-3.dump.gpg feira-4.dump.sha256; do
   git -C "$RAIZ" check-ignore -q "$arq" && ok "$arq ignorado" || falha "$arq não está no .gitignore"

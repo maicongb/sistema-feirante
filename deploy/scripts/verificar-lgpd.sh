@@ -1,6 +1,6 @@
 #!/bin/sh
 # Confere as invariantes das rotinas de reserva (deploy/verificar-lgpd.sql). Agendar uma vez por dia, depois das 04:30:
-#   45 4 * * *  cd /opt/feira/deploy && ./scripts/verificar-lgpd.sh >> /var/log/feira-lgpd.log 2>&1
+#   45 4 * * *  cd /opt/feira/deploy && ./scripts/verificar-lgpd.sh >> /var/log/feira/lgpd.log 2>&1
 # Sai com erro e avisa (FEIRA_ALERTA_COMANDO) se alguma rotina parou: reserva com dado pessoal além de 30 dias ou
 # reserva aberta com o prazo vencido. É só leitura.
 set -eu

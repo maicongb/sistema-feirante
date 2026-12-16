@@ -14,8 +14,10 @@ compose() {
 }
 
 # Lê uma variável do .env sem executá-lo (o arquivo tem segredos e não é shell).
+# Aspas simples ou duplas em volta do valor inteiro saem, como no Docker Compose: com elas, um comando como
+# FEIRA_BACKUP_COPIA_COMANDO='rclone copy "$1" destino:' viraria uma palavra só e falharia com "not found".
 valor_do_env() {
-  sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1
+  sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1 | sed -e "s/^'\([^']*\)'\$/\1/" -e 's/^"\([^"]*\)"$/\1/'
 }
 
 # SEG-01: confere os segredos do .env antes de subir. Recusa (sai com 2) valor vazio, que comece com "troque" ou

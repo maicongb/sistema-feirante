@@ -130,6 +130,8 @@ jobs:
       - run: sh deploy/testes/segredos.sh
       # SEG-09: a cópia do backup para fora sai criptografada com GPG, e backups não entram no git (sem Docker).
       - run: sh deploy/testes/backup-copia.sh
+      # Preparar o servidor: sintaxe, ajuda e recusa sem root (sem Docker; o script mexe no sistema e não roda aqui).
+      - run: sh deploy/testes/preparar-servidor.sh
       # Primeiro o backup/restauração (faz login da Diretoria); a fumaça por último, porque o teste do IP real
       # consome o limite de login do minuto.
       - run: sh deploy/testes/backup-restore.sh

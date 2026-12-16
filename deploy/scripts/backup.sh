@@ -1,6 +1,7 @@
 #!/bin/sh
 # Backup do banco (Arquitetura 3.3). Agendar no servidor às 04:30, depois da anonimização das 03:30, por exemplo:
-#   30 4 * * *  cd /opt/feira/deploy && ./scripts/backup.sh >> /var/log/feira-backup.log 2>&1
+#   30 4 * * *  cd /opt/feira/deploy && ./scripts/backup.sh >> /var/log/feira/backup.log 2>&1
+# (o preparar-servidor.sh agendar escreve isso em /etc/cron.d/feira)
 # Gera feira-<data>.dump (pg_dump -Fc) com soma SHA-256, permissão 600, e apaga os mais velhos que a retenção.
 # A cópia para fora do servidor (FEIRA_BACKUP_COPIA_COMANDO) sai SEMPRE criptografada com a chave pública GPG de
 # FEIRA_BACKUP_CHAVE_PUBLICA (SEG-09): sem a chave, a cópia não é feita. A chave privada fica fora do servidor.
