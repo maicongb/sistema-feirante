@@ -2,7 +2,9 @@
 
 Estado: **plano, nada construído.** Escrito em 17/12/2026 sobre a main em `3f55247`, a pedido dele ("se tiver mais de
 um box, como ficaria a funcionalidade do cartaz da banca, aparentemente só mostra 1 cartaz referente a uma feira").
-Construir só depois que ele escolher a opção (seção 6).
+**Decidido por ele em 17/12/2026 (seção 6):** opção A, uma folha por lugar; o feirante baixa e imprime as folhas da
+própria banca, e a Diretoria continua podendo imprimir as de uma feira inteira para quem pedir. Construir só com o sim
+dele.
 
 Código lido: `CartazService`, `CartazController`, `DiretorioDosAssociados.boxesComSetor`, `AgendaDasBancas`,
 `AgendaDaFeira.dias`, `VitrineService` (o "Onde encontrar"), `ReservaClienteService`; no frontend `cartaz.ts`,
@@ -33,7 +35,7 @@ Código lido: `CartazService`, `CartazController`, `DiretorioDosAssociados.boxes
 3. **A Diretoria não consegue imprimir "os cartazes de Samambaia"** para levar a uma feira: a lista é por banca, com
    tudo junto.
 
-## 2. Opção A: uma folha por lugar (recomendada)
+## 2. Opção A: uma folha por lugar (escolhida)
 
 Cada banca passa a ter **uma folha para cada lugar** onde tem box ou dia marcado. Todas com o **mesmo QR** (a página
 da banca, que já mostra todos os dias).
@@ -48,11 +50,19 @@ Exemplo, Horta da Maria (quinta em Samambaia, segunda no Estádio):
 | QR Code e endereço | QR Code e endereço |
 | *Também: quintas em Samambaia* (letra pequena, Q-2) | *Também: segundas no Estádio* (letra pequena, Q-2) |
 
-- **Feirante:** a tela **Cartaz da banca** mostra as folhas, uma embaixo da outra. No topo, a escolha **"Todos os
-  lugares"** (padrão) ou um lugar só. **Imprimir** imprime o que está na tela, uma folha por página.
-- **Diretoria:** **Cartazes das bancas** ganha a mesma escolha de lugar (Q-3). Escolhendo Samambaia, sai uma folha
-  de cada banca que vai a Samambaia, só com o box de lá: é o pacote para levar àquela feira. Na ficha do associado,
-  **Cartaz da banca** mostra as folhas dele, como o feirante vê.
+Quem imprime (decidido, Q-3): **os dois.** O feirante é quem sabe primeiro quando o box ou o dia mudou, e baixar o
+próprio cartaz na hora tira esse trabalho da Diretoria. Mas muitos feirantes não têm impressora ou têm pouca
+familiaridade com o celular; se só eles pudessem imprimir, algumas bancas ficariam sem cartaz.
+
+- **Feirante:** em **Banca > Cartaz da banca**, vê as folhas da própria banca, uma por lugar, uma embaixo da outra. No
+  topo, a escolha **"Todos os lugares"** (padrão) ou um lugar só. **Imprimir** imprime o que está na tela, uma folha
+  por página; **Salvar como PDF** na impressão guarda o arquivo para levar a uma gráfica ou mandar para alguém
+  imprimir. Ele só vê as folhas dele.
+- **Diretoria, para quem pedir:** na ficha do associado, **Cartaz da banca** mostra as folhas daquele feirante, igual
+  ao que ele vê, com a mesma escolha de lugar.
+- **Diretoria, uma feira inteira:** **Cartazes das bancas** ganha a escolha de lugar. Escolhendo Samambaia, sai a folha
+  de Samambaia de cada banca que vai lá, só com o box de lá, uma por página: é o pacote para levar àquela feira. Em
+  "Todos os lugares", sai tudo de todas as bancas, agrupado por lugar.
 - **Quem tem um lugar só, ou nenhum box:** fica igual a hoje, uma folha. Com dia e sem box naquele lugar, a folha mostra
   o dia e não mostra box. Com box e sem dia, mostra o box e não mostra dia.
 - **Dias com "a partir de" ou "até":** a folha mostra igual à página da banca ("Quintas, a partir de 05/01"). Mudanças
@@ -101,9 +111,9 @@ precisa) e os boxes também (`boxesComSetor`).
 
 | # | Pergunta | Recomendação |
 |---|---|---|
-| **Q-1** | Qual opção: **A** (uma folha por lugar), **B** (uma folha só, com o dia em cada linha) ou **C** (folha por lugar com QR do lugar)? | **A**: cada folha fala só do lugar onde fica colada e nunca passa de uma página |
-| **Q-2** | Na opção A, a folha mostra em letra pequena os outros lugares ("Também: segundas no Estádio")? | **Sim**: o cliente de Samambaia descobre que pode comprar na segunda também, sem confundir com o box dali |
-| **Q-3** | Na opção A, a Diretoria imprime os cartazes **por lugar** (todas as bancas de Samambaia de uma vez)? | **Sim**: é o jeito de levar os cartazes de uma feira de uma vez |
+| **Q-1** | Qual opção: **A** (uma folha por lugar), **B** (uma folha só, com o dia em cada linha) ou **C** (folha por lugar com QR do lugar)? | **Decidido em 17/12: A** |
+| **Q-2** | Na opção A, a folha mostra em letra pequena os outros lugares ("Também: segundas no Estádio")? | **Aberta.** Recomendo sim: o cliente de Samambaia descobre que pode comprar na segunda também, sem confundir com o box dali. Sem resposta, a construção segue com o "Também" |
+| **Q-3** | Quem imprime: só o feirante, só a Diretoria ou os dois? | **Decidido em 17/12: os dois.** O feirante baixa as folhas da própria banca; a Diretoria continua imprimindo as de uma feira inteira, e as de um feirante, para quem pedir |
 
 ## 7. Testes, guias e gate (opção A)
 
@@ -113,7 +123,7 @@ precisa) e os boxes também (`boxesComSetor`).
 |---|---|
 | `CartazIT` | Banca com box em 2 lugares e dias marcados: 2 folhas, cada uma com o box e os dias certos, na ordem da semana; banca com 1 lugar: 1 folha; dia sem box e box sem dia; banca oculta continua com folhas; `?localId=` traz só as bancas daquele lugar |
 | `cartaz.spec.ts` (unidade) | A folha mostra o lugar, os dias, o box e a linha "Também" |
-| `cartaz-feirante.spec.ts` e `cartazes-diretoria.spec.ts` | Escolha de lugar: "Todos os lugares" mostra todas as folhas; um lugar mostra só a dele |
+| `cartaz-feirante.spec.ts` e `cartazes-diretoria.spec.ts` | Escolha de lugar: "Todos os lugares" mostra todas as folhas; um lugar mostra só a dele. O feirante só recebe as folhas da própria banca; na Diretoria, com um lugar, só aparecem as bancas que vão lá, e "Todos os lugares" vem agrupado por lugar |
 | E2E `cartaz.spec.ts` | Na impressão, banca com 2 lugares sai em 2 páginas, cada uma com o QR inteiro; banca com 5 lugares não corta nenhum QR |
 | Telas dos guias | `feirante-cartaz` e `diretoria-cartazes` refeitas com a Horta da Maria em 2 lugares |
 
@@ -121,9 +131,9 @@ precisa) e os boxes também (`boxesComSetor`).
 
 | Documento | O que muda |
 |---|---|
-| `guia-do-feirante.md` | "Comece por aqui", passo 7, e seção 4: uma folha por lugar, escolher o lugar antes de imprimir |
-| `guia-da-associacao.md` | Seção 3: cartazes por lugar para levar a uma feira |
-| `manual-diretoria.md` | Seção 7 (cartazes) e seção 15 (feirante em vários lugares) |
+| `guia-do-feirante.md` | "Comece por aqui", passo 7, e seção 4: uma folha por lugar, escolher o lugar antes de imprimir; quando o box ou o dia mudar, imprimir de novo; sem impressora, salvar em PDF ou pedir à Diretoria |
+| `guia-da-associacao.md` | Seção 3: cartazes por lugar para levar a uma feira, e o cartaz de um feirante que pedir |
+| `manual-diretoria.md` | Seção 7 (cartazes: imprimir para quem pedir e por feira) e seção 15 (feirante em vários lugares) |
 | `gate-de-piloto.md` | Linha do cartaz (F2-S2): imprimir o cartaz de uma banca com 2 lugares e conferir as 2 folhas; ler os 2 QR |
 
 ## 8. Fora deste plano
@@ -136,6 +146,6 @@ precisa) e os boxes também (`boxesComSetor`).
 
 ## 9. Próximos passos
 
-1. Ele responde Q-1 a Q-3.
-2. O plano é ajustado com as respostas e, com o sim dele, vai para a `main`.
+1. Q-1 e Q-3 respondidas por ele em 17/12; Q-2 segue a recomendação se ele não disser outra coisa.
+2. Com o sim dele, o plano vai para a `main`.
 3. A construção é uma fatia só (backend, telas, testes, guias e PDFs), com o sim dele para levar à `main`.
