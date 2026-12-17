@@ -477,7 +477,14 @@ describe('acessibilidade (axe)', () => {
         b.expectOne('/api/v1/feirante/banca/cartaz').flush({
           bancaId: 3,
           nome: 'Banca de Maria',
-          boxes: [{ numero: 'A-3', setor: 'Verduras' }],
+          boxes: [
+            { numero: 'A-3', setor: 'Verduras', local: 'Estádio' },
+            { numero: '12', setor: 'Setor B', local: 'Samambaia' },
+          ],
+          folhas: [
+            { local: 'Estádio', dias: [{ diaSemana: 1 }], boxes: [{ numero: 'A-3', setor: 'Verduras', local: 'Estádio' }] },
+            { local: 'Samambaia', dias: [{ diaSemana: 4 }], boxes: [{ numero: '12', setor: 'Setor B', local: 'Samambaia' }] },
+          ],
           visivelNaVitrine: false,
         }),
       ),
@@ -486,8 +493,17 @@ describe('acessibilidade (axe)', () => {
     expect(
       await auditar(CartazesDiretoria, (b) =>
         b.expectOne('/api/v1/admin/cartazes').flush([
-          { bancaId: 3, nome: 'Banca de Maria', boxes: [{ numero: 'A-3', setor: 'Verduras' }], visivelNaVitrine: true },
-          { bancaId: 4, nome: 'Banca do Beto', boxes: [], visivelNaVitrine: false },
+          {
+            bancaId: 3,
+            nome: 'Banca de Maria',
+            boxes: [{ numero: 'A-3', setor: 'Verduras', local: 'Estádio' }],
+            folhas: [
+              { local: 'Estádio', dias: [{ diaSemana: 1 }], boxes: [{ numero: 'A-3', setor: 'Verduras', local: 'Estádio' }] },
+              { local: 'Samambaia', dias: [{ diaSemana: 4 }], boxes: [] },
+            ],
+            visivelNaVitrine: true,
+          },
+          { bancaId: 4, nome: 'Banca do Beto', boxes: [], folhas: [{ dias: [], boxes: [] }], visivelNaVitrine: false },
         ]),
       ),
     ).toEqual([]));

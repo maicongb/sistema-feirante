@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { botaoPorTexto, estabilizar, texto } from '../../../../testing/ajudas';
+import { botaoPorTexto, campoPorRotulo, estabilizar, texto } from '../../../../testing/ajudas';
 import { CartazDaBanca } from '../../../core/http/api.service';
 import { AVISO_FORA_DA_VITRINE_FEIRANTE, CartazFeirante } from './cartaz-feirante';
 
@@ -15,9 +15,31 @@ const cartaz = (extra: Partial<CartazDaBanca> = {}): CartazDaBanca => ({
   bancaId: 3,
   nome: 'Banca de Maria',
   boxes: [{ numero: 'A-3', setor: 'Verduras' }],
+  folhas: [{ dias: [], boxes: [{ numero: 'A-3', setor: 'Verduras' }] }],
   visivelNaVitrine: true,
   ...extra,
 });
+
+/** Segundas no Estádio e quintas em Samambaia: duas folhas. */
+const emDoisLugares = (): CartazDaBanca =>
+  cartaz({
+    boxes: [
+      { numero: '3', setor: 'Setor Central', local: 'Estacionamento do Estádio' },
+      { numero: '12', setor: 'Setor B', local: 'Estacionamento de Samambaia' },
+    ],
+    folhas: [
+      {
+        local: 'Estacionamento do Estádio',
+        dias: [{ diaSemana: 1 }],
+        boxes: [{ numero: '3', setor: 'Setor Central', local: 'Estacionamento do Estádio' }],
+      },
+      {
+        local: 'Estacionamento de Samambaia',
+        dias: [{ diaSemana: 4 }],
+        boxes: [{ numero: '12', setor: 'Setor B', local: 'Estacionamento de Samambaia' }],
+      },
+    ],
+  });
 
 async function abrir() {
   localStorage.clear();
@@ -74,5 +96,45 @@ describe('T-F13 cartaz da banca do feirante', () => {
     backend.expectOne(CARTAZ).flush(cartaz());
     await estabilizar(fixture);
     expect(texto(el)).toContain('Banca de Maria');
+  });
+
+  it('com um lugar só, uma folha e sem escolha de lugar', async () => {
+    const { fixture, el, backend } = await abrir();
+    backend.expectOne(CARTAZ).flush(cartaz());
+    await estabilizar(fixture);
+    expect(el.querySelectorAll('app-cartaz').length).toBe(1);
+    expect(el.querySelector('select')).toBeNull();
+  });
+
+  it('em dois lugares: uma folha por lugar em "Todos os lugares", e só a do lugar escolhido', async () => {
+    const { fixture, el, backend } = await abrir();
+    backend.expectOne(CARTAZ).flush(emDoisLugares());
+    await estabilizar(fixture);
+    const folhas = () =>
+      Array.from(el.querySelectorAll('app-cartaz article')).map((a) => a.getAttribute('aria-label'));
+    expect(folhas()).toEqual([
+      'Cartaz da banca Banca de Maria, Estacionamento do Estádio',
+      'Cartaz da banca Banca de Maria, Estacionamento de Samambaia',
+    ]);
+    const lugar = campoPorRotulo(el, 'Lugar') as unknown as HTMLSelectElement;
+    expect(Array.from(lugar.options).map((o) => o.textContent?.trim())).toEqual([
+      'Todos os lugares',
+      'Estacionamento do Estádio',
+      'Estacionamento de Samambaia',
+    ]);
+    // A escolha fica no bloco que a impressão esconde.
+    expect(lugar.closest('.controles')).not.toBeNull();
+
+    lugar.value = 'Estacionamento de Samambaia';
+    lugar.dispatchEvent(new Event('change'));
+    await estabilizar(fixture);
+    expect(folhas()).toEqual(['Cartaz da banca Banca de Maria, Estacionamento de Samambaia']);
+    expect(texto(el)).toContain('Box 12 · Setor B');
+    expect(texto(el)).not.toContain('Box 3 ·');
+
+    lugar.value = '';
+    lugar.dispatchEvent(new Event('change'));
+    await estabilizar(fixture);
+    expect(folhas().length).toBe(2);
   });
 });

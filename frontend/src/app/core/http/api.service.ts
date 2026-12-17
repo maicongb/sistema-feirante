@@ -550,9 +550,27 @@ export interface BancaResumo {
 export interface CartazDaBanca {
   bancaId: number;
   nome: string;
+  /** Todos os boxes, de todos os lugares (como antes das folhas). */
   boxes: BoxPublico[];
+  /** Uma folha por lugar, com os dias e os boxes da banca lá; sem lugar quando a banca não tem box nem dia. */
+  folhas: FolhaDoCartaz[];
   /** Fora da vitrine, quem lê o QR vê "Banca não encontrada" (RN-STA-05). */
   visivelNaVitrine: boolean;
+}
+
+/** Uma folha do cartaz: um lugar, os dias da banca lá e os boxes dela lá (docs/plano-cartaz-varios-lugares.md). */
+export interface FolhaDoCartaz {
+  local?: string;
+  dias: DiaDoCartaz[];
+  boxes: BoxPublico[];
+}
+
+export interface DiaDoCartaz {
+  /** ISO: 1 = segunda ... 7 = domingo. */
+  diaSemana: number;
+  /** Só quando o dia começa depois de hoje. */
+  desde?: string;
+  ate?: string;
 }
 
 export interface ProdutoDaBanca {

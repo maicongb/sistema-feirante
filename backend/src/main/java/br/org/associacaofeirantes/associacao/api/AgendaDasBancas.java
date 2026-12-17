@@ -3,6 +3,7 @@ package br.org.associacaofeirantes.associacao.api;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -23,6 +24,9 @@ public interface AgendaDasBancas {
 
     /** Os dias da semana em que o associado vai, com o lugar de costume, na ordem da semana. */
     List<DiaDaBanca> dias(long associadoId);
+
+    /** O mesmo de {@link #dias(long)} para vários associados, lendo o calendário uma vez (cartazes da Diretoria). */
+    Map<Long, List<DiaDaBanca>> dias(Collection<Long> associadoIds);
 
     /** Se a feira dessa data foi cancelada depois (DI-2). */
     boolean cancelada(LocalDate data);

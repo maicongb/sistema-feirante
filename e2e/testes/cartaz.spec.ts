@@ -6,7 +6,9 @@ import {
   criarSetor,
   entrarComoDiretoria,
   entrarComoFeirante,
+  novoNome,
   semRolagemLateral,
+  tokenDaDiretoria,
   tokenDoFeirante,
   vincularBox,
 } from './ajudas';
@@ -83,5 +85,65 @@ test.describe('Cartaz da banca com QR Code (F2-S2)', () => {
     await expect(page).toHaveURL(/\/diretoria\/cartazes$/);
     await expect(page.getByRole('heading', { name: 'Cartazes das bancas', level: 1 })).toBeVisible();
     await expect(page.getByRole('region', { name: `Cartaz de ${feirante.banca}` })).toBeVisible();
+  });
+
+  test('banca com box em dois lugares: uma folha por lugar, cada uma com o box de lá, e a escolha de lugar', async ({
+    page,
+    request,
+  }) => {
+    // Os dias de feira são globais e outros testes rodam junto, então este usa só boxes: sem dia marcado, a folha
+    // mostra o lugar e o box (a regra dos dias por lugar fica no CartazIT).
+    const headers = { Authorization: `Bearer ${await tokenDaDiretoria(request)}` };
+    const lugar = novoNome('Samambaia');
+    const r = await request.post('/api/v1/admin/lugares', { headers, data: { nome: lugar } });
+    expect(r.status(), 'cadastro do lugar pela API').toBe(201);
+    const { id: lugarId } = (await r.json()) as { id: number };
+    const feirante = await criarFeiranteComBanca(request);
+    const noPadrao = await criarBox(request, await criarSetor(request));
+    const noLugar = await criarBox(request, await criarSetor(request, undefined, lugarId));
+    await vincularBox(request, noPadrao, feirante.id);
+    await vincularBox(request, noLugar, feirante.id);
+
+    await entrarComoFeirante(page, feirante.telefone.mascarado, feirante.pin);
+    await expect(page).toHaveURL(/\/carteirinha$/);
+    await page.goto('/minha-banca/cartaz');
+    const folhas = page.getByRole('article', { name: `Cartaz da banca ${feirante.banca}` });
+    await expect(folhas).toHaveCount(2);
+    const doPadrao = page.getByRole('article', { name: `Cartaz da banca ${feirante.banca}, ${noPadrao.setor.local}` });
+    const doLugar = page.getByRole('article', { name: `Cartaz da banca ${feirante.banca}, ${lugar}` });
+    await expect(doPadrao).toContainText(`Box ${noPadrao.numero} · ${noPadrao.setor.nome}`);
+    await expect(doPadrao).not.toContainText(`Box ${noLugar.numero}`);
+    await expect(doPadrao).toContainText(`Também: ${lugar}`);
+    await expect(doLugar).toContainText(`Box ${noLugar.numero} · ${noLugar.setor.nome}`);
+    await expect(doLugar).not.toContainText(`Box ${noPadrao.numero}`);
+    await expect(doLugar.getByRole('img', { name: 'QR Code da página da banca' })).toBeVisible();
+    await semRolagemLateral(page);
+
+    // Na impressão, cada folha numa página, sem a escolha de lugar.
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.getByLabel('Lugar', { exact: true })).toBeHidden();
+    for (const folha of [doPadrao, doLugar]) {
+      await expect(folha.getByRole('img', { name: 'QR Code da página da banca' })).toBeVisible();
+      expect(await folha.evaluate((el) => getComputedStyle(el).breakAfter)).toBe('page');
+    }
+    await page.emulateMedia({ media: 'screen' });
+
+    // Escolhendo o lugar, fica só a folha de lá.
+    await page.getByLabel('Lugar', { exact: true }).selectOption({ label: lugar });
+    await expect(folhas).toHaveCount(1);
+    await expect(doLugar).toBeVisible();
+
+    // A Diretoria, escolhendo o mesmo lugar, imprime a folha de lá dessa banca.
+    await page.evaluate(() => localStorage.clear());
+    await page.context().clearCookies();
+    await entrarComoDiretoria(page);
+    await page.goto('/diretoria/cartazes');
+    await page.getByLabel('Lugar', { exact: true }).selectOption({ label: lugar });
+    await expect(page.getByRole('region', { name: `Cartaz de ${feirante.banca}, ${lugar}` })).toContainText(
+      `Box ${noLugar.numero}`,
+    );
+    await expect(page.getByRole('region', { name: `Cartaz de ${feirante.banca}, ${noPadrao.setor.local}` })).toHaveCount(
+      0,
+    );
   });
 });

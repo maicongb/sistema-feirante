@@ -3,6 +3,7 @@ package br.org.associacaofeirantes.feirante.web;
 import br.org.associacaofeirantes.associacao.api.DiretorioPublico.BoxPublico;
 import br.org.associacaofeirantes.feirante.service.CartazService;
 import br.org.associacaofeirantes.feirante.service.CartazService.CartazDaBanca;
+import br.org.associacaofeirantes.feirante.service.CartazService.Folha;
 import java.util.List;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -20,9 +21,11 @@ class CartazController {
         this.servico = servico;
     }
 
-    record CartazResposta(long bancaId, String nome, List<BoxPublico> boxes, boolean visivelNaVitrine) {
+    /** {@code folhas}: uma por lugar, com os dias e os boxes de lá; {@code boxes} continua com todos. */
+    record CartazResposta(long bancaId, String nome, List<BoxPublico> boxes, List<Folha> folhas,
+            boolean visivelNaVitrine) {
         static CartazResposta de(CartazDaBanca c) {
-            return new CartazResposta(c.bancaId(), c.nome(), c.boxes(), c.visivelNaVitrine());
+            return new CartazResposta(c.bancaId(), c.nome(), c.boxes(), c.folhas(), c.visivelNaVitrine());
         }
     }
 

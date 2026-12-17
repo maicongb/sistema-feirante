@@ -88,13 +88,38 @@ class AgendaDaFeira implements AgendaDasBancas {
     @Override
     @Transactional(readOnly = true)
     public List<DiaDaBanca> dias(long associadoId) {
+        return diasDe(participacoes.findAllByAssociadoIdOrderByDiaSemanaAscInicioAsc(associadoId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, List<DiaDaBanca>> dias(Collection<Long> associadoIds) {
+        Map<Long, List<DiaDaBanca>> resultado = new LinkedHashMap<>();
+        if (associadoIds.isEmpty()) {
+            return resultado;
+        }
+        Map<Long, List<Participacao>> porAssociado = participacoes
+                .findAllByAssociadoIdInOrderByDiaSemanaAscInicioAsc(associadoIds).stream()
+                .collect(Collectors.groupingBy(Participacao::associadoId, LinkedHashMap::new, Collectors.toList()));
         FeiraService.Calendario c = feira.calendario();
+        for (Long id : associadoIds) {
+            resultado.put(id, diasDe(c, porAssociado.getOrDefault(id, List.of())));
+        }
+        return resultado;
+    }
+
+    private List<DiaDaBanca> diasDe(List<Participacao> dele) {
+        return diasDe(feira.calendario(), dele);
+    }
+
+    /** {@code dele} na ordem do dia da semana e do início. */
+    private static List<DiaDaBanca> diasDe(FeiraService.Calendario c, List<Participacao> dele) {
         LocalDate hoje = c.agora().toLocalDate();
         Map<Integer, FeiraDia> ativos = new LinkedHashMap<>();
         c.ativos().forEach(d -> ativos.put(d.diaSemana(), d));
         // Um dia por dia da semana: o que vale hoje, ou o próximo a começar.
         Map<Integer, DiaDaBanca> porDia = new java.util.TreeMap<>();
-        for (Participacao p : participacoes.findAllByAssociadoIdOrderByDiaSemanaAscInicioAsc(associadoId)) {
+        for (Participacao p : dele) {
             FeiraDia dia = ativos.get((int) p.diaSemana());
             if (dia == null || !p.vigenteOuFutura(hoje) || porDia.containsKey((int) p.diaSemana())) {
                 continue;
