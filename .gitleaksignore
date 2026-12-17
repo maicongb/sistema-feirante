@@ -8,3 +8,7 @@
 # O primeiro é o commit na main; o segundo é o mesmo commit antes do rebase, na branch claude/pix-da-banca.
 529c7c84fdc6bf9107d69f074402be348c5643a3:backend/src/test/java/br/org/associacaofeirantes/feirante/PixDaBancaIT.java:generic-api-key:114
 dd1f45b29614fd79ccd4e0661726a20e2943f37d:backend/src/test/java/br/org/associacaofeirantes/feirante/PixDaBancaIT.java:generic-api-key:114
+
+# Aviso no celular (Web Push): o segredo de autenticação de 16 bytes usado em AvisoNoCelularIT é o exemplo público do
+# Apêndice A da RFC 8291, não um segredo do projeto. O commit é o da main que o introduziu.
+288cc5ba8f8a405ec18f5deadee1314181077216:backend/src/test/java/br/org/associacaofeirantes/shared/push/AvisoNoCelularIT.java:generic-api-key:38

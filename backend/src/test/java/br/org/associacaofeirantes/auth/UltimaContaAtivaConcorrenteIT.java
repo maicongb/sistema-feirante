@@ -41,7 +41,10 @@ class UltimaContaAtivaConcorrenteIT extends ContasBase {
                     throw new IllegalStateException(e);
                 }
             }).toList();
-            assertThat(status).containsExactlyInAnyOrder(204, 409);
+            // Uma desativação vale (204). A outra perde: 409 (a regra da última conta ativa) ou 401, se a primeira já
+            // tinha desativado a conta de quem a pediu antes de o token ser conferido. Nos dois casos sobra uma só ativa.
+            assertThat(status).containsOnlyOnce(204);
+            assertThat(status).filteredOn(s -> s != 204).singleElement().isIn(409, 401);
         } finally {
             pool.shutdownNow();
         }

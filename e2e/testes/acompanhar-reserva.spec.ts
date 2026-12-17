@@ -84,6 +84,7 @@ test.describe('Acompanhamento da reserva pelo cliente (F2-S9)', () => {
     expect(Object.keys(corpo).sort()).toEqual(
       [
         'banca',
+        'boxes',
         'codigo',
         'diaFeira',
         'disponivelAte',

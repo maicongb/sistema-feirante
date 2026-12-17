@@ -50,7 +50,10 @@ test.describe('PWA instalável e sem dado pessoal no cache', () => {
     await expect(page.getByText(feirante.telefone.mascarado)).toBeVisible();
     for (const rota of ['/produtos', '/minha-banca', '/reservas', '/mensalidades', '/comunicados', '/pendencias']) {
       await page.goto(rota);
-      await page.waitForLoadState('networkidle');
+      // Não dá para esperar a rede ficar parada (networkidle): as telas mantêm um canal ao vivo (SSE) aberto.
+      await page.waitForLoadState('load');
+      await expect(page.locator('h1').first()).toBeVisible();
+      await page.waitForTimeout(1_500); // dá tempo de a tela fazer as próprias buscas antes de olhar o cache
     }
 
     const urls = await page.evaluate(async () => {

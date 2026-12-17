@@ -29,7 +29,8 @@ const excecoes = (JSON.parse(readFileSync(join(__dirname, 'acessibilidade-exceco
 
 async function auditar(page: Page, rota: string, testInfo: import('@playwright/test').TestInfo): Promise<void> {
   await page.goto(rota);
-  await page.waitForLoadState('networkidle');
+  // Não dá para esperar a rede ficar parada (networkidle): as telas mantêm um canal ao vivo (SSE) aberto.
+  await page.waitForLoadState('load');
   await expect(page.locator('h1').first()).toBeVisible();
   await page.addScriptTag({ content: axeFonte });
   const resultado = await page.evaluate(async () => {
