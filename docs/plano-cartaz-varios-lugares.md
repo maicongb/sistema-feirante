@@ -1,0 +1,141 @@
+# Plano: cartaz da banca para quem tem box em mais de um lugar
+
+Estado: **plano, nada construído.** Escrito em 17/12/2026 sobre a main em `3f55247`, a pedido dele ("se tiver mais de
+um box, como ficaria a funcionalidade do cartaz da banca, aparentemente só mostra 1 cartaz referente a uma feira").
+Construir só depois que ele escolher a opção (seção 6).
+
+Código lido: `CartazService`, `CartazController`, `DiretorioDosAssociados.boxesComSetor`, `AgendaDasBancas`,
+`AgendaDaFeira.dias`, `VitrineService` (o "Onde encontrar"), `ReservaClienteService`; no frontend `cartaz.ts`,
+`cartaz-feirante.ts`, `cartazes-diretoria.ts`, `banca-publica.ts`, `reservar.ts`; os testes `CartazIT`,
+`cartaz.spec.ts` (E2E) e a tela `feirante-cartaz.png` dos guias.
+
+## 1. O que acontece hoje (conferido no código)
+
+- **Uma folha só por banca.** Tanto em **Banca > Cartaz da banca** (feirante) quanto em **Cartazes das bancas**
+  (Diretoria), cada banca gera um cartaz único.
+- **Todos os boxes na mesma folha**, um por linha, com o lugar: "Box 12 · Setor B · Estacionamento de Samambaia" e
+  "Box 3 · Setor Central · Estacionamento do Estádio" (é o que a tela do guia mostra). Vem de `boxesComSetor`, que
+  devolve todos os boxes vigentes do associado, de todos os lugares.
+- **Os dias não aparecem no cartaz.** O cliente que lê "Box 3 · Estádio" não sabe em que dia a banca está lá.
+- **Um QR Code só**, que leva à página pública da banca (`/bancas/{id}`). Essa página **já trata bem** vários lugares:
+  a seção "Onde encontrar" lista cada dia com o lugar, o box, "a partir de"/"até" e "Ver no mapa", e mostra a
+  "Próxima feira da banca".
+- **A reserva** vai sempre para a próxima data da banca (FI-S4, DI-9), que pode ser em outro lugar. A tela de reserva
+  mostra a data e o lugar antes de confirmar.
+
+### O que isso causa na feira
+
+1. **A mesma folha serve para todos os lugares.** Colada em Samambaia, ela também fala do Estádio, sem dizer o dia.
+   Quem lê pode achar que o Box 3 é ali.
+2. **Com muitos lugares a folha cresce.** Cada box com nome de lugar comprido ocupa duas linhas grandes. A conta
+   aproximada (nome, QR de 90 mm, instruções e cerca de 26 mm por box) indica que, a partir de 4 ou 5 lugares, o
+   cartaz passa de uma folha A4 e o QR pode cair na segunda página. **Estimativa, a conferir na construção.**
+3. **A Diretoria não consegue imprimir "os cartazes de Samambaia"** para levar a uma feira: a lista é por banca, com
+   tudo junto.
+
+## 2. Opção A: uma folha por lugar (recomendada)
+
+Cada banca passa a ter **uma folha para cada lugar** onde tem box ou dia marcado. Todas com o **mesmo QR** (a página
+da banca, que já mostra todos os dias).
+
+Exemplo, Horta da Maria (quinta em Samambaia, segunda no Estádio):
+
+| Folha 1 | Folha 2 |
+|---|---|
+| **Horta da Maria** | **Horta da Maria** |
+| Segundas · Estacionamento do Estádio | Quintas · Estacionamento de Samambaia |
+| Box 3 · Setor Central | Box 12 · Setor B |
+| QR Code e endereço | QR Code e endereço |
+| *Também: quintas em Samambaia* (letra pequena, Q-2) | *Também: segundas no Estádio* (letra pequena, Q-2) |
+
+- **Feirante:** a tela **Cartaz da banca** mostra as folhas, uma embaixo da outra. No topo, a escolha **"Todos os
+  lugares"** (padrão) ou um lugar só. **Imprimir** imprime o que está na tela, uma folha por página.
+- **Diretoria:** **Cartazes das bancas** ganha a mesma escolha de lugar (Q-3). Escolhendo Samambaia, sai uma folha
+  de cada banca que vai a Samambaia, só com o box de lá: é o pacote para levar àquela feira. Na ficha do associado,
+  **Cartaz da banca** mostra as folhas dele, como o feirante vê.
+- **Quem tem um lugar só, ou nenhum box:** fica igual a hoje, uma folha. Com dia e sem box naquele lugar, a folha mostra
+  o dia e não mostra box. Com box e sem dia, mostra o box e não mostra dia.
+- **Dias com "a partir de" ou "até":** a folha mostra igual à página da banca ("Quintas, a partir de 05/01"). Mudanças
+  de uma data só (feira cancelada, "não vai nesta data", feira em outro lugar) **não vão para o papel**, porque o
+  papel fica colado semanas; elas aparecem na página que o QR abre.
+- **Prós:** cada folha fala só do lugar onde está colada, com o dia; nunca passa de uma página; a Diretoria imprime
+  por feira.
+- **Contras:** mais folhas para imprimir; quando a Diretoria muda o dia ou o box, a folha antiga fica errada (hoje
+  também fica).
+
+## 3. Opção B: uma folha só, mais clara
+
+Continua **uma folha por banca**, mas cada linha passa a ter o dia: "Seg · Estádio · Box 3 · Setor Central" e
+"Qui · Samambaia · Box 12 · Setor B". Com mais de 3 linhas a letra diminui, para caber sempre em uma página.
+
+- **Prós:** a menor mudança; uma folha só; quem lê em Samambaia descobre que a banca também vai ao Estádio.
+- **Contras:** a folha colada em Samambaia continua falando dos outros lugares; com muitos lugares a letra fica menor
+  e pior de ler a 1 m; a Diretoria continua sem imprimir por feira.
+
+## 4. Opção C: uma folha por lugar, com QR do lugar (não recomendada agora)
+
+Como a A, mas o QR de cada folha leva a `/bancas/{id}?lugar={id}`, e a página da banca abre destacando aquele lugar.
+
+- **Prós:** quem lê em Samambaia vê primeiro Samambaia.
+- **Contras:** mais trabalho; a reserva continua indo para a **próxima data da banca**, que pode ser em outro lugar,
+  então o destaque pode confundir; e um QR impresso com um lugar que depois for desativado leva a uma página que
+  precisa saber lidar com isso. Só faz sentido junto com "o cliente escolhe a data da reserva" (seção 8).
+
+## 5. O que muda por dentro (para a opção A)
+
+**Nenhuma migration.** Os dias já existem (`AgendaDasBancas.dias`, que não depende da visibilidade, como o cartaz
+precisa) e os boxes também (`boxesComSetor`).
+
+| Parte | Hoje | Com a opção A |
+|---|---|---|
+| `CartazService.CartazDaBanca` | `bancaId`, `nome`, `boxes`, `visivelNaVitrine` | + `folhas`: uma por lugar, cada uma com `local`, `dias` (dia da semana, desde, até) e `boxes` daquele lugar, na ordem da semana; lugares sem dia no fim |
+| Dias de várias bancas | `dias(associadoId)`, um associado por vez | Na lista da Diretoria, uma versão para vários associados de uma vez, para não ler o calendário uma vez por banca |
+| `GET /feirante/banca/cartaz` e `GET /admin/cartazes` | `{ bancaId, nome, boxes, visivelNaVitrine }` | + `folhas`. `GET /admin/cartazes` aceita `?localId=` para trazer só a folha daquele lugar de cada banca que vai lá |
+| `cartaz.ts` | Desenha uma folha com todos os boxes | Desenha uma folha (um lugar). O QR e o endereço não mudam |
+| `cartaz-feirante.ts` | Uma folha | Escolha de lugar e uma folha por lugar escolhido |
+| `cartazes-diretoria.ts` | Uma folha por banca | Escolha de lugar; com lugar, só as bancas que vão lá |
+
+`boxes` continua na resposta por enquanto, para não quebrar nada no meio da troca, e sai depois.
+
+## 6. Perguntas para ele
+
+| # | Pergunta | Recomendação |
+|---|---|---|
+| **Q-1** | Qual opção: **A** (uma folha por lugar), **B** (uma folha só, com o dia em cada linha) ou **C** (folha por lugar com QR do lugar)? | **A**: cada folha fala só do lugar onde fica colada e nunca passa de uma página |
+| **Q-2** | Na opção A, a folha mostra em letra pequena os outros lugares ("Também: segundas no Estádio")? | **Sim**: o cliente de Samambaia descobre que pode comprar na segunda também, sem confundir com o box dali |
+| **Q-3** | Na opção A, a Diretoria imprime os cartazes **por lugar** (todas as bancas de Samambaia de uma vez)? | **Sim**: é o jeito de levar os cartazes de uma feira de uma vez |
+
+## 7. Testes, guias e gate (opção A)
+
+**Testes**
+
+| Onde | O que conferir |
+|---|---|
+| `CartazIT` | Banca com box em 2 lugares e dias marcados: 2 folhas, cada uma com o box e os dias certos, na ordem da semana; banca com 1 lugar: 1 folha; dia sem box e box sem dia; banca oculta continua com folhas; `?localId=` traz só as bancas daquele lugar |
+| `cartaz.spec.ts` (unidade) | A folha mostra o lugar, os dias, o box e a linha "Também" |
+| `cartaz-feirante.spec.ts` e `cartazes-diretoria.spec.ts` | Escolha de lugar: "Todos os lugares" mostra todas as folhas; um lugar mostra só a dele |
+| E2E `cartaz.spec.ts` | Na impressão, banca com 2 lugares sai em 2 páginas, cada uma com o QR inteiro; banca com 5 lugares não corta nenhum QR |
+| Telas dos guias | `feirante-cartaz` e `diretoria-cartazes` refeitas com a Horta da Maria em 2 lugares |
+
+**Guias** (com os PDFs refeitos)
+
+| Documento | O que muda |
+|---|---|
+| `guia-do-feirante.md` | "Comece por aqui", passo 7, e seção 4: uma folha por lugar, escolher o lugar antes de imprimir |
+| `guia-da-associacao.md` | Seção 3: cartazes por lugar para levar a uma feira |
+| `manual-diretoria.md` | Seção 7 (cartazes) e seção 15 (feirante em vários lugares) |
+| `gate-de-piloto.md` | Linha do cartaz (F2-S2): imprimir o cartaz de uma banca com 2 lugares e conferir as 2 folhas; ler os 2 QR |
+
+## 8. Fora deste plano
+
+- **O cliente escolher a data da reserva.** Hoje a reserva vai para a próxima data da banca. Quem lê o QR em
+  Samambaia na quinta à noite reserva para a segunda no Estádio, se essa for a próxima. A tela de reserva mostra a data
+  e o lugar antes de confirmar, então o cliente vê, mas não escolhe. Mudar isso é outro trabalho, e é o que daria
+  sentido à opção C.
+- Avisar o feirante quando o cartaz impresso ficou velho (mudou dia ou box).
+
+## 9. Próximos passos
+
+1. Ele responde Q-1 a Q-3.
+2. O plano é ajustado com as respostas e, com o sim dele, vai para a `main`.
+3. A construção é uma fatia só (backend, telas, testes, guias e PDFs), com o sim dele para levar à `main`.
