@@ -9,6 +9,7 @@ import br.org.associacaofeirantes.associacao.repository.AusenciaRepository;
 import br.org.associacaofeirantes.associacao.repository.FeiraDiaRepository;
 import br.org.associacaofeirantes.associacao.repository.LocalFeiraRepository;
 import br.org.associacaofeirantes.associacao.repository.ParticipacaoRepository;
+import br.org.associacaofeirantes.shared.aovivo.AvisosDaVitrine;
 import br.org.associacaofeirantes.shared.auditoria.AuditoriaService;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
 import java.time.Clock;
@@ -42,10 +43,12 @@ public class DiasDaBancaService {
     private final LocalFeiraRepository lugares;
     private final AuditoriaService auditoria;
     private final Clock relogio;
+    private final AvisosDaVitrine vitrine;
 
     DiasDaBancaService(AssociadoRepository associados, ParticipacaoRepository participacoes,
             AusenciaRepository ausencias, FeiraDiaRepository dias, LocalFeiraRepository lugares,
-            AuditoriaService auditoria, Clock relogio) {
+            AuditoriaService auditoria, Clock relogio,
+            AvisosDaVitrine vitrine) {
         this.associados = associados;
         this.participacoes = participacoes;
         this.ausencias = ausencias;
@@ -53,6 +56,7 @@ public class DiasDaBancaService {
         this.lugares = lugares;
         this.auditoria = auditoria;
         this.relogio = relogio;
+        this.vitrine = vitrine;
     }
 
     /** Um dia da banca com o lugar de costume daquele dia (pode faltar se o dia de feira foi desativado). */
@@ -86,6 +90,7 @@ public class DiasDaBancaService {
                     "Este dia já está marcado para o associado. Para mudar a data, encerre o dia e marque de novo.");
         }
         Participacao p = participacoes.saveAndFlush(Participacao.nova(associadoId, diaSemana, desde));
+        vitrine.mudouParaTodas();
         auditoria.registrar("participacao", p.id(), "DIA_DA_BANCA_MARCADO", autorUsuarioId,
                 Map.of("associadoId", associadoId, "diaSemana", diaSemana, "inicio", desde.toString()));
         return new DiaDaBanca(p, dia, dia.localId() == null ? null : lugares.findById(dia.localId()).orElse(null));
@@ -107,6 +112,7 @@ public class DiasDaBancaService {
         }
         p.encerrar(fim);
         participacoes.saveAndFlush(p);
+        vitrine.mudouParaTodas();
         auditoria.registrar("participacao", p.id(), "DIA_DA_BANCA_ENCERRADO", autorUsuarioId,
                 Map.of("associadoId", associadoId, "diaSemana", p.diaSemana(), "fim", fim.toString()));
         return comLugar(List.of(p)).getFirst();
@@ -141,6 +147,7 @@ public class DiasDaBancaService {
         }
         p.reabrir();
         participacoes.saveAndFlush(p);
+        vitrine.mudouParaTodas();
         auditoria.registrar("participacao", p.id(), "DIA_DA_BANCA_REABERTO", autorUsuarioId,
                 Map.of("associadoId", associadoId, "diaSemana", p.diaSemana(), "fimAnterior", fimAnterior.toString()));
         return comLugar(List.of(p)).getFirst();
@@ -174,6 +181,7 @@ public class DiasDaBancaService {
                     "Esta data já está marcada como \"não vai\".");
         }
         Ausencia a = ausencias.saveAndFlush(Ausencia.nova(associadoId, data, autorUsuarioId, Instant.now(relogio)));
+        vitrine.mudouParaTodas();
         auditoria.registrar("ausencia", a.id(), "AUSENCIA_MARCADA", autorUsuarioId,
                 Map.of("associadoId", associadoId, "data", data.toString()));
         return a;
@@ -190,6 +198,7 @@ public class DiasDaBancaService {
         }
         ausencias.delete(a);
         ausencias.flush();
+        vitrine.mudouParaTodas();
         auditoria.registrar("ausencia", ausenciaId, "AUSENCIA_APAGADA", autorUsuarioId,
                 Map.of("associadoId", associadoId, "data", a.data().toString()));
     }

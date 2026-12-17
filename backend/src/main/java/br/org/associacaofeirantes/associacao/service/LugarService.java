@@ -7,6 +7,7 @@ import br.org.associacaofeirantes.associacao.domain.TipoExcecao;
 import br.org.associacaofeirantes.associacao.repository.FeiraDataExcecaoRepository;
 import br.org.associacaofeirantes.associacao.repository.FeiraDiaRepository;
 import br.org.associacaofeirantes.associacao.repository.LocalFeiraRepository;
+import br.org.associacaofeirantes.shared.aovivo.AvisosDaVitrine;
 import br.org.associacaofeirantes.shared.auditoria.AuditoriaService;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
 import java.math.BigDecimal;
@@ -32,14 +33,17 @@ public class LugarService {
     private final FeiraDiaRepository dias;
     private final AuditoriaService auditoria;
     private final Clock relogio;
+    private final AvisosDaVitrine vitrine;
 
     LugarService(LocalFeiraRepository lugares, FeiraDataExcecaoRepository excecoes, FeiraDiaRepository dias,
-            AuditoriaService auditoria, Clock relogio) {
+            AuditoriaService auditoria, Clock relogio,
+            AvisosDaVitrine vitrine) {
         this.lugares = lugares;
         this.excecoes = excecoes;
         this.dias = dias;
         this.auditoria = auditoria;
         this.relogio = relogio;
+        this.vitrine = vitrine;
     }
 
     @Transactional(readOnly = true)
@@ -85,6 +89,7 @@ public class LugarService {
         }
         l.alterar(nomeLimpo, limpo(endereco), novoAtivo, Instant.now(relogio));
         lugares.saveAndFlush(l);
+        vitrine.mudouParaTodas();
         auditoria.registrar("local_feira", l.id(), "LUGAR_EDITADO", autorUsuarioId, Map.of("ativo", novoAtivo));
         return l;
     }
@@ -144,6 +149,7 @@ public class LugarService {
         }
         FeiraDataExcecao e = excecoes.saveAndFlush(FeiraDataExcecao.nova(data, t, localId, limpo(motivo),
                 autorUsuarioId, Instant.now(relogio)));
+        vitrine.mudouParaTodas();
         auditoria.registrar("feira_data_excecao", e.id(), t == TipoExcecao.CANCELADA ? "FEIRA_CANCELADA_NA_DATA"
                 : "FEIRA_EM_OUTRO_LUGAR_NA_DATA", autorUsuarioId, Map.of("data", data.toString()));
         return e;
@@ -155,6 +161,7 @@ public class LugarService {
                 .orElseThrow(() -> NegocioException.naoEncontrado("Mudança não encontrada."));
         excecoes.delete(e);
         excecoes.flush();
+        vitrine.mudouParaTodas();
         auditoria.registrar("feira_data_excecao", id, "MUDANCA_DE_DATA_APAGADA", autorUsuarioId,
                 Map.of("data", e.data().toString()));
     }

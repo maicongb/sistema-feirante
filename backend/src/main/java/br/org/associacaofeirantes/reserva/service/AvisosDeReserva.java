@@ -2,6 +2,7 @@ package br.org.associacaofeirantes.reserva.service;
 
 import br.org.associacaofeirantes.shared.aovivo.AvisoAoVivo;
 import br.org.associacaofeirantes.shared.aovivo.Topicos;
+import br.org.associacaofeirantes.shared.push.AvisoDePush;
 import org.springframework.context.ApplicationEventPublisher;
 
 /**
@@ -19,8 +20,12 @@ final class AvisosDeReserva {
         eventos.publishEvent(AvisoAoVivo.reservaMudou(Topicos.reserva(codigo)));
     }
 
-    /** Reserva nova: só a banca, porque o cliente ainda nem abriu a tela de acompanhamento. */
+    /**
+     * Reserva nova: só a banca, porque o cliente ainda nem abriu a tela de acompanhamento. Quem está com o app fechado
+     * recebe também o aviso no celular (sem nenhum dado da reserva).
+     */
     static void nova(ApplicationEventPublisher eventos, long associadoId) {
         eventos.publishEvent(AvisoAoVivo.reservaMudou(Topicos.feirante(associadoId)));
+        eventos.publishEvent(new AvisoDePush(associadoId));
     }
 }

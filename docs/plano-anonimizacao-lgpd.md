@@ -25,6 +25,7 @@ segurança (`docs/correcoes-revisao-seguranca.md`, seção 4, e CR-5). As quatro
 | Pix da banca | `banca.pix_chave`, `pix_titular`, `pix_cidade` | Apagados (a chave é CPF, telefone ou e-mail da pessoa) |
 | Produtos | `produto.foto_arquivo_id`, `descricao_curta` | Fotos apagadas (podem mostrar a pessoa), produtos inativos. Nome e preço ficam (não são da pessoa) |
 | Leitura de comunicados | `comunicado_leitura` | Linhas apagadas (não servem para nada depois) |
+| Aparelhos do aviso no celular | `inscricao_push` (V21, `docs/plano-aviso-no-celular.md`) | Linhas apagadas (o endereço do serviço de push identifica o aparelho). A rotina de anonimização, quando for feita, precisa incluir este `DELETE`; a linha também some com o associado (`ON DELETE CASCADE`) |
 | Motivo de mudança de status | `associado_status_hist.motivo` | Texto apagado; a linha (data, status, quem mudou) fica como auditoria |
 | Cobrança | `lancamento`, `lancamento_item` | **Fica** (seção 3). O comprovante segue a regra dos 90 dias |
 | Dias, boxes e faltas | `box_vinculo`, participação e ausência | Ficam: só têm o número do associado e explicam como cada mensalidade foi calculada |

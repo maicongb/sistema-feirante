@@ -3,7 +3,9 @@ import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@a
 import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 import { AoVivo, OpcoesDoCanal } from '../../../core/ao-vivo/ao-vivo';
+import { SomDeAviso } from '../../../core/ao-vivo/som-de-aviso';
 import { SessaoService } from '../../../core/auth/sessao.service';
 import { ConexaoService } from '../../../core/conexao.service';
 import { ReservaDoFeirante } from '../../../core/http/api.service';
@@ -168,6 +170,43 @@ describe('reservas ao vivo', () => {
     botaoPorTexto(el, 'Entendi').click();
     await assentar();
     expect(el.querySelector('.nova')).toBeNull();
+  });
+
+  it('toca o som só quando chega reserva nova (nunca na primeira carga) e respeita o botão de silenciar', async () => {
+    const { backend, el, assentar } = await abrir(Reservas);
+    const som = TestBed.inject(SomDeAviso);
+    const tocar = vi.spyOn(som, 'tocar').mockImplementation(() => undefined);
+    (await pedido(backend, '/api/v1/feirante/reservas')).flush([reserva(1)]);
+    await assentar();
+    expect(tocar).not.toHaveBeenCalled();
+
+    // Aviso sem reserva nova (outra mudança): nada de som.
+    canais[0].aoBuscar();
+    (await pedido(backend, '/api/v1/feirante/reservas')).flush([reserva(1)]);
+    await assentar();
+    expect(tocar).not.toHaveBeenCalled();
+
+    canais[0].aoBuscar();
+    (await pedido(backend, '/api/v1/feirante/reservas')).flush([reserva(1), reserva(2)]);
+    await assentar();
+    expect(tocar).toHaveBeenCalledTimes(1);
+
+    expect(texto(el)).toContain('Som e vibração: ligado');
+    expect(el.querySelector('button.som')?.getAttribute('aria-pressed')).toBe('true');
+    vi.spyOn(som, 'preparar').mockImplementation(() => undefined);
+    botaoPorTexto(el, 'Som e vibração').click();
+    await assentar();
+    expect(texto(el)).toContain('Som e vibração: desligado');
+    expect(el.querySelector('button.som')?.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('o primeiro toque na tela prepara o áudio', async () => {
+    const { backend, el, assentar } = await abrir(Reservas);
+    const preparar = vi.spyOn(TestBed.inject(SomDeAviso), 'preparar').mockImplementation(() => undefined);
+    (await pedido(backend, '/api/v1/feirante/reservas')).flush([reserva(1)]);
+    await assentar();
+    el.querySelector('main')!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(preparar).toHaveBeenCalled();
   });
 
   it('se a busca do aviso falhar, a lista de agora fica e nenhum erro aparece', async () => {

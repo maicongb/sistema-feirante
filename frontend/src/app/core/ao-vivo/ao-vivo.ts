@@ -86,19 +86,24 @@ export class AoVivo {
   private readonly conexao = inject(ConexaoService);
 
   /**
-   * Vitrine ao vivo: avisa quando um produto de alguma banca fica disponível ou indisponível (o aviso só leva o id da
-   * banca). Sem canal, a tela consulta a cada 30 s, com atraso aleatório para muita gente não bater junto.
+   * Vitrine ao vivo: avisa quando algo que o cliente vê mudou (produto, preço, foto, dados da banca, banca oculta, dias
+   * e lugar da feira, box). O aviso só leva o id da banca, ou nada quando a mudança vale para todas: aí toda tela
+   * busca de novo e {@code deveBuscar} nem é consultado. Sem canal, a tela consulta a cada 30 s, com atraso aleatório
+   * para muita gente não bater junto.
    */
   abrirVitrine(
     aoBuscar: () => void,
-    deveBuscar?: (bancaId: number | null) => boolean,
+    deveBuscar?: (bancaId: number) => boolean,
   ): CanalAberto {
     return this.abrir({
       url: '/api/v1/public/vitrine/eventos',
       comToken: false,
       aoBuscar,
       deveBuscar: deveBuscar
-        ? (_evento, dados) => deveBuscar((dados as { bancaId?: number } | null)?.bancaId ?? null)
+        ? (_evento, dados) => {
+            const bancaId = (dados as { bancaId?: number } | null)?.bancaId;
+            return typeof bancaId !== 'number' || deveBuscar(bancaId);
+          }
         : undefined,
       consultaMs: CONSULTA_DA_VITRINE_MS,
       jitterMs: ATRASO_DA_VITRINE_MS,

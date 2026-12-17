@@ -13,12 +13,18 @@ let canais: OpcoesDoCanal[] = [];
 let fechados = 0;
 const aoVivoFalso = {
   abrir: (o: OpcoesDoCanal) => (canais.push(o), { fechar: () => fechados++ }),
-  abrirVitrine: (aoBuscar: () => void, deveBuscar?: (bancaId: number | null) => boolean) => {
+  abrirVitrine: (aoBuscar: () => void, deveBuscar?: (bancaId: number) => boolean) => {
     const o: OpcoesDoCanal = {
       url: '/api/v1/public/vitrine/eventos',
       comToken: false,
       aoBuscar,
-      deveBuscar: deveBuscar ? (_e, d) => deveBuscar((d as { bancaId?: number } | null)?.bancaId ?? null) : undefined,
+      // Igual ao AoVivo de verdade: aviso sem bancaId vale para todas as telas.
+      deveBuscar: deveBuscar
+        ? (_e, d) => {
+            const id = (d as { bancaId?: number } | null)?.bancaId;
+            return typeof id !== 'number' || deveBuscar(id);
+          }
+        : undefined,
       consultaMs: 30_000,
     };
     canais.push(o);
@@ -131,6 +137,21 @@ describe('descreverMudancas (banca aberta)', () => {
     expect(descreverMudancas(antes, depois)).toBe('Tomate ficou indisponível. Couve voltou.');
     expect(descreverMudancas(antes, antes)).toBe('');
   });
+
+  it('diz preço que mudou, produto novo e produto que saiu', () => {
+    const comPreco = (id: number, nome: string, preco?: number) => ({
+      ...p(id, nome, true),
+      ...(preco === undefined ? {} : { preco, unidade: 'KG' as const }),
+    });
+    const antes = [comPreco(1, 'Tomate', 8.5), comPreco(2, 'Couve'), comPreco(3, 'Alface', 3)];
+    const depois = [comPreco(1, 'Tomate', 9), comPreco(2, 'Couve', 4), comPreco(4, 'Pimentão', 6)];
+    expect(descreverMudancas(antes, depois)).toBe(
+      'Tomate: de R$ 8,50 o kg para R$ 9,00 o kg. Couve agora custa R$ 4,00 o kg. Pimentão é novo na banca. Alface saiu da banca.',
+    );
+    expect(descreverMudancas([comPreco(1, 'Tomate', 8.5)], [comPreco(1, 'Tomate')])).toBe(
+      'Tomate ficou sem preço informado.',
+    );
+  });
 });
 
 describe('reservar ao vivo', () => {
@@ -172,8 +193,8 @@ describe('reservar ao vivo', () => {
     digitar(el, 'Seu nome', 'Joana Souza');
 
     // Aviso de outra banca não interessa.
-    expect(canais[0].deveBuscar?.('disponibilidade-mudou', { bancaId: 9 })).toBe(false);
-    expect(canais[0].deveBuscar?.('disponibilidade-mudou', { bancaId: 5 })).toBe(true);
+    expect(canais[0].deveBuscar?.('vitrine-mudou', { bancaId: 9 })).toBe(false);
+    expect(canais[0].deveBuscar?.('vitrine-mudou', { bancaId: 5 })).toBe(true);
 
     canais[0].aoBuscar();
     (await pedido(backend, '/api/v1/public/bancas/5')).flush({
@@ -189,5 +210,104 @@ describe('reservar ao vivo', () => {
     expect(valores).toContain('Joana Souza');
     expect(valores).toContain('1 kg');
     expect(valores).not.toContain('2 kg');
+  });
+
+  it('aviso para todas as bancas (feira cancelada, dias, box) também busca de novo', async () => {
+    await abrir();
+    expect(canais[0].deveBuscar?.('vitrine-mudou', {})).toBe(true);
+    expect(canais[0].deveBuscar?.('vitrine-mudou', { bancaId: 9 })).toBe(false);
+  });
+
+  describe('com preço em número', () => {
+    const PRECIFICADA = {
+      ...BANCA,
+      produtos: [
+        { id: 1, nome: 'Tomate', categoria: 'Hortifrúti', disponivel: true, preco: 8.5, unidade: 'KG' },
+        { id: 3, nome: 'Alface', categoria: 'Hortifrúti', disponivel: true, preco: 3, unidade: 'MACO' },
+      ],
+    };
+
+    async function abrirComPreco() {
+      const ctx = await abrir();
+      canais[0].aoBuscar();
+      (await pedido(ctx.backend, '/api/v1/public/bancas/5')).flush(PRECIFICADA);
+      await ctx.assentar();
+      digitar(ctx.el, 'Quantidade de Tomate (kg)', '2');
+      digitar(ctx.el, 'Quantidade de Alface (maços)', '3');
+      digitar(ctx.el, 'Seu nome', 'Joana Souza');
+      await ctx.assentar();
+      return ctx;
+    }
+
+    it('preço que mudou: entra na hora, o total se refaz, a tela avisa e o digitado fica', async () => {
+      const { el, assentar, backend } = await abrirComPreco();
+      expect(texto(el)).toContain('Total estimado');
+      expect(texto(el)).toContain('R$ 26,00');
+
+      canais[0].aoBuscar();
+      (await pedido(backend, '/api/v1/public/bancas/5')).flush({
+        ...PRECIFICADA,
+        produtos: [{ ...PRECIFICADA.produtos[0], preco: 9 }, PRECIFICADA.produtos[1]],
+      });
+      await assentar();
+      expect(texto(el)).toContain('O preço de Tomate mudou de R$ 8,50 o kg para R$ 9,00 o kg.');
+      expect(texto(el)).toContain('R$ 27,00');
+      const valores = Array.from(el.querySelectorAll<HTMLInputElement>('input')).map((i) => i.value);
+      expect(valores).toEqual(expect.arrayContaining(['2', '3', 'Joana Souza']));
+    });
+
+    it('preço que mudou num produto que ele não pediu não gera aviso', async () => {
+      const { el, assentar, backend } = await abrirComPreco();
+      el.querySelectorAll<HTMLInputElement>('input').forEach((i) => {
+        if (i.value === '3') {
+          digitar(el, 'Quantidade de Alface (maços)', '');
+        }
+      });
+      await assentar();
+      canais[0].aoBuscar();
+      (await pedido(backend, '/api/v1/public/bancas/5')).flush({
+        ...PRECIFICADA,
+        produtos: [PRECIFICADA.produtos[0], { ...PRECIFICADA.produtos[1], preco: 4 }],
+      });
+      await assentar();
+      expect(texto(el)).not.toContain('O preço de Alface mudou');
+    });
+
+    it('unidade que mudou: só aquele campo é limpo, com aviso', async () => {
+      const { el, assentar, backend } = await abrirComPreco();
+      canais[0].aoBuscar();
+      (await pedido(backend, '/api/v1/public/bancas/5')).flush({
+        ...PRECIFICADA,
+        produtos: [PRECIFICADA.produtos[0], { ...PRECIFICADA.produtos[1], unidade: 'KG' }],
+      });
+      await assentar();
+      expect(texto(el)).toContain('Alface mudou de R$ 3,00 o maço para R$ 3,00 o kg. Informe a quantidade de novo.');
+      const valores = Array.from(el.querySelectorAll<HTMLInputElement>('input')).map((i) => i.value);
+      expect(valores).toContain('2');
+      expect(valores).not.toContain('3');
+    });
+
+    it('produto removido da banca sai do pedido com aviso', async () => {
+      const { el, assentar, backend } = await abrirComPreco();
+      canais[0].aoBuscar();
+      (await pedido(backend, '/api/v1/public/bancas/5')).flush({
+        ...PRECIFICADA,
+        produtos: [PRECIFICADA.produtos[0]],
+      });
+      await assentar();
+      expect(texto(el)).toContain('Alface acabou de ficar indisponível e saiu da sua reserva.');
+      expect(texto(el)).not.toContain('Quantidade de Alface');
+    });
+
+    it('banca ocultada pela Diretoria: a tela diz que a banca não foi encontrada', async () => {
+      const { el, assentar, backend } = await abrirComPreco();
+      canais[0].aoBuscar();
+      (await pedido(backend, '/api/v1/public/bancas/5')).flush(
+        { mensagem: 'Banca não encontrada.' },
+        { status: 404, statusText: 'Not Found' },
+      );
+      await assentar();
+      expect(texto(el)).toContain('Banca não encontrada');
+    });
   });
 });

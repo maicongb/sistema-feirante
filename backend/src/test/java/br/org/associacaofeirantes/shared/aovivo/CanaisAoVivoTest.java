@@ -93,7 +93,7 @@ class CanaisAoVivoTest {
     @Test
     void avisosSeguidosDaMesmaBancaViramUmAgoraEUmDepois() throws Exception {
         for (int i = 0; i < 10; i++) {
-            canais.aoAvisar(AvisoAoVivo.disponibilidadeMudou(7));
+            canais.aoAvisar(AvisoAoVivo.vitrineMudou(7));
         }
         // O primeiro sai na hora; os outros nove esperam o fim da janela.
         assertThat(canais.entregues).hasSize(1);
@@ -102,15 +102,15 @@ class CanaisAoVivoTest {
         assertThat(canais.entregues).hasSize(2);
 
         // Outra banca tem a janela dela.
-        canais.aoAvisar(AvisoAoVivo.disponibilidadeMudou(8));
+        canais.aoAvisar(AvisoAoVivo.vitrineMudou(8));
         assertThat(canais.entregues).hasSize(3);
     }
 
     @Test
     void depoisDaJanelaUmAvisoNovoSaiNaHora() throws Exception {
-        canais.aoAvisar(AvisoAoVivo.disponibilidadeMudou(7));
+        canais.aoAvisar(AvisoAoVivo.vitrineMudou(7));
         Thread.sleep(CanaisAoVivo.JANELA_DE_JUNCAO.toMillis() + 300);
-        canais.aoAvisar(AvisoAoVivo.disponibilidadeMudou(7));
+        canais.aoAvisar(AvisoAoVivo.vitrineMudou(7));
         assertThat(canais.entregues).hasSize(2);
     }
 

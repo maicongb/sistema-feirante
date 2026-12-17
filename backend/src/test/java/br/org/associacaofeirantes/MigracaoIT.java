@@ -24,20 +24,20 @@ class MigracaoIT extends IntegracaoBase {
     }
 
     @Test
-    void aplicaAsMigrations1a20() {
+    void aplicaAsMigrations1a21() {
         Integer sucesso = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9',"
-                        + " '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20')"
+                        + " '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21')"
                         + " AND success",
                 Integer.class);
-        assertThat(sucesso).isEqualTo(20);
+        assertThat(sucesso).isEqualTo(21);
         assertThat(jdbc.queryForObject("SELECT max(version::int) FROM flyway_schema_history", Integer.class))
-                .isEqualTo(20);
+                .isEqualTo(21);
         assertThat(tabelas()).contains("usuario", "associado", "associado_status_hist", "setor", "box",
                 "box_vinculo", "feira_dia", "auditoria", "banca", "categoria", "produto",
                 "configuracao_associacao", "reserva", "reserva_item", "lancamento", "comunicado",
                 "comunicado_leitura", "arquivo", "local_feira", "feira_data_excecao", "participacao", "ausencia",
-                "lancamento_item");
+                "lancamento_item", "inscricao_push");
     }
 
     /** A posição do box vem em par e dentro da faixa do mapa. */
@@ -380,7 +380,7 @@ class MigracaoIT extends IntegracaoBase {
                 Integer.class);
         assertThat(total).isEqualTo(1);
         // A migration em si não insere nenhum usuário.
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(20);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(21);
     }
 
     /** F2-S4: comprovante só com prazo de apagar depois da baixa ou do cancelamento, e um por lançamento. */

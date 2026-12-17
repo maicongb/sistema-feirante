@@ -364,7 +364,7 @@ Ordenadas pelo que travam. **Decididas em 2026-12-11: todas conforme a recomenda
 | **DF-11** | Pix Copia e Cola com valor | **Sim**, com dois campos novos na configuração (nome do recebedor e cidade, exigidos pelo padrão do Pix). Continua sem banco no meio e com baixa manual | F2-S8 |
 | **DF-12** | Página de acompanhamento da reserva | **Sim, por código, sem nome nem telefone, até a anonimização.** Continua sem aviso automático. Muda a PM-11 | F2-S9 |
 | **DF-13** | Relatório: conteúdo e formato | **Resumo do mês na tela e CSV**, sem gráfico, sem contabilidade. Sem telefone no CSV | F2-S7 |
-| **DF-14** | Notificação automática (push) na Fase 2 | **Não.** Fica para a Fase 3. O risco R-F2-3 diz o que observar | Nada |
+| **DF-14** | Notificação automática (push) na Fase 2 | ~~**Não.** Fica para a Fase 3.~~ **Revertida (dono, 17/12/2026):** só o **aviso de reserva nova ao feirante** (Web Push, custo zero) entra, mais som e vibração com o app aberto. Cliente, Diretoria, SMS e WhatsApp oficial continuam fora. Ver `docs/plano-aviso-no-celular.md` | Aviso no celular |
 | **DF-15** | Presença (RM-3), ocorrências (RM-4) e planta da feira | **Fora da Fase 2**, a menos que você responda RM-3 e RM-4 agora; aí viram fatias depois da F2-S10. A planta (F2-S11) só se a associação tiver o desenho | Nada |
 | **DF-16** | **RM-5:** conta de cliente é aceitável para a associação? | **Ainda não.** Fica para a Fase 3, depois de ouvir a associação no piloto | Nada |
 | **DF-17** | Mecânica: documento por fatia e tickets | **Sim:** um documento por fatia (`docs/f2-sN-*.md`), revisado antes do código, e, com este plano aprovado, a iniciativa "Fase 2" em `_bmad-output/` com as fatias como épicos, como na Fase 1 (D-5) | F2-S1 |
@@ -390,7 +390,7 @@ Ordenadas pelo que travam. **Decididas em 2026-12-11: todas conforme a recomenda
 |---|---|---|
 | R-F2-1 | **Construir sem o piloto:** o piloto pode mostrar outras prioridades | Fatias pequenas e independentes; as que mudam o modelo de privacidade ficaram de fora; gate em paralelo (DF-1) |
 | R-F2-2 | **Fotos deixam a vitrine lenta em 4G** | Redução no celular, regravação no servidor, carregamento sob demanda, LCP medido na CI (já existe a etapa da S3) |
-| R-F2-3 | **O feirante não vê reserva nova sem abrir o app** (não há aviso, nem hoje) | Não muda na Fase 2 (DF-14). Medir no piloto quantas reservas expiram sem resposta; se for muitas, push entra na Fase 3 |
+| R-F2-3 | **O feirante não vê reserva nova sem abrir o app** (não há aviso, nem hoje) | **Mitigado (DF-14 revertida):** o feirante recebe aviso no celular e som com o app aberto. Medir no piloto quantas reservas ainda expiram sem resposta |
 | R-F2-4 | **Arquivo malicioso** | Foto sempre regravada no servidor; PDF só da Diretoria, sempre como download; tipo conferido pelo conteúdo, não pela extensão |
 | R-F2-5 | **Banco cresce com as fotos** | Limites por finalidade (1 foto por produto, 1 por banca); medida do tamanho no `verificar.sh`; revisão da DF-5 acima de 2 GB |
 | R-F2-6 | **Comprovante guarda dado bancário de terceiros** | Opcional, prazo de 90 dias, só dono e Diretoria veem, rotina com alerta (DF-9) |

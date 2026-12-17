@@ -1308,6 +1308,25 @@ export class ApiService {
     return this.http.get(`${BASE}/feirante/carteirinha/foto`, { responseType: 'blob' });
   }
 
+  // ----- Aviso de reserva nova no celular (Web Push) -----
+
+  /** 404 quando o servidor está sem as chaves: o cartão de avisos não aparece. */
+  chaveDoAvisoNoCelular(): Observable<{ chavePublica: string }> {
+    return this.http.get<{ chavePublica: string }>(`${BASE}/feirante/push/chave`);
+  }
+
+  inscreverAvisoNoCelular(endpoint: string, p256dh: string, auth: string): Observable<void> {
+    return this.http.put<void>(`${BASE}/feirante/push/inscricao`, { endpoint, chaves: { p256dh, auth } });
+  }
+
+  removerAvisoNoCelular(endpoint: string): Observable<void> {
+    return this.http.post<void>(`${BASE}/feirante/push/inscricao/remocao`, { endpoint });
+  }
+
+  testarAvisoNoCelular(): Observable<{ aparelhos: number }> {
+    return this.http.post<{ aparelhos: number }>(`${BASE}/feirante/push/teste`, {});
+  }
+
   // ----- Reservas do feirante (S4) -----
 
   reservasDoFeirante(): Observable<ReservaDoFeirante[]> {

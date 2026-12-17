@@ -275,6 +275,7 @@ export class BancaPublica {
       if (paraErroApi(e).status === 404) {
         this.banca.set(null);
         this.naoEncontrada.set(true);
+        this.mudancas.set('Esta banca saiu da vitrine.');
       }
     }
   }
@@ -305,14 +306,38 @@ export class BancaPublica {
   }
 }
 
-/** "Tomate ficou indisponível. Alface voltou." para o leitor de tela; vazio quando nada mudou de disponibilidade. */
+/**
+ * "Tomate ficou indisponível. Alface: de R$ 3,00 o maço para R$ 3,50 o maço. Couve é nova na banca." para o leitor de
+ * tela; vazio quando nada mudou de disponibilidade, preço ou da lista de produtos.
+ */
 export function descreverMudancas(antes: DadosDaBanca['produtos'], depois: DadosDaBanca['produtos']): string {
-  const eram = new Map(antes.map((p) => [p.id, p.disponivel]));
+  const eram = new Map(antes.map((p) => [p.id, p]));
   const frases: string[] = [];
   for (const p of depois) {
     const era = eram.get(p.id);
-    if (era !== undefined && era !== p.disponivel) {
+    if (!era) {
+      frases.push(`${p.nome} é novo na banca.`);
+      continue;
+    }
+    if (era.disponivel !== p.disponivel) {
       frases.push(`${p.nome} ${p.disponivel ? 'voltou' : 'ficou indisponível'}.`);
+    }
+    const eraPreco = textoDoPreco(era);
+    const agoraPreco = textoDoPreco(p);
+    if (eraPreco !== agoraPreco) {
+      frases.push(
+        eraPreco && agoraPreco
+          ? `${p.nome}: de ${eraPreco} para ${agoraPreco}.`
+          : agoraPreco
+            ? `${p.nome} agora custa ${agoraPreco}.`
+            : `${p.nome} ficou sem preço informado.`,
+      );
+    }
+  }
+  const continuam = new Set(depois.map((p) => p.id));
+  for (const p of antes) {
+    if (!continuam.has(p.id)) {
+      frases.push(`${p.nome} saiu da banca.`);
     }
   }
   return frases.join(' ');

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AoVivo } from '../../../core/ao-vivo/ao-vivo';
+import { SomDeAviso } from '../../../core/ao-vivo/som-de-aviso';
 import { SessaoService } from '../../../core/auth/sessao.service';
 import { ApiService, ReservaDoFeirante } from '../../../core/http/api.service';
 import { paraErroApi } from '../../../core/http/erro-api';
@@ -31,8 +32,11 @@ const CONSULTA_DA_BANCA_MS = 10_000;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [AtualizadoEm, Botao, EstadoVazio, FaixaAviso, RouterLink, SeloFila, SeloReserva],
   template: `
-    <main class="tela">
+    <main class="tela" (pointerdown)="som.preparar()">
       <h1>Reservas</h1>
+      <button type="button" class="som" [attr.aria-pressed]="som.ligado()" (click)="som.alternar()">
+        Som e vibração: {{ som.ligado() ? 'ligado' : 'desligado' }}
+      </button>
       @if (guardadoEm(); as momento) {
         <app-atualizado-em [momento]="momento" />
       }
@@ -105,6 +109,16 @@ const CONSULTA_DA_BANCA_MS = 10_000;
     .aviso {
       color: var(--feira-erro);
       font-weight: 700;
+    }
+    .som {
+      align-self: flex-start;
+      min-height: var(--feira-alvo);
+      padding: 0 var(--feira-espaco-3);
+      background: transparent;
+      color: inherit;
+      border: var(--feira-borda-controle) solid var(--feira-borda);
+      border-radius: var(--feira-raio);
+      font: inherit;
     }
     .nova {
       display: flex;
@@ -220,6 +234,7 @@ export class Reservas {
 
   /** Reservas que chegaram agora, enquanto a tela estava aberta (some quando o feirante toca em "Entendi"). */
   protected readonly novas = signal(0);
+  protected readonly som = inject(SomDeAviso);
 
   constructor() {
     void this.carregar();
@@ -257,6 +272,7 @@ export class Reservas {
       this.erro.set(null);
       if (chegaram > 0) {
         this.novas.update((n) => n + chegaram);
+        this.som.tocar();
       }
       if (dono !== null) {
         await this.armazenamento.gravarDado(CHAVE_RESERVAS, { associadoId: dono, valor: lista, gravadoEm: Date.now() });

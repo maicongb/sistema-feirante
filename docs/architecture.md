@@ -662,7 +662,7 @@ Detalhes, limites e decisões em `docs/reservas-ao-vivo.md`.
 |---|---|---|---|---|
 | GET | `/feirante/reservas/eventos` | Feirante | Aviso `reserva-mudou` quando chega ou muda reserva da banca | 200 (stream) · 401 · 503 |
 | GET | `/public/reservas/{codigo}/eventos` | Público | Aviso `reserva-mudou` da reserva do código | 200 (stream) · 404 · 429 · 503 |
-| GET | `/public/vitrine/eventos` | Público | Aviso `disponibilidade-mudou` com `bancaId` | 200 (stream) · 503 |
+| GET | `/public/vitrine/eventos` | Público | Aviso `vitrine-mudou` (produto, preço, banca, dias, feira, box), com `bancaId` ou vazio quando vale para todas. `docs/reservas-ao-vivo.md` seção 7 | 200 (stream) · 503 |
 
 - Os canais **só avisam** (sem dado pessoal); a tela busca de novo pelos endereços de sempre. Avisos saem depois do commit.
 - Registro **em memória** (`shared/aovivo/CanaisAoVivo`). **Limite: uma instância do backend.** Com mais de uma, trocar por Redis, RabbitMQ ou Postgres `LISTEN/NOTIFY`.
@@ -739,7 +739,7 @@ A expiração (US-33) e a anonimização aos 30 dias (US-36) são **jobs interno
 - Microserviços, mensageria, Redis, Elasticsearch, Kubernetes e API Gateway.
 - Object storage e qualquer upload de arquivo ou imagem. **Fase 2:** upload só nas finalidades do ADR-16, ainda sem object storage.
 - Refresh token, login social, CPF e autenticação multifator.
-- Notificações push, SMS e integração oficial com WhatsApp (só links `wa.me`). **Continua na Fase 2** (DF-14).
+- SMS e integração oficial com WhatsApp (só links `wa.me`). **Push:** o aviso de reserva nova **ao feirante** entrou (Web Push, DF-14 revertida, `docs/plano-aviso-no-celular.md`); `shared/push` guarda as inscrições (tabela `inscricao_push`, V21), cifra com o JDK (RFC 8291) e assina com VAPID; endpoints `/api/v1/feirante/push` (`GET /chave`, `PUT /inscricao`, `POST /inscricao/remocao`, `POST /teste`); variáveis `FEIRA_PUSH_CHAVE_PUBLICA`, `FEIRA_PUSH_CHAVE_PRIVADA`, `FEIRA_PUSH_CONTATO` (sem as chaves, desligado). Push ao cliente e à Diretoria continuam fora.
 - Pagamento online, Pix dinâmico e conciliação. **Continua na Fase 2:** o Pix Copia e Cola com valor é estático, montado pelo servidor junto com os lançamentos do feirante, sem banco no meio (DF-11, feito na F2-S8).
 - Modo offline completo (escrita local com sincronização bidirecional). Há cache de leitura e fila simples.
 - CAPTCHA e serviços externos de terceiros no front (impacto em UX, peso e LGPD).

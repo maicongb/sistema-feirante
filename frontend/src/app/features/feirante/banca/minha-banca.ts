@@ -11,6 +11,7 @@ import { Campo } from '../../../shared/ui/campo';
 import { CampoFoto } from '../../../shared/ui/campo-foto';
 import { CampoTelefone } from '../../../shared/ui/campo-telefone';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
+import { AvisosDeReserva } from './avisos-de-reserva';
 import { formatarDataHora } from '../../../shared/util/data';
 import { focarPrimeiroErro } from '../../../shared/util/foco';
 import { formatarTelefoneGuardado } from '../../../shared/util/telefone';
@@ -30,7 +31,7 @@ const MOTIVOS: Record<MotivoOculta, string> = {
 @Component({
   selector: 'app-minha-banca',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AtualizadoEm, Botao, Campo, CampoFoto, CampoTelefone, FaixaAviso, RouterLink],
+  imports: [AtualizadoEm, AvisosDeReserva, Botao, Campo, CampoFoto, CampoTelefone, FaixaAviso, RouterLink],
   template: `
     <main class="tela">
       <h1>Minha banca</h1>
@@ -96,6 +97,7 @@ const MOTIVOS: Record<MotivoOculta, string> = {
             {{ b.pix ? 'Trocar chave Pix' : 'Cadastrar chave Pix' }}
           </a>
         </section>
+        <app-avisos-de-reserva />
         <a appBotao variante="secundario" routerLink="/minha-banca/boxes">Posição dos meus boxes no mapa</a>
         <a appBotao variante="secundario" routerLink="/minha-banca/cartaz">Cartaz da banca</a>
       } @else if (erro(); as mensagem) {

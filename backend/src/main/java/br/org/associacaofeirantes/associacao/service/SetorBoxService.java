@@ -10,6 +10,7 @@ import br.org.associacaofeirantes.associacao.repository.BoxRepository;
 import br.org.associacaofeirantes.associacao.repository.BoxVinculoRepository;
 import br.org.associacaofeirantes.associacao.repository.LocalFeiraRepository;
 import br.org.associacaofeirantes.associacao.repository.SetorRepository;
+import br.org.associacaofeirantes.shared.aovivo.AvisosDaVitrine;
 import br.org.associacaofeirantes.shared.auditoria.AuditoriaService;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
 import java.math.BigDecimal;
@@ -33,9 +34,11 @@ public class SetorBoxService {
     private final LocalFeiraRepository lugares;
     private final AuditoriaService auditoria;
     private final Clock relogio;
+    private final AvisosDaVitrine vitrine;
 
     SetorBoxService(SetorRepository setores, BoxRepository boxes, BoxVinculoRepository vinculos,
-            AssociadoRepository associados, LocalFeiraRepository lugares, AuditoriaService auditoria, Clock relogio) {
+            AssociadoRepository associados, LocalFeiraRepository lugares, AuditoriaService auditoria, Clock relogio,
+            AvisosDaVitrine vitrine) {
         this.setores = setores;
         this.boxes = boxes;
         this.vinculos = vinculos;
@@ -43,6 +46,7 @@ public class SetorBoxService {
         this.lugares = lugares;
         this.auditoria = auditoria;
         this.relogio = relogio;
+        this.vitrine = vitrine;
     }
 
     /** Box com quem o ocupa hoje ({@code titular} nulo quando o box está livre). */
@@ -92,6 +96,7 @@ public class SetorBoxService {
         }
         setor.alterar(nomeLimpo, ordem == null ? setor.ordem() : ordem);
         setores.saveAndFlush(setor);
+        vitrine.mudouParaTodas();
         auditoria.registrar("setor", setor.id(), "SETOR_EDITADO", autorUsuarioId, Map.of());
         return setor;
     }
@@ -150,6 +155,7 @@ public class SetorBoxService {
         }
         box.alterar(numeroLimpo, setor);
         boxes.saveAndFlush(box);
+        vitrine.mudouParaTodas();
         auditoria.registrar("box", box.id(), "BOX_EDITADO", autorUsuarioId, Map.of("setorId", setor.id()));
         return new BoxComTitular(box, vinculos.vigenteDoBox(box.id()).map(BoxVinculo::associado).orElse(null));
     }
@@ -209,6 +215,7 @@ public class SetorBoxService {
         Map<String, Object> detalhe = new java.util.LinkedHashMap<>();
         detalhe.put("latitude", lat == null ? null : lat.toPlainString());
         detalhe.put("longitude", lon == null ? null : lon.toPlainString());
+        vitrine.mudouParaTodas();
         auditoria.registrar("box", box.id(), "BOX_POSICIONADO", autorUsuarioId, detalhe);
         return new BoxComTitular(box, vinculos.vigenteDoBox(box.id()).map(BoxVinculo::associado).orElse(null));
     }
@@ -230,6 +237,7 @@ public class SetorBoxService {
                             + ". Desvincule o box antes de vincular de novo.");
         });
         BoxVinculo vinculo = vinculos.saveAndFlush(BoxVinculo.novo(box, associado, hoje()));
+        vitrine.mudouParaTodas();
         auditoria.registrar("box", box.id(), "BOX_VINCULADO", autorUsuarioId,
                 Map.of("associadoId", associado.id(), "vinculoId", vinculo.id()));
         return new BoxComTitular(box, associado);
@@ -244,6 +252,7 @@ public class SetorBoxService {
                 .orElseThrow(() -> NegocioException.naoEncontrado("Este box não está vinculado a ninguém."));
         vinculo.encerrar(hoje());
         vinculos.saveAndFlush(vinculo);
+        vitrine.mudouParaTodas();
         auditoria.registrar("box", box.id(), "BOX_DESVINCULADO", autorUsuarioId,
                 Map.of("associadoId", vinculo.associado().id(), "vinculoId", vinculo.id()));
     }

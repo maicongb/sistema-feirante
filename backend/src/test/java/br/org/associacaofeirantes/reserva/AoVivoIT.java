@@ -25,7 +25,7 @@ class AoVivoIT extends IntegracaoBase {
 
     private static final String RESERVAS = "/api/v1/feirante/reservas";
     private static final String AVISO_DE_RESERVA = "event:reserva-mudou";
-    private static final String AVISO_DE_DISPONIBILIDADE = "event:disponibilidade-mudou";
+    private static final String AVISO_DE_DISPONIBILIDADE = "event:vitrine-mudou";
 
     @Autowired
     private CanaisAoVivo canais;
@@ -214,6 +214,7 @@ class AoVivoIT extends IntegracaoBase {
     void vitrineVeOProdutoFicarIndisponivelEDisponivelSemRepeticao() throws Exception {
         long[] ids = bancaComDoisProdutos("11987654321");
         String token = tokenFeirante("11987654321", "483915");
+        janelaFechada();
         MvcResult canal = abrir("/api/v1/public/vitrine/eventos", null);
         String url = "/api/v1/feirante/produtos/" + ids[1] + "/disponibilidade";
 
@@ -233,6 +234,7 @@ class AoVivoIT extends IntegracaoBase {
     void variasMudancasSeguidasDaMesmaBancaViramDoisAvisos() throws Exception {
         long[] ids = bancaComDoisProdutos("11987654321");
         String token = tokenFeirante("11987654321", "483915");
+        janelaFechada();
         MvcResult canal = abrir("/api/v1/public/vitrine/eventos", null);
         String tomate = "/api/v1/feirante/produtos/" + ids[1] + "/disponibilidade";
         String alface = "/api/v1/feirante/produtos/" + ids[2] + "/disponibilidade";
@@ -261,5 +263,112 @@ class AoVivoIT extends IntegracaoBase {
                     r.setRemoteAddr("203.0.113.9");
                     return r;
                 })).andExpect(request().asyncStarted());
+    }
+
+    /** O cadastro do teste também avisa a vitrine; espera as janelas de junção (1 s cada, encadeadas) fecharem para contar só o que o teste faz. */
+    private static void janelaFechada() throws InterruptedException {
+        Thread.sleep(2_300);
+    }
+
+    /** Espera o canal receber mais um aviso da vitrine além dos {@code antes} que já tinha. */
+    private boolean chegouMaisUm(MvcResult canal, int antes) throws InterruptedException {
+        return esperar(() -> quantas(canal, AVISO_DE_DISPONIBILIDADE) > antes);
+    }
+
+    @Test
+    void vitrineAvisaPrecoProdutoNovoRemovidoEDadosDaBancaComSoOIdDaBanca() throws Exception {
+        long[] ids = bancaComDoisProdutos("11987654321");
+        String token = tokenFeirante("11987654321", "483915");
+        janelaFechada();
+        MvcResult canal = abrir("/api/v1/public/vitrine/eventos", null);
+        long hortifruti = categoria("Hortifrúti");
+        int n = quantas(canal, AVISO_DE_DISPONIBILIDADE);
+
+        // Preço.
+        colocar("/api/v1/feirante/produtos/" + ids[1], token, "{\"nome\":\"Tomate\",\"categoriaId\":" + hortifruti
+                + ",\"preco\":9.00,\"unidade\":\"KG\"}").andExpect(status().isOk());
+        assertThat(chegouMaisUm(canal, n)).isTrue();
+        n = quantas(canal, AVISO_DE_DISPONIBILIDADE);
+
+        // Produto novo.
+        long couve = cadastrarProduto(token, "Couve", hortifruti);
+        assertThat(chegouMaisUm(canal, n)).isTrue();
+        n = quantas(canal, AVISO_DE_DISPONIBILIDADE);
+
+        // Produto removido.
+        apagar("/api/v1/feirante/produtos/" + couve, token).andExpect(status().isNoContent());
+        assertThat(chegouMaisUm(canal, n)).isTrue();
+        n = quantas(canal, AVISO_DE_DISPONIBILIDADE);
+
+        // Nome e descrição da banca.
+        colocar("/api/v1/feirante/banca", token, "{\"nome\":\"Banca da Maria\",\"descricao\":\"Tudo fresquinho\"}")
+                .andExpect(status().isOk());
+        assertThat(chegouMaisUm(canal, n)).isTrue();
+
+        String lido = conteudo(canal);
+        assertThat(lido).contains("\"bancaId\":" + ids[0]);
+        assertThat(lido).doesNotContain("Tomate", "Couve", "Maria", "fresquinho", "9.00", "11987654321");
+    }
+
+    @Test
+    void vitrineNaoAvisaQuandoAMudancaFalhaOuNaoAcontece() throws Exception {
+        long[] ids = bancaComDoisProdutos("11987654321");
+        String token = tokenFeirante("11987654321", "483915");
+        janelaFechada();
+        MvcResult canal = abrir("/api/v1/public/vitrine/eventos", null);
+
+        // Preço sem unidade é recusado: nada foi gravado, então ninguém é avisado.
+        colocar("/api/v1/feirante/produtos/" + ids[1], token, "{\"nome\":\"Tomate\",\"categoriaId\":"
+                + categoria("Hortifrúti") + ",\"preco\":9.00}").andExpect(status().isBadRequest());
+        // Produto de outra banca não é meu.
+        colocar("/api/v1/feirante/produtos/999999", token, "{\"nome\":\"X\",\"categoriaId\":"
+                + categoria("Hortifrúti") + "}").andExpect(status().isNotFound());
+
+        silencio();
+        assertThat(quantas(canal, AVISO_DE_DISPONIBILIDADE)).isZero();
+    }
+
+    @Test
+    void vitrineAvisaTodasAsTelasQuandoABancaSaiOuOsDiasMudam() throws Exception {
+        long[] ids = bancaComDoisProdutos("11987654321");
+        long associado = Long.parseLong(lerCampo(
+                buscar("/api/v1/admin/associados?page=0&size=10", tokenDiretoria()), "$.content[0].id"));
+        janelaFechada();
+        MvcResult canal = abrir("/api/v1/public/vitrine/eventos", null);
+        int n = quantas(canal, AVISO_DE_DISPONIBILIDADE);
+
+        // A Diretoria suspende: a banca sai da vitrine.
+        mudarStatus(associado, "suspenso").andExpect(status().isOk());
+        assertThat(chegouMaisUm(canal, n)).isTrue();
+        n = quantas(canal, AVISO_DE_DISPONIBILIDADE);
+
+        // Mudar os dias da feira.
+        definirFeiraTodoDia("08:00", "12:00");
+        assertThat(chegouMaisUm(canal, n)).isTrue();
+
+        // Sem bancaId: vale para todas as telas.
+        assertThat(conteudo(canal)).containsPattern("event:vitrine-mudou\\R+data: ?\\{\\}");
+        assertThat(ids[0]).isPositive();
+    }
+
+    @Test
+    void vitrineAvisaQuandoOBoxMudaDeDonoOuDePosicao() throws Exception {
+        bancaComDoisProdutos("11987654321");
+        String diretoria = tokenDiretoria();
+        long associado = Long.parseLong(lerCampo(
+                buscar("/api/v1/admin/associados?page=0&size=10", diretoria), "$.content[0].id"));
+        long setor = criarSetor(diretoria, "Hortifrúti", 1);
+        long box = criarBox(diretoria, "2", setor);
+        janelaFechada();
+        MvcResult canal = abrir("/api/v1/public/vitrine/eventos", null);
+        int n = quantas(canal, AVISO_DE_DISPONIBILIDADE);
+
+        vincular(diretoria, box, associado).andExpect(status().isCreated());
+        assertThat(chegouMaisUm(canal, n)).isTrue();
+        n = quantas(canal, AVISO_DE_DISPONIBILIDADE);
+
+        colocar("/api/v1/admin/boxes/" + box + "/posicao", diretoria, "{\"latitude\":-15.8,\"longitude\":-48.1}")
+                .andExpect(status().isOk());
+        assertThat(chegouMaisUm(canal, n)).isTrue();
     }
 }

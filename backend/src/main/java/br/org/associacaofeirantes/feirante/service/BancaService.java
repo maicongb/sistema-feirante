@@ -94,6 +94,7 @@ public class BancaService {
                 () -> NegocioException.campoInvalido("whatsappComercial", "Número inválido. Use DDD e número."));
         banca.alterar(nome.trim(), vazio(descricao), e164, agora());
         bancas.saveAndFlush(banca);
+        avisarVitrine(banca.id());
         return comSituacao(banca);
     }
 
@@ -178,8 +179,10 @@ public class BancaService {
         if (produtos.existsByBancaIdAndNomeBuscaAndAtivoTrue(banca.id(), TextoDeBusca.normalizar(nomeLimpo))) {
             throw produtoRepetido();
         }
-        return produtos.saveAndFlush(Produto.novo(banca.id(), categoria, nomeLimpo, vazio(descricaoCurta),
+        Produto novo = produtos.saveAndFlush(Produto.novo(banca.id(), categoria, nomeLimpo, vazio(descricaoCurta),
                 vazio(precoInfo), numero.preco(), numero.unidade(), agora()));
+        avisarVitrine(banca.id());
+        return novo;
     }
 
     @Transactional
@@ -196,7 +199,9 @@ public class BancaService {
         Categoria categoria = produto.categoria().id() == categoriaId ? produto.categoria() : categoriaAtiva(categoriaId);
         produto.alterar(categoria, nomeLimpo, vazio(descricaoCurta), vazio(precoInfo), numero.preco(), numero.unidade(),
                 agora());
-        return produtos.saveAndFlush(produto);
+        Produto salvo = produtos.saveAndFlush(produto);
+        avisarVitrine(banca.id());
+        return salvo;
     }
 
     /**
@@ -230,31 +235,37 @@ public class BancaService {
 
     @Transactional
     public void removerProduto(long associadoId, long produtoId) {
-        Produto produto = produtoDaBanca(produtoId, garantirBanca(associadoId));
+        Banca banca = garantirBanca(associadoId);
+        Produto produto = produtoDaBanca(produtoId, banca);
         produto.desativar(agora());
         // C-6: o produto removido leva a foto junto, para não guardar arquivo que ninguém vê.
         UUID foto = produto.trocarFoto(null, agora());
         produtos.saveAndFlush(produto);
         apagarSeHouver(foto);
+        avisarVitrine(banca.id());
     }
 
     /** Coloca ou troca a foto do produto (US-43). A foto antiga é apagada na mesma transação. */
     @Transactional
     public Produto colocarFotoDoProduto(long associadoId, long usuarioId, long produtoId, byte[] conteudo) {
-        Produto produto = produtoDaBanca(produtoId, garantirBanca(associadoId));
+        Banca banca = garantirBanca(associadoId);
+        Produto produto = produtoDaBanca(produtoId, banca);
         UUID nova = arquivos.guardarFoto(Finalidade.FOTO_PRODUTO, conteudo, usuarioId);
         UUID antiga = produto.trocarFoto(nova, agora());
         produtos.saveAndFlush(produto);
         apagarSeHouver(antiga);
+        avisarVitrine(banca.id());
         return produto;
     }
 
     @Transactional
     public Produto removerFotoDoProduto(long associadoId, long produtoId) {
-        Produto produto = produtoDaBanca(produtoId, garantirBanca(associadoId));
+        Banca banca = garantirBanca(associadoId);
+        Produto produto = produtoDaBanca(produtoId, banca);
         UUID antiga = produto.trocarFoto(null, agora());
         produtos.saveAndFlush(produto);
         apagarSeHouver(antiga);
+        avisarVitrine(banca.id());
         return produto;
     }
 
@@ -275,6 +286,7 @@ public class BancaService {
         UUID antiga = banca.trocarFoto(nova, agora());
         bancas.saveAndFlush(banca);
         apagarSeHouver(antiga);
+        avisarVitrine(banca.id());
         return comSituacao(banca);
     }
 
@@ -284,6 +296,7 @@ public class BancaService {
         UUID antiga = banca.trocarFoto(null, agora());
         bancas.saveAndFlush(banca);
         apagarSeHouver(antiga);
+        avisarVitrine(banca.id());
         return comSituacao(banca);
     }
 
@@ -308,10 +321,14 @@ public class BancaService {
         produto.marcarDisponivel(disponivel, agora());
         Produto salvo = produtos.saveAndFlush(produto);
         if (mudou) {
-            // Quem está na vitrine vê a mudança na hora (depois do commit; só o id da banca vai no aviso).
-            eventos.publishEvent(AvisoAoVivo.disponibilidadeMudou(banca.id()));
+            avisarVitrine(banca.id());
         }
         return salvo;
+    }
+
+    /** Quem está na vitrine vê a mudança na hora (depois do commit; só o id da banca vai no aviso). */
+    private void avisarVitrine(long bancaId) {
+        eventos.publishEvent(AvisoAoVivo.vitrineMudou(bancaId));
     }
 
     /** Cria a banca na primeira abertura, com o nome do associado (D-2). Idempotente, mesmo com dois toques. */

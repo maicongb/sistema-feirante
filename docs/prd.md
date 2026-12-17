@@ -136,7 +136,7 @@ Dar à associação um sistema simples, usável no celular e tolerante a 4G inst
 | RN-RES-02 | A reserva é feita **para uma banca**, com itens escolhidos entre os produtos `disponível`, mais uma observação opcional. **[Premissa PM]** Quantidade livre por item, sem controle de estoque. |
 | RN-RES-03 | A reserva se refere ao **próximo dia de feira** aberto. O horário de retirada deve estar dentro do horário de funcionamento desse dia. **Feira itinerante (FI-S4):** a reserva vai para a próxima data **da banca** (seus dias, sem as datas em que não vai e sem feiras canceladas); banca sem dias marcados segue a próxima feira. A reserva guarda o lugar da data, e a confirmação e o acompanhamento dizem onde retirar. |
 | RN-RES-04 | Estados: `pendente`, `confirmada`, `recusada`, `expirada`, `concluída`, `encerrada`. |
-| RN-RES-05 | O feirante **confirma ou recusa**. Depois, pode **avisar o cliente pelo WhatsApp** (mensagem pré-preenchida). Não há página de acompanhamento nem notificação automática no MVP. **[Premissa PM]** **Fase 2:** o cliente acompanha a reserva por um link com código (US-49, feito na F2-S9, `docs/f2-s9-acompanhamento-da-reserva.md`); continua sem notificação automática. |
+| RN-RES-05 | O feirante **confirma ou recusa**. Depois, pode **avisar o cliente pelo WhatsApp** (mensagem pré-preenchida). Não há página de acompanhamento nem notificação automática no MVP. **[Premissa PM]** **Fase 2:** o cliente acompanha a reserva por um link com código (US-49, feito na F2-S9, `docs/f2-s9-acompanhamento-da-reserva.md`); **o cliente continua sem notificação automática. O feirante recebe aviso de reserva nova no celular (Web Push) e som com o app aberto** (DF-14 revertida, `docs/plano-aviso-no-celular.md`). |
 | RN-RES-06 | **Expiração automática:** ao fim do dia de feira, reservas `pendente` viram `expirada`, e as `confirmada` não marcadas como `concluída` viram `encerrada`. |
 | RN-RES-07 | Não há pagamento online. A retirada e o pagamento acontecem na banca. |
 | RN-RES-08 | **[Premissa PM]** Limite anti-abuso: no máximo **3 reservas `pendente`** por telefone e por banca, configurável. |
@@ -548,7 +548,7 @@ A tabela abaixo é a lista original do MVP. Os itens riscados entraram na Fase 2
 | Controle de estoque, quantidades, preços dinâmicos | A disponibilidade é binária |
 | Carrinho multi-banca e checkout | A reserva é por banca |
 | Conta de cliente, favoritos, avaliações e histórico do cliente | O cliente é anônimo |
-| ~~Página de acompanhamento da reserva~~ e notificações automáticas (push, SMS, API oficial do WhatsApp) | **Fase 2:** página por código (US-49). Notificação automática continua fora (DF-14) |
+| ~~Página de acompanhamento da reserva~~ e notificações automáticas (push, SMS, API oficial do WhatsApp) | **Fase 2:** página por código (US-49). Notificação automática **ao cliente** continua fora; ao feirante entrou (DF-14 revertida, `docs/plano-aviso-no-celular.md`) |
 | Recuperação de PIN por SMS ou WhatsApp automático | A Diretoria redefine o PIN |
 | Autenticação com CPF, login social ou biometria | |
 | Cadastro por autocadastro do associado ou aprovação em fluxo | O cadastro é só da Diretoria |

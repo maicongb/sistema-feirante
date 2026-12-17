@@ -19,8 +19,8 @@ describe('lerBlocos', () => {
   });
 
   it('ignora o batimento (comentário) e aceita CRLF', () => {
-    const r = lerBlocos(':ping\n\nevent:disponibilidade-mudou\r\ndata:{"bancaId":7}\r\n\r\n');
-    expect(r.eventos).toEqual([{ evento: 'disponibilidade-mudou', dados: '{"bancaId":7}' }]);
+    const r = lerBlocos(':ping\n\nevent:vitrine-mudou\r\ndata:{"bancaId":7}\r\n\r\n');
+    expect(r.eventos).toEqual([{ evento: 'vitrine-mudou', dados: '{"bancaId":7}' }]);
   });
 });
 
@@ -150,13 +150,35 @@ describe('AoVivo (canal SSE)', () => {
     await folga();
     buscas.mockClear();
 
-    canal.enviar('event:disponibilidade-mudou\ndata:{"bancaId":8}\n\n');
+    canal.enviar('event:vitrine-mudou\ndata:{"bancaId":8}\n\n');
     await folga();
     expect(buscas).not.toHaveBeenCalled();
 
-    canal.enviar('event:disponibilidade-mudou\ndata:{"bancaId":7}\n\n');
+    canal.enviar('event:vitrine-mudou\ndata:{"bancaId":7}\n\n');
     await folga();
     expect(buscas).toHaveBeenCalledTimes(1);
+  });
+
+  it('abrirVitrine: aviso sem bancaId (feira, dias, box) busca em toda tela; com bancaId, só na banca aberta', async () => {
+    aberto = aoVivo.abrirVitrine(buscas, (bancaId) => bancaId === 7);
+    await folga();
+    await vi.advanceTimersByTimeAsync(1_600);
+    buscas.mockClear();
+
+    canal.enviar('event:vitrine-mudou\ndata:{}\n\n');
+    await folga();
+    await vi.advanceTimersByTimeAsync(1_600); // atraso aleatório da vitrine
+    expect(buscas).toHaveBeenCalledTimes(1);
+
+    canal.enviar('event:vitrine-mudou\ndata:{"bancaId":8}\n\n');
+    await folga();
+    await vi.advanceTimersByTimeAsync(1_600); // atraso aleatório da vitrine
+    expect(buscas).toHaveBeenCalledTimes(1);
+
+    canal.enviar('event:vitrine-mudou\ndata:{"bancaId":7}\n\n');
+    await folga();
+    await vi.advanceTimersByTimeAsync(1_600); // atraso aleatório da vitrine
+    expect(buscas).toHaveBeenCalledTimes(2);
   });
 
   it('o servidor fecha o canal de propósito: reabre e busca de novo', async () => {
@@ -239,7 +261,7 @@ describe('AoVivo (canal SSE)', () => {
     buscas.mockClear();
 
     for (let i = 0; i < 5; i++) {
-      canal.enviar('event:disponibilidade-mudou\ndata:{"bancaId":7}\n\n');
+      canal.enviar('event:vitrine-mudou\ndata:{"bancaId":7}\n\n');
     }
     await folga();
     expect(buscas).not.toHaveBeenCalled();

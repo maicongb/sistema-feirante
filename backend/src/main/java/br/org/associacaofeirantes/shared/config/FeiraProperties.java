@@ -16,13 +16,15 @@ public record FeiraProperties(
         int limiteImagemPorMinuto,
         int limiteConsultaReservaPorMinuto,
         DiretoriaInicial diretoriaInicial,
-        Rotinas rotinas) {
+        Rotinas rotinas,
+        Push push) {
 
     public FeiraProperties {
         if (seguranca == null) {
             throw new IllegalStateException("Faltam as propriedades feira.seguranca.*");
         }
         rotinas = rotinas == null ? new Rotinas(true, 500) : rotinas;
+        push = push == null ? new Push(null, null, null) : push;
         // F2-S3: fotos da vitrine têm limite próprio (C-8); uma página com 50 produtos pede 50 imagens.
         limiteImagemPorMinuto = limiteImagemPorMinuto > 0 ? limiteImagemPorMinuto : 600;
         // F2-S9: consulta da reserva pelo código, por IP (pronto 2). Era 5; subiu para 20 com o canal ao vivo, porque
@@ -63,6 +65,23 @@ public record FeiraProperties(
                 throw new IllegalStateException("O pepper do PIN precisa ser diferente do segredo do JWT.");
             }
             proxiesConfiaveis = proxiesConfiaveis == null ? List.of() : List.copyOf(proxiesConfiaveis);
+        }
+    }
+
+    /**
+     * Aviso no celular (Web Push com VAPID). Sem as duas chaves o aviso fica desligado e o app esconde o botão. A chave
+     * privada vem só do ambiente e nunca vai para log nem resposta. O contato é o {@code mailto:} que os serviços de
+     * push pedem para falar com quem envia.
+     */
+    public record Push(String chavePublica, String chavePrivada, String contato) {
+        public Push {
+            chavePublica = chavePublica == null ? "" : chavePublica.trim();
+            chavePrivada = chavePrivada == null ? "" : chavePrivada.trim();
+            contato = contato == null || contato.isBlank() ? "mailto:contato@exemplo.org" : contato.trim();
+        }
+
+        public boolean ligado() {
+            return !chavePublica.isEmpty() && !chavePrivada.isEmpty();
         }
     }
 

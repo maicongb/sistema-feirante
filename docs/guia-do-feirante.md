@@ -33,7 +33,7 @@ Com o **preço em número** e a **unidade**, o cliente pede na sua unidade (por 
 **8. Cadastrar o seu Pix (opcional).** Em **Banca**, **Pix da banca**, toque em **Cadastrar chave Pix**: chave, nome do titular como no app do banco, cidade da conta (por exemplo, `Brasilia`) e o seu PIN. Com a chave, o cliente paga a reserva direto na sua conta. O app não recebe nem guarda dinheiro. (Seção 4.)
 
 **9. No dia da feira.**
-- Acabou um produto? **Produtos**, um toque em **Disponível** para virar **Indisponível**. A vitrine muda na hora.
+- Acabou um produto? **Produtos**, um toque em **Disponível** para virar **Indisponível**. A vitrine muda na hora. O mesmo vale para **preço, produto novo, produto apagado e dados da banca**: o cliente que está com a vitrine ou a sua página aberta vê a mudança sem recarregar, e quem está montando uma reserva vê o preço novo e um aviso.
 - Chegou reserva? Abra **Reservas** e toque na reserva. Confira os itens e o horário e escolha **Confirmar** (você vai separar) ou **Recusar**. O cliente não é avisado sozinho: toque em **Avisar cliente no WhatsApp** para mandar a mensagem pronta.
 - O cliente buscou? Toque em **Marcar como retirada**.
 - Se ele pagou por Pix, confira no **extrato do banco** e só então toque em **Marcar como paga**.
@@ -124,6 +124,7 @@ Um cliente reserva produtos da sua banca pela vitrine, sem cadastro. Você vê a
 
   <img src="imagens/guias/feirante-reserva.png" alt="Uma reserva com Confirmar e Recusar" width="216" height="538">
 
+- **Aviso no celular:** em **Minha banca**, toque em **Ativar avisos** e permita. Depois, quando chegar reserva nova, o celular avisa mesmo com o app fechado (o aviso não mostra o nome nem o telefone do cliente). Toque em **Enviar aviso de teste** para conferir. No **iPhone**, instale o app na tela inicial antes. Com o app aberto na tela de Reservas ele toca um bipe e vibra (no Android); o botão **Som e vibração** liga e desliga.
 - Se a feira fechar sem você responder, a reserva **expira** sozinha ("Esta reserva expirou: a feira fechou sem resposta").
 - **Dia e lugar:** a reserva é para a próxima data em que a sua banca vai, e mostra o lugar. A mensagem de confirmação no WhatsApp já diz ao cliente onde retirar.
 - **Feira cancelada ou data sem ir:** se a Diretoria cancelar a feira da data ou marcar que você não vai, a reserva mostra o aviso "Avise o cliente". Fale com ele pelo WhatsApp.
@@ -189,4 +190,4 @@ Se aparecer **"Há uma versão nova do app"**, toque em **Atualizar** quando ter
 
 ## 11. Sair
 
-**Carteirinha, Sair.** Em celular emprestado, sempre saia: o app apaga seus dados do aparelho, inclusive a foto da carteirinha.
+**Carteirinha, Sair.** Em celular emprestado, sempre saia: o app apaga seus dados do aparelho, inclusive a foto da carteirinha, e para de mandar para ele os avisos de reserva da sua banca.

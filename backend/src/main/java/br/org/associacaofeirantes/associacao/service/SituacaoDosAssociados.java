@@ -7,6 +7,7 @@ import br.org.associacaofeirantes.associacao.domain.OrigemMudancaStatus;
 import br.org.associacaofeirantes.associacao.domain.StatusAssociado;
 import br.org.associacaofeirantes.associacao.repository.AssociadoRepository;
 import br.org.associacaofeirantes.associacao.repository.MudancaDeStatusRepository;
+import br.org.associacaofeirantes.shared.aovivo.AvisosDaVitrine;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
@@ -25,11 +26,14 @@ class SituacaoDosAssociados implements SituacaoDoAssociado {
     private final AssociadoRepository associados;
     private final MudancaDeStatusRepository historico;
     private final Clock relogio;
+    private final AvisosDaVitrine vitrine;
 
-    SituacaoDosAssociados(AssociadoRepository associados, MudancaDeStatusRepository historico, Clock relogio) {
+    SituacaoDosAssociados(AssociadoRepository associados, MudancaDeStatusRepository historico, Clock relogio,
+            AvisosDaVitrine vitrine) {
         this.associados = associados;
         this.historico = historico;
         this.relogio = relogio;
+        this.vitrine = vitrine;
     }
 
     @Override
@@ -63,6 +67,9 @@ class SituacaoDosAssociados implements SituacaoDoAssociado {
         var agora = relogio.instant();
         a.aplicarInadimplencia(novo, inadimplenteDesde, visivelNaVitrine, agora);
         associados.saveAndFlush(a);
+        if (mudouVisibilidade) {
+            vitrine.mudouParaTodas(); // a banca saiu da vitrine ou voltou
+        }
         if (mudouStatus) {
             historico.save(MudancaDeStatus.registrar(a.id(), anterior, novo, OrigemMudancaStatus.SISTEMA, null,
                     novo == StatusAssociado.INADIMPLENTE ? MOTIVO_INADIMPLENTE : MOTIVO_REGULARIZADO, agora));

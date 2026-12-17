@@ -7,6 +7,7 @@ import br.org.associacaofeirantes.associacao.domain.LocalFeira;
 import br.org.associacaofeirantes.associacao.repository.FeiraDataExcecaoRepository;
 import br.org.associacaofeirantes.associacao.repository.FeiraDiaRepository;
 import br.org.associacaofeirantes.associacao.repository.LocalFeiraRepository;
+import br.org.associacaofeirantes.shared.aovivo.AvisosDaVitrine;
 import br.org.associacaofeirantes.shared.auditoria.AuditoriaService;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
 import java.time.Clock;
@@ -41,14 +42,17 @@ public class FeiraService implements ProximoDiaDeFeira {
     private final FeiraDataExcecaoRepository excecoes;
     private final AuditoriaService auditoria;
     private final Clock relogio;
+    private final AvisosDaVitrine vitrine;
 
     FeiraService(FeiraDiaRepository dias, LocalFeiraRepository lugares, FeiraDataExcecaoRepository excecoes,
-            AuditoriaService auditoria, Clock relogio) {
+            AuditoriaService auditoria, Clock relogio,
+            AvisosDaVitrine vitrine) {
         this.dias = dias;
         this.lugares = lugares;
         this.excecoes = excecoes;
         this.auditoria = auditoria;
         this.relogio = relogio;
+        this.vitrine = vitrine;
     }
 
     /**
@@ -190,6 +194,7 @@ public class FeiraService implements ProximoDiaDeFeira {
         }
         dias.deleteAll(atuais.values());
         dias.flush();
+        vitrine.mudouParaTodas();
         auditoria.registrar("feira_dia", 0, "DIAS_DE_FEIRA_ALTERADOS", autorUsuarioId,
                 Map.of("dias", validos.size()));
         return dias.findAllByOrderByDiaSemanaAsc();

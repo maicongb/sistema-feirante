@@ -514,9 +514,12 @@ export class Reservar {
   }
 
   /**
-   * O feirante ligou ou desligou um produto: busca a banca de novo (revalidando no servidor) e troca só a lista.
-   * Nada do que o cliente digitou é apagado. O que ele tinha pedido e acabou sai do pedido (`disponiveis()` já
-   * esconde o produto indisponível) e a tela diz qual foi; se voltar, a quantidade que ele digitou volta junto.
+   * O feirante mudou algo na banca (produto ligado ou desligado, preço, produto novo ou removido): busca a banca de
+   * novo (revalidando no servidor) e troca a lista e o total. Nada do que o cliente digitou é apagado, com uma
+   * exceção: se a unidade do produto mudou (de kg para maço), a quantidade antiga não vale mais e só aquele campo é
+   * limpo, com aviso. O que ele tinha pedido e acabou sai do pedido (`disponiveis()` já esconde o produto
+   * indisponível) e a tela diz qual foi; se voltar, a quantidade que ele digitou volta junto. Preço que mudou num
+   * produto que ele pediu aparece na faixa de aviso. O servidor confere tudo de novo ao enviar.
    */
   private async atualizarProdutos(): Promise<void> {
     const antes = this.banca();
@@ -530,19 +533,51 @@ export class Reservar {
         return;
       }
       const digitado = this.quantidades();
-      const sairam = antes.produtos
-        .filter((p) => p.disponivel && (digitado[p.id] ?? '').trim() !== '')
+      const pedidos = antes.produtos.filter((p) => p.disponivel && (digitado[p.id] ?? '').trim() !== '');
+      const sairam = pedidos
         .filter((p) => !r.dados.produtos.some((n) => n.id === p.id && n.disponivel))
         .map((p) => p.nome);
+      const avisos: string[] = [];
+      if (sairam.length === 1) {
+        avisos.push(`${sairam[0]} acabou de ficar indisponível e saiu da sua reserva.`);
+      } else if (sairam.length > 1) {
+        avisos.push(`${sairam.join(', ')} acabaram de ficar indisponíveis e saíram da sua reserva.`);
+      }
+      const limpar: number[] = [];
+      for (const era of pedidos) {
+        const agora = r.dados.produtos.find((n) => n.id === era.id && n.disponivel);
+        if (!agora) {
+          continue;
+        }
+        const unidadeEra = era.preco != null ? era.unidade : null;
+        const unidadeAgora = agora.preco != null ? agora.unidade : null;
+        if (unidadeEra !== unidadeAgora) {
+          limpar.push(era.id);
+          avisos.push(
+            `${agora.nome} mudou de ${textoDoPreco(era) ?? 'sem preço'} para ${textoDoPreco(agora) ?? 'sem preço'}. ` +
+              'Informe a quantidade de novo.',
+          );
+        } else if (textoDoPreco(era) !== textoDoPreco(agora)) {
+          avisos.push(
+            `O preço de ${agora.nome} mudou de ${textoDoPreco(era) ?? 'sem preço'} para ${textoDoPreco(agora) ?? 'sem preço'}.`,
+          );
+        }
+      }
+      if (limpar.length > 0) {
+        this.quantidades.update((q) => {
+          const novo = { ...q };
+          limpar.forEach((id) => delete novo[id]);
+          return novo;
+        });
+      }
       this.banca.set(r.dados);
-      this.avisoDeProdutos.set(
-        sairam.length === 0
-          ? null
-          : sairam.length === 1
-            ? `${sairam[0]} acabou de ficar indisponível e saiu da sua reserva.`
-            : `${sairam.join(', ')} acabaram de ficar indisponíveis e saíram da sua reserva.`,
-      );
-    } catch {
+      this.avisoDeProdutos.set(avisos.length === 0 ? null : avisos.join(' '));
+    } catch (e) {
+      if (paraErroApi(e).status === 404 && Number(this.id()) === id && !this.resultado()) {
+        // A banca saiu da vitrine (a Diretoria a ocultou): não recebe mais reservas. O rascunho fica guardado na aba.
+        this.banca.set(null);
+        this.naoEncontrada.set(true);
+      }
       // Sem rede ou erro passageiro: o formulário segue como está; o servidor confere de novo ao enviar.
     }
   }

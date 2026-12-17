@@ -14,16 +14,27 @@ package br.org.associacaofeirantes.shared.aovivo;
 public record AvisoAoVivo(String topico, String evento, String dados, String chaveDeJuncao) {
 
     public static final String RESERVA_MUDOU = "reserva-mudou";
-    public static final String DISPONIBILIDADE_MUDOU = "disponibilidade-mudou";
+    public static final String VITRINE_MUDOU = "vitrine-mudou";
 
     /** A reserva mudou: a banca (e os outros aparelhos do feirante) ou o cliente que a acompanha buscam de novo. */
     public static AvisoAoVivo reservaMudou(String topico) {
         return new AvisoAoVivo(topico, RESERVA_MUDOU, "{}", null);
     }
 
-    /** Um produto da banca ficou disponível ou indisponível: quem está na vitrine busca de novo. */
-    public static AvisoAoVivo disponibilidadeMudou(long bancaId) {
-        return new AvisoAoVivo(Topicos.VITRINE, DISPONIBILIDADE_MUDOU, "{\"bancaId\":" + bancaId + "}",
-                "disponibilidade:" + bancaId);
+    /**
+     * Algo que o cliente vê na vitrine mudou (produto, preço, foto, dados da banca, banca oculta ou de volta): quem
+     * está com a vitrine aberta busca de novo. Leva só o id da banca; quem tem aquela banca aberta reage, as outras
+     * telas da vitrine também refazem a lista.
+     */
+    public static AvisoAoVivo vitrineMudou(long bancaId) {
+        return new AvisoAoVivo(Topicos.VITRINE, VITRINE_MUDOU, "{\"bancaId\":" + bancaId + "}", "vitrine:" + bancaId);
+    }
+
+    /**
+     * A mudança vale para várias bancas ou nasce onde a banca não é conhecida (feira cancelada, lugar, dias, box,
+     * banca oculta pela Diretoria): sem {@code bancaId}, toda tela da vitrine busca de novo.
+     */
+    public static AvisoAoVivo vitrineMudouParaTodas() {
+        return new AvisoAoVivo(Topicos.VITRINE, VITRINE_MUDOU, "{}", "vitrine:todas");
     }
 }

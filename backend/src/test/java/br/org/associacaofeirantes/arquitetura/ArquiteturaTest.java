@@ -123,8 +123,14 @@ class ArquiteturaTest {
             .that().resideInAnyPackage("..service..", "..repository..", "..domain..")
             .should().dependOnClassesThat().resideInAnyPackage("..web..");
 
+    /**
+     * O PIN só é entregue em mãos: nenhum código fala com e-mail, SMS ou HTTP de saída. A única exceção é o aviso de
+     * reserva nova no celular (Web Push), que é a classe abaixo e só manda um texto fixo, sem dado de ninguém.
+     */
     @ArchTest
-    static final ArchRule semCanaisDeEnvioDoPin = noClasses().should().dependOnClassesThat()
+    static final ArchRule semCanaisDeEnvioDoPin = noClasses()
+            .that().doNotHaveFullyQualifiedName("br.org.associacaofeirantes.shared.push.EnviadorWebPush")
+            .should().dependOnClassesThat()
             .resideInAnyPackage("jakarta.mail..", "org.springframework.mail..", "java.net.http..",
                     "org.springframework.web.client..", "org.springframework.web.reactive..");
 

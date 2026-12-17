@@ -41,6 +41,10 @@ services:
       FEIRA_DIRETORIA_EMAIL: ${FEIRA_DIRETORIA_EMAIL:-}
       FEIRA_DIRETORIA_SENHA: ${FEIRA_DIRETORIA_SENHA:-}
       FEIRA_HSTS: ${FEIRA_HSTS:-false}
+      # Aviso de reserva nova no celular (Web Push). Sem as duas chaves, o aviso fica desligado.
+      FEIRA_PUSH_CHAVE_PUBLICA: ${FEIRA_PUSH_CHAVE_PUBLICA:-}
+      FEIRA_PUSH_CHAVE_PRIVADA: ${FEIRA_PUSH_CHAVE_PRIVADA:-}
+      FEIRA_PUSH_CONTATO: ${FEIRA_PUSH_CONTATO:-}
       # Só o nginx (IP fixo abaixo) pode informar o IP real do cliente em X-Forwarded-For.
       # Sem isso, os limites por IP (login e leituras públicas) enxergariam o nginx e valeriam para todos juntos.
       FEIRA_PROXIES_CONFIAVEIS: 172.28.0.10

@@ -39,6 +39,7 @@ export class SessaoService {
   // Declarado antes de `sessao`: ler() já pode precisar apagar os dados guardados.
   private readonly armazenamento = inject(ArmazenamentoLocal);
   private readonly limpezas: (() => void)[] = [];
+  private readonly antesDeSairFns: ((token: string) => void)[] = [];
   readonly sessao = signal<Sessao | null>(this.ler());
   /** Aviso mostrado na tela de entrada (ex.: sessão expirada). Lido uma vez. */
   readonly aviso = signal<string | null>(null);
@@ -67,6 +68,14 @@ export class SessaoService {
     this.limpezas.push(limpeza);
   }
 
+  /**
+   * Roda ao sair, ainda com o token válido na mão (o aviso no celular tira o aparelho da conta no servidor). Só roda
+   * quando havia uma sessão de feirante.
+   */
+  antesDeSair(acao: (token: string) => void): void {
+    this.antesDeSairFns.push(acao);
+  }
+
   /** SEG-03: o servidor aceitou o token agora. Chamado pelo interceptor a cada resposta autenticada. */
   confirmar(): void {
     const atual = this.sessao();
@@ -92,6 +101,16 @@ export class SessaoService {
   }
 
   sair(): void {
+    const atual = this.sessao();
+    if (atual?.perfil === 'FEIRANTE') {
+      for (const acao of this.antesDeSairFns) {
+        try {
+          acao(atual.accessToken);
+        } catch {
+          /* sair nunca falha por causa de um aviso */
+        }
+      }
+    }
     this.sessao.set(null);
     this.telefoneDaEntrada = null;
     this.emailDaEntrada = null;

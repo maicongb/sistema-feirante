@@ -12,6 +12,7 @@ import br.org.associacaofeirantes.associacao.repository.AssociadoRepository;
 import br.org.associacaofeirantes.associacao.repository.BoxVinculoRepository;
 import br.org.associacaofeirantes.associacao.repository.MudancaDeStatusRepository;
 import br.org.associacaofeirantes.auth.api.GestaoDeAcessoFeirante;
+import br.org.associacaofeirantes.shared.aovivo.AvisosDaVitrine;
 import br.org.associacaofeirantes.shared.auditoria.AuditoriaService;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
 import br.org.associacaofeirantes.shared.util.Telefone;
@@ -41,10 +42,12 @@ public class AssociadoService {
     private final ResumoFinanceiroDoAssociado financeiro;
     private final ReavaliadorDeInadimplencia reavaliador;
     private final Clock relogio;
+    private final AvisosDaVitrine vitrine;
 
     AssociadoService(AssociadoRepository associados, BoxVinculoRepository vinculos,
             MudancaDeStatusRepository historico, GestaoDeAcessoFeirante acesso, AuditoriaService auditoria,
-            ResumoFinanceiroDoAssociado financeiro, ReavaliadorDeInadimplencia reavaliador, Clock relogio) {
+            ResumoFinanceiroDoAssociado financeiro, ReavaliadorDeInadimplencia reavaliador, Clock relogio,
+            AvisosDaVitrine vitrine) {
         this.associados = associados;
         this.vinculos = vinculos;
         this.historico = historico;
@@ -53,6 +56,7 @@ public class AssociadoService {
         this.financeiro = financeiro;
         this.reavaliador = reavaliador;
         this.relogio = relogio;
+        this.vitrine = vitrine;
     }
 
     /** Associado com os boxes que estão vinculados a ele hoje, na ordem da feira (setor e número). */
@@ -191,6 +195,7 @@ public class AssociadoService {
         String motivoLimpo = motivo == null || motivo.isBlank() ? null : motivo.trim();
         associado.mudarStatus(novo, relogio.instant());
         associados.saveAndFlush(associado);
+        vitrine.mudouParaTodas(); // suspender ou reativar tira a banca da vitrine ou a devolve
         historico.save(MudancaDeStatus.registrar(associado.id(), anterior, novo, OrigemMudancaStatus.DIRETORIA,
                 autorUsuarioId, motivoLimpo, relogio.instant()));
         auditoria.registrar("associado", associado.id(), "STATUS_ALTERADO", autorUsuarioId,
@@ -220,6 +225,7 @@ public class AssociadoService {
         if (anterior != StatusAssociado.SUSPENSO) {
             associado.mudarStatus(StatusAssociado.SUSPENSO, relogio.instant());
             associados.saveAndFlush(associado);
+            vitrine.mudouParaTodas();
             historico.save(MudancaDeStatus.registrar(associado.id(), anterior, StatusAssociado.SUSPENSO,
                     OrigemMudancaStatus.DIRETORIA, autorUsuarioId,
                     motivoLimpo == null ? "Acesso desligado." : "Acesso desligado: " + motivoLimpo,

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | **Implementado, ainda não integrado na `main`.** Pedido do dono em 2026-12-17 |
+| Estado | **Seções 1 a 6 na `main`. A seção 7 (tudo que o cliente vê na vitrine) está feita e testada, mas ainda não foi commitada.** Pedido do dono em 2026-12-17 |
 | Revê | C-12 da F2-S9 (`docs/f2-s9-acompanhamento-da-reserva.md`): a página da reserva agora se atualiza sozinha |
 | Código | backend `shared/aovivo/*`, `reserva/service/AvisosDeReserva`, `vitrine/web/VitrineAoVivoController`; frontend `core/ao-vivo/ao-vivo.ts` e as telas da seção 4 |
 
@@ -20,13 +20,13 @@ O canal **só avisa**; nenhum dado trafega por ele. A tela busca de novo pelo en
 |---|---|---|---|
 | Reservas da banca | feirante logado | `GET /api/v1/feirante/reservas/eventos` | `reserva-mudou` |
 | Minha reserva | cliente, pelo código | `GET /api/v1/public/reservas/{codigo}/eventos` | `reserva-mudou` |
-| Vitrine | qualquer cliente | `GET /api/v1/public/vitrine/eventos` | `disponibilidade-mudou` com `bancaId` |
+| Vitrine | qualquer cliente | `GET /api/v1/public/vitrine/eventos` | `vitrine-mudou`, com `bancaId` ou vazio (vale para todas as bancas). Ver a seção 7 |
 
 Quem avisa (sempre **depois do commit**, para nunca avisar do que não foi gravado):
 - `ReservaClienteService.criar` → feirante da banca.
 - `ReservaFeiranteService.responder`, `marcarPagamento`, `definirValor` → cliente e feirante. Repetir uma ação já feita (idempotente) não avisa.
 - `CicloDeVidaDaReserva.expirar` → cliente e feirante das reservas que expiraram.
-- `BancaService.marcarDisponibilidade` → vitrine, **só quando o valor mudou**. Avisos da mesma banca em 1 s viram um.
+- `BancaService.marcarDisponibilidade` → vitrine, **só quando o valor mudou**. Avisos da mesma banca em 1 s viram um. (A seção 7 amplia isso para tudo que o cliente vê.)
 
 ## 3. Limites e proteções
 - Feirante: 5 canais por associado (o mais antigo é fechado). Reserva: 3 por código. Vitrine: 5 por IP e teto de 1.000; acima disso, **503** e a tela cai para consulta lenta.
@@ -47,7 +47,29 @@ Quem avisa (sempre **depois do commit**, para nunca avisar do que não foi grava
 ## 5. Limitações conhecidas
 - **Uma instância do backend.** O registro é em memória. Com mais de uma, trocar por Redis, RabbitMQ ou Postgres `LISTEN/NOTIFY` (`CanaisAoVivo` é o único ponto a trocar).
 - Reiniciar o backend derruba os canais; os apps reconectam e buscam de novo.
-- Fora do escopo: som ou notificação no celular, mudança de preço ao vivo, WhatsApp automático.
+- Som e vibração com o app aberto, e aviso no celular com o app fechado, entraram depois: ver `docs/plano-aviso-no-celular.md`.
+- Fora do escopo: WhatsApp automático, vários servidores (Redis ou RabbitMQ) e a tela de Produtos do próprio feirante em vários aparelhos.
+
+## 7. Tudo que o cliente vê na vitrine é ao vivo (pedido do dono em 2026-12-17)
+O evento `disponibilidade-mudou` virou **`vitrine-mudou`**: o app não olha o nome, só se o aviso vale para a banca que está aberta. Ele leva `{"bancaId":N}` quando a mudança é de uma banca e `{}` quando vale para todas. Aviso sem `bancaId` faz **toda** tela da vitrine buscar de novo (com o atraso aleatório de até 1,5 s e 304 quando nada mudou para ela).
+
+| Mudança | Quem avisa | Aviso |
+|---|---|---|
+| Produto novo, editado (nome, preço, unidade, categoria, descrição), removido, foto; disponibilidade | `BancaService` | da banca |
+| Nome, descrição, WhatsApp e foto da banca | `BancaService` | da banca |
+| Banca sai ou volta à vitrine (suspensão, inadimplência, Diretoria) | `AssociadoService`, `SituacaoDosAssociados` | todas |
+| Dias da banca e datas em que não vai | `DiasDaBancaService` | todas |
+| Feira cancelada, outro lugar na data, dias da feira, lugar editado | `LugarService`, `FeiraService` | todas |
+| Box: dono, setor e número, posição | `SetorBoxService` | todas |
+
+O módulo `associacao` não conhece a banca (é do módulo `feirante`), por isso as mudanças que nascem nele avisam todas as telas. São raras, e o custo é uma busca por tela. Quem usa o aviso é `shared/aovivo/AvisosDaVitrine`. Salvar um produto sem mudar nada também avisa; a junção de 1 s e o 304 deixam isso barato.
+
+**No aplicativo**
+- `banca-publica.ts` anuncia em `aria-live` o que mudou: "Tomate: de R$ 8,50 o kg para R$ 9,00 o kg", "Couve é nova na banca", "Alface saiu da banca", e "Esta banca saiu da vitrine" (aí a página passa a dizer "não encontrada").
+- `reservar.ts`, com o cliente montando a reserva: o preço novo entra na hora, o total se refaz e uma faixa diz o que mudou **nos produtos que ele pediu**; o que ele digitou fica. Se a **unidade** mudou (kg para maço) só aquele campo é limpo, com aviso, porque "2 kg" não vale como "2 maços". Produto removido sai do pedido com aviso. Banca ocultada: "Banca não encontrada" (o rascunho fica guardado na aba). O servidor continua a garantia final, com o preço da hora do envio.
+- `acompanhar-reserva.ts` não muda: a reserva guarda o preço da hora do pedido, e preço novo não altera reserva feita.
+
+**A confirmar com o dono:** o texto das frases de aviso e a escolha de avisar **todas** as telas nas mudanças do módulo `associacao` (em vez de só a banca afetada).
 
 ## 6. Verificação
 - Backend: `CanaisAoVivoTest` (7) e `AoVivoIT` (12) passam. Suíte inteira: 666 testes, 1 falha em `UltimaContaAtivaConcorrenteIT` (concorrência sem relação com este recurso; passou 3 vezes isolada).
