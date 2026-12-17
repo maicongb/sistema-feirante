@@ -31,6 +31,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -52,14 +53,16 @@ public class ReservaClienteService {
     private final AgendaDasBancas agenda;
     private final JdbcClient jdbc;
     private final Clock relogio;
+    private final ApplicationEventPublisher eventos;
 
     ReservaClienteService(DiretorioPublico diretorio, CatalogoPublico catalogo, AgendaDasBancas agenda,
-            JdbcClient jdbc, Clock relogio) {
+            JdbcClient jdbc, Clock relogio, ApplicationEventPublisher eventos) {
         this.diretorio = diretorio;
         this.catalogo = catalogo;
         this.agenda = agenda;
         this.jdbc = jdbc;
         this.relogio = relogio;
+        this.eventos = eventos;
     }
 
     /**
@@ -216,6 +219,8 @@ public class ReservaClienteService {
                     .param("numero", comPreco ? item.quantidadeNumero().stripTrailingZeros() : null)
                     .update();
         }
+        // A banca vê a reserva nova na hora, sem sair e voltar (depois do commit; sem dado pessoal no aviso).
+        AvisosDeReserva.nova(eventos, banca.associadoId());
         return carregar(id, banca, false);
     }
 

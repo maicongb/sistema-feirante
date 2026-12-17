@@ -10,6 +10,7 @@ import br.org.associacaofeirantes.feirante.domain.Produto;
 import br.org.associacaofeirantes.feirante.repository.BancaRepository;
 import br.org.associacaofeirantes.feirante.repository.CategoriaRepository;
 import br.org.associacaofeirantes.feirante.repository.ProdutoRepository;
+import br.org.associacaofeirantes.shared.aovivo.AvisoAoVivo;
 import br.org.associacaofeirantes.shared.auditoria.AuditoriaService;
 import br.org.associacaofeirantes.shared.erro.NegocioException;
 import br.org.associacaofeirantes.shared.util.ChavePix;
@@ -27,6 +28,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -55,10 +57,12 @@ public class BancaService {
     private final Clock relogio;
     private final ConfirmacaoDoPin confirmacaoDoPin;
     private final AuditoriaService auditoria;
+    private final ApplicationEventPublisher eventos;
 
     BancaService(BancaRepository bancas, ProdutoRepository produtos, CategoriaRepository categorias,
             DadosDoAssociado associados, Arquivos arquivos, JdbcClient jdbc, Clock relogio,
-            ConfirmacaoDoPin confirmacaoDoPin, AuditoriaService auditoria) {
+            ConfirmacaoDoPin confirmacaoDoPin, AuditoriaService auditoria, ApplicationEventPublisher eventos) {
+        this.eventos = eventos;
         this.bancas = bancas;
         this.produtos = produtos;
         this.categorias = categorias;
@@ -298,9 +302,16 @@ public class BancaService {
 
     @Transactional
     public Produto marcarDisponibilidade(long associadoId, long produtoId, boolean disponivel) {
-        Produto produto = produtoDaBanca(produtoId, garantirBanca(associadoId));
+        Banca banca = garantirBanca(associadoId);
+        Produto produto = produtoDaBanca(produtoId, banca);
+        boolean mudou = produto.disponivel() != disponivel;
         produto.marcarDisponivel(disponivel, agora());
-        return produtos.saveAndFlush(produto);
+        Produto salvo = produtos.saveAndFlush(produto);
+        if (mudou) {
+            // Quem está na vitrine vê a mudança na hora (depois do commit; só o id da banca vai no aviso).
+            eventos.publishEvent(AvisoAoVivo.disponibilidadeMudou(banca.id()));
+        }
+        return salvo;
     }
 
     /** Cria a banca na primeira abertura, com o nome do associado (D-2). Idempotente, mesmo com dois toques. */

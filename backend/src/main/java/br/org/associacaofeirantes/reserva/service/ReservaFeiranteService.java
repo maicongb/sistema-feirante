@@ -15,6 +15,7 @@ import java.time.LocalTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -31,12 +32,15 @@ public class ReservaFeiranteService {
     private final AgendaDasBancas agenda;
     private final JdbcClient jdbc;
     private final Clock relogio;
+    private final ApplicationEventPublisher eventos;
 
-    ReservaFeiranteService(BancaParaReserva bancas, AgendaDasBancas agenda, JdbcClient jdbc, Clock relogio) {
+    ReservaFeiranteService(BancaParaReserva bancas, AgendaDasBancas agenda, JdbcClient jdbc, Clock relogio,
+            ApplicationEventPublisher eventos) {
         this.bancas = bancas;
         this.agenda = agenda;
         this.jdbc = jdbc;
         this.relogio = relogio;
+        this.eventos = eventos;
     }
 
     /** {@code precoUnitario}, {@code unidade} e {@code subtotal}: só no item com preço em número (etapa 2). */
@@ -129,7 +133,13 @@ public class ReservaFeiranteService {
                 .param("novo", acao.destino().name()).param("agora", Timestamp.from(agora))
                 .param("responde", acao != AcaoDoFeirante.CONCLUIR).param("valor", valorAutomatico).param("id", id)
                 .update();
-        return montarDe(id, associadoId, banca.id(), banca.nome());
+        return avisandoOCliente(associadoId, montarDe(id, associadoId, banca.id(), banca.nome()));
+    }
+
+    /** A reserva mudou de fato: a banca (outros aparelhos) e o cliente que acompanha buscam de novo. */
+    private Reserva avisandoOCliente(long associadoId, Reserva reserva) {
+        AvisosDeReserva.mudou(eventos, associadoId, reserva.codigo());
+        return reserva;
     }
 
     /**
@@ -157,6 +167,7 @@ public class ReservaFeiranteService {
             jdbc.sql("UPDATE reserva SET pago_em = :pago, atualizado_em = :agora WHERE id = :id")
                     .param("pago", pago ? Timestamp.from(agora) : null)
                     .param("agora", Timestamp.from(agora)).param("id", id).update();
+            return avisandoOCliente(associadoId, montarDe(id, associadoId, banca.id(), banca.nome()));
         }
         return montarDe(id, associadoId, banca.id(), banca.nome());
     }
@@ -189,7 +200,7 @@ public class ReservaFeiranteService {
         jdbc.sql("UPDATE reserva SET valor_pix = :valor, atualizado_em = :agora WHERE id = :id")
                 .param("valor", valor == null ? null : valor.setScale(2))
                 .param("agora", Timestamp.from(relogio.instant())).param("id", id).update();
-        return montarDe(id, associadoId, banca.id(), banca.nome());
+        return avisandoOCliente(associadoId, montarDe(id, associadoId, banca.id(), banca.nome()));
     }
 
     /** Só reserva que ainda pode ser retirada ganha aviso; data passada não interessa mais. */

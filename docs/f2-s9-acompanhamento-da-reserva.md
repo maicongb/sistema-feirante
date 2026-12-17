@@ -199,7 +199,7 @@ A T-C4 não tem botão de WhatsApp (C-4).
 | **C-9** | Registrar consultas | **Não.** Nada é gravado ao consultar: nem log de auditoria, nem contador. Os logs de acesso do servidor seguem como hoje |
 | **C-10** | Cancelar pela página | **Não.** A página só mostra; o cliente fala com a banca |
 | **C-11** | Nome dos estados para o cliente | **Os mesmos do feirante** ("Aguardando resposta", "Retirada" para concluída etc.), com uma frase por estado. "Encerrada" aparece porque existe (confirmada e não retirada até o fim da feira) e o PRD a lista na US-49 |
-| **C-12** | Atualização automática da página | **Não.** O cliente toca em "Atualizar"; a página não consulta sozinha, para não gastar dados nem o limite |
+| **C-12** | Atualização automática da página | **Revista a pedido do dono (2026-12-17): sim, ao vivo.** Antes: "Atualizar" manual, sem consulta sozinha. Agora, enquanto a reserva espera resposta ou pagamento, o servidor avisa (SSE) e a página busca a situação de novo; o botão continua. O limite de consulta por IP subiu de 5 para 20 por minuto. Ver `docs/reservas-ao-vivo.md` |
 
 ### 10.3 Riscos
 - **R-1, link repassado:** quem receber o link vê o estado, a banca e os itens daquela reserva (nunca o nome nem o telefone). Mitigação: o código vale só até 30 dias e a página mostra o mínimo.

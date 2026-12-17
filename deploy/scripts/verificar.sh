@@ -122,6 +122,21 @@ else
   falha "não achei no log do nginx o acesso à página da reserva"
 fi
 
+# 8a-2. Canal ao vivo (docs/reservas-ao-vivo.md): o stream chega sem espera (sem buffer do nginx nem do Caddy), sem gzip
+# e sem cache. O primeiro evento ("aberto") sai na hora; se um proxy segurasse a resposta, o curl esgotaria o tempo.
+ao_vivo=$(curl -s -N $inseguro --max-time 4 -D - "$base/api/v1/public/vitrine/eventos" 2> /dev/null | tr -d '\r')
+if echo "$ao_vivo" | grep -qi '^content-type: text/event-stream' && echo "$ao_vivo" | grep -q '^event:aberto'; then
+  if echo "$ao_vivo" | grep -qi '^content-encoding:'; then
+    falha "o canal ao vivo saiu comprimido (o proxy segura o stream)"
+  elif echo "$ao_vivo" | grep -qi '^cache-control:.*no-store'; then
+    ok "canal ao vivo responde na hora, sem compressão e sem cache"
+  else
+    falha "o canal ao vivo saiu sem Cache-Control: no-store"
+  fi
+else
+  falha "o canal ao vivo não entregou o evento 'aberto' (proxy com buffer, ou rota fora do ar)"
+fi
+
 # 8b. Envio de foto (F2-S3): corpo acima de 1 MB é recusado com 413 antes de chegar à aplicação.
 grande=$(mktemp)
 head -c 1500000 /dev/zero > "$grande"

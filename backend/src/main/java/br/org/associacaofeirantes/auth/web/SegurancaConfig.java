@@ -111,6 +111,9 @@ class SegurancaConfig {
                         .requestMatchers(HttpMethod.GET, BASE + "/auth/me").hasAnyRole("FEIRANTE", "DIRETORIA")
                         .requestMatchers(HttpMethod.POST, BASE + "/public/bancas/*/reservas").permitAll()
                         .requestMatchers(HttpMethod.GET, BASE + "/public/reservas/*").permitAll()
+                        // Canais ao vivo: só avisam, sem dado pessoal (CanaisAoVivo). O da reserva confere o código.
+                        .requestMatchers(HttpMethod.GET, BASE + "/public/reservas/*/eventos",
+                                BASE + "/public/vitrine/eventos").permitAll()
                         .requestMatchers(HttpMethod.GET, BASE + "/public/feira", BASE + "/public/saude",
                                 BASE + "/public/categorias", BASE + "/public/bancas", BASE + "/public/bancas/*",
                                 BASE + "/public/produtos", BASE + "/public/comunicados", BASE + "/public/imagens/*",

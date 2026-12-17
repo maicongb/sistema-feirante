@@ -15,7 +15,13 @@
 {$FEIRA_DOMINIO:localhost} {
 	# HSTS só com FEIRA_HSTS=true, depois de o HTTPS estar funcionando no domínio.
 	import hsts-{$FEIRA_HSTS:false}
-	encode gzip
+	# Canais ao vivo (SSE): a conexão fica aberta e cada aviso precisa sair na hora. Compressão segura os bytes até
+	# encher um bloco, então esses caminhos ficam fora dela e sem espera no proxy.
+	@aoVivo path_regexp ^/api/v1/(feirante/reservas|public/reservas/[^/]+|public/vitrine)/eventos$
+	@comprimivel {
+		not path_regexp ^/api/v1/(feirante/reservas|public/reservas/[^/]+|public/vitrine)/eventos$
+	}
+	encode @comprimivel gzip
 	# Envio de foto (F2-S3, F2-S5) e de comprovante (F2-S4): guarda externa de 2 MB; o nginx recusa acima de 1 MB com 413,
 	# igual ao servidor.
 	@envioDeFoto path_regexp ^/api/v1/(feirante/((produtos/[0-9]+|banca)/foto|lancamentos/[0-9]+/comprovante)|admin/associados/[0-9]+/foto)$
@@ -28,5 +34,12 @@
 		max_size 10MB
 	}
 	# O Caddy sobrescreve o X-Forwarded-For que chega de fora com o IP real de quem conectou.
-	reverse_proxy web:80
+	handle @aoVivo {
+		reverse_proxy web:80 {
+			flush_interval -1
+		}
+	}
+	handle {
+		reverse_proxy web:80
+	}
 }

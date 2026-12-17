@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   computed,
   effect,
@@ -11,6 +12,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom, timeout } from 'rxjs';
+import { AoVivo, CanalAberto } from '../../core/ao-vivo/ao-vivo';
 import {
   ApiService,
   BancaPublica as DadosDaBanca,
@@ -132,6 +134,11 @@ function novaChave(): string {
           @if (quando(); as texto) {
             <app-faixa-aviso variante="info">Retirada na feira: {{ texto }}</app-faixa-aviso>
           }
+          <div role="status" aria-live="polite">
+            @if (avisoDeProdutos(); as aviso) {
+              <app-faixa-aviso variante="alerta">{{ aviso }}</app-faixa-aviso>
+            }
+          </div>
           <form (submit)="enviar($event)" novalidate>
             <fieldset class="produtos">
               <legend>Quanto você quer de cada produto?</legend>
@@ -446,10 +453,32 @@ export class Reservar {
     return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
   });
 
+  /** O que saiu da reserva porque o feirante acabou de marcar como indisponível (ou voltou), dito na tela. */
+  protected readonly avisoDeProdutos = signal<string | null>(null);
+  private canal: CanalAberto | null = null;
+
   constructor() {
+    const aoVivo = inject(AoVivo);
+    inject(DestroyRef).onDestroy(() => this.canal?.fechar());
     effect(() => {
       this.id();
       untracked(() => void this.carregar());
+    });
+    // Ao vivo: enquanto o formulário está aberto, a lista de produtos acompanha o que o feirante liga e desliga.
+    // O que o cliente já digitou fica; um produto que acabou some do pedido e a tela diz qual foi.
+    effect(() => {
+      const aberto = this.banca() !== null && this.resultado() === null;
+      untracked(() => {
+        if (aberto && !this.canal) {
+          this.canal = aoVivo.abrirVitrine(
+            () => void this.atualizarProdutos(),
+            (bancaId) => bancaId === Number(this.id()),
+          );
+        } else if (!aberto && this.canal) {
+          this.canal.fechar();
+          this.canal = null;
+        }
+      });
     });
     // Guarda o formulário na aba a cada mudança, até a reserva ser enviada.
     effect(() => {
@@ -470,6 +499,40 @@ export class Reservar {
 
   protected definirQuantidade(produtoId: number, valor: string): void {
     this.quantidades.update((q) => ({ ...q, [produtoId]: valor }));
+  }
+
+  /**
+   * O feirante ligou ou desligou um produto: busca a banca de novo (revalidando no servidor) e troca só a lista.
+   * Nada do que o cliente digitou é apagado. O que ele tinha pedido e acabou sai do pedido (`disponiveis()` já
+   * esconde o produto indisponível) e a tela diz qual foi; se voltar, a quantidade que ele digitou volta junto.
+   */
+  private async atualizarProdutos(): Promise<void> {
+    const antes = this.banca();
+    const id = Number(this.id());
+    if (!antes || this.resultado() || this.enviando()) {
+      return;
+    }
+    try {
+      const r = await firstValueFrom(this.api.banca(id, true));
+      if (Number(this.id()) !== id || this.resultado()) {
+        return;
+      }
+      const digitado = this.quantidades();
+      const sairam = antes.produtos
+        .filter((p) => p.disponivel && (digitado[p.id] ?? '').trim() !== '')
+        .filter((p) => !r.dados.produtos.some((n) => n.id === p.id && n.disponivel))
+        .map((p) => p.nome);
+      this.banca.set(r.dados);
+      this.avisoDeProdutos.set(
+        sairam.length === 0
+          ? null
+          : sairam.length === 1
+            ? `${sairam[0]} acabou de ficar indisponível e saiu da sua reserva.`
+            : `${sairam.join(', ')} acabaram de ficar indisponíveis e saíram da sua reserva.`,
+      );
+    } catch {
+      // Sem rede ou erro passageiro: o formulário segue como está; o servidor confere de novo ao enviar.
+    }
   }
 
   protected async carregar(): Promise<void> {

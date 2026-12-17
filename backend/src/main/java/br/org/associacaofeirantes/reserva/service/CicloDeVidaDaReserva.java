@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.time.Instant;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -30,12 +31,15 @@ public class CicloDeVidaDaReserva {
     private final Clock relogio;
     private final TransactionTemplate transacao;
     private final int lote;
+    private final ApplicationEventPublisher eventos;
 
-    CicloDeVidaDaReserva(JdbcClient jdbc, Clock relogio, TransactionTemplate transacao, FeiraProperties propriedades) {
+    CicloDeVidaDaReserva(JdbcClient jdbc, Clock relogio, TransactionTemplate transacao, FeiraProperties propriedades,
+            ApplicationEventPublisher eventos) {
         this.jdbc = jdbc;
         this.relogio = relogio;
         this.transacao = transacao;
         this.lote = propriedades.rotinas().loteAnonimizacao();
+        this.eventos = eventos;
     }
 
     public record Expiracao(int expiradas, int encerradas) {
@@ -45,18 +49,29 @@ public class CicloDeVidaDaReserva {
     public Expiracao expirar() {
         Expiracao resultado = transacao.execute(status -> {
             Timestamp agora = Timestamp.from(relogio.instant());
-            int expiradas = jdbc.sql("""
-                    UPDATE reserva SET estado = 'EXPIRADA', atualizado_em = :agora
-                    WHERE estado = 'PENDENTE' AND fechamento_em <= :agora
-                    """).param("agora", agora).update();
-            int encerradas = jdbc.sql("""
-                    UPDATE reserva SET estado = 'ENCERRADA', atualizado_em = :agora
-                    WHERE estado = 'CONFIRMADA' AND fechamento_em <= :agora
-                    """).param("agora", agora).update();
+            int expiradas = mudar("EXPIRADA", "PENDENTE", agora);
+            int encerradas = mudar("ENCERRADA", "CONFIRMADA", agora);
             return new Expiracao(expiradas, encerradas);
         });
         LOG.info("Expiração de reservas: {} expiradas, {} encerradas.", resultado.expiradas(), resultado.encerradas());
         return resultado;
+    }
+
+    /**
+     * Passa as reservas vencidas de {@code de} para {@code para} e avisa a banca e o cliente de cada uma (o aviso sai
+     * depois do commit e não leva dado pessoal). Devolve quantas mudaram.
+     */
+    private int mudar(String para, String de, Timestamp agora) {
+        var mudadas = jdbc.sql("""
+                UPDATE reserva r SET estado = '%s', atualizado_em = :agora
+                WHERE r.estado = '%s' AND r.fechamento_em <= :agora
+                RETURNING r.codigo, (SELECT b.associado_id FROM banca b WHERE b.id = r.banca_id) AS associado_id
+                """.formatted(para, de)).param("agora", agora)
+                .query((rs, i) -> new Object[] {rs.getString("codigo").trim(), rs.getLong("associado_id")}).list();
+        for (Object[] m : mudadas) {
+            AvisosDeReserva.mudou(eventos, (Long) m[1], (String) m[0]);
+        }
+        return mudadas.size();
     }
 
     /**

@@ -1,5 +1,6 @@
 package br.org.associacaofeirantes.vitrine.web;
 
+import br.org.associacaofeirantes.shared.aovivo.RespostaAoVivo;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -32,10 +33,26 @@ class CabecalhosPublicosConfig {
     static final Pattern DOCUMENTO = Pattern.compile("^/api/v1/public/comunicados/[^/]+/documento$");
     static final String RESERVAS = "/api/v1/public/reservas/";
 
+    /**
+     * Canais ao vivo (SSE): a resposta nunca termina, então o filtro de ETag (que guarda o corpo inteiro até o fim)
+     * e o de cache público (que poria {@code max-age}) precisam deixá-los passar. Cada canal manda o seu
+     * {@code Cache-Control: no-store}.
+     */
+    static final Pattern CANAL_AO_VIVO = Pattern.compile("^/api/v1/public/(reservas/[^/]+|vitrine)"
+            + RespostaAoVivo.SUFIXO_DO_CANAL + "$");
+
+    /** ETag das leituras públicas, menos nos canais ao vivo. */
+    static class EtagDasLeituras extends ShallowEtagHeaderFilter {
+        @Override
+        protected boolean shouldNotFilter(HttpServletRequest request) {
+            return CANAL_AO_VIVO.matcher(request.getRequestURI()).matches();
+        }
+    }
+
     @Bean
     FilterRegistrationBean<ShallowEtagHeaderFilter> etagDasLeiturasPublicas() {
         FilterRegistrationBean<ShallowEtagHeaderFilter> registro = new FilterRegistrationBean<>(
-                new ShallowEtagHeaderFilter());
+                new EtagDasLeituras());
         registro.addUrlPatterns(PUBLICO);
         registro.setOrder(1);
         return registro;
@@ -54,7 +71,8 @@ class CabecalhosPublicosConfig {
 
         @Override
         protected boolean shouldNotFilter(HttpServletRequest request) {
-            return !"GET".equals(request.getMethod()) || SAUDE.equals(request.getRequestURI());
+            return !"GET".equals(request.getMethod()) || SAUDE.equals(request.getRequestURI())
+                    || CANAL_AO_VIVO.matcher(request.getRequestURI()).matches();
         }
 
         @Override

@@ -3,6 +3,7 @@ import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@a
 import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { AoVivo, OpcoesDoCanal } from '../../../core/ao-vivo/ao-vivo';
 import { SessaoService } from '../../../core/auth/sessao.service';
 import { ConexaoService } from '../../../core/conexao.service';
 import { ReservaDoFeirante } from '../../../core/http/api.service';
@@ -34,11 +35,21 @@ async function pedido(backend: HttpTestingController, url: string, metodo = 'GET
   throw new Error(`Nenhum pedido ${metodo} ${url}`);
 }
 
+/** Canal ao vivo falso: guarda as opções para o teste simular o aviso do servidor. */
+let canais: OpcoesDoCanal[] = [];
+const aoVivoFalso = { abrir: (o: OpcoesDoCanal) => (canais.push(o), { fechar: () => undefined }) };
+
 async function abrir<T>(componente: Type<T>, entradas: Record<string, unknown> = {}) {
   localStorage.clear();
   TestBed.configureTestingModule({
-    providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    providers: [
+      provideRouter([]),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      { provide: AoVivo, useValue: aoVivoFalso },
+    ],
   });
+  canais = [];
   TestBed.inject(SessaoService).entrar({
     accessToken: tokenDe(7),
     expiraEm: new Date(Date.now() + 1e7).toISOString(),
@@ -133,6 +144,41 @@ describe('T-F7 reservas', () => {
     await assentar();
     expect(texto(el)).toContain('Confirmada');
     expect(texto(el)).toContain('Pendente de envio');
+  });
+});
+
+describe('reservas ao vivo', () => {
+  it('abre o canal do feirante com token, e um aviso busca a lista sem piscar e anuncia a reserva nova', async () => {
+    const { backend, el, assentar } = await abrir(Reservas);
+    (await pedido(backend, '/api/v1/feirante/reservas')).flush([reserva(1)]);
+    await assentar();
+    expect(canais).toHaveLength(1);
+    expect(canais[0].url).toBe('/api/v1/feirante/reservas/eventos');
+    expect(canais[0].comToken).toBe(true);
+    expect(el.querySelector('.nova')).toBeNull();
+
+    canais[0].aoBuscar();
+    (await pedido(backend, '/api/v1/feirante/reservas')).flush([reserva(1), reserva(2, { clienteNome: 'Pedro' })]);
+    await assentar();
+    expect(texto(el)).toContain('Chegou uma reserva nova.');
+    expect(texto(el)).toContain('Pedro');
+    expect(texto(el)).not.toContain('Carregando');
+    expect(el.querySelector('[role=status] .nova')).not.toBeNull();
+
+    botaoPorTexto(el, 'Entendi').click();
+    await assentar();
+    expect(el.querySelector('.nova')).toBeNull();
+  });
+
+  it('se a busca do aviso falhar, a lista de agora fica e nenhum erro aparece', async () => {
+    const { backend, el, assentar } = await abrir(Reservas);
+    (await pedido(backend, '/api/v1/feirante/reservas')).flush([reserva(1)]);
+    await assentar();
+    canais[0].aoBuscar();
+    (await pedido(backend, '/api/v1/feirante/reservas')).error(new ProgressEvent('error'));
+    await assentar();
+    expect(texto(el)).toContain('CODIGO1A');
+    expect(el.querySelector('.aviso')).toBeNull();
   });
 });
 

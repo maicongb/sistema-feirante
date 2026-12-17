@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { AoVivo } from '../../../core/ao-vivo/ao-vivo';
 import { SessaoService } from '../../../core/auth/sessao.service';
 import { ApiService, ReservaDoFeirante } from '../../../core/http/api.service';
 import { paraErroApi } from '../../../core/http/erro-api';
@@ -18,6 +19,9 @@ import { AVISO_DA_RESERVA } from './aviso-da-reserva';
 
 type Filtro = 'pendentes' | 'confirmadas' | 'todas';
 
+/** Sem o canal ao vivo (4G ruim, proxy que corta), a lista se atualiza sozinha neste intervalo. */
+const CONSULTA_DA_BANCA_MS = 10_000;
+
 /**
  * T-F7: reservas da banca, ordenadas por dia e horário de retirada (US-32). Sem rede, a lista vem do aparelho.
  * O estado mostrado já considera o que está na fila ("Pendente de envio").
@@ -32,6 +36,14 @@ type Filtro = 'pendentes' | 'confirmadas' | 'todas';
       @if (guardadoEm(); as momento) {
         <app-atualizado-em [momento]="momento" />
       }
+      <div role="status">
+        @if (novas() > 0) {
+          <p class="nova">
+            <span>{{ novas() === 1 ? 'Chegou uma reserva nova.' : 'Chegaram ' + novas() + ' reservas novas.' }}</span>
+            <button type="button" class="entendi" (click)="novas.set(0)">Entendi</button>
+          </p>
+        }
+      </div>
       @if (reservas()) {
         <div class="filtros" role="group" aria-label="Filtrar reservas">
           @for (f of filtros; track f.valor) {
@@ -93,6 +105,29 @@ type Filtro = 'pendentes' | 'confirmadas' | 'todas';
     .aviso {
       color: var(--feira-erro);
       font-weight: 700;
+    }
+    .nova {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--feira-espaco-2);
+      margin: 0;
+      padding: var(--feira-espaco-3);
+      border-radius: var(--feira-raio);
+      background: var(--feira-primaria);
+      color: var(--feira-sobre-primaria);
+      font-weight: 700;
+    }
+    .entendi {
+      min-height: var(--feira-alvo);
+      padding: 0 var(--feira-espaco-3);
+      border: var(--feira-borda-controle) solid var(--feira-sobre-primaria);
+      border-radius: var(--feira-raio);
+      background: transparent;
+      color: inherit;
+      font-weight: 700;
+      cursor: pointer;
     }
     .filtros {
       display: grid;
@@ -183,12 +218,52 @@ export class Reservas {
     this.filtro() === 'todas' ? 'Nenhuma reserva ainda' : `Nenhuma reserva ${this.filtro() === 'pendentes' ? 'pendente' : 'confirmada'}`,
   );
 
+  /** Reservas que chegaram agora, enquanto a tela estava aberta (some quando o feirante toca em "Entendi"). */
+  protected readonly novas = signal(0);
+
   constructor() {
     void this.carregar();
+    // Ao vivo: o servidor avisa quando chega reserva ou ela muda; a lista é buscada de novo, sem piscar a tela.
+    // Sem canal (4G ruim, proxy), a lista se atualiza sozinha a cada 10 s.
+    const canal = inject(AoVivo).abrir({
+      url: '/api/v1/feirante/reservas/eventos',
+      comToken: true,
+      aoBuscar: () => void this.atualizarEmSilencio(),
+      consultaMs: CONSULTA_DA_BANCA_MS,
+    });
+    inject(DestroyRef).onDestroy(() => canal.fechar());
   }
 
   protected resumo(r: ReservaDoFeirante): string {
     return r.itens.map((i) => `${i.quantidade} de ${i.nome}`).join(', ');
+  }
+
+  /**
+   * Busca a lista de novo sem "Carregando..." e sem erro na tela: se falhar, a lista de agora fica. Reservas com ids
+   * que não estavam na lista viram o aviso de "nova reserva".
+   */
+  private async atualizarEmSilencio(): Promise<void> {
+    if (this.reservas() === null) {
+      return; // a primeira carga ainda não terminou, ou falhou: o botão "Tentar de novo" cuida disso
+    }
+    const dono = this.sessoes.associadoId();
+    try {
+      const lista = await firstValueFrom(this.api.reservasDoFeirante());
+      const conhecidas = new Set((this.reservas() ?? []).map((r) => r.id));
+      const chegaram = lista.filter((r) => !conhecidas.has(r.id)).length;
+      this.fila.esquecerReservasConfirmadas();
+      this.reservas.set(lista);
+      this.guardadoEm.set(null);
+      this.erro.set(null);
+      if (chegaram > 0) {
+        this.novas.update((n) => n + chegaram);
+      }
+      if (dono !== null) {
+        await this.armazenamento.gravarDado(CHAVE_RESERVAS, { associadoId: dono, valor: lista, gravadoEm: Date.now() });
+      }
+    } catch {
+      // Sem rede ou erro passageiro: a tela segue com o que tem, e o próximo aviso tenta de novo.
+    }
   }
 
   protected async carregar(): Promise<void> {

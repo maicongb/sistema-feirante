@@ -1,7 +1,18 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { AoVivo } from '../../core/ao-vivo/ao-vivo';
 import { ConexaoService } from '../../core/conexao.service';
 import {
   ApiService,
@@ -506,6 +517,44 @@ export class Vitrine {
         void this.carregar();
       });
     });
+    // Ao vivo: quando um feirante liga ou desliga um produto, a lista é buscada de novo sem piscar nem perder a página.
+    const canal = inject(AoVivo).abrirVitrine(() => void this.recarregarEmSilencio());
+    inject(DestroyRef).onDestroy(() => canal.fechar());
+  }
+
+  /**
+   * Busca de novo as páginas que já estão na tela (revalidando no servidor, porque a leitura pública fica 60 s em
+   * cache) e troca os dados no lugar: a rolagem, o filtro e o "ver mais" continuam. Se falhar, a lista de agora fica.
+   */
+  private async recarregarEmSilencio(): Promise<void> {
+    const bancasAtuais = this.bancas();
+    const produtosAtuais = this.produtos();
+    if (!bancasAtuais || this.carregando() || this.carregandoMais()) {
+      return;
+    }
+    const busca = this.ultimaBusca;
+    const filtro = this.filtroAtual();
+    const paginas = (ate: number) => Array.from({ length: ate + 1 }, (_, i) => i);
+    try {
+      const [bancas, produtos] = await Promise.all([
+        Promise.all(paginas(bancasAtuais.pagina).map((i) => firstValueFrom(this.api.bancas({ ...filtro, page: i }, true)))),
+        produtosAtuais
+          ? Promise.all(
+              paginas(produtosAtuais.pagina).map((i) => firstValueFrom(this.api.produtos({ ...filtro, page: i }, true))),
+            )
+          : Promise.resolve(null),
+      ]);
+      if (busca !== this.ultimaBusca || this.carregando() || this.carregandoMais()) {
+        return; // o cliente mudou o filtro ou pediu mais enquanto a busca andava: a resposta velha não vale
+      }
+      this.bancas.set(juntar(bancas.map((b) => b.dados)));
+      this.produtos.set(produtos ? juntar(produtos.map((p) => p.dados)) : null);
+      this.geradoEm.set(maisAntigo(...bancas, ...(produtos ?? [])));
+      this.erro.set(null);
+      this.semConexao.set(false);
+    } catch {
+      // Sem rede ou erro passageiro: a lista segue como está, e o próximo aviso tenta de novo.
+    }
   }
 
   protected async carregar(): Promise<void> {
@@ -654,6 +703,12 @@ function diaDaSemana(iso: string): number {
 
 function lista<T>(p: Pagina<T>): Lista<T> {
   return { itens: p.content, total: p.totalElements, pagina: p.page };
+}
+
+/** Junta páginas 0..N em uma lista só (o total e a página vêm da última). */
+function juntar<T>(paginas: Pagina<T>[]): Lista<T> {
+  const ultima = paginas[paginas.length - 1];
+  return { itens: paginas.flatMap((p) => p.content), total: ultima.totalElements, pagina: ultima.page };
 }
 
 function maisAntigo(...leituras: (Leitura<unknown> | null)[]): Date | null {

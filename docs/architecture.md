@@ -404,7 +404,7 @@ Limites por IP, em memória (ADR-10). Valores iniciais configuráveis por propri
 |---|---|---|
 | `POST /public/bancas/{id}/reservas` | 5 por minuto e 20 por hora, por IP | **429** + `Retry-After` |
 | `GET /public/**` (vitrine, busca) | 120 por minuto, por IP | 429 |
-| `GET /public/reservas/{codigo}` (**F2-S9**) | 5 por minuto, por IP, contador próprio (`FEIRA_LIMITE_CONSULTA_RESERVA_POR_MINUTO`), contando código existente ou não; também conta no limite da vitrine. Não gasta o limite da criação de reserva | **429** + `Retry-After` |
+| `GET /public/reservas/{codigo}` (**F2-S9**) | 20 por minuto (era 5; a tela ao vivo busca de novo a cada aviso), por IP, contador próprio (`FEIRA_LIMITE_CONSULTA_RESERVA_POR_MINUTO`), contando código existente ou não; também conta no limite da vitrine. Não gasta o limite da criação de reserva | **429** + `Retry-After` |
 | `GET /public/imagens/**` (**F2-S3**) | 600 por minuto, por IP, contador próprio (`FEIRA_LIMITE_IMAGEM_POR_MINUTO`): uma página com 50 miniaturas não gasta o limite da vitrine | 429 |
 | `POST /auth/*/login` | 10 por minuto, por IP (além do bloqueio por conta) | 429 |
 
@@ -650,6 +650,20 @@ O botão "Copiar chave Pix" é uma ação local do app sobre `chavePix`. Não h�
 | GET | `/public/imagens/{id}` e `/public/imagens/{id}/miniatura` | Público | **F2-S3.** Foto da banca visível ou de produto ativo dela, em JPEG. As listas acima trazem `fotoId` (nulo sem foto). Banca oculta, produto removido ou id desconhecido: 404 | 200 · 404 |
 
 O contato rápido por WhatsApp (US-35) usa o campo `whatsappComercial` do detalhe da banca. O app monta o link de WhatsApp. A API não expõe outro dado do feirante.
+
+#### 6.7.1 Canais ao vivo (SSE)
+Detalhes, limites e decisões em `docs/reservas-ao-vivo.md`.
+
+| Método | Endpoint | Perfil | Resumo | Respostas |
+|---|---|---|---|---|
+| GET | `/feirante/reservas/eventos` | Feirante | Aviso `reserva-mudou` quando chega ou muda reserva da banca | 200 (stream) · 401 · 503 |
+| GET | `/public/reservas/{codigo}/eventos` | Público | Aviso `reserva-mudou` da reserva do código | 200 (stream) · 404 · 429 · 503 |
+| GET | `/public/vitrine/eventos` | Público | Aviso `disponibilidade-mudou` com `bancaId` | 200 (stream) · 503 |
+
+- Os canais **só avisam** (sem dado pessoal); a tela busca de novo pelos endereços de sempre. Avisos saem depois do commit.
+- Registro **em memória** (`shared/aovivo/CanaisAoVivo`). **Limite: uma instância do backend.** Com mais de uma, trocar por Redis, RabbitMQ ou Postgres `LISTEN/NOTIFY`.
+- `/eventos` fica fora do `ShallowEtagHeaderFilter` e do `CachePublicoFilter` e sai com `no-store`. No nginx, `location` própria sem buffer e sem gzip; no Caddy, fora do `encode` e com `flush_interval -1`.
+- O app lê o stream com `fetch` (não `EventSource`, que não manda `Authorization`), reconecta com espera crescente, fecha com a aba oculta e cai para consulta periódica se o canal não conectar.
 
 ### 6.8 Banca, produtos e categorias (E06)
 | Método | Endpoint | Perfil | Resumo | Respostas |

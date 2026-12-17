@@ -1,6 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { AoVivo } from '../../core/ao-vivo/ao-vivo';
 import { ConexaoService } from '../../core/conexao.service';
 import { ApiService, BancaPublica as DadosDaBanca, enderecoDaFoto } from '../../core/http/api.service';
 import { paraErroApi } from '../../core/http/erro-api';
@@ -29,6 +40,7 @@ import { textoDoPreco } from '../../shared/util/unidade';
     <app-faixa-conexao />
     <main class="tela">
       <a class="voltar" routerLink="/">Voltar para a vitrine</a>
+      <p class="oculto" role="status" aria-live="polite">{{ mudancas() }}</p>
       @if (banca(); as b) {
         @if (b.fotoId) {
           <img class="foto-banca" [src]="foto(b.fotoId, 'grande')" [alt]="'Foto da banca ' + b.nome" width="1280" height="960" />
@@ -219,11 +231,43 @@ export class BancaPublica {
     return numero ? `https://wa.me/${numero}?text=${encodeURIComponent(`Olá! Vi a banca ${banca?.nome} na vitrine da feira.`)}` : null;
   });
 
+  /** Dito aos leitores de tela quando um produto da banca muda de disponibilidade com a página aberta. */
+  protected readonly mudancas = signal('');
+
   constructor() {
     effect(() => {
       this.id();
       untracked(() => void this.carregar());
     });
+    // Ao vivo: só os avisos desta banca interessam. Os produtos mudam no lugar, sem a página piscar.
+    const canal = inject(AoVivo).abrirVitrine(
+      () => void this.atualizarEmSilencio(),
+      (bancaId) => bancaId === Number(this.id()),
+    );
+    inject(DestroyRef).onDestroy(() => canal.fechar());
+  }
+
+  private async atualizarEmSilencio(): Promise<void> {
+    const antes = this.banca();
+    const id = Number(this.id());
+    if (!antes || !Number.isInteger(id) || id <= 0) {
+      return;
+    }
+    try {
+      const r = await firstValueFrom(this.api.banca(id, true));
+      if (Number(this.id()) !== id) {
+        return; // o cliente já foi para outra banca
+      }
+      this.banca.set(r.dados);
+      this.geradoEm.set(r.geradoEm);
+      this.mudancas.set(descreverMudancas(antes.produtos, r.dados.produtos));
+    } catch (e) {
+      // Banca que saiu da vitrine: a página diz "não encontrada". Qualquer outra falha deixa a página como está.
+      if (paraErroApi(e).status === 404) {
+        this.banca.set(null);
+        this.naoEncontrada.set(true);
+      }
+    }
   }
 
   protected async carregar(): Promise<void> {
@@ -250,4 +294,17 @@ export class BancaPublica {
       this.erro.set(erro.semConexao ? 'Sem conexão. Tente novamente.' : erro.mensagem);
     }
   }
+}
+
+/** "Tomate ficou indisponível. Alface voltou." para o leitor de tela; vazio quando nada mudou de disponibilidade. */
+export function descreverMudancas(antes: DadosDaBanca['produtos'], depois: DadosDaBanca['produtos']): string {
+  const eram = new Map(antes.map((p) => [p.id, p.disponivel]));
+  const frases: string[] = [];
+  for (const p of depois) {
+    const era = eram.get(p.id);
+    if (era !== undefined && era !== p.disponivel) {
+      frases.push(`${p.nome} ${p.disponivel ? 'voltou' : 'ficou indisponível'}.`);
+    }
+  }
+  return frases.join(' ');
 }

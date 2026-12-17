@@ -1,6 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom, timeout } from 'rxjs';
+import { AoVivo, CanalAberto } from '../../core/ao-vivo/ao-vivo';
 import { AcompanhamentoDaReserva, ApiService, EstadoReserva } from '../../core/http/api.service';
 import { paraErroApi } from '../../core/http/erro-api';
 import { AtualizadoEm } from '../../shared/ui/atualizado-em';
@@ -16,12 +27,14 @@ import { linkDoMapa } from '../../shared/util/mapa';
 
 /** Espera máxima pela resposta antes de mostrar a cópia guardada (F2-S9, P-2). */
 export const TEMPO_LIMITE_ACOMPANHAMENTO_MS = 8_000;
+/** Sem o canal ao vivo (4G ruim, proxy que corta), a tela consulta a cada 8 s enquanto espera o feirante. */
+export const CONSULTA_DA_RESERVA_MS = 8_000;
 /** Prefixo da cópia guardada no aparelho, uma por código (F2-S9, P-1). */
 export const PREFIXO_ACOMPANHAMENTO = 'feira:acompanhamento:';
 
 /** O que a tela diz em cada estado (F2-S9, seção 7). */
 export const FRASES_DO_ESTADO: Record<EstadoReserva, string> = {
-  PENDENTE: 'O feirante ainda não respondeu. Abra este link de novo mais tarde.',
+  PENDENTE: 'O feirante ainda não respondeu. Fique nesta tela: ela muda sozinha quando ele responder.',
   CONFIRMADA: 'O feirante confirmou. Mostre o código na banca na hora de retirar.',
   RECUSADA: 'O feirante não pôde atender esta reserva.',
   EXPIRADA: 'O feirante não respondeu até o fim da feira.',
@@ -86,7 +99,8 @@ function limparCopiasVencidas(agora: Date): void {
 /**
  * T-C4: o cliente acompanha a reserva pelo link com o código (US-49, F2-S9). Sem login, sem nome e sem
  * telefone na tela. A última leitura fica guardada no aparelho até o link vencer (C-8), para a tela abrir
- * com rede ruim mostrando "Atualizado em". Não atualiza sozinha (C-12).
+ * com rede ruim mostrando "Atualizado em". Atualiza sozinha enquanto a reserva espera resposta ou pagamento: o
+ * servidor avisa pelo canal ao vivo (C-12 revista, docs/reservas-ao-vivo.md) e a tela busca de novo a situação.
  * Pix da banca (docs/pix-da-banca.md): na reserva confirmada, o cliente copia a chave ou o Pix com valor e paga pelo
  * app do banco. A cópia guardada não mostra o Pix: a chave pode ter mudado (C-7).
  */
@@ -110,7 +124,7 @@ function limparCopiasVencidas(agora: Date): void {
           <app-faixa-aviso variante="erro">A feira deste dia foi cancelada. Fale com a banca para combinar a retirada.</app-faixa-aviso>
         }
         <p class="codigo" aria-label="Código da reserva">{{ r.codigo }}</p>
-        <div class="situacao">
+        <div class="situacao" aria-live="polite">
           <app-selo-reserva [estado]="r.estado" />
           <p>{{ frase() }}</p>
         </div>
@@ -345,7 +359,21 @@ export class AcompanharReserva {
     }
   }
 
+  /** Só enquanto a reserva ainda espera resposta do feirante ou o pagamento dele (os outros estados não mudam mais). */
+  private readonly esperandoMudanca = computed(() => {
+    const r = this.reserva();
+    if (!r) {
+      return true; // ainda carregando: o canal já pode abrir
+    }
+    return r.estado === 'PENDENTE' || (r.estado === 'CONFIRMADA' && !r.pagamentoRecebido);
+  });
+  private canal: CanalAberto | null = null;
+  private canalDoCodigo: string | null = null;
+  private buscandoEmSilencio = false;
+
   constructor() {
+    const aoVivo = inject(AoVivo);
+    inject(DestroyRef).onDestroy(() => this.canal?.fechar());
     effect(() => {
       const codigo = this.codigo();
       untracked(() => {
@@ -359,15 +387,45 @@ export class AcompanharReserva {
         void this.carregar(normalizado);
       });
     });
+    // O canal abre enquanto há o que esperar e fecha nos estados finais. O aviso não leva dado: a tela busca de novo.
+    effect(() => {
+      const codigo = normalizar(this.codigo());
+      const precisa = this.esperandoMudanca() && !this.naoEncontrada();
+      untracked(() => {
+        if (precisa && (!this.canal || this.canalDoCodigo !== codigo)) {
+          this.canal?.fechar();
+          this.canalDoCodigo = codigo;
+          this.canal = aoVivo.abrir({
+            url: `/api/v1/public/reservas/${encodeURIComponent(codigo)}/eventos`,
+            comToken: false,
+            aoBuscar: () => void this.carregar(codigo, true),
+            consultaMs: CONSULTA_DA_RESERVA_MS,
+            jitterMs: 1_000,
+          });
+        } else if (!precisa && this.canal) {
+          this.canal.fechar();
+          this.canal = null;
+          this.canalDoCodigo = null;
+        }
+      });
+    });
   }
 
   protected atualizar(): void {
     void this.carregar(normalizar(this.codigo()));
   }
 
-  private async carregar(codigo: string): Promise<void> {
-    if (this.carregando()) return;
-    this.carregando.set(true);
+  /**
+   * `emSilencio`: busca disparada pelo canal ao vivo. Não acende o "Atualizando..." do botão e, se falhar, deixa a
+   * tela como está (a cópia guardada e o "Atualizado em" já dizem a verdade); o próximo aviso tenta de novo.
+   */
+  private async carregar(codigo: string, emSilencio = false): Promise<void> {
+    if (this.carregando() || this.buscandoEmSilencio) return;
+    if (emSilencio) {
+      this.buscandoEmSilencio = true;
+    } else {
+      this.carregando.set(true);
+    }
     try {
       const reserva = await firstValueFrom(
         this.api.acompanharReserva(codigo).pipe(timeout(TEMPO_LIMITE_ACOMPANHAMENTO_MS)),
@@ -388,6 +446,9 @@ export class AcompanharReserva {
         this.erro.set(null);
         return;
       }
+      if (emSilencio) {
+        return; // a tela segue como está; o próximo aviso (ou o botão "Atualizar") tenta de novo
+      }
       const copia = lerCopia(codigo);
       if (copia) {
         this.reserva.set(copia.reserva);
@@ -397,6 +458,7 @@ export class AcompanharReserva {
       this.erro.set(erro.mensagem);
     } finally {
       this.carregando.set(false);
+      this.buscandoEmSilencio = false;
     }
   }
 }

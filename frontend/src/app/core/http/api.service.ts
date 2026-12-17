@@ -1332,15 +1332,27 @@ export class ApiService {
     return this.http.get<Categoria[]>(`${BASE}/public/categorias`, { observe: 'response' }).pipe(map(leitura));
   }
 
-  bancas(filtro: FiltroVitrine): Observable<Leitura<Pagina<BancaResumo>>> {
+  /**
+   * `revalidar`: depois de um aviso ao vivo a lista não pode vir do cache do navegador (as leituras públicas ficam 60 s
+   * em cache): o navegador pergunta ao servidor pelo ETag e, se nada mudou, recebe 304.
+   */
+  bancas(filtro: FiltroVitrine, revalidar = false): Observable<Leitura<Pagina<BancaResumo>>> {
     return this.http
-      .get<Pagina<BancaResumo>>(`${BASE}/public/bancas`, { observe: 'response', params: parametros(filtro) })
+      .get<Pagina<BancaResumo>>(`${BASE}/public/bancas`, {
+        observe: 'response',
+        params: parametros(filtro),
+        ...(revalidar ? { cache: 'no-cache' } : {}),
+      })
       .pipe(map(leitura));
   }
 
-  produtos(filtro: FiltroVitrine): Observable<Leitura<Pagina<ProdutoPublico>>> {
+  produtos(filtro: FiltroVitrine, revalidar = false): Observable<Leitura<Pagina<ProdutoPublico>>> {
     return this.http
-      .get<Pagina<ProdutoPublico>>(`${BASE}/public/produtos`, { observe: 'response', params: parametros(filtro) })
+      .get<Pagina<ProdutoPublico>>(`${BASE}/public/produtos`, {
+        observe: 'response',
+        params: parametros(filtro),
+        ...(revalidar ? { cache: 'no-cache' } : {}),
+      })
       .pipe(map(leitura));
   }
 
@@ -1371,7 +1383,12 @@ export class ApiService {
     return this.http.get<ReservasDaData>(`${BASE}/admin/reservas/contagem`, { params: { data } });
   }
 
-  banca(id: number): Observable<Leitura<BancaPublica>> {
-    return this.http.get<BancaPublica>(`${BASE}/public/bancas/${id}`, { observe: 'response' }).pipe(map(leitura));
+  banca(id: number, revalidar = false): Observable<Leitura<BancaPublica>> {
+    return this.http
+      .get<BancaPublica>(`${BASE}/public/bancas/${id}`, {
+        observe: 'response',
+        ...(revalidar ? { cache: 'no-cache' } : {}),
+      })
+      .pipe(map(leitura));
   }
 }
