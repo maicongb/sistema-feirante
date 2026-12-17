@@ -121,6 +121,7 @@ flowchart LR
 
 - **Jornada:** em "Setores e boxes", a Diretoria escolhe o lugar no alto e vê só os setores e boxes dele. Cria "Setor B" e o box 12 em Samambaia; o box 12 também pode existir no Estádio. Na ficha do associado, "Vincular box" mostra os boxes livres agrupados por lugar.
 - **Carteirinha, vitrine, cartaz e cobrança:** o box aparece como "Box 12 · Setor B · Samambaia". O cartaz lista os boxes com o lugar.
+- **Posição no mapa (pedido de 2026-12-17):** cada box pode ter latitude e longitude, marcadas pelo feirante dono ou pela Diretoria. Ver `docs/plano-posicao-do-box.md`.
 - **API:** `POST /admin/setores` aceita `localId` (sem ele, o primeiro lugar ativo, para não quebrar quem já usa); `GET /admin/setores` e `/admin/boxes` aceitam `?localId=`; os boxes trazem `local`.
 - **Migration `V13`:** `setor.local_id` e `box.local_id` (com chave estrangeira composta para o box ficar no lugar do setor); troca a unicidade de nome e número para "por lugar". Tudo o que existe vai para o lugar da `V12`.
 - **Pronto quando:**

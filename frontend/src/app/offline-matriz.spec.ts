@@ -32,6 +32,7 @@ const MATRIZ: Record<string, Tipo> = {
   'minha-banca': 'leitura',
   'minha-banca/cartaz': 'leitura',
   'minha-banca/pix': 'leitura', // Pix da banca: lê do servidor; salvar exige rede
+  'minha-banca/boxes': 'leitura', // posição dos boxes no mapa: lê do servidor; salvar exige rede
   reservas: 'leitura',
   'reservas/:id': 'leitura',
   produtos: 'leitura',

@@ -112,7 +112,7 @@ class AcompanhamentoReservaIT extends IntegracaoBase {
         consultar(reserva.codigo()).andExpect(status().isOk())
                 .andExpect(jsonPath("$.local.nome").value("Local da feira"))
                 .andExpect(jsonPath("$.boxes.length()").value(1))
-                .andExpect(jsonPath("$.boxes[0]").value("12"));
+                .andExpect(jsonPath("$.boxes[0].numero").value("12"));
     }
 
     @Test

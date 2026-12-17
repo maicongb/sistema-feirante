@@ -398,6 +398,59 @@ describe('T-A5 setores e boxes (S2)', () => {
     recarregar(backend);
   });
 
+  it('Posição: a Diretoria marca, troca e apaga a posição do box no mapa', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend, setores, [
+      { ...boxes[0], latitude: -15.8765, longitude: -48.0987 },
+      boxes[1],
+    ]);
+    expect(texto(el)).toContain('Com posição no mapa');
+
+    botaoPorTexto(el, 'Posição do box 13 no mapa').click();
+    await estabilizar(fixture);
+    digitar(el, 'Latitude', '-15,9');
+    digitar(el, 'Longitude', '-48.1');
+    botaoPorTexto(el.querySelector('.dialogo')!, 'Salvar posição').click();
+    let req = backend.expectOne(`${ADMIN}/boxes/4/posicao`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ latitude: -15.9, longitude: -48.1 });
+    req.flush({ ...boxes[1], latitude: -15.9, longitude: -48.1 });
+    await rodar(fixture);
+    recarregar(backend);
+    await rodar(fixture);
+    expect(texto(el)).toContain('Posição do box 13 salva.');
+
+    // Os dois campos em branco apagam.
+    botaoPorTexto(el, 'Posição do box 12 no mapa').click();
+    await estabilizar(fixture);
+    digitar(el, 'Latitude', '');
+    digitar(el, 'Longitude', '');
+    botaoPorTexto(el.querySelector('.dialogo')!, 'Salvar posição').click();
+    req = backend.expectOne(`${ADMIN}/boxes/3/posicao`);
+    expect(req.request.body).toEqual({ latitude: null, longitude: null });
+    req.flush(boxes[0]);
+    await rodar(fixture);
+    recarregar(backend);
+  });
+
+  it('Posição: valor fora do mapa ou só um dos campos não chama a API', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    botaoPorTexto(el, 'Posição do box 12 no mapa').click();
+    await estabilizar(fixture);
+    digitar(el, 'Latitude', '95');
+    digitar(el, 'Longitude', '-48');
+    botaoPorTexto(el.querySelector('.dialogo')!, 'Salvar posição').click();
+    await estabilizar(fixture);
+    expect(texto(el)).toContain('A latitude vai de -90 a 90.');
+    digitar(el, 'Latitude', '-15,8');
+    digitar(el, 'Longitude', '');
+    botaoPorTexto(el.querySelector('.dialogo')!, 'Salvar posição').click();
+    await estabilizar(fixture);
+    expect(texto(el)).toContain('Informe a longitude.');
+    backend.expectNone(`${ADMIN}/boxes/3/posicao`);
+  });
+
   it('S6: valor inválido não chama a API', async () => {
     const backend = preparar();
     const { fixture, el } = await abrir(backend);

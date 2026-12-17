@@ -30,7 +30,7 @@ import { FaixaAviso } from '../../shared/ui/faixa-aviso';
 import { FaixaConexao } from '../../shared/ui/faixa-conexao';
 import { Icone } from '../../shared/ui/icone';
 import { formatarDinheiro } from '../../shared/util/dinheiro';
-import { linkDoMapa } from '../../shared/util/mapa';
+import { linkDoBoxNoMapa, linkDoMapa } from '../../shared/util/mapa';
 import { formatarData, nomeDoDia } from '../../shared/util/data';
 import { focarPrimeiroErro } from '../../shared/util/foco';
 import { telefoneValido } from '../../shared/util/telefone';
@@ -94,6 +94,17 @@ function novaChave(): string {
                 <a class="mapa" [href]="mapa(endereco)" target="_blank" rel="noopener">Ver no mapa <span class="oculto">({{ l.nome }})</span></a>
               }
             </dd>
+          }
+          @if (r.boxes?.length) {
+            <dt>{{ r.boxes!.length > 1 ? 'Seus boxes' : 'Seu box' }}</dt>
+            @for (box of r.boxes!; track $index) {
+              <dd>
+                {{ box.numero }} · {{ box.setor }}
+                @if (linkDoBox(box); as ver) {
+                  <a class="mapa" [href]="ver" target="_blank" rel="noopener">Ver o box no mapa <span class="oculto">(box {{ box.numero }})</span></a>
+                }
+              </dd>
+            }
           }
           <dt>Itens</dt>
           @for (i of r.itens; track $index) {
@@ -442,6 +453,7 @@ export class Reservar {
     return p ? `A feira funciona das ${p.abertura} às ${p.fechamento}.` : null;
   });
   protected readonly mapa = linkDoMapa;
+  protected readonly linkDoBox = linkDoBoxNoMapa;
 
   protected readonly linkWhatsapp = computed(() => {
     const r = this.resultado();

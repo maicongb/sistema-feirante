@@ -23,7 +23,7 @@ import { Icone } from '../../shared/ui/icone';
 import { SeloReserva } from '../../shared/ui/selo-reserva';
 import { formatarData, formatarDataHora } from '../../shared/util/data';
 import { formatarDinheiro } from '../../shared/util/dinheiro';
-import { linkDoMapa } from '../../shared/util/mapa';
+import { linkDoBoxNoMapa, linkDoMapa } from '../../shared/util/mapa';
 
 /** Espera máxima pela resposta antes de mostrar a cópia guardada (F2-S9, P-2). */
 export const TEMPO_LIMITE_ACOMPANHAMENTO_MS = 8_000;
@@ -144,7 +144,14 @@ function limparCopiasVencidas(agora: Date): void {
           }
           @if (r.boxes?.length) {
             <dt>{{ r.boxes!.length > 1 ? 'Boxes' : 'Box' }}</dt>
-            <dd>{{ r.boxes!.join(', ') }}</dd>
+            @for (box of r.boxes!; track $index) {
+              <dd>
+                {{ box.numero }} · {{ box.setor }}
+                @if (linkDoBox(box); as ver) {
+                  <a class="mapa" [href]="ver" target="_blank" rel="noopener">Ver o box no mapa <span class="oculto">(box {{ box.numero }})</span></a>
+                }
+              </dd>
+            }
           }
           <dt>Itens</dt>
           @for (i of r.itens; track $index) {
@@ -339,6 +346,7 @@ export class AcompanharReserva {
   protected readonly formatarData = formatarData;
   protected readonly formatarDataHora = formatarDataHora;
   protected readonly mapa = linkDoMapa;
+  protected readonly linkDoBox = linkDoBoxNoMapa;
   protected readonly dinheiro = formatarDinheiro;
   protected readonly confirmacao = signal('');
   protected readonly copiaFalhou = signal(false);

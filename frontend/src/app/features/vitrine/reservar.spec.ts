@@ -323,6 +323,28 @@ describe('T-C3 reservar', () => {
       expect(texto(el)).toContain('O feirante confirma o total e pode dar desconto.');
     });
 
+    it('reserva enviada mostra "Seu box" e o botão do mapa quando o box tem posição', async () => {
+      const { el, backend, assentar } = await abrir(COM_PRECO);
+      digitar(el, 'Quantidade de Tomate (kg)', '1,5');
+      digitar(el, 'Seu nome', 'Joana Souza');
+      digitar(el, 'Seu WhatsApp', '11977778888');
+      digitar(el, 'Horário de retirada', '09:30');
+      enviar(el);
+      (await pedido(backend, URL_RESERVA, 'POST')).flush(
+        {
+          ...CRIADA,
+          boxes: [{ numero: '2', setor: 'Hortifrúti', latitude: -15.8765, longitude: -48.0987 }],
+        },
+        { status: 201, statusText: 'Created' },
+      );
+      await assentar();
+      expect(texto(el)).toContain('Seu box');
+      expect(texto(el)).toContain('2 · Hortifrúti');
+      expect(el.querySelector('a.mapa')?.getAttribute('href')).toBe(
+        'https://www.google.com/maps/search/?api=1&query=-15.8765%2C-48.0987',
+      );
+    });
+
     it('quantidade fora da regra da unidade não sai do aparelho', async () => {
       const { el, backend, assentar } = await abrir(COM_PRECO);
       digitar(el, 'Quantidade de Alface (maços)', '1,5');

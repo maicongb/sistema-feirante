@@ -108,22 +108,52 @@ describe('T-C4 acompanhar a reserva', () => {
   it('mostra o número do box da banca no lugar da retirada, e "Boxes" quando são vários', async () => {
     const { el, backend, assentar } = await abrir();
     (await pedido(backend)).flush(
-      reserva('CONFIRMADA', { local: { nome: 'Feira de Samambaia' }, boxes: ['1'] }),
+      reserva('CONFIRMADA', { local: { nome: 'Feira de Samambaia' }, boxes: [{ numero: '1', setor: 'Hortifrúti' }] }),
     );
     await assentar();
     const rotulos = Array.from(el.querySelectorAll('dt')).map((d) => d.textContent?.trim());
     expect(rotulos).toEqual(['Banca', 'Retirada', 'Onde', 'Box', 'Itens']);
-    expect(el.querySelector('dt:nth-of-type(4) + dd')?.textContent?.trim()).toBe('1');
+    expect(el.querySelector('dt:nth-of-type(4) + dd')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('1 · Hortifrúti');
+    // Sem posição informada, não há botão do box no mapa.
+    expect(texto(el)).not.toContain('Ver o box no mapa');
+  });
+
+  it('box com posição tem o botão "Ver o box no mapa" apontando para o ponto', async () => {
+    const { el, backend, assentar } = await abrir();
+    (await pedido(backend)).flush(
+      reserva('CONFIRMADA', {
+        local: { nome: 'Feira de Samambaia' },
+        boxes: [
+          { numero: '2', setor: 'Hortifrúti', latitude: -15.8765, longitude: -48.0987 },
+          { numero: '3', setor: 'Hortifrúti' },
+        ],
+      }),
+    );
+    await assentar();
+    const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('a.mapa')).filter((a) =>
+      a.textContent?.includes('Ver o box no mapa'),
+    );
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      'https://www.google.com/maps/search/?api=1&query=-15.8765%2C-48.0987',
+    ]);
+    expect(links[0].textContent).toContain('(box 2)');
   });
 
   it('vários boxes no mesmo lugar aparecem juntos', async () => {
     const { el, backend, assentar } = await abrir();
     (await pedido(backend)).flush(
-      reserva('CONFIRMADA', { local: { nome: 'Feira de Samambaia' }, boxes: ['1', '2'] }),
+      reserva('CONFIRMADA', {
+        local: { nome: 'Feira de Samambaia' },
+        boxes: [
+          { numero: '1', setor: 'Hortifrúti' },
+          { numero: '2', setor: 'Hortifrúti' },
+        ],
+      }),
     );
     await assentar();
     expect(Array.from(el.querySelectorAll('dt')).map((d) => d.textContent?.trim())).toContain('Boxes');
-    expect(texto(el)).toContain('1, 2');
+    expect(texto(el)).toContain('1 · Hortifrúti');
+    expect(texto(el)).toContain('2 · Hortifrúti');
   });
 
   it('sem box no lugar da retirada, a linha do box não aparece', async () => {

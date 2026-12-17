@@ -33,6 +33,13 @@ public class Box {
 
     private BigDecimal valorIndividual;
 
+    /** Posição do box no mapa: as duas ou nenhuma. Quem chama valida a faixa e as casas. */
+    @Column(precision = 9, scale = 6)
+    private BigDecimal latitude;
+
+    @Column(precision = 9, scale = 6)
+    private BigDecimal longitude;
+
     private boolean ativo;
 
     protected Box() {
@@ -62,6 +69,23 @@ public class Box {
 
     public BigDecimal valorIndividual() {
         return valorIndividual;
+    }
+
+    /** Põe a posição (as duas coordenadas juntas) ou, com {@code null} nas duas, apaga. */
+    public void posicionar(BigDecimal latitude, BigDecimal longitude) {
+        if ((latitude == null) != (longitude == null)) {
+            throw new IllegalArgumentException("Informe latitude e longitude juntas.");
+        }
+        this.latitude = latitude;
+        this.longitude = longitude;
+    }
+
+    public BigDecimal latitude() {
+        return latitude;
+    }
+
+    public BigDecimal longitude() {
+        return longitude;
     }
 
     public Long id() {

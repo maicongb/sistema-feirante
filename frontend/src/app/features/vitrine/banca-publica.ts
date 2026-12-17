@@ -23,7 +23,7 @@ import { FaixaConexao } from '../../shared/ui/faixa-conexao';
 import { Icone } from '../../shared/ui/icone';
 import { SeloDisponibilidade } from '../../shared/ui/selo-disponibilidade';
 import { formatarData, nomeDoDia } from '../../shared/util/data';
-import { linkDoMapa } from '../../shared/util/mapa';
+import { linkDoBoxNoMapa, linkDoMapa } from '../../shared/util/mapa';
 import { momentoDoCarimbo } from './recente';
 import { textoDoPreco } from '../../shared/util/unidade';
 
@@ -67,6 +67,9 @@ import { textoDoPreco } from '../../shared/util/unidade';
                   <span class="nome">{{ nomeDoDia(o.diaSemana) }}{{ o.local ? ': ' + o.local.nome : '' }}</span>
                   @for (box of o.boxes; track $index) {
                     <span class="apoio">Box {{ box.numero }} · {{ box.setor }}</span>
+                    @if (linkDoBox(box); as ver) {
+                      <a class="mapa" [href]="ver" target="_blank" rel="noopener">Ver o box no mapa <span class="oculto">(box {{ box.numero }})</span></a>
+                    }
                   }
                   @if (o.desde) {
                     <span class="apoio">A partir de {{ formatarData(o.desde) }}</span>
@@ -83,7 +86,12 @@ import { textoDoPreco } from '../../shared/util/unidade';
           </section>
         } @else {
           @for (box of b.boxes; track $index) {
-            <p class="box"><strong>Box {{ box.numero }}</strong> · {{ box.setor }}{{ box.local ? ' · ' + box.local : '' }}</p>
+            <p class="box">
+              <strong>Box {{ box.numero }}</strong> · {{ box.setor }}{{ box.local ? ' · ' + box.local : '' }}
+              @if (linkDoBox(box); as ver) {
+                <a class="mapa" [href]="ver" target="_blank" rel="noopener">Ver o box no mapa <span class="oculto">(box {{ box.numero }})</span></a>
+              }
+            </p>
           }
         }
         @if (b.aceitaReserva) {
@@ -213,6 +221,7 @@ export class BancaPublica {
   /** Endereço público da foto (F2-S3): a grande só no topo, a miniatura na lista. */
   protected readonly foto = enderecoDaFoto;
   protected readonly mapa = linkDoMapa;
+  protected readonly linkDoBox = linkDoBoxNoMapa;
   protected readonly nomeDoDia = nomeDoDia;
   protected readonly formatarData = formatarData;
   /** Preço em número e unidade (etapa 2 do Pix da banca), com o texto livre ao lado. */

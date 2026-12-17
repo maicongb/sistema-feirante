@@ -461,4 +461,36 @@ describe('FI-S4 vitrine e banca por dia', () => {
     // A lista antiga de boxes só aparece para a banca sem dias marcados.
     expect(el.querySelectorAll('.box').length).toBe(0);
   });
+
+  it('box com posição mostra "Ver o box no mapa" na banca, com e sem dias marcados', async () => {
+    const ctx = preparar();
+    const fixture = TestBed.createComponent(BancaPublica);
+    fixture.componentRef.setInput('id', '5');
+    await assentar(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    ctx.backend.expectOne('/api/v1/public/bancas/5').flush({
+      ...BANCA,
+      aceitaReserva: true,
+      produtos: [],
+      onde: [
+        {
+          diaSemana: 4,
+          local: SAMAMBAIA,
+          boxes: [
+            { numero: '2', setor: 'Hortifrúti', latitude: -15.8765, longitude: -48.0987 },
+            { numero: '3', setor: 'Hortifrúti' },
+          ],
+        },
+      ],
+    });
+    await assentar(fixture);
+    const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('a.mapa')).filter((a) =>
+      a.textContent?.includes('Ver o box no mapa'),
+    );
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      'https://www.google.com/maps/search/?api=1&query=-15.8765%2C-48.0987',
+    ]);
+    // O mapa do endereço do lugar continua lá.
+    expect(texto(el)).toContain('Ver no mapa (Estacionamento de Samambaia)');
+  });
 });

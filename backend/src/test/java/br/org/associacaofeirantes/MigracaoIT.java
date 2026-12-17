@@ -24,20 +24,35 @@ class MigracaoIT extends IntegracaoBase {
     }
 
     @Test
-    void aplicaAsMigrations1a19() {
+    void aplicaAsMigrations1a20() {
         Integer sucesso = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9',"
-                        + " '10', '11', '12', '13', '14', '15', '16', '17', '18', '19')"
+                        + " '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20')"
                         + " AND success",
                 Integer.class);
-        assertThat(sucesso).isEqualTo(19);
+        assertThat(sucesso).isEqualTo(20);
         assertThat(jdbc.queryForObject("SELECT max(version::int) FROM flyway_schema_history", Integer.class))
-                .isEqualTo(19);
+                .isEqualTo(20);
         assertThat(tabelas()).contains("usuario", "associado", "associado_status_hist", "setor", "box",
                 "box_vinculo", "feira_dia", "auditoria", "banca", "categoria", "produto",
                 "configuracao_associacao", "reserva", "reserva_item", "lancamento", "comunicado",
                 "comunicado_leitura", "arquivo", "local_feira", "feira_data_excecao", "participacao", "ausencia",
                 "lancamento_item");
+    }
+
+    /** A posição do box vem em par e dentro da faixa do mapa. */
+    @Test
+    void migration20CobraPosicaoEmParEDentroDaFaixa() throws Exception {
+        String token = tokenDiretoria();
+        long box = criarBox(token, "P1", criarSetor(token, "Hortifrúti", 1));
+        assertThatThrownBy(() -> jdbc.update("UPDATE box SET latitude = -15.8 WHERE id = ?", box))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("UPDATE box SET latitude = 91, longitude = 0 WHERE id = ?", box))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("UPDATE box SET latitude = 0, longitude = -181 WHERE id = ?", box))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(jdbc.update("UPDATE box SET latitude = -15.8765, longitude = -48.0987 WHERE id = ?", box))
+                .isEqualTo(1);
     }
 
     /** FI-S1: dia de feira sempre tem lugar, e a mudança por data é coerente com o tipo. */
@@ -365,7 +380,7 @@ class MigracaoIT extends IntegracaoBase {
                 Integer.class);
         assertThat(total).isEqualTo(1);
         // A migration em si não insere nenhum usuário.
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(19);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class)).isEqualTo(20);
     }
 
     /** F2-S4: comprovante só com prazo de apagar depois da baixa ou do cancelamento, e um por lançamento. */

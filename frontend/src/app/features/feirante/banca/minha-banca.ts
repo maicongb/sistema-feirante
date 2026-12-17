@@ -96,6 +96,7 @@ const MOTIVOS: Record<MotivoOculta, string> = {
             {{ b.pix ? 'Trocar chave Pix' : 'Cadastrar chave Pix' }}
           </a>
         </section>
+        <a appBotao variante="secundario" routerLink="/minha-banca/boxes">Posição dos meus boxes no mapa</a>
         <a appBotao variante="secundario" routerLink="/minha-banca/cartaz">Cartaz da banca</a>
       } @else if (erro(); as mensagem) {
         <app-faixa-aviso [variante]="semConexao() ? 'offline' : 'erro'">{{ mensagem }}</app-faixa-aviso>

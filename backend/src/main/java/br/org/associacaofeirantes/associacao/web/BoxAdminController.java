@@ -2,6 +2,7 @@ package br.org.associacaofeirantes.associacao.web;
 
 import br.org.associacaofeirantes.associacao.service.SetorBoxService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
@@ -48,17 +49,29 @@ class BoxAdminController {
             BigDecimal valorIndividual) {
     }
 
+    /** As duas coordenadas juntas, ou as duas nulas para apagar a posição. */
+    record PosicaoRequisicao(
+            @DecimalMin(value = "-90", message = "A latitude vai de -90 a 90.")
+            @DecimalMax(value = "90", message = "A latitude vai de -90 a 90.")
+            @Digits(integer = 2, fraction = 6, message = "Use no máximo 6 casas depois da vírgula.")
+            BigDecimal latitude,
+            @DecimalMin(value = "-180", message = "A longitude vai de -180 a 180.")
+            @DecimalMax(value = "180", message = "A longitude vai de -180 a 180.")
+            @Digits(integer = 3, fraction = 6, message = "Use no máximo 6 casas depois da vírgula.")
+            BigDecimal longitude) {
+    }
+
     record TitularResposta(Long id, String nome) {
     }
 
     /** {@code titular} só vem quando o box está vinculado. */
     record BoxResposta(Long id, String numero, Long setorId, String setor, Long localId, String local,
-            BigDecimal valorIndividual, TitularResposta titular) {
+            BigDecimal valorIndividual, BigDecimal latitude, BigDecimal longitude, TitularResposta titular) {
         static BoxResposta de(SetorBoxService.BoxComTitular b) {
             TitularResposta titular = b.titular() == null ? null
                     : new TitularResposta(b.titular().id(), b.titular().nome());
             return new BoxResposta(b.box().id(), b.box().numero(), b.box().setor().id(), b.box().setor().nome(),
-                    b.box().localId(), b.box().setor().local().nome(), b.box().valorIndividual(), titular);
+                    b.box().localId(), b.box().setor().local().nome(), b.box().valorIndividual(), b.box().latitude(), b.box().longitude(), titular);
         }
     }
 
@@ -87,6 +100,13 @@ class BoxAdminController {
     BoxResposta alterarValor(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
             @Valid @RequestBody ValorRequisicao r) {
         return BoxResposta.de(servico.alterarValor(id, r.valorIndividual(), Long.parseLong(jwt.getSubject())));
+    }
+
+    /** Posição do box no mapa. As duas coordenadas nulas apagam. A Diretoria mexe em qualquer box. */
+    @PutMapping("/{id}/posicao")
+    BoxResposta posicionar(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+            @Valid @RequestBody PosicaoRequisicao r) {
+        return BoxResposta.de(servico.posicionar(id, r.latitude(), r.longitude(), null, Long.parseLong(jwt.getSubject())));
     }
 
     @PostMapping("/{id}/vinculo")

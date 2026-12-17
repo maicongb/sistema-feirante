@@ -110,16 +110,18 @@ public class ReservaClienteService {
     /**
      * {@code local}: nulo nas reservas feitas antes da feira itinerante. {@code somaDosItens}: soma dos itens com
      * preço em número, nula se nenhum tem; {@code itensSemPreco}: quantos ficaram fora da soma. Com zero, a soma é o
-     * total estimado da reserva; o feirante ainda pode dar desconto no valor do Pix.
+     * total estimado da reserva; o feirante ainda pode dar desconto no valor do Pix. {@code boxes}: os boxes da banca
+     * nesse lugar, hoje, com a posição no mapa quando existe (vazio se a feira foi para outro lugar).
      */
     public record Criada(String codigo, String estado, LocalDate diaFeira, String retiradaHorario,
             List<ItemCriado> itens, String whatsappBanca, boolean repetida, Lugar local, BigDecimal somaDosItens,
-            int itensSemPreco) {
+            int itensSemPreco, List<DiretorioPublico.BoxPublico> boxes) {
     }
 
     @Transactional
     public Criada criar(long bancaId, UUID chave, Pedido pedido) {
-        Set<Long> visiveis = diretorio.visiveis().keySet();
+        Map<Long, List<DiretorioPublico.BoxPublico>> boxesDosVisiveis = diretorio.visiveis();
+        Set<Long> visiveis = boxesDosVisiveis.keySet();
         BancaDetalhada banca = catalogo.banca(bancaId, visiveis).orElseThrow(() -> bancaIndisponivel(bancaId, visiveis));
         validarItens(pedido);
         if (pedido.isca()) {
@@ -138,7 +140,8 @@ public class ReservaClienteService {
                 throw new NegocioException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSADA",
                         "Este envio já foi usado com outros dados. Atualize a página e reserve de novo.");
             }
-            return carregar((Long) existente.get()[0], banca, true);
+            return carregar((Long) existente.get()[0], banca, true,
+                    boxesDosVisiveis.getOrDefault(banca.associadoId(), List.of()));
         }
 
         // FI-S4 (DI-9): a reserva vai para a próxima data da banca, com o horário e o lugar daquela data.
@@ -221,10 +224,11 @@ public class ReservaClienteService {
         }
         // A banca vê a reserva nova na hora, sem sair e voltar (depois do commit; sem dado pessoal no aviso).
         AvisosDeReserva.nova(eventos, banca.associadoId());
-        return carregar(id, banca, false);
+        return carregar(id, banca, false, boxesDosVisiveis.getOrDefault(banca.associadoId(), List.of()));
     }
 
-    private Criada carregar(long id, BancaDetalhada banca, boolean repetida) {
+    private Criada carregar(long id, BancaDetalhada banca, boolean repetida,
+            List<DiretorioPublico.BoxPublico> boxesDaBanca) {
         var linha = jdbc.sql("""
                 SELECT codigo, estado, dia_feira, retirada_horario, local_nome, local_endereco
                 FROM reserva WHERE id = :id
@@ -240,7 +244,12 @@ public class ReservaClienteService {
         ItensDaReserva.Conta conta = ItensDaReserva.Conta.de(lidos);
         return new Criada((String) linha[0], (String) linha[1], (LocalDate) linha[2],
                 ((LocalTime) linha[3]).format(HORA), itens, banca.whatsappComercial(), repetida, (Lugar) linha[4],
-                conta.soma(), conta.semPreco());
+                conta.soma(), conta.semPreco(), boxesNoLugar(boxesDaBanca, ((Lugar) linha[4]) == null ? null : ((Lugar) linha[4]).nome()));
+    }
+
+    /** Os boxes da banca no lugar da retirada; sem lugar (reserva antiga) ou em outro lugar, nenhum. */
+    private static List<DiretorioPublico.BoxPublico> boxesNoLugar(List<DiretorioPublico.BoxPublico> boxes, String lugar) {
+        return lugar == null ? List.of() : boxes.stream().filter(b -> lugar.equalsIgnoreCase(b.local())).toList();
     }
 
     /** Campo isca preenchido: responde como se tivesse criado, sem gravar nada (Arquitetura 4.4). */
@@ -251,7 +260,7 @@ public class ReservaClienteService {
         List<ItemCriado> itens = pedido.itens().stream()
                 .map(i -> new ItemCriado("Item", i.quantidade(), null, null, null)).toList();
         return new Criada(CodigoDeReserva.novo(), EstadoReserva.PENDENTE.name(), dia, pedido.retirada().format(HORA),
-                itens, banca.whatsappComercial(), false, lugar, null, itens.size());
+                itens, banca.whatsappComercial(), false, lugar, null, itens.size(), List.of());
     }
 
     private static void validarItens(Pedido pedido) {

@@ -8,6 +8,7 @@ import { Campo } from '../../../shared/ui/campo';
 import { EstadoVazio } from '../../../shared/ui/estado-vazio';
 import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
 import { formatarDinheiro, lerDinheiro, valorParaCampo } from '../../../shared/util/dinheiro';
+import { lerCoordenada, textoDaCoordenada } from '../../../shared/util/coordenada';
 import { focarPrimeiroErro } from '../../../shared/util/foco';
 import { DialogoConfirmacao } from '../../../shared/ui/dialogo-confirmacao';
 
@@ -142,8 +143,11 @@ interface GrupoDeBoxes {
                     · <span class="apoio">Livre</span>
                   }
                 </span>
-                <span class="apoio">{{ valorDoBox(b) }}</span>
+                <span class="apoio">{{ valorDoBox(b) }}{{ b.latitude !== undefined ? ' · Com posição no mapa' : '' }}</span>
                 <div class="botoes">
+                  <button appBotao variante="secundario" type="button" (click)="abrirPosicao(b)">
+                    Posição <span class="oculto">do box {{ b.numero }} no mapa</span>
+                  </button>
                   <button appBotao variante="secundario" type="button" (click)="abrirValor(b)">
                     Valor <span class="oculto">do box {{ b.numero }}</span>
                   </button>
@@ -171,6 +175,22 @@ interface GrupoDeBoxes {
       >
         <app-campo rotulo="Valor deste box (R$)" [(valor)]="valorTexto" modoDeEntrada="decimal" [maximo]="12" autocompletar="off" />
         <button appBotao variante="secundario" type="button" (click)="salvarValor(b, true)">Voltar ao valor padrão</button>
+      </app-dialogo-confirmacao>
+    }
+
+    @if (posicaoSelecionada(); as b) {
+      <app-dialogo-confirmacao
+        [titulo]="'Posição do box ' + b.numero + ' no mapa'"
+        texto="O cliente vê o botão Ver o box no mapa. O feirante dono do box também pode marcar a posição pelo celular dele. Para apagar, deixe os dois campos em branco."
+        rotuloConfirmar="Salvar posição"
+        textoCarregando="Salvando..."
+        [erro]="erroPosicao()"
+        [carregando]="salvando()"
+        (confirmada)="salvarPosicao(b)"
+        (cancelar)="posicaoSelecionada.set(null)"
+      >
+        <app-campo rotulo="Latitude" [(valor)]="latitudeTexto" modoDeEntrada="text" [maximo]="12" autocompletar="off" dica="Ex.: -15,876500" />
+        <app-campo rotulo="Longitude" [(valor)]="longitudeTexto" modoDeEntrada="text" [maximo]="13" autocompletar="off" dica="Ex.: -48,098700" />
       </app-dialogo-confirmacao>
     }
 
@@ -280,6 +300,10 @@ export class SetoresEBoxes implements OnInit {
 
   protected readonly valorSelecionado = signal<Box | null>(null);
   protected readonly valorTexto = signal('');
+  protected readonly posicaoSelecionada = signal<Box | null>(null);
+  protected readonly latitudeTexto = signal('');
+  protected readonly longitudeTexto = signal('');
+  protected readonly erroPosicao = signal<string | null>(null);
   protected readonly erroValor = signal<string | null>(null);
 
   protected readonly editandoBox = signal<Box | null>(null);
@@ -420,6 +444,41 @@ export class SetoresEBoxes implements OnInit {
       this.valorSelecionado.set(null);
       return padrao ? `Box ${b.numero} voltou ao valor padrão.` : `Valor do box ${b.numero} salvo.`;
     }, (mensagem) => this.erroValor.set(mensagem));
+  }
+
+  protected abrirPosicao(b: Box): void {
+    this.aviso.set(null);
+    this.erroPosicao.set(null);
+    this.latitudeTexto.set(textoDaCoordenada(b.latitude));
+    this.longitudeTexto.set(textoDaCoordenada(b.longitude));
+    this.posicaoSelecionada.set(b);
+  }
+
+  /** As duas em branco apagam a posição; as duas preenchidas e válidas, marcam. */
+  protected async salvarPosicao(b: Box): Promise<void> {
+    if (this.salvando()) {
+      return;
+    }
+    const textoLat = this.latitudeTexto().trim();
+    const textoLon = this.longitudeTexto().trim();
+    let latitude: number | null = null;
+    let longitude: number | null = null;
+    if (textoLat || textoLon) {
+      const lat = lerCoordenada(textoLat, 'latitude');
+      const lon = lerCoordenada(textoLon, 'longitude');
+      if ('erro' in lat || 'erro' in lon) {
+        this.erroPosicao.set(`${'erro' in lat ? lat.erro : ''} ${'erro' in lon ? lon.erro : ''}`.trim());
+        return;
+      }
+      latitude = lat.valor;
+      longitude = lon.valor;
+    }
+    this.erroPosicao.set(null);
+    await this.executar(async () => {
+      await firstValueFrom(this.api.posicaoDoBoxAdmin(b.id, latitude, longitude));
+      this.posicaoSelecionada.set(null);
+      return latitude === null ? `Posição do box ${b.numero} apagada.` : `Posição do box ${b.numero} salva.`;
+    }, (mensagem) => this.erroPosicao.set(mensagem));
   }
 
   protected editarBox(box: Box): void {

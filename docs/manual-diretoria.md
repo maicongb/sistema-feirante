@@ -195,6 +195,7 @@ Quando a feira muda de lugar, muda também o box e o setor de cada feirante. Por
 
   <img src="imagens/guias/diretoria-ficha-boxes.png" alt="Boxes de lugares diferentes na ficha" width="595" height="235">
 
+- **Posição do box no mapa:** o botão **Posição** de cada box abre dois campos, **Latitude** e **Longitude** (vírgula ou ponto; as duas em branco apagam). O feirante dono do box também pode marcar pelo celular dele, em **Minha banca**. O cliente passa a ver **Ver o box no mapa** na banca e na reserva. A posição fica no box: se ele trocar de dono, continua.
 - **Cobrança:** na cobrança mensal por box, cada box conta, como antes: quem tem um box em cada um de 4 lugares paga 4 boxes. Para cobrar uma taxa só, deixe o valor dos boxes extras em zero (botão **Valor** do box).
 
 ## 16. Dias na feira de cada associado

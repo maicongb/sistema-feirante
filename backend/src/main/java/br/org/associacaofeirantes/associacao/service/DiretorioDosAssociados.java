@@ -4,6 +4,7 @@ import br.org.associacaofeirantes.associacao.api.BoxesParaCobranca;
 import br.org.associacaofeirantes.associacao.api.DadosDoAssociado;
 import br.org.associacaofeirantes.associacao.api.DiretorioPublico;
 import br.org.associacaofeirantes.associacao.domain.Associado;
+import br.org.associacaofeirantes.associacao.domain.Box;
 import br.org.associacaofeirantes.associacao.domain.BoxVinculo;
 import br.org.associacaofeirantes.associacao.domain.StatusAssociado;
 import br.org.associacaofeirantes.associacao.repository.AssociadoRepository;
@@ -57,7 +58,7 @@ class DiretorioDosAssociados implements DadosDoAssociado, DiretorioPublico, Boxe
         for (BoxVinculo v : vinculos.vigentesDosAssociados(associadoIds)) {
             List<BoxPublico> boxes = resultado.get(v.associado().id());
             if (boxes != null) {
-                boxes.add(new BoxPublico(v.box().numero(), v.box().setor().nome(), v.box().setor().local().nome()));
+                boxes.add(publico(v.box()));
             }
         }
         return resultado;
@@ -100,9 +101,13 @@ class DiretorioDosAssociados implements DadosDoAssociado, DiretorioPublico, Boxe
         for (BoxVinculo v : vinculos.vigentesDeVisiveisNaVitrine()) {
             List<BoxPublico> boxes = resultado.get(v.associado().id());
             if (boxes != null) {
-                boxes.add(new BoxPublico(v.box().numero(), v.box().setor().nome(), v.box().setor().local().nome()));
+                boxes.add(publico(v.box()));
             }
         }
         return resultado;
+    }
+
+    private static BoxPublico publico(Box b) {
+        return new BoxPublico(b.numero(), b.setor().nome(), b.setor().local().nome(), b.latitude(), b.longitude());
     }
 }

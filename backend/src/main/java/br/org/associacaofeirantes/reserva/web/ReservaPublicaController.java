@@ -1,5 +1,6 @@
 package br.org.associacaofeirantes.reserva.web;
 
+import br.org.associacaofeirantes.associacao.api.DiretorioPublico;
 import br.org.associacaofeirantes.reserva.service.ReservaClienteService;
 import br.org.associacaofeirantes.reserva.service.ReservaClienteService.Criada;
 import br.org.associacaofeirantes.reserva.service.ReservaClienteService.ItemCriado;
@@ -67,11 +68,12 @@ class ReservaPublicaController {
 
     /**
      * {@code local}: onde retirar (FI-S4); não vem nas reservas antigas. {@code somaDosItens}: não vem quando nenhum
-     * item tem preço em número; com {@code itensSemPreco} zero, é o total estimado.
+     * item tem preço em número; com {@code itensSemPreco} zero, é o total estimado. {@code boxes}: os boxes da banca
+     * nesse lugar, com a posição no mapa quando o feirante informou.
      */
     record ReservaResposta(String codigo, String estado, LocalDate diaFeira, String retiradaHorario,
             List<ItemResposta> itens, String whatsappBanca, ReservaClienteService.Lugar local,
-            BigDecimal somaDosItens, int itensSemPreco) {
+            BigDecimal somaDosItens, int itensSemPreco, List<DiretorioPublico.BoxPublico> boxes) {
     }
 
     @PostMapping("/{bancaId}/reservas")
@@ -93,7 +95,7 @@ class ReservaPublicaController {
         }
         return b.body(new ReservaResposta(c.codigo(), c.estado(), c.diaFeira(), c.retiradaHorario(),
                 c.itens().stream().map(ItemResposta::de).toList(), c.whatsappBanca(), c.local(), c.somaDosItens(),
-                c.itensSemPreco()));
+                c.itensSemPreco(), c.boxes()));
     }
 
     private static UUID chaveValida(String chave) {

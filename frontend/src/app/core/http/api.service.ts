@@ -205,6 +205,9 @@ export interface Box {
   local: string;
   /** Ausente quando o box usa o valor padrão da cobrança; 0 isenta. */
   valorIndividual?: number;
+  /** Posição do box no mapa; ausente até alguém informar. */
+  latitude?: number;
+  longitude?: number;
   /** Só vem quando o box está vinculado. */
   titular?: { id: number; nome: string };
 }
@@ -531,9 +534,22 @@ export interface Categoria {
   nome: string;
 }
 
+/** Box do feirante logado, para ele marcar a posição no mapa. */
+export interface BoxDoFeirante {
+  id: number;
+  numero: string;
+  setor: string;
+  local: string;
+  latitude?: number;
+  longitude?: number;
+}
+
 export interface BoxPublico {
   numero: string;
   setor: string;
+  /** Posição do box no mapa; ausente quando o feirante não informou. */
+  latitude?: number;
+  longitude?: number;
   /** O lugar da feira do box (FI-S2). */
   local?: string;
 }
@@ -661,6 +677,8 @@ export interface ReservaCriada extends ContaDosItens {
   whatsappBanca?: string;
   /** FI-S4: onde retirar (o lugar da feira naquela data). */
   local?: LocalPublico;
+  /** Os boxes da banca nesse lugar, com a posição no mapa quando existe; vazio se a feira foi para outro lugar. */
+  boxes?: BoxPublico[];
 }
 
 /**
@@ -677,8 +695,8 @@ export interface AcompanhamentoDaReserva extends ContaDosItens {
   disponivelAte: string;
   /** FI-S4: onde retirar; ausente nas reservas antigas. */
   local?: LocalPublico;
-  /** Números dos boxes da banca nesse lugar; vazio quando a feira foi para outro lugar ou a banca não tem box lá. */
-  boxes?: string[];
+  /** Boxes da banca nesse lugar, hoje; vazio quando a feira foi para outro lugar ou a banca não tem box lá. */
+  boxes?: BoxPublico[];
   /** FI-S4 (DI-2): a feira daquela data foi cancelada depois da reserva. */
   feiraCancelada?: boolean;
   /** Pix da banca: só na reserva confirmada, ainda não paga, com a feira de pé e a chave cadastrada. */
@@ -923,6 +941,24 @@ export class ApiService {
 
   desvincularBox(boxId: number): Observable<void> {
     return this.http.delete<void>(`${BASE}/admin/boxes/${boxId}/vinculo`);
+  }
+
+  /** Diretoria: marca (ou, com as duas nulas, apaga) a posição do box no mapa. */
+  posicaoDoBoxAdmin(boxId: number, latitude: number | null, longitude: number | null): Observable<Box> {
+    return this.http.put<Box>(`${BASE}/admin/boxes/${boxId}/posicao`, { latitude, longitude });
+  }
+
+  /** Feirante: os boxes dele, com a posição de cada um. */
+  boxesDoFeirante(): Observable<BoxDoFeirante[]> {
+    return this.http.get<BoxDoFeirante[]>(`${BASE}/feirante/boxes`);
+  }
+
+  posicionarBox(boxId: number, latitude: number, longitude: number): Observable<BoxDoFeirante> {
+    return this.http.put<BoxDoFeirante>(`${BASE}/feirante/boxes/${boxId}/posicao`, { latitude, longitude });
+  }
+
+  apagarPosicaoDoBox(boxId: number): Observable<void> {
+    return this.http.delete<void>(`${BASE}/feirante/boxes/${boxId}/posicao`);
   }
 
   /** `valorIndividual` nulo devolve o box ao valor padrão. */

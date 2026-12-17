@@ -173,6 +173,46 @@ public class SetorBoxService {
         return new BoxComTitular(box, vinculos.vigenteDoBox(box.id()).map(BoxVinculo::associado).orElse(null));
     }
 
+    // ----- Posição no mapa -----
+
+    /** Os boxes que o associado tem hoje, na ordem da feira, para ele marcar a posição de cada um. */
+    @Transactional(readOnly = true)
+    public List<Box> boxesDoAssociado(long associadoId) {
+        return vinculos.vigentesDoAssociado(associadoId).stream().map(BoxVinculo::box).toList();
+    }
+
+    /**
+     * Posição do box no mapa (latitude e longitude juntas; as duas nulas apagam). A Diretoria mexe em qualquer box;
+     * o feirante ({@code associadoId} diferente de nulo) só no que está vinculado a ele agora, e qualquer outro
+     * responde "não encontrado", sem dizer que o box existe. A posição fica no box: se ele trocar de dono, continua.
+     */
+    @Transactional
+    public BoxComTitular posicionar(long boxId, BigDecimal latitude, BigDecimal longitude, Long associadoId,
+            long autorUsuarioId) {
+        Box box = buscarBox(boxId);
+        if (associadoId != null && vinculos.vigenteDoBox(box.id())
+                .filter(v -> v.associado().id().equals(associadoId)).isEmpty()) {
+            throw NegocioException.naoEncontrado("Box não encontrado.");
+        }
+        BigDecimal lat = latitude == null ? null : latitude.setScale(6, java.math.RoundingMode.HALF_UP);
+        BigDecimal lon = longitude == null ? null : longitude.setScale(6, java.math.RoundingMode.HALF_UP);
+        if ((lat == null) != (lon == null)) {
+            throw NegocioException.campoInvalido("latitude", "Informe latitude e longitude juntas.");
+        }
+        if (lat != null && (lat.abs().compareTo(BigDecimal.valueOf(90)) > 0
+                || lon.abs().compareTo(BigDecimal.valueOf(180)) > 0)) {
+            throw NegocioException.campoInvalido("latitude",
+                    "Posição fora do mapa. Latitude vai de -90 a 90 e longitude, de -180 a 180.");
+        }
+        box.posicionar(lat, lon);
+        boxes.saveAndFlush(box);
+        Map<String, Object> detalhe = new java.util.LinkedHashMap<>();
+        detalhe.put("latitude", lat == null ? null : lat.toPlainString());
+        detalhe.put("longitude", lon == null ? null : lon.toPlainString());
+        auditoria.registrar("box", box.id(), "BOX_POSICIONADO", autorUsuarioId, detalhe);
+        return new BoxComTitular(box, vinculos.vigenteDoBox(box.id()).map(BoxVinculo::associado).orElse(null));
+    }
+
     // ----- Vínculo -----
 
     /** Um box tem no máximo um titular (RN-BOX-02). Para trocar, a Diretoria desvincula antes (RN-BOX-03). */
