@@ -98,6 +98,7 @@ Se a Diretoria colocou sua **foto**, ela aparece ao lado do seu nome, também se
 
 - **Novo produto:** nome, categoria, descrição curta e preço (descrição e preço são opcionais). Toque em **Salvar**.
 - **Preço em número (opcional):** digite só o número (ex.: 8,50) e escolha a **Unidade do preço** (quilo, unidade, maço, dúzia, bandeja, pacote ou litro). Com ele, o cliente pede na sua unidade (ex.: 1,5 kg) e o app soma a reserva. A vitrine mostra "R$ 8,50 o kg". Mudar o preço não muda as reservas já feitas.
+- **Em dois aparelhos:** se você usa o app no celular e no tablet, o que muda num (disponível ou indisponível, produto novo, foto, dados da banca, Pix) aparece no outro em poucos segundos, sem recarregar. Se você estava digitando em **Minha banca**, o que você digitou não é apagado: o app avisa "Estes dados mudaram em outro aparelho" e vale o que você salvar.
 - **Texto do preço (opcional):** para o que não cabe no número, como "2 por R$ 5,00". Aparece ao lado do preço; não entra na soma.
 - **Disponível ou indisponível:** na lista, um toque no botão do produto troca entre **Disponível** e **Indisponível**. É o que você mais vai usar no dia da feira: acabou o tomate, marque indisponível e a vitrine mostra na hora.
 

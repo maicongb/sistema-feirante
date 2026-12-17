@@ -94,7 +94,7 @@ public class BancaService {
                 () -> NegocioException.campoInvalido("whatsappComercial", "Número inválido. Use DDD e número."));
         banca.alterar(nome.trim(), vazio(descricao), e164, agora());
         bancas.saveAndFlush(banca);
-        avisarVitrine(banca.id());
+        avisarMudanca(banca);
         return comSituacao(banca);
     }
 
@@ -138,6 +138,7 @@ public class BancaService {
         detalhe.put("para", ChavePix.mascarar(reconhecida.valor()));
         detalhe.put("chaveMudou", !Objects.equals(anterior, reconhecida.valor()));
         auditoria.registrar("banca", banca.id(), "PIX_DA_BANCA_DEFINIDO", usuarioId, detalhe);
+        avisarAparelhosDoFeirante(banca);
         return comSituacao(banca);
     }
 
@@ -154,6 +155,7 @@ public class BancaService {
         Map<String, Object> detalhe = new HashMap<>();
         detalhe.put("de", ChavePix.mascarar(anterior));
         auditoria.registrar("banca", banca.id(), "PIX_DA_BANCA_REMOVIDO", usuarioId, detalhe);
+        avisarAparelhosDoFeirante(banca);
         return comSituacao(banca);
     }
 
@@ -181,7 +183,7 @@ public class BancaService {
         }
         Produto novo = produtos.saveAndFlush(Produto.novo(banca.id(), categoria, nomeLimpo, vazio(descricaoCurta),
                 vazio(precoInfo), numero.preco(), numero.unidade(), agora()));
-        avisarVitrine(banca.id());
+        avisarMudanca(banca);
         return novo;
     }
 
@@ -200,7 +202,7 @@ public class BancaService {
         produto.alterar(categoria, nomeLimpo, vazio(descricaoCurta), vazio(precoInfo), numero.preco(), numero.unidade(),
                 agora());
         Produto salvo = produtos.saveAndFlush(produto);
-        avisarVitrine(banca.id());
+        avisarMudanca(banca);
         return salvo;
     }
 
@@ -242,7 +244,7 @@ public class BancaService {
         UUID foto = produto.trocarFoto(null, agora());
         produtos.saveAndFlush(produto);
         apagarSeHouver(foto);
-        avisarVitrine(banca.id());
+        avisarMudanca(banca);
     }
 
     /** Coloca ou troca a foto do produto (US-43). A foto antiga é apagada na mesma transação. */
@@ -254,7 +256,7 @@ public class BancaService {
         UUID antiga = produto.trocarFoto(nova, agora());
         produtos.saveAndFlush(produto);
         apagarSeHouver(antiga);
-        avisarVitrine(banca.id());
+        avisarMudanca(banca);
         return produto;
     }
 
@@ -265,7 +267,7 @@ public class BancaService {
         UUID antiga = produto.trocarFoto(null, agora());
         produtos.saveAndFlush(produto);
         apagarSeHouver(antiga);
-        avisarVitrine(banca.id());
+        avisarMudanca(banca);
         return produto;
     }
 
@@ -286,7 +288,7 @@ public class BancaService {
         UUID antiga = banca.trocarFoto(nova, agora());
         bancas.saveAndFlush(banca);
         apagarSeHouver(antiga);
-        avisarVitrine(banca.id());
+        avisarMudanca(banca);
         return comSituacao(banca);
     }
 
@@ -296,7 +298,7 @@ public class BancaService {
         UUID antiga = banca.trocarFoto(null, agora());
         bancas.saveAndFlush(banca);
         apagarSeHouver(antiga);
-        avisarVitrine(banca.id());
+        avisarMudanca(banca);
         return comSituacao(banca);
     }
 
@@ -321,14 +323,23 @@ public class BancaService {
         produto.marcarDisponivel(disponivel, agora());
         Produto salvo = produtos.saveAndFlush(produto);
         if (mudou) {
-            avisarVitrine(banca.id());
+            avisarMudanca(banca);
         }
         return salvo;
     }
 
-    /** Quem está na vitrine vê a mudança na hora (depois do commit; só o id da banca vai no aviso). */
-    private void avisarVitrine(long bancaId) {
-        eventos.publishEvent(AvisoAoVivo.vitrineMudou(bancaId));
+    /**
+     * Quem está na vitrine vê a mudança na hora (só o id da banca vai no aviso) e os outros aparelhos do próprio
+     * feirante também (Produtos e Minha banca). Os dois saem depois do commit.
+     */
+    private void avisarMudanca(Banca banca) {
+        eventos.publishEvent(AvisoAoVivo.vitrineMudou(banca.id()));
+        avisarAparelhosDoFeirante(banca);
+    }
+
+    /** Só os aparelhos do feirante: o que mudou não aparece na vitrine (o Pix). */
+    private void avisarAparelhosDoFeirante(Banca banca) {
+        eventos.publishEvent(AvisoAoVivo.bancaDoFeiranteMudou(banca.associadoId()));
     }
 
     /** Cria a banca na primeira abertura, com o nome do associado (D-2). Idempotente, mesmo com dois toques. */

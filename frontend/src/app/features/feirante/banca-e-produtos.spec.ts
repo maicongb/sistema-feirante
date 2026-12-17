@@ -3,6 +3,7 @@ import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@a
 import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { AoVivo, OpcoesDoCanal } from '../../core/ao-vivo/ao-vivo';
 import { SessaoService } from '../../core/auth/sessao.service';
 import { ConexaoService } from '../../core/conexao.service';
 import { ArmazenamentoLocal, CHAVE_BANCA, CHAVE_PRODUTOS } from '../../core/offline/armazenamento-local';
@@ -34,10 +35,19 @@ async function pedido(backend: HttpTestingController, url: string, metodo = 'GET
   throw new Error(`Nenhum pedido ${metodo} ${url}`);
 }
 
+/** Canal ao vivo falso: guarda as opções para o teste simular o aviso do servidor. */
+let canais: OpcoesDoCanal[] = [];
+let fechados = 0;
+const aoVivoFalso = {
+  abrir: (o: OpcoesDoCanal) => (canais.push(o), { fechar: () => void fechados++ }),
+};
+
 async function abrir<T>(componente: Type<T>, entradas: Record<string, unknown> = {}) {
   localStorage.clear();
+  canais = [];
+  fechados = 0;
   TestBed.configureTestingModule({
-    providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: AoVivo, useValue: aoVivoFalso }],
   });
   TestBed.inject(SessaoService).entrar({
     accessToken: tokenDe(7),
@@ -255,6 +265,118 @@ describe('T-F5 meus produtos', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(texto(el)).toContain('Produto 4');
     expect(texto(el)).toContain('Atualizado em');
+  });
+});
+
+describe('aparelhos do mesmo feirante ao vivo: Produtos', () => {
+  it('abre o canal do feirante, só reage ao aviso de banca e busca a lista sem piscar', async () => {
+    const { backend, el, assentar, fila } = await abrir(MeusProdutos);
+    await fila.iniciar(7);
+    (await pedido(backend, '/api/v1/feirante/produtos')).flush([produto(1, true), produto(2, true)]);
+    await assentar();
+    expect(canais).toHaveLength(1);
+    expect(canais[0].url).toBe('/api/v1/feirante/banca/eventos');
+    expect(canais[0].comToken).toBe(true);
+    expect(canais[0].deveBuscar?.('banca-do-feirante-mudou', {})).toBe(true);
+    expect(canais[0].deveBuscar?.('reserva-mudou', {})).toBe(false);
+
+    // Outro aparelho marcou o produto 2 como indisponível.
+    canais[0].aoBuscar();
+    (await pedido(backend, '/api/v1/feirante/produtos')).flush([produto(1, true), produto(2, false)]);
+    await assentar();
+    const botoes = el.querySelectorAll<HTMLButtonElement>('app-alternar-disponibilidade button');
+    expect(botoes[0].getAttribute('aria-pressed')).toBe('true');
+    expect(botoes[1].getAttribute('aria-pressed')).toBe('false');
+    expect(texto(el)).not.toContain('Carregando');
+  });
+
+  it('se a busca do aviso falhar, a lista de agora fica e nenhum erro aparece', async () => {
+    const { backend, el, assentar } = await abrir(MeusProdutos);
+    (await pedido(backend, '/api/v1/feirante/produtos')).flush([produto(1)]);
+    await assentar();
+    canais[0].aoBuscar();
+    (await pedido(backend, '/api/v1/feirante/produtos')).error(new ProgressEvent('error'));
+    await assentar();
+    expect(texto(el)).toContain('Produto 1');
+    expect(texto(el)).not.toContain('Sem conexão');
+  });
+
+  it('o que está pendente neste aparelho continua "Pendente de envio" depois da busca', async () => {
+    const { backend, el, assentar, fila, conexao } = await abrir(MeusProdutos);
+    await fila.iniciar(7);
+    (await pedido(backend, '/api/v1/feirante/produtos')).flush([produto(1, true)]);
+    await assentar();
+    conexao.online.set(false);
+    el.querySelector<HTMLButtonElement>('app-alternar-disponibilidade button')!.click();
+    await assentar();
+    canais[0].aoBuscar();
+    (await pedido(backend, '/api/v1/feirante/produtos')).flush([produto(1, true)]);
+    await assentar();
+    expect(texto(el)).toContain('Pendente de envio');
+    expect(el.querySelector('app-alternar-disponibilidade button')!.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('fecha o canal ao sair da tela', async () => {
+    const { backend, assentar, fixture } = await abrir(MeusProdutos);
+    (await pedido(backend, '/api/v1/feirante/produtos')).flush([produto(1)]);
+    await assentar();
+    fixture.destroy();
+    expect(fechados).toBe(1);
+  });
+});
+
+describe('aparelhos do mesmo feirante ao vivo: Minha banca', () => {
+  it('foto, Pix e situação na vitrine se atualizam sem recarregar', async () => {
+    const { backend, el, assentar } = await abrir(MinhaBanca);
+    (await pedido(backend, '/api/v1/feirante/banca')).flush(banca());
+    await assentar();
+    expect(canais[0].url).toBe('/api/v1/feirante/banca/eventos');
+    expect(canais[0].deveBuscar?.('banca-do-feirante-mudou', {})).toBe(true);
+    expect(canais[0].deveBuscar?.('reserva-mudou', {})).toBe(false);
+    expect(texto(el)).toContain('Cadastre um produto para sua banca aparecer na vitrine.');
+
+    canais[0].aoBuscar();
+    (await pedido(backend, '/api/v1/feirante/banca')).flush(
+      banca({ visivelNaVitrine: true, motivoOculta: undefined, primeiraAbertura: false, nome: 'Banca de Maria da Silva' }),
+    );
+    await assentar();
+    expect(texto(el)).toContain('Sua banca aparece na vitrine.');
+    expect(campoPorRotulo(el, 'Nome da banca').value).toBe('Banca de Maria da Silva');
+    expect(texto(el)).not.toContain('mudaram em outro aparelho');
+  });
+
+  it('formulário mexido não é apagado: avisa que mudou em outro aparelho e o salvar vale o daqui', async () => {
+    const { backend, el, assentar } = await abrir(MinhaBanca);
+    (await pedido(backend, '/api/v1/feirante/banca')).flush(banca());
+    await assentar();
+    digitar(el, 'Nome da banca', 'Meu nome novo');
+    await assentar();
+
+    canais[0].aoBuscar();
+    (await pedido(backend, '/api/v1/feirante/banca')).flush(banca({ nome: 'Nome vindo do tablet', primeiraAbertura: false }));
+    await assentar();
+    expect(campoPorRotulo(el, 'Nome da banca').value).toBe('Meu nome novo');
+    expect(texto(el)).toContain('Estes dados mudaram em outro aparelho. Salvar aqui vale a sua versão.');
+    const regioes = Array.from(el.querySelectorAll('[role=status]'));
+    expect(regioes.some((r) => r.textContent?.includes('mudaram em outro aparelho'))).toBe(true);
+
+    enviar(el);
+    const req = await pedido(backend, '/api/v1/feirante/banca', 'PUT');
+    expect(req.request.body.nome).toBe('Meu nome novo');
+    req.flush(banca({ nome: 'Meu nome novo', primeiraAbertura: false }));
+    await assentar();
+    expect(texto(el)).not.toContain('mudaram em outro aparelho');
+  });
+
+  it('se a busca do aviso falhar, a tela de agora fica', async () => {
+    const { backend, el, assentar } = await abrir(MinhaBanca);
+    (await pedido(backend, '/api/v1/feirante/banca')).flush(banca());
+    await assentar();
+    canais[0].aoBuscar();
+    (await pedido(backend, '/api/v1/feirante/banca')).error(new ProgressEvent('error'));
+    await assentar();
+    expect(campoPorRotulo(el, 'Nome da banca').value).toBe('Banca de Maria');
+    expect(texto(el)).not.toContain('Sem conexão');
   });
 });
 

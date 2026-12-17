@@ -2,12 +2,16 @@ package br.org.associacaofeirantes.feirante.web;
 
 import br.org.associacaofeirantes.feirante.service.BancaService;
 import br.org.associacaofeirantes.feirante.service.BancaService.BancaDoFeirante;
+import br.org.associacaofeirantes.shared.aovivo.CanaisAoVivo;
+import br.org.associacaofeirantes.shared.aovivo.RespostaAoVivo;
+import br.org.associacaofeirantes.shared.aovivo.Topicos;
 import br.org.associacaofeirantes.shared.util.ChavePix;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.UUID;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,15 +20,30 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @RestController
 @RequestMapping("/api/v1/feirante/banca")
 class BancaController {
 
-    private final BancaService servico;
+    private static final int APARELHOS_POR_FEIRANTE = 5;
 
-    BancaController(BancaService servico) {
+    private final BancaService servico;
+    private final CanaisAoVivo canais;
+
+    BancaController(BancaService servico, CanaisAoVivo canais) {
         this.servico = servico;
+        this.canais = canais;
+    }
+
+    /**
+     * Canal ao vivo das telas Produtos e Minha banca: avisa (sem dado) quando outro aparelho do mesmo feirante mudou
+     * algo, e a tela busca de novo. Mesmo tópico e mesmo limite de aparelhos do canal das reservas.
+     */
+    @GetMapping("/eventos")
+    ResponseEntity<SseEmitter> eventos(@AuthenticationPrincipal Jwt jwt) {
+        return RespostaAoVivo.de(canais.abrirSubstituindo(Topicos.feirante(AssociadoDoToken.de(jwt)),
+                APARELHOS_POR_FEIRANTE));
     }
 
     record BancaRequisicao(

@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { AoVivo } from '../../../core/ao-vivo/ao-vivo';
 import { SessaoService } from '../../../core/auth/sessao.service';
 import { ApiService, MeuProduto } from '../../../core/http/api.service';
 import { paraErroApi } from '../../../core/http/erro-api';
@@ -14,6 +15,9 @@ import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
 import { Icone } from '../../../shared/ui/icone';
 import { SeloFila } from '../../../shared/ui/selo-fila';
 import { textoDoPreco } from '../../../shared/util/unidade';
+
+/** Sem o canal ao vivo (4G ruim, proxy que corta), a lista se atualiza sozinha neste intervalo. */
+const CONSULTA_DA_BANCA_MS = 10_000;
 
 /**
  * T-F5: produtos do feirante com o controle de disponibilidade de um toque (US-28). Sem rede, a lista vem
@@ -135,6 +139,38 @@ export class MeusProdutos {
 
   constructor() {
     void this.carregar();
+    // Ao vivo: outro aparelho do mesmo feirante mudou algo; a lista é buscada de novo, sem piscar a tela.
+    const canal = inject(AoVivo).abrir({
+      url: '/api/v1/feirante/banca/eventos',
+      comToken: true,
+      deveBuscar: (evento) => evento === 'banca-do-feirante-mudou',
+      aoBuscar: () => void this.atualizarEmSilencio(),
+      consultaMs: CONSULTA_DA_BANCA_MS,
+    });
+    inject(DestroyRef).onDestroy(() => canal.fechar());
+  }
+
+  /**
+   * Busca a lista de novo sem "Carregando..." e sem erro na tela: se falhar, a lista de agora fica. O que está na fila
+   * deste aparelho continua "Pendente de envio" (a fila se sobrepõe à lista).
+   */
+  private async atualizarEmSilencio(): Promise<void> {
+    if (this.produtos() === null) {
+      return; // a primeira carga ainda não terminou, ou falhou: o botão "Tentar de novo" cuida disso
+    }
+    const dono = this.sessoes.associadoId();
+    try {
+      const lista = await firstValueFrom(this.api.meusProdutos());
+      this.fila.esquecerConfirmados();
+      this.produtos.set(lista);
+      this.guardadoEm.set(null);
+      this.erro.set(null);
+      if (dono !== null) {
+        await this.armazenamento.gravarDado(CHAVE_PRODUTOS, { associadoId: dono, valor: lista, gravadoEm: Date.now() });
+      }
+    } catch {
+      // Sem rede ou erro passageiro: a tela segue com o que tem, e o próximo aviso tenta de novo.
+    }
   }
 
   protected async carregar(): Promise<void> {

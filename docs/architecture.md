@@ -661,6 +661,7 @@ Detalhes, limites e decisões em `docs/reservas-ao-vivo.md`.
 | Método | Endpoint | Perfil | Resumo | Respostas |
 |---|---|---|---|---|
 | GET | `/feirante/reservas/eventos` | Feirante | Aviso `reserva-mudou` quando chega ou muda reserva da banca | 200 (stream) · 401 · 503 |
+| GET | `/feirante/banca/eventos` | Feirante | Aviso `banca-do-feirante-mudou` (sem corpo) quando outro aparelho do mesmo feirante muda produto, disponibilidade, foto, dados da banca ou Pix; mesmo tópico e limite de 5 aparelhos das reservas | 200 (stream) · 401 · 503 |
 | GET | `/public/reservas/{codigo}/eventos` | Público | Aviso `reserva-mudou` da reserva do código | 200 (stream) · 404 · 429 · 503 |
 | GET | `/public/vitrine/eventos` | Público | Aviso `vitrine-mudou` (produto, preço, banca, dias, feira, box), com `bancaId` ou vazio quando vale para todas. `docs/reservas-ao-vivo.md` seção 7 | 200 (stream) · 503 |
 

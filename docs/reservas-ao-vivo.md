@@ -19,6 +19,7 @@ O canal **só avisa**; nenhum dado trafega por ele. A tela busca de novo pelo en
 | Canal | Quem ouve | Endereço | Evento |
 |---|---|---|---|
 | Reservas da banca | feirante logado | `GET /api/v1/feirante/reservas/eventos` | `reserva-mudou` |
+| Produtos e Minha banca (outros aparelhos do feirante) | feirante logado | `GET /api/v1/feirante/banca/eventos` | `banca-do-feirante-mudou`, sempre `{}`. Ver a seção 8 |
 | Minha reserva | cliente, pelo código | `GET /api/v1/public/reservas/{codigo}/eventos` | `reserva-mudou` |
 | Vitrine | qualquer cliente | `GET /api/v1/public/vitrine/eventos` | `vitrine-mudou`, com `bancaId` ou vazio (vale para todas as bancas). Ver a seção 7 |
 
@@ -48,7 +49,7 @@ Quem avisa (sempre **depois do commit**, para nunca avisar do que não foi grava
 - **Uma instância do backend.** O registro é em memória. Com mais de uma, trocar por Redis, RabbitMQ ou Postgres `LISTEN/NOTIFY` (`CanaisAoVivo` é o único ponto a trocar).
 - Reiniciar o backend derruba os canais; os apps reconectam e buscam de novo.
 - Som e vibração com o app aberto, e aviso no celular com o app fechado, entraram depois: ver `docs/plano-aviso-no-celular.md`.
-- Fora do escopo: WhatsApp automático, vários servidores (Redis ou RabbitMQ) e a tela de Produtos do próprio feirante em vários aparelhos.
+- Fora do escopo: WhatsApp automático e vários servidores (Redis ou RabbitMQ).
 
 ## 7. Tudo que o cliente vê na vitrine é ao vivo (pedido do dono em 2026-12-17)
 O evento `disponibilidade-mudou` virou **`vitrine-mudou`**: o app não olha o nome, só se o aviso vale para a banca que está aberta. Ele leva `{"bancaId":N}` quando a mudança é de uma banca e `{}` quando vale para todas. Aviso sem `bancaId` faz **toda** tela da vitrine buscar de novo (com o atraso aleatório de até 1,5 s e 304 quando nada mudou para ela).
@@ -70,6 +71,14 @@ O módulo `associacao` não conhece a banca (é do módulo `feirante`), por isso
 - `acompanhar-reserva.ts` não muda: a reserva guarda o preço da hora do pedido, e preço novo não altera reserva feita.
 
 **A confirmar com o dono:** o texto das frases de aviso e a escolha de avisar **todas** as telas nas mudanças do módulo `associacao` (em vez de só a banca afetada).
+
+## 8. Os aparelhos do mesmo feirante (pedido do dono em 2026-12-17)
+Se a Maria abre **Produtos** ou **Minha banca** no celular e no tablet, o que ela muda num aparece no outro sem recarregar.
+- **Canal:** `GET /api/v1/feirante/banca/eventos`, no mesmo tópico `feirante:{associadoId}` e com o mesmo limite de 5 aparelhos do canal das reservas. O evento é `banca-do-feirante-mudou`, sem corpo; avisos seguidos viram um só por janela (`AvisoAoVivo.bancaDoFeiranteMudou`).
+- **Quem avisa:** `BancaService`, depois do commit, em tudo que muda produto, foto, dados da banca e disponibilidade (junto do aviso da vitrine) e também ao definir ou remover o Pix, que não aparece na vitrine. Mudar para o mesmo valor não avisa.
+- **Nas telas:** Produtos busca a lista de novo sem piscar e sem erro na tela; o que está "Pendente de envio" neste aparelho continua assim. Minha banca atualiza foto, Pix e situação sempre, mas só troca nome, descrição e WhatsApp se o formulário não foi mexido; se foi, mostra "Estes dados mudaram em outro aparelho. Salvar aqui vale a sua versão." e não apaga o que foi digitado. A tela de **Reservas** passou a ignorar este evento (só reage a `reserva-mudou`). A tela de edição de um produto não muda sozinha.
+- **Sem canal** (4G ruim, proxy): as duas telas se consultam a cada 10 s.
+- **Fora do escopo:** mudanças feitas pela Diretoria (suspensão, situação, dias) só chegam à Minha banca da pessoa na consulta de 10 s ou ao reabrir; conflito de edição é "vale o último que salvou", como antes.
 
 ## 6. Verificação
 - Backend: `CanaisAoVivoTest` (7) e `AoVivoIT` (12) passam. Suíte inteira: 666 testes, 1 falha em `UltimaContaAtivaConcorrenteIT` (concorrência sem relação com este recurso; passou 3 vezes isolada).

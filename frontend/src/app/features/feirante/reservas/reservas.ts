@@ -243,6 +243,8 @@ export class Reservas {
     const canal = inject(AoVivo).abrir({
       url: '/api/v1/feirante/reservas/eventos',
       comToken: true,
+      // O canal do feirante também leva avisos de Produtos e Minha banca: a lista de reservas ignora esses.
+      deveBuscar: (evento) => evento === 'reserva-mudou',
       aoBuscar: () => void this.atualizarEmSilencio(),
       consultaMs: CONSULTA_DA_BANCA_MS,
     });

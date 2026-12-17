@@ -37,7 +37,13 @@ public abstract class IntegracaoBase {
     protected static final String EMAIL_DIRETORIA = "diretoria@teste.local";
     protected static final String SENHA_DIRETORIA = "senha-de-teste-1234";
 
-    protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+    /**
+     * Cada configuração diferente de teste guarda um contexto do Spring vivo, cada um com seu pool de conexões. Com mais
+     * de uma dezena de contextos o limite padrão de 100 conexões do Postgres estoura ("too many clients"), então o
+     * banco de teste aceita mais.
+     */
+    protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine")
+            .withCommand("postgres", "-c", "max_connections=400");
 
     static {
         POSTGRES.start();

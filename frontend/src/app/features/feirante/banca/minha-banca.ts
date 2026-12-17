@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { AoVivo } from '../../../core/ao-vivo/ao-vivo';
 import { SessaoService } from '../../../core/auth/sessao.service';
 import { ApiService, MinhaBanca as DadosDaBanca, MotivoOculta } from '../../../core/http/api.service';
 import { paraErroApi } from '../../../core/http/erro-api';
@@ -15,6 +16,9 @@ import { AvisosDeReserva } from './avisos-de-reserva';
 import { formatarDataHora } from '../../../shared/util/data';
 import { focarPrimeiroErro } from '../../../shared/util/foco';
 import { formatarTelefoneGuardado } from '../../../shared/util/telefone';
+
+/** Sem o canal ao vivo (4G ruim, proxy que corta), a tela se atualiza sozinha neste intervalo. */
+const CONSULTA_DA_BANCA_MS = 10_000;
 
 export const SEM_CONEXAO_PARA_SALVAR = 'Sem conexão. Para salvar é preciso internet.';
 
@@ -43,6 +47,13 @@ const MOTIVOS: Record<MotivoOculta, string> = {
           <app-faixa-aviso variante="sucesso">Sua banca aparece na vitrine.</app-faixa-aviso>
         } @else if (b.motivoOculta) {
           <app-faixa-aviso variante="alerta">{{ motivo(b.motivoOculta) }}</app-faixa-aviso>
+        }
+        @if (mudouEmOutroAparelho()) {
+          <div role="status">
+            <app-faixa-aviso variante="alerta">
+              Estes dados mudaram em outro aparelho. Salvar aqui vale a sua versão.
+            </app-faixa-aviso>
+          </div>
         }
         @if (b.primeiraAbertura && !salva()) {
           <app-faixa-aviso variante="info">Este nome aparece na vitrine. Troque se quiser.</app-faixa-aviso>
@@ -142,6 +153,8 @@ export class MinhaBanca {
   protected readonly aviso = signal<string | null>(null);
   protected readonly salvando = signal(false);
   protected readonly salva = signal(false);
+  /** Outro aparelho mudou nome, descrição ou WhatsApp enquanto este formulário estava mexido: nada foi trocado. */
+  protected readonly mudouEmOutroAparelho = signal(false);
   protected readonly motivo = (m: MotivoOculta) => MOTIVOS[m];
   protected readonly dataHora = formatarDataHora;
   private readonly associadoId = computed(() => this.sessoes.associadoId());
@@ -152,6 +165,51 @@ export class MinhaBanca {
 
   constructor() {
     void this.carregar();
+    // Ao vivo: outro aparelho do mesmo feirante mudou algo (foto, Pix, dados); a tela busca de novo, sem piscar.
+    const canal = inject(AoVivo).abrir({
+      url: '/api/v1/feirante/banca/eventos',
+      comToken: true,
+      deveBuscar: (evento) => evento === 'banca-do-feirante-mudou',
+      aoBuscar: () => void this.atualizarEmSilencio(),
+      consultaMs: CONSULTA_DA_BANCA_MS,
+    });
+    inject(DestroyRef).onDestroy(() => canal.fechar());
+  }
+
+  /**
+   * Busca a banca de novo sem "Carregando..." e sem erro na tela. Foto, Pix e situação na vitrine se atualizam sempre;
+   * nome, descrição e WhatsApp só se o formulário não foi mexido, para nunca apagar o que a pessoa está digitando.
+   */
+  private async atualizarEmSilencio(): Promise<void> {
+    const atual = this.banca();
+    if (atual === null || this.guardadoEm() !== null || this.salvando()) {
+      return; // primeira carga ainda não feita, tela mostrando cópia do aparelho, ou salvando agora
+    }
+    try {
+      const b = await firstValueFrom(this.api.minhaBanca());
+      const dono = this.associadoId();
+      const mexido =
+        this.nome() !== atual.nome ||
+        this.descricao() !== (atual.descricao ?? '') ||
+        this.whatsapp() !== (atual.whatsappComercial ? formatarTelefoneGuardado(atual.whatsappComercial) : '');
+      if (mexido) {
+        const diferente =
+          b.nome !== atual.nome ||
+          (b.descricao ?? '') !== (atual.descricao ?? '') ||
+          (b.whatsappComercial ?? '') !== (atual.whatsappComercial ?? '');
+        this.banca.set(b);
+        if (diferente) {
+          this.mudouEmOutroAparelho.set(true);
+        }
+      } else {
+        this.mostrar(b, null);
+      }
+      if (dono !== null) {
+        await this.armazenamento.gravarDado(CHAVE_BANCA, { associadoId: dono, valor: b, gravadoEm: Date.now() });
+      }
+    } catch {
+      // Sem rede ou erro passageiro: a tela segue com o que tem, e o próximo aviso tenta de novo.
+    }
   }
 
   protected async carregar(): Promise<void> {
@@ -235,6 +293,7 @@ export class MinhaBanca {
   }
 
   private mostrar(b: DadosDaBanca, guardadoEm: Date | null): void {
+    this.mudouEmOutroAparelho.set(false);
     this.banca.set(b);
     this.guardadoEm.set(guardadoEm);
     this.nome.set(b.nome);

@@ -15,6 +15,7 @@ public record AvisoAoVivo(String topico, String evento, String dados, String cha
 
     public static final String RESERVA_MUDOU = "reserva-mudou";
     public static final String VITRINE_MUDOU = "vitrine-mudou";
+    public static final String BANCA_DO_FEIRANTE_MUDOU = "banca-do-feirante-mudou";
 
     /** A reserva mudou: a banca (e os outros aparelhos do feirante) ou o cliente que a acompanha buscam de novo. */
     public static AvisoAoVivo reservaMudou(String topico) {
@@ -28,6 +29,15 @@ public record AvisoAoVivo(String topico, String evento, String dados, String cha
      */
     public static AvisoAoVivo vitrineMudou(long bancaId) {
         return new AvisoAoVivo(Topicos.VITRINE, VITRINE_MUDOU, "{\"bancaId\":" + bancaId + "}", "vitrine:" + bancaId);
+    }
+
+    /**
+     * Produtos ou dados da banca mudaram: os outros aparelhos do mesmo feirante (Produtos, Minha banca) buscam de novo.
+     * Dez toques seguidos viram um aviso só.
+     */
+    public static AvisoAoVivo bancaDoFeiranteMudou(long associadoId) {
+        return new AvisoAoVivo(Topicos.feirante(associadoId), BANCA_DO_FEIRANTE_MUDOU, "{}",
+                "banca-do-feirante:" + associadoId);
     }
 
     /**
