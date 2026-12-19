@@ -1,6 +1,9 @@
 # Plano: o cliente não perder o código da reserva e ver um pequeno histórico
 
 Estado: **só plano, na branch `claude/plano-historico-cliente`, fora da `main`.** Nada construído.
+**Decidido por ele em 18/12/2026 (seção 5):** caminho A com B, histórico de 6 meses no celular do cliente, e o
+histórico mostra o valor e se o pagamento foi recebido. Ele disse "Pode fazer o que sugeriu" (18/12/2026, 21:49 no
+horário dele), respondendo à recomendação dessas três decisões. Construir e levar à `main` só com o pedido dele.
 Escrito em 18/12/2026 sobre a main em `fe98f34`, a pedido dele ("planejamento de uma proposta para que me desse
 sugestão para o cliente não perder o código do pedido e tivesse um pequeno histórico das compras e box que efetuou o
 pedido"). No sistema, o "pedido" do cliente é a **reserva**; o plano usa esse nome.
@@ -52,7 +55,7 @@ lista do que já reservou.
 | Mudança no servidor | Nenhuma | Nenhuma | Grande | Muito grande |
 | Privacidade | Nada novo sai do aparelho | O link fica na conversa | Telefone vira chave de busca | Novos dados guardados por mais tempo |
 
-### 2.1 Opção A: guardar no aparelho e tela "Minhas reservas" (recomendada, junto com a B)
+### 2.1 Opção A: guardar no aparelho e tela "Minhas reservas" (escolhida, junto com a B)
 
 - **Na hora do envio**, a tela "Reserva enviada" já grava no aparelho um resumo da reserva: código, banca (id e
   nome), dia e horário de retirada, lugar, **o box da banca naquele dia** (o que veio na resposta da reserva), os
@@ -80,7 +83,7 @@ isso não guarda nome nem telefone, e tem o "Apagar").
 o Safari apaga os dados de um site que a pessoa não abre há 7 dias, **a não ser que o app esteja na tela de início**
 (R-1). Por isso a A sozinha não basta, e a B entra junto.
 
-### 2.2 Opção B: mandar o link para si mesmo (complemento da A)
+### 2.2 Opção B: mandar o link para si mesmo (escolhida, junto com a A)
 
 - Na tela "Reserva enviada" e na "Sua reserva", três botões: **Copiar link**, **Enviar pelo WhatsApp** (abre o
   WhatsApp com o texto "Minha reserva CODIGO na banca X, dia dd/mm às hh:mm: LINK" para a pessoa escolher a quem
@@ -118,7 +121,7 @@ dias, e pode dizer o código. Vale pôr isso nos guias junto com a mudança (se�
 
 ---
 
-## 3. Recomendação
+## 3. Recomendação (escolhida por ele em 18/12/2026)
 
 **A com B, numa fatia só de tela.** O cliente não precisa fazer nada para o código ficar guardado, ganha a lista
 "Minhas reservas" com banca, lugar, box e itens, e tem como mandar o link para si mesmo para não perder ao trocar de
@@ -132,7 +135,7 @@ do piloto.
 | # | Assunto | Recomendação |
 |---|---|---|
 | **HC-1** | Quando gravar no aparelho | **Na hora em que a reserva é aceita**, na tela "Reserva enviada", sem o cliente tocar em nada. Também ao abrir "Sua reserva" (atualiza a linha) |
-| **HC-2** | O que gravar | Código, banca (id e nome), dia, horário, lugar, boxes daquele dia, itens (nome e quantidade), soma, estado e quando foi atualizado. **Nunca** nome, telefone, observação nem a chave Pix (a chave pode mudar; o Pix só aparece com a página aberta, como hoje) |
+| **HC-2** | O que gravar | Código, banca (id e nome), dia, horário, lugar, boxes daquele dia, itens (nome e quantidade), soma, valor que o feirante pôs, se o pagamento foi recebido (P-3), estado e quando foi atualizado. **Nunca** nome, telefone, observação nem a chave Pix (a chave pode mudar; o Pix só aparece com a página aberta, como hoje) |
 | **HC-3** | Qual box mostrar | **O box do dia da reserva**, gravado na hora, com o texto "Box no dia da reserva". Enquanto o link vale, a página "Sua reserva" continua mostrando o box de hoje, como já faz |
 | **HC-4** | Mensagem do "Falar no WhatsApp" | Passa a levar o link além do código |
 | **HC-5** | Atualização da lista | Só as reservas que ainda podem mudar, uma consulta cada, ao abrir a lista e ao tocar em "Atualizar". Sem endpoint novo de várias reservas de uma vez |
@@ -144,16 +147,18 @@ do piloto.
 
 ---
 
-## 5. Perguntas para ele
+## 5. Perguntas para ele (respondidas em 18/12/2026)
 
-- **P-1. Qual caminho?** Recomendo **A com B** (lista no celular e enviar o link para si mesmo). As outras: só B
+Resposta dele: "Pode fazer o que sugeriu". Valem as três recomendações abaixo.
+
+- **P-1. Qual caminho?** **Decidido: A com B.** Recomendei **A com B** (lista no celular e enviar o link para si mesmo). As outras: só B
   (mais simples, sem lista), C (pelo telefone, pago por SMS) ou D (conta, Fase 3).
 - **P-2. Por quanto tempo o histórico fica no celular do cliente?** O link só funciona 30 dias. Recomendo **6
   meses** no aparelho, para o cliente lembrar de banca e box de uma feira para outra. Outras: 30 dias (igual ao
-  link) ou 1 ano.
+  link) ou 1 ano. **Decidido: 6 meses**, contados da data da reserva, e no máximo 50 reservas (HC-10).
 - **P-3. Mostrar o valor no histórico?** Recomendo **sim**: a soma dos itens ou o valor que o feirante pôs, e
   "Pagamento recebido" quando ele marcou. Fica só no celular do cliente. A alternativa é mostrar só itens e
-  quantidades.
+  quantidades. **Decidido: sim**, mostrar o valor e "Pagamento recebido".
 
 ---
 
@@ -208,5 +213,7 @@ favoritos de banca.
 
 ## 9. Próximos passos
 
-1. Ele responde P-1 a P-3.
-2. Com o sim dele, o plano vai para a `main` e a fatia é construída (só tela), com testes, guias e PDFs.
+1. ~~Ele responde P-1 a P-3.~~ Respondidas em 18/12/2026: A com B, 6 meses, mostrar valor e pagamento.
+2. Com o sim dele, o plano vai para a `main`.
+3. Quando ele pedir, a fatia é construída (só tela), com testes, guias e PDFs. As HC-1 a HC-10 ficam como
+   recomendadas, a revisar por ele se quiser.
