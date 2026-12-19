@@ -1,6 +1,9 @@
 # Plano: cobrança "usa primeiro, paga depois" (a mensalidade de um mês vence no mês seguinte)
 
-Estado: **só plano, na branch `claude/plano-cobranca-pos-paga`, fora da `main`.** Nada construído.
+Estado: **só plano, na `main`.** Nada construído; construir só com o pedido dele.
+**Decidido por ele em 19/12/2026 (seção 5):** seguir as 4 recomendações (P-1 a P-4). Ele respondeu "Sim, direto na
+main" (19/12/2026, 11:11 no horário dele) à pergunta "Sigo as 4 recomendações e levo o plano, que é só documento,
+direto na main?". O "direto na main" vale só para este documento.
 Escrito em 19/12/2026 sobre a main em `807e78d`, a pedido dele. Ele explicou como a associação cobra: "Pelo que eu
 entendo, ela usa primeiro e paga depois... Por exemplo, mês de janeiro eu pago de dezembro" e pediu "Planejar a
 mudança" (19/12/2026).
@@ -134,9 +137,9 @@ Se o contador preferir pelo dia do pagamento (regime de caixa), o recebido de de
 
 ---
 
-## 5. Perguntas para ele
+## 5. Perguntas para ele (respondidas em 19/12/2026: as 4 recomendações)
 
-| Código | Pergunta | Opções | Recomendação |
+| Código | Pergunta | Opções | Recomendação (escolhida por ele) |
 |---|---|---|---|
 | **P-1** | A mensalidade de um mês vence sempre no mês seguinte, no dia da configuração? | **A:** sempre no mês seguinte · **B:** a Diretoria escolhe na configuração | **A**, mais simples, sem migration (seção 2) |
 | **P-2** | Quando a Diretoria gera as mensalidades? | **Depois que o mês termina**, com aviso se gerar antes (PP-2) · só deixar gerar depois que o mês termina | **Deixar gerar o mês atual com aviso**, para não travar a Diretoria |
@@ -208,7 +211,7 @@ Nada muda em `Vencimento`, `SituacaoDeInadimplencia`, `RotinaDeInadimplencia`, `
 
 ## 9. Próximos passos
 
-1. Ele responde P-1 a P-4.
-2. Levar este plano para a `main`, só com o "direto na main" dele.
+1. ~~Ele responde P-1 a P-4.~~ Feito em 19/12/2026: as 4 recomendações.
+2. ~~Levar este plano para a `main`.~~ Feito em 19/12/2026, com o "direto na main" dele.
 3. Construir só com o pedido dele, numa fatia: cálculo, prévia, telas, testes, documentos, guias e PDFs.
 4. No gate de piloto: gerar o mês anterior ao início (PP-13) e conferir as datas da inadimplência.
