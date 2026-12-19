@@ -2,6 +2,9 @@
 
 Estado: **construído e na `main`** (pedido dele "Construir a cobrança" e "Direto na main", 19/12/2026; commit `f6c5ecb`,
 CI verde). Escolhas feitas na construção na seção 10.
+**Relatório mudado por decisão dele em 19/12/2026 (seção 11):** o pagamento conta no relatório do mês em que o dinheiro
+entrou, com referência ao mês do serviço. Isso substitui a recomendação P-3 (seção 5) e o PP-7. Na `main` com o "Direto
+na main" dele (19/12/2026).
 **Decidido por ele em 19/12/2026 (seção 5):** seguir as 4 recomendações (P-1 a P-4). Ele respondeu "Sim, direto na
 main" (19/12/2026, 11:11 no horário dele) à pergunta "Sigo as 4 recomendações e levo o plano, que é só documento,
 direto na main?". O "direto na main" vale só para este documento.
@@ -105,7 +108,7 @@ Igual à A, com uma escolha a mais na Configuração de cobrança, já marcada e
 | **PP-4** | **A descrição continua "Mensalidade 12/2026".** A tela do feirante continua com "Vence em 10/01/2027" (já mostra) | O mês na descrição é o do uso; o vencimento diz quando pagar. Sem texto novo na tela do feirante |
 | **PP-5** | **Configuração de cobrança:** o campo passa a se chamar "Dia do vencimento, no mês seguinte (1 a 28)", com a dica "Com 10, a mensalidade de dezembro vence em 10 de janeiro." A faixa 1 a 28 continua | Deixa claro o efeito sem a Diretoria precisar ler o guia |
 | **PP-6** | **Mensalidades já geradas não mudam** (como o valor, S6 P-4). Quem quiser o vencimento novo cancela e gera de novo | Hoje só há dados de teste (ele disse que os dados do Postgres são só de teste). Nada de mexer em dado gravado |
-| **PP-7** | **Relatório continua pelo mês da cobrança (C-1).** Ver a seção 4 | Bate com "janeiro eu pago de dezembro": o relatório de dezembro mostra o que dezembro deve e o que já entrou por ele (P-3) |
+| **PP-7** | ~~**Relatório continua pelo mês da cobrança (C-1).** Ver a seção 4~~ **Substituído em 19/12/2026 (seção 11):** o relatório junta o que entrou pelo mês do pagamento, com o mês de referência | Decisão dele (P-3, seção 11) |
 | **PP-8** | **Suspenso no dia da geração continua sem mensalidade automática** (RN-MEN-03). A prévia já mostra quantos suspensos ficam de fora; o texto ganha "Se ele usou a feira no mês, lance uma taxa." | Com a geração depois do mês, quem foi suspenso nos primeiros dias de janeiro não recebe a de dezembro. O sistema não guarda desde quando a pessoa está suspensa, então cobrar sozinho exigiria guardar esse histórico (P-4) |
 | **PP-9** | **Taxa avulsa sem mudança:** a Diretoria continua escolhendo o vencimento | Uma taxa pode ser de uso passado ou futuro; quem sabe é a Diretoria |
 | **PP-10** | **Inadimplência e tolerância sem mudança de regra.** A rotina das 00:10, o alerta e a banca oculta só passam a partir do vencimento no mês seguinte | Nada a construir; os testes conferem as datas novas |
@@ -116,6 +119,9 @@ Igual à A, com uma escolha a mais na Configuração de cobrança, já marcada e
 ---
 
 ## 4. Efeito no relatório pelo mês da cobrança
+
+> **Substituída em 19/12/2026 pela seção 11** (decisão dele: o relatório é pelo mês em que o dinheiro entrou). Esta
+> seção fica como registro do que valia na construção de `f6c5ecb`.
 
 O resumo do mês (F2-S7) conta as mensalidades pela competência (C-1). Com a opção A:
 
@@ -144,7 +150,7 @@ Se o contador preferir pelo dia do pagamento (regime de caixa), o recebido de de
 |---|---|---|---|
 | **P-1** | A mensalidade de um mês vence sempre no mês seguinte, no dia da configuração? | **A:** sempre no mês seguinte · **B:** a Diretoria escolhe na configuração | **A**, mais simples, sem migration (seção 2) |
 | **P-2** | Quando a Diretoria gera as mensalidades? | **Depois que o mês termina**, com aviso se gerar antes (PP-2) · só deixar gerar depois que o mês termina | **Deixar gerar o mês atual com aviso**, para não travar a Diretoria |
-| **P-3** | O relatório do mês continua pelo mês da cobrança (dezembro pago em janeiro aparece em dezembro)? | **Pelo mês da cobrança**, como hoje · pelo dia do pagamento | **Pelo mês da cobrança** até o contador responder a R-1 (seção 4) |
+| **P-3** | O relatório do mês continua pelo mês da cobrança (dezembro pago em janeiro aparece em dezembro)? | **Pelo mês da cobrança**, como hoje · pelo dia do pagamento | ~~**Pelo mês da cobrança** até o contador responder a R-1 (seção 4)~~ **Mudado por ele em 19/12/2026: pelo mês em que o dinheiro entrou, com o mês de referência (seção 11)** |
 | **P-4** | Quem é suspenso depois do fim do mês e antes da geração recebe a mensalidade do mês que usou? | **Não**, a Diretoria lança uma taxa se for o caso (PP-8) · sim, o sistema cobra sozinho (exige guardar desde quando a pessoa está suspensa) | **Não**, e a prévia lembra a taxa |
 
 ---
@@ -204,7 +210,8 @@ Nada muda em `Vencimento`, `SituacaoDeInadimplencia`, `RotinaDeInadimplencia`, `
 - Guardar o histórico dos dias de feira, dos lugares e dos boxes para a conta não mudar com mudanças posteriores
   (R-1).
 - Gerar as mensalidades sozinho no começo do mês (a geração continua manual).
-- Mudar o relatório para o dia do pagamento (só se o contador pedir, P-3).
+- ~~Mudar o relatório para o dia do pagamento (só se o contador pedir, P-3).~~ Feito por decisão dele em 19/12/2026
+  (seção 11).
 - Anonimização LGPD (o nome nos pagamentos de quem sai fica 5 anos, decidido por ele em 19/12/2026): não muda com
   este plano.
 
@@ -217,6 +224,8 @@ Nada muda em `Vencimento`, `SituacaoDeInadimplencia`, `RotinaDeInadimplencia`, `
 3. ~~Construir só com o pedido dele, numa fatia: cálculo, prévia, telas, testes, documentos, guias e PDFs.~~ Feito em
    19/12/2026 (seção 10) e levado para a `main` com o "Direto na main" dele.
 4. No gate de piloto: gerar o mês anterior ao início (PP-13) e conferir as datas da inadimplência.
+5. ~~Relatório pelo mês em que o dinheiro entrou (seção 11).~~ Construído e levado para a `main` com o "Direto na
+   main" dele (19/12/2026).
 
 ---
 
@@ -252,3 +261,54 @@ Opção A com as 4 recomendações (P-1 a P-4). **Sem migration.**
 | **CC-9** | Testes que contavam com "o mês passado já venceu" passaram a usar o mês de **dois meses atrás**, e o teste novo usa datas fixas | O mês passado agora vence no dia N deste mês: o resultado mudaria com o dia em que o teste roda |
 | **CC-10** | Seção 20 nova no manual da Diretoria com o exemplo completo (gerar, aviso, suspensos, primeiro mês, mensalidades antigas) | O manual não tinha uma seção de gerar mensalidades fora da cobrança por dia |
 | **CC-11** | Versões dos guias: feirante 1.20, associação 1.17, manual 1.21, gate 1.6. A branch `claude/historico-do-cliente` usa os mesmos números | Quem for para a `main` por último renumera as versões e refaz os PDFs |
+
+---
+
+## 11. Relatório pelo mês em que o dinheiro entrou (decisão dele em 19/12/2026)
+
+### 11.1 O pedido
+
+Ele explicou, sobre o relatório: "Entra em janeiro, mas é proveniente do mês de serviço de dezembro" e "Coloca assim se
+trabalhou em dezembro paga em janeiro, se trabalhou em janeiro, o boleto vem em fevereiro e faz referencia a janeiro"
+(19/12/2026). Isso troca a recomendação P-3 (seção 5) e o PP-7: o relatório deixa de ser pelo mês da cobrança.
+
+### 11.2 A regra nova
+
+Para o mês do relatório (resumo do mês e planilha do contador):
+
+- **Pago:** conta no mês da **data do pagamento** (`pago_em`, a data que a Diretoria põe na baixa). Mensalidade e taxa
+  seguem a mesma regra.
+- **Em aberto e cancelado:** contam no mês do **vencimento** (é o que o mês tem para receber).
+- Cada pagamento mostra o **mês de referência**: a competência da mensalidade (o mês do serviço). A taxa não tem mês
+  de serviço.
+
+Exemplo, com 3 feirantes de R$ 162,50 em dezembro (vence em 10/01): dois pagam em 08/01, um em 03/02.
+
+| Relatório | Olhado em 15/01/2027 | Olhado em 03/02/2027 |
+|---|---|---|
+| Dezembro/2026 | Sem essas mensalidades | Sem essas mensalidades |
+| Janeiro/2027 | Recebido R$ 325,00 (referente a 12/2026) · Em aberto R$ 162,50, vencido R$ 162,50 · Previsto R$ 487,50 | Recebido R$ 325,00 · Em aberto R$ 0,00 · Previsto R$ 325,00 |
+| Fevereiro/2027 | Vazio | Recebido R$ 162,50 (referente a 12/2026) |
+
+### 11.3 O que mudou
+
+| Onde | Mudança |
+|---|---|
+| `ResumoDoMes` | O "mês" de um lançamento: pago pela data do pagamento, o resto pelo vencimento (substitui a C-1 da F2-S7). Campo novo `recebidoPorReferencia` (`[{ referencia: "AAAA-MM" ou null, quantidade, total }]`), do mês de serviço mais novo para o mais antigo, taxas no fim |
+| `PlanilhaCsv` | A coluna "Competência" passou a se chamar **"Referente a"** (mesmo conteúdo: o mês do serviço da mensalidade, vazio na taxa). As linhas seguem a regra nova |
+| `resumo-do-mes.ts` | Frase de apoio nova; bloco **"Recebido por mês de referência"** ("Referente a 12/2026", "Taxas"); texto da planilha |
+| Testes | `ResumoDoMesIT` refeito (pagamento atrasado de um mês mais antigo, pago dentro do mês do serviço, pago hoje, estorno que volta ao mês do vencimento e baixa nova que vai ao mês do pagamento); `CobrancaPosPagaIT` (dezembro pago em janeiro e em fevereiro, datas fixas de 2031 e 2032); `PlanilhaCsvTest`; `resumo-do-mes.spec.ts` (tela) e E2E `resumo-do-mes.spec.ts` (baixa com data dentro do mês do teste) |
+| Documentos | `f2-s7-relatorio-financeiro-simples.md` (nota em 4.1, C-1), `architecture.md`, manual da Diretoria 1.23 (seção 11), guia da associação 1.19 (seção 4), gate de piloto 1.8. O guia do feirante não fala do relatório e não mudou |
+| Banco | **Nada.** Sem migration |
+
+### 11.4 Escolhas feitas na construção (não revisadas por ele)
+
+| Código | Escolha | Por quê |
+|---|---|---|
+| **RP-1** | A data que decide o mês é a **data do pagamento da baixa** (`pago_em`). Não conta o "Informar pagamento" do feirante (`pagamento_informado_em`), nem o dia em que a Diretoria registrou a baixa | É a única data confirmada pela Diretoria e é a que o extrato do banco mostra; o aviso do feirante ainda não foi conferido |
+| **RP-2** | O que ainda não foi pago (e o cancelado) conta no **mês do vencimento** | O relatório de janeiro mostra o que janeiro tem para receber (as mensalidades de dezembro) e quem está devendo |
+| **RP-3** | **Previsto** continua sendo recebido + em aberto do mês. Com a regra nova, o previsto de janeiro inclui um pagamento atrasado de novembro que entrou em janeiro e deixa de fora uma mensalidade que vence em janeiro mas foi paga em fevereiro | Mantém as contas da tela batendo com a planilha (soma das linhas "Pago" = recebido) |
+| **RP-4** | A coluna da planilha "Competência" virou **"Referente a"**, sem coluna nova | Era o mesmo dado; o nome é o que ele usou ("faz referência a janeiro") |
+| **RP-5** | O bloco **"Recebido por mês de referência"** só aparece quando entrou algum dinheiro no mês; a taxa aparece como **"Taxas"** | A taxa não tem mês de serviço |
+| **RP-6** | Uma baixa dada hoje com data do pagamento num mês que já passou entra no relatório daquele mês (o relatório antigo muda). O manual pede para usar a data em que o dinheiro entrou de verdade | É o que a regra pede; travar a data mudaria a baixa, que não faz parte deste pedido |
+| **RP-7** | Os nomes dos campos da API (`previsto`, `recebido`, `emAberto`...) e o parâmetro `competencia` (o mês do relatório) continuam os mesmos | Menos mudança; só o significado do mês mudou |

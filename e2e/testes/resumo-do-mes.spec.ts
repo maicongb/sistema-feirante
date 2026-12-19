@@ -4,7 +4,8 @@ import { criarAssociado, entrarComoDiretoria, semRolagemLateral, tokenDaDiretori
 
 /**
  * F2-S7: resumo do mês e planilha (US-50, US-51). O teste que grava usa um mês só dele (onze meses atrás: a cobrança
- * da S6 usa dez) e compara a tela com a planilha baixada no mesmo instante, nunca com totais fixos da feira.
+ * da S6 usa dez) e compara a tela com a planilha baixada no mesmo instante, nunca com totais fixos da feira. O pago
+ * conta no mês da data do pagamento; o em aberto, no mês do vencimento (plano da cobrança pós-paga, seção 11).
  */
 
 /** Mês de onze meses atrás no fuso da feira: "AAAA-MM" e "MM/AAAA". */
@@ -17,16 +18,6 @@ function mesDoTeste(): { iso: string; rotulo: string } {
   const m = String((indice % 12) + 1).padStart(2, '0');
   const a = Math.floor(indice / 12);
   return { iso: `${a}-${m}`, rotulo: `${m}/${a}` };
-}
-
-/** Hoje na data da feira, como o backend calcula (a baixa não aceita data futura). */
-function hojeNaFeira(): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
 }
 
 /** "R$ 1.234,50 (3 lançamentos)" → 1234.5. */
@@ -89,14 +80,14 @@ test.describe('Resumo do mês e planilha (US-50, US-51)', () => {
     const paga = await taxa(12.4, 20);
     const baixa = await request.post(`/api/v1/admin/lancamentos/${paga}/baixa`, {
       headers: comoDiretoria,
-      data: { dataPagamento: hojeNaFeira(), forma: 'PIX' },
+      data: { dataPagamento: `${mes.iso}-21`, forma: 'PIX' },
     });
     expect(baixa.status(), 'baixa pela API').toBe(200);
 
     await entrarComoDiretoria(page);
     await page.goto('/diretoria/cobranca/resumo');
-    await page.getByLabel('Mês').selectOption({ label: mes.rotulo });
-    await expect(page.getByText(`Mensalidades de ${mes.rotulo} e taxas que vencem nesse mês.`)).toBeVisible();
+    await page.getByLabel('Mês', { exact: true }).selectOption({ label: mes.rotulo });
+    await expect(page.getByText(`o dinheiro que entrou em ${mes.rotulo}, pela data do pagamento`)).toBeVisible();
     await expect(page.getByRole('heading', { name: `Totais de ${mes.rotulo}` })).toBeVisible();
 
     const previsto = await total(page, 'Previsto');
@@ -106,6 +97,9 @@ test.describe('Resumo do mês e planilha (US-50, US-51)', () => {
     expect(centavos(previsto)).toBe(centavos(recebido) + centavos(emAberto));
     expect(recebido).toBeGreaterThanOrEqual(12.4);
     expect(emAberto).toBeGreaterThanOrEqual(37.1);
+    const referencia = page.getByRole('region', { name: 'Recebido por mês de referência' });
+    const taxas = referencia.locator('dl > div').filter({ has: page.getByText('Taxas', { exact: true }) });
+    expect(reais((await taxas.locator('dd').textContent()) ?? '')).toBeGreaterThanOrEqual(12.4);
 
     // O associado com taxa vencida aparece em atenção, com link para a ficha.
     const atencao = page.getByRole('region', { name: 'Inadimplentes e suspensos (hoje)' });
@@ -127,7 +121,7 @@ test.describe('Resumo do mês e planilha (US-50, US-51)', () => {
       'Box',
       'Tipo',
       'Descrição',
-      'Competência',
+      'Referente a',
       'Vencimento',
       'Valor',
       'Situação',
@@ -140,7 +134,6 @@ test.describe('Resumo do mês e planilha (US-50, US-51)', () => {
     expect(doAssociado).toHaveLength(2);
     const [dia15, dia20] = doAssociado;
     expect(dia15.slice(2)).toEqual(['Taxa', 'Taxa de limpeza', '', `15/${mes.rotulo}`, '37,10', 'Vencido', '', '']);
-    const [ano, mesNum, dia] = hojeNaFeira().split('-');
     expect(dia20.slice(2)).toEqual([
       'Taxa',
       'Taxa de limpeza',
@@ -148,7 +141,7 @@ test.describe('Resumo do mês e planilha (US-50, US-51)', () => {
       `20/${mes.rotulo}`,
       '12,40',
       'Pago',
-      `${dia}/${mesNum}/${ano}`,
+      `21/${mes.rotulo}`,
       'Pix',
     ]);
 

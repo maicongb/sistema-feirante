@@ -15,13 +15,15 @@ import java.util.Locale;
 /**
  * Planilha do mês para o contador (F2-S7, US-51). CSV que o Excel em português abre com os acentos certos: BOM
  * UTF-8, separador {@code ;}, fim de linha CRLF, valores com vírgula e datas dd/mm/aaaa. Sem telefone, sem
- * observação da baixa e sem quem deu a baixa (C-6). Texto que começa como fórmula ganha um apóstrofo (P-2).
+ * observação da baixa e sem quem deu a baixa (C-6). Texto que começa como fórmula ganha um apóstrofo (P-2). A coluna
+ * "Referente a" é o mês do serviço da mensalidade (a competência), vazia na taxa (plano da cobrança pós-paga, seção
+ * 11).
  */
 public final class PlanilhaCsv {
 
     public static final byte[] BOM = {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF};
 
-    public static final List<String> CABECALHO = List.of("Nome", "Box", "Tipo", "Descrição", "Competência",
+    public static final List<String> CABECALHO = List.of("Nome", "Box", "Tipo", "Descrição", "Referente a",
             "Vencimento", "Valor", "Situação", "Data da baixa", "Forma da baixa");
 
     private static final String SEPARADOR = ";";

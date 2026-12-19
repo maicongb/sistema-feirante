@@ -32,7 +32,7 @@ class PlanilhaCsvTest {
     void comecaComBomTemCabecalhoESeparadorPontoEVirgulaComCrlf() {
         byte[] arquivo = PlanilhaCsv.gerar(List.of());
         assertThat(Arrays.copyOf(arquivo, 3)).containsExactly(0xEF, 0xBB, 0xBF);
-        assertThat(texto(arquivo)).isEqualTo("\"Nome\";\"Box\";\"Tipo\";\"Descrição\";\"Competência\";\"Vencimento\";"
+        assertThat(texto(arquivo)).isEqualTo("\"Nome\";\"Box\";\"Tipo\";\"Descrição\";\"Referente a\";\"Vencimento\";"
                 + "\"Valor\";\"Situação\";\"Data da baixa\";\"Forma da baixa\"\r\n");
     }
 

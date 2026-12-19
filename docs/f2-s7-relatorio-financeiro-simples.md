@@ -92,6 +92,8 @@ A mensalidade sempre vence dentro da própria competência (`GeracaoMensalidades
 
 **Nota de 19/12/2026 (docs/plano-cobranca-pos-paga.md, seção 4):** a mensalidade agora vence no mês seguinte (dezembro vence em janeiro). O relatório continua pela competência (P-3): o que entra em janeiro pela mensalidade de dezembro aparece no relatório de dezembro, que só fica completo depois do vencimento em janeiro. Exemplo: 3 feirantes de R$ 162,50 em dezembro, dois pagam em 08/01. Olhado em 20/12: previsto R$ 487,50, recebido R$ 0,00, em aberto R$ 487,50, vencido R$ 0,00. Olhado em 15/01: recebido R$ 325,00, em aberto e vencido R$ 162,50. As taxas continuam pelo mês do vencimento.
 
+**Nota de 19/12/2026, mais tarde (docs/plano-cobranca-pos-paga.md, seção 11): decisão do dono, substitui a C-1.** O relatório passou a ser pelo mês em que o dinheiro entrou: o lançamento **pago** conta no mês da data do pagamento (`pago_em`), com o mês de referência (a competência da mensalidade); o **em aberto** e o **cancelado** contam no mês do vencimento. Mensalidade e taxa seguem a mesma regra. A mensalidade de dezembro paga em janeiro aparece no relatório de janeiro, "Referente a 12/2026". O resumo ganhou `recebidoPorReferencia` e a coluna "Competência" da planilha passou a se chamar "Referente a".
+
 ### 4.2 Totais
 Uma consulta agrupada por estado, forma de pagamento e "vencido" (em aberto com vencimento antes de hoje, na data da feira, como em `Vencimento`). Em Java:
 
@@ -118,7 +120,7 @@ Regra pura, sem Spring, testada sozinha.
 | Box | Boxes vigentes hoje, separados por vírgula (C-7) | `A-12, A-13` |
 | Tipo | `Mensalidade` ou `Taxa` | `Mensalidade` |
 | Descrição | A descrição do lançamento | `Mensalidade 12/2026` |
-| Competência | `MM/AAAA`, vazia na taxa | `12/2026` |
+| Referente a (até 19/12/2026: "Competência") | `MM/AAAA`, o mês do serviço da mensalidade, vazia na taxa | `12/2026` |
 | Vencimento | `dd/mm/aaaa` | `10/12/2026` |
 | Valor | Vírgula decimal, sem separador de milhar | `150,00` |
 | Situação | `Pago`, `Em aberto`, `Vencido` ou `Cancelado` | `Pago` |
@@ -210,7 +212,7 @@ Sem gráfico (DF-13). Os valores aparecem como texto (`R$ 1.234,50`), com quanti
 
 | # | Pergunta | Escolha |
 |---|---|---|
-| **C-1** | O que entra no "mês" | **Mensalidades da competência e taxas com vencimento no mês.** O recebido conta pela competência do lançamento, não pela data do pagamento; a planilha leva a data da baixa para quem quiser o recorte por caixa |
+| **C-1** | O que entra no "mês" | ~~**Mensalidades da competência e taxas com vencimento no mês.** O recebido conta pela competência do lançamento, não pela data do pagamento; a planilha leva a data da baixa para quem quiser o recorte por caixa~~ **Mudado pelo dono em 19/12/2026:** pago pela data do pagamento, com o mês de referência; em aberto e cancelado pelo vencimento (`docs/plano-cobranca-pos-paga.md`, seção 11) |
 | **C-2** | Cancelados entram no previsto | **Não.** Aparecem à parte (quantidade e valor) e na planilha com a situação "Cancelado" |
 | **C-3** | Vencido é de quando | **De hoje**, na data da feira, como em toda a cobrança |
 | **C-4** | Inadimplentes e suspensos de quando | **De hoje**, com o valor em aberto de todos os meses; o sistema não guarda a situação no fim de cada mês |
@@ -224,7 +226,7 @@ Sem gráfico (DF-13). Os valores aparecem como texto (`R$ 1.234,50`), com quanti
 | **C-12** | Sem rede | **Não guarda nada no aparelho**; mostra a mensagem, como o resto da Diretoria |
 
 ### 10.3 Riscos
-- **R-1, recorte errado para o contador:** se o contador trabalhar por caixa (data do pagamento), o "recebido" da tela não é o número dele. Mitigação: a planilha tem a data da baixa; perguntar ao contador no gate de piloto.
+- **R-1, recorte errado para o contador:** se o contador trabalhar por caixa (data do pagamento), o "recebido" da tela não é o número dele. Mitigação: a planilha tem a data da baixa; perguntar ao contador no gate de piloto. **Resolvido pelo dono em 19/12/2026:** o relatório passou a ser pelo mês do pagamento (seção 4.1).
 - **R-2, Excel com outra configuração:** um Excel em inglês lê `150,00` como texto. Mitigação: a DF-13 e o público (associação no Brasil); o Google Planilhas em português lê certo. Fica no roteiro do gate.
 - **R-3, planilha esquecida no computador:** fora do controle do sistema. Mitigação: o aviso de privacidade e o registro na auditoria.
 

@@ -27,20 +27,24 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Resumo financeiro do mês e planilha para o contador (F2-S7, US-50 e US-51, DF-13). O "mês" são as mensalidades da
- * competência e as taxas avulsas que vencem nele (C-1). Previsto = recebido + em aberto; cancelado fica à parte
- * (C-2); vencido e a lista de inadimplentes e suspensos são de hoje (C-3, C-4). Só leitura, menos a auditoria do
- * download (C-9).
+ * Resumo financeiro do mês e planilha para o contador (F2-S7, US-50 e US-51, DF-13). Decisão do dono em 19/12/2026
+ * (docs/plano-cobranca-pos-paga.md, seção 11): o lançamento pago conta no mês em que o dinheiro entrou (a data do
+ * pagamento da baixa) e faz referência ao mês do serviço (a competência); o que ainda não foi pago, e o cancelado,
+ * contam no mês do vencimento. Previsto = recebido + em aberto; cancelado fica à parte (C-2); vencido e a lista de
+ * inadimplentes e suspensos são de hoje (C-3, C-4). Só leitura, menos a auditoria do download (C-9).
  */
 @Service
 public class ResumoDoMes {
 
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2);
 
-    /** C-1: mensalidades da competência e taxas com vencimento no mês. */
+    /**
+     * Seção 11 do plano da cobrança pós-paga (substitui a C-1): pago pela data do pagamento; em aberto e cancelado
+     * pelo vencimento. Mensalidade e taxa seguem a mesma regra.
+     */
     private static final String DO_MES = """
-            ((tipo = 'MENSALIDADE' AND competencia = :inicio)
-             OR (tipo = 'TAXA' AND vencimento >= :inicio AND vencimento < :fim))
+            ((estado = 'PAGO' AND pago_em >= :inicio AND pago_em < :fim)
+             OR (estado <> 'PAGO' AND vencimento >= :inicio AND vencimento < :fim))
             """;
 
     private final JdbcClient jdbc;
@@ -68,8 +72,13 @@ public class ResumoDoMes {
     public record EmAtencao(long id, String nome, String status, LocalDate inadimplenteDesde, BigDecimal emAberto) {
     }
 
+    /** O recebido do mês por mês de referência: {@code referencia} "AAAA-MM" da mensalidade, nula nas taxas. */
+    public record PorReferencia(String referencia, long quantidade, BigDecimal total) {
+    }
+
     public record Resumo(String competencia, Total previsto, Total recebido, Total emAberto, Total vencido,
-            Total cancelado, List<PorForma> recebidoPorForma, List<EmAtencao> inadimplentesESuspensos) {
+            Total cancelado, List<PorForma> recebidoPorForma, List<PorReferencia> recebidoPorReferencia,
+            List<EmAtencao> inadimplentesESuspensos) {
     }
 
     public record Planilha(String nomeDoArquivo, byte[] conteudo, int linhas) {
@@ -122,7 +131,24 @@ public class ResumoDoMes {
         List<PorForma> formas = new ArrayList<>();
         porForma.forEach((f, s) -> formas.add(new PorForma(f.name(), s.quantidade, s.total)));
         return new Resumo(mes.toString(), previsto.total(), recebido.total(), emAberto.total(), vencido.total(),
-                cancelado.total(), formas, emAtencao());
+                cancelado.total(), formas, porReferencia(mes), emAtencao());
+    }
+
+    /** Mensalidades do mês de serviço mais novo para o mais antigo; as taxas por último. */
+    private List<PorReferencia> porReferencia(YearMonth mes) {
+        return jdbc.sql("""
+                SELECT competencia, count(*) AS quantidade, sum(valor) AS total
+                FROM lancamento
+                WHERE estado = 'PAGO' AND pago_em >= :inicio AND pago_em < :fim
+                GROUP BY competencia
+                ORDER BY competencia DESC NULLS LAST
+                """)
+                .param("inicio", Date.valueOf(mes.atDay(1))).param("fim", Date.valueOf(mes.plusMonths(1).atDay(1)))
+                .query((rs, n) -> {
+                    Date comp = rs.getDate("competencia");
+                    return new PorReferencia(comp == null ? null : YearMonth.from(comp.toLocalDate()).toString(),
+                            rs.getLong("quantidade"), rs.getBigDecimal("total").setScale(2));
+                }).list();
     }
 
     private List<EmAtencao> emAtencao() {
