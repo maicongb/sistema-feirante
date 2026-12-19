@@ -127,9 +127,12 @@ class CobrancaPosPagaIT extends InadimplenciaBase {
         assertThat(desdeDe(maria)).isEqualTo(LocalDate.of(2032, 1, 10));
     }
 
-    /** Seção 4 do plano: o que entra em janeiro pela mensalidade de dezembro conta no relatório de dezembro. */
+    /**
+     * Seção 11 do plano (decisão do dono em 19/12/2026): o que entra em janeiro pela mensalidade de dezembro conta no
+     * relatório de janeiro, com referência a dezembro. Dezembro fica sem essas mensalidades.
+     */
     @Test
-    void relatorioDeDezembroContaOQueEntrouEmJaneiro() throws Exception {
+    void relatorioDeJaneiroContaOQueEntrouEmJaneiroComReferenciaADezembro() throws Exception {
         irPara(LocalDate.of(2032, 1, 4), LocalTime.of(9, 0));
         configurar("162.50", 10);
         long ana = associadoComBoxes("Ana", "11987650001", "A1");
@@ -137,7 +140,8 @@ class CobrancaPosPagaIT extends InadimplenciaBase {
         associadoComBoxes("Célia", "11987650003", "C1");
         gerar("2031-12").andExpect(status().isOk()).andExpect(jsonPath("$.criadas").value(3));
         String resumoDeDezembro = ADMIN + "/resumo-do-mes?competencia=2031-12";
-        buscar(resumoDeDezembro, tokenDiretoria())
+        String resumoDeJaneiro = ADMIN + "/resumo-do-mes?competencia=2032-01";
+        buscar(resumoDeJaneiro, tokenDiretoria())
                 .andExpect(jsonPath("$.previsto.total").value(487.50))
                 .andExpect(jsonPath("$.recebido.total").value(0.0))
                 .andExpect(jsonPath("$.emAberto.total").value(487.50))
@@ -148,13 +152,28 @@ class CobrancaPosPagaIT extends InadimplenciaBase {
         baixar(lancamentoDe(bruno), "2032-01-08", "PIX").andExpect(status().isOk());
 
         irPara(LocalDate.of(2032, 1, 15), LocalTime.of(9, 0));
-        buscar(resumoDeDezembro, tokenDiretoria())
+        buscar(resumoDeJaneiro, tokenDiretoria())
                 .andExpect(jsonPath("$.previsto.total").value(487.50))
                 .andExpect(jsonPath("$.recebido.total").value(325.00))
+                .andExpect(jsonPath("$.recebidoPorReferencia.length()").value(1))
+                .andExpect(jsonPath("$.recebidoPorReferencia[0].referencia").value("2031-12"))
+                .andExpect(jsonPath("$.recebidoPorReferencia[0].total").value(325.00))
                 .andExpect(jsonPath("$.emAberto.total").value(162.50))
                 .andExpect(jsonPath("$.vencido.total").value(162.50));
-        buscar(ADMIN + "/resumo-do-mes?competencia=2032-01", tokenDiretoria())
-                .andExpect(jsonPath("$.previsto.quantidade").value(0));
+        buscar(resumoDeDezembro, tokenDiretoria())
+                .andExpect(jsonPath("$.previsto.quantidade").value(0))
+                .andExpect(jsonPath("$.cancelado.quantidade").value(0));
+
+        // A Célia paga em fevereiro: o dinheiro conta em fevereiro, ainda com referência a dezembro.
+        irPara(LocalDate.of(2032, 2, 3), LocalTime.of(9, 0));
+        baixar(jdbc.queryForObject("SELECT id FROM lancamento WHERE estado = 'EM_ABERTO'", Long.class),
+                "2032-02-03", "DINHEIRO").andExpect(status().isOk());
+        buscar(resumoDeJaneiro, tokenDiretoria())
+                .andExpect(jsonPath("$.previsto.total").value(325.00))
+                .andExpect(jsonPath("$.emAberto.total").value(0.0));
+        buscar(ADMIN + "/resumo-do-mes?competencia=2032-02", tokenDiretoria())
+                .andExpect(jsonPath("$.recebido.total").value(162.50))
+                .andExpect(jsonPath("$.recebidoPorReferencia[0].referencia").value("2031-12"));
     }
 
     private void irPara(LocalDate dia, LocalTime hora) {

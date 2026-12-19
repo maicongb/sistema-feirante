@@ -41,6 +41,10 @@ function resumo(extra: Partial<ResumoDoMes> = {}): ResumoDoMes {
       { forma: 'BOLETO', ...zero },
       { forma: 'OUTRO', ...zero },
     ],
+    recebidoPorReferencia: [
+      { referencia: '2026-11', quantidade: 1, total: 100 },
+      { referencia: null, quantidade: 1, total: 30 },
+    ],
     inadimplentesESuspensos: [
       { id: 7, nome: 'Álvaro Souza', status: 'suspenso', inadimplenteDesde: null, emAberto: 0 },
       { id: 3, nome: 'Bruno Reis', status: 'inadimplente', inadimplenteDesde: '2026-11-25', emAberto: 1200 },
@@ -73,7 +77,10 @@ describe('T-A15 resumo do mês (F2-S7)', () => {
     const { el } = await abrir(backend);
     expect(campoPorRotulo(el, 'Mês').value).toBe(competenciaAtual());
     const [ano, mes] = competenciaAtual().split('-');
-    expect(texto(el)).toContain(`Mensalidades de ${mes}/${ano} e taxas que vencem nesse mês.`);
+    expect(texto(el)).toContain(
+      `Recebido: o dinheiro que entrou em ${mes}/${ano}, pela data do pagamento, de qualquer mês de serviço. ` +
+        `Em aberto e cancelados: o que vence em ${mes}/${ano}.`,
+    );
     expect(valorDe(el, 'Previsto')).toBe('R$ 1.330,00 (3 lançamentos)');
     expect(valorDe(el, 'Recebido')).toBe('R$ 130,00 (2 lançamentos)');
     expect(valorDe(el, 'Em aberto')).toBe('R$ 1.200,00 (1 lançamento)');
@@ -90,6 +97,20 @@ describe('T-A15 resumo do mês (F2-S7)', () => {
     expect(valorDe(el, 'Dinheiro')).toBe('R$ 0,00 (0 lançamentos)');
     expect(valorDe(el, 'Boleto')).toBe('R$ 0,00 (0 lançamentos)');
     expect(valorDe(el, 'Outro')).toBe('R$ 0,00 (0 lançamentos)');
+  });
+
+  it('mostra o recebido por mês de referência, com as taxas à parte', async () => {
+    const backend = preparar();
+    const { el } = await abrir(backend);
+    expect(texto(el)).toContain('Recebido por mês de referência');
+    expect(valorDe(el, 'Referente a 11/2026')).toBe('R$ 100,00 (1 lançamento)');
+    expect(valorDe(el, 'Taxas')).toBe('R$ 30,00 (1 lançamento)');
+  });
+
+  it('sem recebido no mês, não mostra o recebido por mês de referência', async () => {
+    const backend = preparar();
+    const { el } = await abrir(backend, resumo({ recebidoPorReferencia: [] }));
+    expect(texto(el)).not.toContain('Recebido por mês de referência');
   });
 
   it('lista inadimplentes e suspensos com selo, em aberto e link para a ficha, sem telefone', async () => {
@@ -138,6 +159,7 @@ describe('T-A15 resumo do mês (F2-S7)', () => {
         vencido: zero,
         cancelado: zero,
         recebidoPorForma: [],
+        recebidoPorReferencia: [],
         inadimplentesESuspensos: [],
       }),
     );

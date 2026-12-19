@@ -275,6 +275,11 @@ export interface RecebidoPorForma extends TotalDoMes {
   forma: FormaPagamento;
 }
 
+/** O recebido no mês por mês do serviço: "AAAA-MM" da mensalidade, null nas taxas. */
+export interface RecebidoPorReferencia extends TotalDoMes {
+  referencia: string | null;
+}
+
 /** Associado inadimplente ou suspenso hoje, com o que tem em aberto em todos os meses (C-4). Nunca o telefone. */
 export interface AssociadoEmAtencao {
   id: number;
@@ -293,6 +298,7 @@ export interface ResumoDoMes {
   vencido: TotalDoMes;
   cancelado: TotalDoMes;
   recebidoPorForma: RecebidoPorForma[];
+  recebidoPorReferencia: RecebidoPorReferencia[];
   inadimplentesESuspensos: AssociadoEmAtencao[];
 }
 

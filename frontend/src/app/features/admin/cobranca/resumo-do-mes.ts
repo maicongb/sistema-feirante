@@ -2,7 +2,13 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ConexaoService } from '../../../core/conexao.service';
-import { ApiService, FormaPagamento, ResumoDoMes, TotalDoMes } from '../../../core/http/api.service';
+import {
+  ApiService,
+  FormaPagamento,
+  RecebidoPorReferencia,
+  ResumoDoMes,
+  TotalDoMes,
+} from '../../../core/http/api.service';
 import { MENSAGEM_SEM_CONEXAO, paraErroApi } from '../../../core/http/erro-api';
 import { BadgeStatus } from '../../../shared/ui/badge-status';
 import { Botao } from '../../../shared/ui/botao';
@@ -46,7 +52,10 @@ export function nomeDaPlanilha(competencia: string): string {
           }
         </select>
       </div>
-      <p class="apoio">Mensalidades de {{ rotuloMes(competencia()) }} e taxas que vencem nesse mês.</p>
+      <p class="apoio">
+        Recebido: o dinheiro que entrou em {{ rotuloMes(competencia()) }}, pela data do pagamento, de qualquer mês de
+        serviço. Em aberto e cancelados: o que vence em {{ rotuloMes(competencia()) }}.
+      </p>
 
       @if (carregando()) {
         <p class="apoio" role="status">Carregando...</p>
@@ -85,6 +94,19 @@ export function nomeDaPlanilha(competencia: string): string {
               </div>
             </dl>
           </section>
+          @if (r.recebidoPorReferencia.length > 0) {
+            <section aria-labelledby="sec-referencia" class="bloco">
+              <h2 id="sec-referencia">Recebido por mês de referência</h2>
+              <dl class="totais">
+                @for (p of r.recebidoPorReferencia; track p.referencia) {
+                  <div>
+                    <dt>{{ rotuloReferencia(p) }}</dt>
+                    <dd>{{ dinheiro(p.total) }} <span class="qtd">{{ quantidade(p) }}</span></dd>
+                  </div>
+                }
+              </dl>
+            </section>
+          }
           <section aria-labelledby="sec-formas" class="bloco">
             <h2 id="sec-formas">Recebido por forma de pagamento</h2>
             <dl class="totais">
@@ -120,7 +142,10 @@ export function nomeDaPlanilha(competencia: string): string {
 
         <section aria-labelledby="sec-planilha" class="bloco">
           <h2 id="sec-planilha">Planilha para o contador</h2>
-          <p class="apoio">Abre no Excel ou no Google Planilhas. Uma linha por lançamento do mês.</p>
+          <p class="apoio">
+            Abre no Excel ou no Google Planilhas. Uma linha por pagamento que entrou no mês, com o mês a que se refere, e
+            uma por lançamento que vence no mês e não foi pago.
+          </p>
           <app-faixa-aviso variante="info">
             A planilha tem nomes e valores dos associados. Guarde e envie só para quem precisa, como o contador.
           </app-faixa-aviso>
@@ -239,6 +264,11 @@ export class ResumoDoMesTela implements OnInit {
 
   protected quantidade(t: TotalDoMes): string {
     return t.quantidade === 1 ? '(1 lançamento)' : `(${t.quantidade} lançamentos)`;
+  }
+
+  /** "Referente a 12/2026" na mensalidade; "Taxas" quando não há mês de serviço. */
+  protected rotuloReferencia(p: RecebidoPorReferencia): string {
+    return p.referencia ? `Referente a ${formatarCompetencia(p.referencia)}` : 'Taxas';
   }
 
   protected nomeDaForma(forma: FormaPagamento): string {

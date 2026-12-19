@@ -333,7 +333,7 @@ test('diretoria (computador)', async ({ browser }) => {
   await page.getByRole('dialog').getByRole('button', { name: /Cancelar|Voltar|Fechar/ }).first().click();
 
   await page.goto('/diretoria/cobranca/resumo');
-  await page.getByLabel('Mês').selectOption(dados.mesPassado);
+  await page.getByLabel('Mês', { exact: true }).selectOption(dados.mesPassado);
   await assentar(page);
   await print(page, 'diretoria-resumo-do-mes', 1400);
 
