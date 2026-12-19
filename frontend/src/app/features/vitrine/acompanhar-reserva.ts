@@ -14,6 +14,7 @@ import { firstValueFrom, timeout } from 'rxjs';
 import { AoVivo, CanalAberto } from '../../core/ao-vivo/ao-vivo';
 import { AcompanhamentoDaReserva, ApiService, EstadoReserva } from '../../core/http/api.service';
 import { paraErroApi } from '../../core/http/erro-api';
+import { anotarLeitura } from '../../core/historico/historico-do-cliente';
 import { AtualizadoEm } from '../../shared/ui/atualizado-em';
 import { Botao } from '../../shared/ui/botao';
 import { EstadoVazio } from '../../shared/ui/estado-vazio';
@@ -24,6 +25,7 @@ import { SeloReserva } from '../../shared/ui/selo-reserva';
 import { formatarData, formatarDataHora } from '../../shared/util/data';
 import { formatarDinheiro } from '../../shared/util/dinheiro';
 import { linkDoBoxNoMapa, linkDoMapa } from '../../shared/util/mapa';
+import { EnviarLink } from './enviar-link';
 
 /** Espera máxima pela resposta antes de mostrar a cópia guardada (F2-S9, P-2). */
 export const TEMPO_LIMITE_ACOMPANHAMENTO_MS = 8_000;
@@ -107,7 +109,7 @@ function limparCopiasVencidas(agora: Date): void {
 @Component({
   selector: 'app-acompanhar-reserva',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AtualizadoEm, Botao, EstadoVazio, FaixaAviso, FaixaConexao, Icone, RouterLink, SeloReserva],
+  imports: [AtualizadoEm, Botao, EnviarLink, EstadoVazio, FaixaAviso, FaixaConexao, Icone, RouterLink, SeloReserva],
   template: `
     <app-faixa-conexao />
     <main class="tela">
@@ -198,6 +200,12 @@ function limparCopiasVencidas(agora: Date): void {
           }
         }
         <p class="validade">Este link funciona até {{ formatarDataHora(r.disponivelAte) }}.</p>
+        <app-enviar-link
+          [codigo]="r.codigo"
+          [banca]="r.banca.nome"
+          [diaFeira]="r.diaFeira"
+          [retiradaHorario]="r.retiradaHorario"
+        />
         <div class="tela__acoes">
           <button
             appBotao
@@ -210,6 +218,7 @@ function limparCopiasVencidas(agora: Date): void {
             {{ erro() ? 'Tentar de novo' : 'Atualizar' }}
           </button>
           <a appBotao variante="secundario" [routerLink]="['/bancas', r.banca.id]">Ver a banca</a>
+          <a appBotao variante="secundario" routerLink="/minhas-reservas">Minhas reservas</a>
         </div>
       } @else if (naoEncontrada()) {
         <h1>Sua reserva</h1>
@@ -439,6 +448,8 @@ export class AcompanharReserva {
         this.api.acompanharReserva(codigo).pipe(timeout(TEMPO_LIMITE_ACOMPANHAMENTO_MS)),
       );
       gravarCopia(reserva, new Date());
+      // HC-1 e HC-16: a leitura atualiza a linha de "Minhas reservas" (ou devolve a reserva à lista).
+      anotarLeitura(reserva);
       this.reserva.set(reserva);
       this.gravadoEm.set(null);
       this.naoEncontrada.set(false);

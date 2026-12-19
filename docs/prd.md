@@ -547,7 +547,7 @@ A tabela abaixo é a lista original do MVP. Os itens riscados entraram na Fase 2
 | Cobrança automática (boleto, débito, régua por WhatsApp/SMS) | |
 | Controle de estoque, quantidades, preços dinâmicos | A disponibilidade é binária |
 | Carrinho multi-banca e checkout | A reserva é por banca |
-| Conta de cliente, favoritos, avaliações e histórico do cliente | O cliente é anônimo |
+| Conta de cliente, favoritos e avaliações ~~e histórico do cliente~~ | O cliente é anônimo. **Histórico no aparelho (19/12/2026):** a lista "Minhas reservas" no próprio celular do cliente entrou, sem conta e sem dado novo no servidor (`docs/plano-historico-do-cliente.md`); a conta de cliente continua fora (DF-16) |
 | ~~Página de acompanhamento da reserva~~ e notificações automáticas (push, SMS, API oficial do WhatsApp) | **Fase 2:** página por código (US-49). Notificação automática **ao cliente** continua fora; ao feirante entrou (DF-14 revertida, `docs/plano-aviso-no-celular.md`) |
 | Recuperação de PIN por SMS ou WhatsApp automático | A Diretoria redefine o PIN |
 | Autenticação com CPF, login social ou biometria | |

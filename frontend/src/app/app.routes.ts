@@ -36,6 +36,12 @@ export const routes: Routes = [
     title: 'Sua reserva',
     loadComponent: () => import('./features/vitrine/acompanhar-reserva').then((m) => m.AcompanharReserva),
   },
+  // Plano do histórico do cliente: a lista das reservas feitas neste celular, sem login.
+  {
+    path: 'minhas-reservas',
+    title: 'Minhas reservas',
+    loadComponent: () => import('./features/vitrine/minhas-reservas').then((m) => m.MinhasReservas),
+  },
   {
     path: 'entrar',
     title: 'Entrar',

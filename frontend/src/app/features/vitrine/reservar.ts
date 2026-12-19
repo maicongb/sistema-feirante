@@ -22,6 +22,7 @@ import {
   ReservaCriada,
 } from '../../core/http/api.service';
 import { paraErroApi } from '../../core/http/erro-api';
+import { daReservaCriada, gravarNoHistorico, linkDaReserva } from '../../core/historico/historico-do-cliente';
 import { Botao } from '../../shared/ui/botao';
 import { Campo } from '../../shared/ui/campo';
 import { CampoTelefone } from '../../shared/ui/campo-telefone';
@@ -34,6 +35,7 @@ import { linkDoBoxNoMapa, linkDoMapa } from '../../shared/util/mapa';
 import { formatarData, nomeDoDia } from '../../shared/util/data';
 import { focarPrimeiroErro } from '../../shared/util/foco';
 import { telefoneValido } from '../../shared/util/telefone';
+import { EnviarLink } from './enviar-link';
 import {
   dadosDaUnidade,
   lerQuantidade,
@@ -72,7 +74,7 @@ function novaChave(): string {
 @Component({
   selector: 'app-reservar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Botao, Campo, CampoTelefone, EstadoVazio, FaixaAviso, FaixaConexao, Icone, RouterLink],
+  imports: [Botao, Campo, CampoTelefone, EnviarLink, EstadoVazio, FaixaAviso, FaixaConexao, Icone, RouterLink],
   template: `
     <app-faixa-conexao />
     <main class="tela">
@@ -127,6 +129,18 @@ function novaChave(): string {
           <p class="link" aria-label="Link da reserva">{{ linkAcompanhar() }}</p>
           <a appBotao variante="principal" [routerLink]="['/reserva', r.codigo]">Acompanhar a reserva</a>
         </div>
+        @if (noHistorico()) {
+          <p class="historico">
+            <app-icone nome="info" /> Esta reserva fica em
+            <a routerLink="/minhas-reservas">Minhas reservas</a> neste celular.
+          </p>
+        }
+        <app-enviar-link
+          [codigo]="r.codigo"
+          [banca]="banca()?.nome ?? ''"
+          [diaFeira]="r.diaFeira"
+          [retiradaHorario]="r.retiradaHorario"
+        />
         <div class="tela__acoes">
           @if (linkWhatsapp(); as link) {
             <a appBotao [href]="link" target="_blank" rel="noopener noreferrer">
@@ -348,6 +362,16 @@ function novaChave(): string {
     .acompanhar p {
       margin: 0;
     }
+    .historico {
+      display: flex;
+      gap: var(--feira-espaco-2);
+      align-items: flex-start;
+      margin: 0;
+    }
+    .historico a {
+      color: var(--feira-primaria);
+      font-weight: 700;
+    }
     .link {
       font-weight: 700;
       overflow-wrap: anywhere;
@@ -378,11 +402,13 @@ export class Reservar {
   protected readonly semConexao = signal(false);
   protected readonly enviando = signal(false);
   protected readonly resultado = signal<ReservaCriada | null>(null);
+  /** HC-1: a reserva ficou guardada no aparelho (falso se o navegador não deixa guardar). */
+  protected readonly noHistorico = signal(false);
   protected readonly formatarData = formatarData;
   /** Link completo para o cliente guardar (F2-S9, P-3): a página T-C4 mostra o estado sem login. */
   protected readonly linkAcompanhar = computed(() => {
     const r = this.resultado();
-    return r ? `${location.origin}/reserva/${r.codigo}` : '';
+    return r ? linkDaReserva(r.codigo) : '';
   });
 
   private chave = novaChave();
@@ -461,7 +487,10 @@ export class Reservar {
     if (!r || !numero) {
       return null;
     }
-    const texto = `Olá! Fiz a reserva ${r.codigo} na banca ${this.banca()?.nome ?? ''} para retirar às ${r.retiradaHorario}.`;
+    // HC-4: a mensagem leva o link além do código, para a reserva ficar na conversa com a banca.
+    const texto =
+      `Olá! Fiz a reserva ${r.codigo} na banca ${this.banca()?.nome ?? ''} para retirar às ${r.retiradaHorario}. ` +
+      `Link da reserva: ${linkDaReserva(r.codigo)}`;
     return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
   });
 
@@ -644,6 +673,7 @@ export class Reservar {
           );
           this.resultado.set(criada);
           this.apagarRascunho();
+          this.guardarNoHistorico(criada);
           return;
         } catch (e) {
           const erro = paraErroApi(e);
@@ -747,6 +777,14 @@ export class Reservar {
       pedido.contato = this.isca();
     }
     return pedido;
+  }
+
+  /** HC-1: guarda o resumo no aparelho na hora, sem o cliente tocar em nada. Sem nome, telefone nem observação. */
+  private guardarNoHistorico(criada: ReservaCriada): void {
+    const b = this.banca();
+    this.noHistorico.set(
+      gravarNoHistorico(daReservaCriada(criada, { id: b?.id ?? Number(this.id()), nome: b?.nome ?? '' })),
+    );
   }
 
   // ----- Rascunho na aba (sessionStorage) -----

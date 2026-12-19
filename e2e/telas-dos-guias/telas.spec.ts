@@ -86,7 +86,8 @@ async function computador(browser: Browser): Promise<BrowserContext> {
 
 /** Espera a tela assentar (rede parada, fontes e imagens carregadas) antes do print. */
 async function assentar(page: Page): Promise<void> {
-  await page.waitForLoadState('networkidle');
+  // As telas ao vivo mantêm um canal aberto (SSE), então a rede nunca fica parada: espera no máximo 3 s.
+  await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => undefined);
   await page.evaluate(async () => {
     await document.fonts.ready;
     await Promise.all(
@@ -260,7 +261,13 @@ test('cliente (celular)', async ({ browser }) => {
   await print(page, 'cliente-reservar', 1250);
 
   await page.goto(`/reserva/${dados.reservaConfirmada}`);
-  await print(page, 'cliente-acompanhar-reserva', 900);
+  await print(page, 'cliente-acompanhar-reserva', 1150);
+
+  // Histórico do cliente: as reservas abertas por este celular entram em "Minhas reservas".
+  await page.goto(`/reserva/${dados.reservaPendente}`);
+  await assentar(page);
+  await page.goto('/minhas-reservas');
+  await print(page, 'cliente-minhas-reservas', 1300);
   await ctx.close();
 });
 

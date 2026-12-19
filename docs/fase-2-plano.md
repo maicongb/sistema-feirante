@@ -366,7 +366,7 @@ Ordenadas pelo que travam. **Decididas em 2026-12-11: todas conforme a recomenda
 | **DF-13** | Relatório: conteúdo e formato | **Resumo do mês na tela e CSV**, sem gráfico, sem contabilidade. Sem telefone no CSV | F2-S7 |
 | **DF-14** | Notificação automática (push) na Fase 2 | ~~**Não.** Fica para a Fase 3.~~ **Revertida (dono, 17/12/2026):** só o **aviso de reserva nova ao feirante** (Web Push, custo zero) entra, mais som e vibração com o app aberto. Cliente, Diretoria, SMS e WhatsApp oficial continuam fora. Ver `docs/plano-aviso-no-celular.md` | Aviso no celular |
 | **DF-15** | Presença (RM-3), ocorrências (RM-4) e planta da feira | **Fora da Fase 2**, a menos que você responda RM-3 e RM-4 agora; aí viram fatias depois da F2-S10. A planta (F2-S11) só se a associação tiver o desenho | Nada |
-| **DF-16** | **RM-5:** conta de cliente é aceitável para a associação? | **Ainda não.** Fica para a Fase 3, depois de ouvir a associação no piloto | Nada |
+| **DF-16** | **RM-5:** conta de cliente é aceitável para a associação? | **Ainda não.** Fica para a Fase 3, depois de ouvir a associação no piloto. **Nota (19/12/2026):** entrou só a lista "Minhas reservas" guardada no próprio celular do cliente, sem conta e sem dado novo no servidor (`docs/plano-historico-do-cliente.md`); a conta continua para depois | Nada |
 | **DF-17** | Mecânica: documento por fatia e tickets | **Sim:** um documento por fatia (`docs/f2-sN-*.md`), revisado antes do código, e, com este plano aprovado, a iniciativa "Fase 2" em `_bmad-output/` com as fatias como épicos, como na Fase 1 (D-5) | F2-S1 |
 
 ---

@@ -1,6 +1,7 @@
 # Plano: o cliente não perder o código da reserva e ver um pequeno histórico
 
-Estado: **só plano, na branch `claude/plano-historico-cliente`, fora da `main`.** Nada construído.
+Estado: **construído em 19/12/2026 na branch `claude/historico-do-cliente`** (pedido dele: "Construir o histórico"),
+fora da `main` até ele dizer. Como foi feito e as escolhas da construção (CH-1 a CH-17) estão na seção 11.
 **Decidido por ele em 18/12/2026 (seção 5):** caminho A com B, histórico de 6 meses no celular do cliente, e o
 histórico mostra o valor e se o pagamento foi recebido. Ele disse "Pode fazer o que sugeriu" (18/12/2026, 21:49 no
 horário dele), respondendo à recomendação dessas três decisões. Construir e levar à `main` só com o pedido dele.
@@ -284,3 +285,75 @@ mesma linha do resto do plano: tudo acontece **só no celular do cliente**, sem 
   a reserva nem some da lista do feirante.
 - `gate-de-piloto.md`: no celular do cliente, tirar uma reserva aberta, conferir que o feirante ainda a vê, e abrir
   o link de novo para ela voltar.
+
+---
+
+## 11. Construção (19/12/2026)
+
+Pedido dele em 19/12/2026: "Construir o histórico". Construída a opção A com B e a seção 10, só tela: **sem
+migration, sem endpoint novo e sem dado novo no servidor.**
+
+### 11.1 O que entrou
+
+| Peça | O que faz |
+|---|---|
+| `core/historico/historico-do-cliente.ts` | Ler, gravar (lista branca de campos, HC-2), migrar as cópias antigas uma vez (HC-6), corte em 50 (HC-10) e em 6 meses (P-2), tirar, limpar tudo ou só as terminadas, desfazer (seção 10), texto para mandar a si mesmo |
+| `features/vitrine/minhas-reservas.ts`, rota `/minhas-reservas` | A lista, carregada sob demanda. Atualizar, Tirar da lista, Limpar o histórico, Desfazer, aviso do iPhone |
+| `features/vitrine/enviar-link.ts` | Copiar link, Enviar pelo WhatsApp e Compartilhar, nas telas "Reserva enviada" e "Sua reserva" |
+| `reservar.ts` | Grava na hora do envio (HC-1), aviso "Esta reserva fica em Minhas reservas neste celular.", link na mensagem para a banca (HC-4) |
+| `acompanhar-reserva.ts` | Cada leitura atualiza a linha (HC-1) ou devolve a reserva tirada (HC-16); botão **Minhas reservas** |
+| `vitrine.ts`, `banca-publica.ts` | Link **Minhas reservas** só com reserva guardada (HC-18) |
+
+JS inicial: 87,1 KB comprimido (+0,1 KB, a rota nova); a tela nova é um pedaço à parte.
+
+### 11.2 Escolhas da construção (CH-n, a revisar por ele se quiser)
+
+| # | Assunto | Escolha |
+|---|---|---|
+| **CH-1** | Onde guardar | `localStorage`, numa chave só (`feira:historico`), como a cópia da F2-S9. É pouco dado e lido na hora; o IndexedDB fica com os dados do feirante |
+| **CH-2** | Migração (HC-6) | Uma vez só, marcada no próprio histórico. A cópia antiga fica como está; a data da reserva dela é o fim do link menos 30 dias |
+| **CH-3** | Data da reserva gravada no envio | O relógio do celular; o fim do link é essa hora mais 30 dias. A primeira leitura de "Sua reserva" corrige pelo servidor |
+| **CH-4** | Ordem da lista | Pela data da feira, a mais nova primeiro; no mesmo dia, a reserva feita por último primeiro |
+| **CH-5** | Aberta e "pode mudar" | **Aberta** (pede confirmação para tirar, fica em "Só as terminadas"): aguardando resposta, ou confirmada com a feira hoje ou depois, com o link valendo. **Consulta ao abrir:** aguardando ou confirmada com o link valendo, mesmo de feira que passou (ainda pode virar "Retirada" ou "Encerrada"); no máximo **10 por vez**, as mais novas primeiro, para sobrar consulta (o limite é 20 por minuto por IP) |
+| **CH-6** | Servidor não acha a reserva | A linha fica, com "Link vencido" |
+| **CH-7** | Box do dia de reserva que entrou pelo link (não foi feita neste celular) | O box de hoje só vale como "box do dia" se a feira ainda não passou; senão a linha fica sem box |
+| **CH-8** | Valor na linha (P-3) | "Valor combinado" (o último valor do Pix que o feirante pôs) quando há; senão a soma, com o mesmo rótulo das outras telas ("Total estimado" ou "Soma dos itens com preço") |
+| **CH-9** | Itens na linha | Numa linha só: "2 kg de Tomate, 1 maço de Alface" |
+| **CH-10** | Texto do "Limpar o histórico" | Sempre diz "Isso não cancela nenhuma reserva" (também com reserva aberta, R-5). Se todas estão abertas, não há "Só as terminadas" e a pergunta é "Apagar tudo mesmo assim?" |
+| **CH-11** | "Desfazer" (HC-15) | Devolve a linha **e** a cópia da página "Sua reserva", como estavam |
+| **CH-12** | "Enviar pelo WhatsApp" | Abre o WhatsApp sem número, com o texto da seção 2.2; "Compartilhar" só aparece onde o celular tem o menu de compartilhar |
+| **CH-13** | Onde fica o link "Minhas reservas" | No topo da vitrine, logo abaixo do cabeçalho (no cabeçalho escuro não cabe em 360 px junto de "Sou feirante"); na página da banca, abaixo de "Voltar para a vitrine"; na "Reserva enviada", dentro do aviso; e um botão na "Sua reserva" |
+| **CH-14** | Navegador que não deixa guardar | A reserva sai igual; só não aparece o aviso "Esta reserva fica em Minhas reservas" |
+| **CH-15** | Lista ao vivo | Não: a lista consulta ao abrir e ao tocar em "Atualizar" (HC-5). A página "Sua reserva" continua ao vivo |
+| **CH-16** | Sem internet | A tela é "local" na matriz offline: mostra o que está guardado e avisa "Sem conexão. A lista mostra a última situação guardada." |
+| **CH-17** | Quem vê o aviso do iPhone (HC-9) | iPhone e iPad em qualquer navegador (todos usam o motor do Safari e a mesma regra dos 7 dias), fora do app na tela de início |
+
+### 11.3 Testes
+
+- Unidade (`historico-do-cliente.spec.ts`): sem nome, telefone, observação, chave Pix nem WhatsApp da banca; box do
+  dia mantido; valor e pagamento; migração uma vez; corte em 50 e em 6 meses; sem `localStorage`; aberta, terminada e
+  link vencido; tirar apaga a cópia e não volta pela migração; desfazer igual; limpar só as terminadas; abrir o link
+  devolve.
+- Tela (`minhas-reservas.spec.ts`, `reservar.spec.ts`, `acompanhar-reserva.spec.ts`, `vitrine.spec.ts`): ordem e
+  conteúdo da linha; consulta só as abertas; sem internet; link vencido; lista vazia; tirar terminada com Desfazer
+  sem chamar o servidor; Desfazer some em 10 s; tirar aberta com a pergunta, Copiar link e Voltar; limpar com e sem
+  abertas; aviso do iPhone; reserva grava e mostra o aviso; WhatsApp da banca com o link; botões de mandar o link;
+  sem `localStorage` a reserva sai igual; link na vitrine e na banca só com reserva guardada. Acessibilidade (axe)
+  da lista, da lista vazia e do diálogo de limpar.
+- E2E (`e2e/testes/minhas-reservas.spec.ts`): reservar, fechar sem tocar em nada, achar pela vitrine com banca, box
+  do dia e itens, sem nome nem telefone; o feirante confirma e a lista mostra; tirar uma aberta com a pergunta,
+  Desfazer, a reserva continua com o feirante, o link a devolve; limpar e o link some da vitrine; 360 px sem
+  rolagem lateral. A auditoria axe no navegador real passou a incluir `/minhas-reservas`.
+
+### 11.4 Documentos
+
+Guia do feirante 1.20 (seção 6), guia da associação 1.17 (seção 6), manual da Diretoria 1.21 (seção 4), gate de
+piloto 1.6 (linha "Minhas reservas" na seção 3), nota no `prd.md` e na DF-16 do `fase-2-plano.md`.
+Telas novas nos guias: `cliente-minhas-reservas.png` e `cliente-acompanhar-reserva.png` (agora com os botões de
+mandar o link). O script das telas (`e2e/telas-dos-guias`) esperava a rede parar, o que não acontece mais desde as
+telas ao vivo; passou a esperar no máximo 3 s. PDFs dos três guias refeitos.
+
+### 11.5 Conferido
+
+Testes do frontend: 731 passando (35 novos). E2E completo contra a stack do Docker Compose: 197 passando, nenhuma
+falha. JS inicial 87,1 KB. Nada foi para a `main`.

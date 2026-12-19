@@ -3,6 +3,7 @@ import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@a
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { botaoPorTexto, digitar, enviar, estabilizar, texto } from '../../../testing/ajudas';
+import { CHAVE_HISTORICO, lerHistorico } from '../../core/historico/historico-do-cliente';
 import { ESPERAS_DO_REENVIO_MS, Reservar } from './reservar';
 
 const FEIRA = {
@@ -153,6 +154,72 @@ describe('T-C3 reservar', () => {
       `${location.origin}/reserva/R7K2M9XP`,
     );
     expect(botaoPorTexto(el, 'Acompanhar a reserva').getAttribute('href')).toBe('/reserva/R7K2M9XP');
+  });
+
+  it('histórico (HC-1): grava a reserva no aparelho sem nome, telefone nem observação, e mostra o aviso', async () => {
+    localStorage.clear();
+    const { el, backend, assentar } = await abrir();
+    preencher(el);
+    digitar(el, 'Observação (opcional)', 'sem cebola');
+    enviar(el);
+    (await pedido(backend, URL_RESERVA, 'POST')).flush(
+      { ...CRIADA, local: { nome: 'Estacionamento de Samambaia' }, boxes: [{ numero: '12', setor: 'Hortifrúti' }] },
+      { status: 201, statusText: 'Created' },
+    );
+    await assentar();
+    expect(texto(el)).toContain('Esta reserva fica em Minhas reservas neste celular.');
+    expect(botaoPorTexto(el, 'Minhas reservas').getAttribute('href')).toBe('/minhas-reservas');
+    const [linha] = lerHistorico();
+    expect(linha).toMatchObject({
+      codigo: 'R7K2M9XP',
+      banca: { id: 5, nome: 'Banca da Maria' },
+      diaFeira: '2026-12-12',
+      retiradaHorario: '09:30',
+      local: { nome: 'Estacionamento de Samambaia' },
+      boxesDoDia: [{ numero: '12', setor: 'Hortifrúti' }],
+      estado: 'PENDENTE',
+    });
+    const bruto = localStorage.getItem(CHAVE_HISTORICO)!;
+    for (const proibido of ['Joana', '97777', '8888', 'sem cebola']) {
+      expect(bruto).not.toContain(proibido);
+    }
+  });
+
+  it('opção B: WhatsApp da banca leva o link (HC-4); botões para mandar o link a si mesmo', async () => {
+    const { el, backend, assentar } = await abrir();
+    preencher(el);
+    enviar(el);
+    (await pedido(backend, URL_RESERVA, 'POST')).flush(CRIADA, { status: 201, statusText: 'Created' });
+    await assentar();
+    const banca = el.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/5511988887777"]')!;
+    expect(decodeURIComponent(banca.href)).toContain(`Link da reserva: ${location.origin}/reserva/R7K2M9XP`);
+    const paraMim = el.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/?text="]')!;
+    expect(paraMim.textContent).toContain('Enviar pelo WhatsApp');
+    expect(decodeURIComponent(paraMim.href)).toContain(
+      `Minha reserva R7K2M9XP na banca Banca da Maria, dia 12/12 às 09:30: ${location.origin}/reserva/R7K2M9XP`,
+    );
+    expect(botaoPorTexto(el, 'Copiar link').tagName).toBe('BUTTON');
+  });
+
+  it('histórico: sem localStorage, a reserva sai igual, só sem o aviso de Minhas reservas', async () => {
+    const original = Object.getOwnPropertyDescriptor(window, 'localStorage')!;
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new DOMException('bloqueado', 'SecurityError');
+      },
+    });
+    try {
+      const { el, backend, assentar } = await abrir();
+      preencher(el);
+      enviar(el);
+      (await pedido(backend, URL_RESERVA, 'POST')).flush(CRIADA, { status: 201, statusText: 'Created' });
+      await assentar();
+      expect(el.querySelector('.codigo')?.textContent?.trim()).toBe('R7K2M9XP');
+      expect(texto(el)).not.toContain('Esta reserva fica em Minhas reservas');
+    } finally {
+      Object.defineProperty(window, 'localStorage', original);
+    }
   });
 
   it('campo isca preenchido vai no corpo para o servidor descartar', async () => {
