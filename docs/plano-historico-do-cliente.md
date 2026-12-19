@@ -1,0 +1,212 @@
+# Plano: o cliente não perder o código da reserva e ver um pequeno histórico
+
+Estado: **só plano, na branch `claude/plano-historico-cliente`, fora da `main`.** Nada construído.
+Escrito em 18/12/2026 sobre a main em `fe98f34`, a pedido dele ("planejamento de uma proposta para que me desse
+sugestão para o cliente não perder o código do pedido e tivesse um pequeno histórico das compras e box que efetuou o
+pedido"). No sistema, o "pedido" do cliente é a **reserva**; o plano usa esse nome.
+
+Código lido: `reservar.ts` (tela "Reserva enviada", rascunho na aba, link do WhatsApp), `acompanhar-reserva.ts`
+(página "Sua reserva", cópia guardada no aparelho), `api.service.ts` (`ReservaCriada`, `AcompanhamentoDaReserva`),
+`app.routes.ts`, `application.yml` (limite de consulta), e os planos `f2-s9-acompanhamento-da-reserva.md`,
+`reservas-ao-vivo.md`, `pix-da-banca.md`, `s5-expiracao-anonimizacao.md`, `plano-aviso-no-celular.md` e
+`fase-2-plano.md` (DF-12, DF-14, DF-16).
+
+Convenção: **HC-n** = decisão deste plano (recomendação, a confirmar por ele) · **P-n** = pergunta que só ele responde.
+
+---
+
+## 1. O que acontece hoje (conferido no código)
+
+- **O código aparece uma vez, na tela "Reserva enviada".** A tela mostra o código grande, o link
+  `https://.../reserva/CODIGO` escrito por extenso com "Guarde este link para ver se o feirante confirmou:", o botão
+  **Acompanhar a reserva** e o botão **Falar no WhatsApp** (com a banca).
+- **Se o cliente fechar essa tela sem tocar em nada, o código some do aparelho.** O formulário da reserva fica só na
+  aba (`sessionStorage`) e é apagado depois do envio. Nada do código vai para armazenamento durável nessa hora.
+- **O aparelho só guarda a reserva se o cliente abrir a página "Sua reserva".** Aí a última leitura fica no
+  `localStorage` (`feira:acompanhamento:CODIGO`), sem nome nem telefone, e é apagada quando passa de
+  `disponivelAte` (30 dias da reserva). Mas **não existe tela que liste essas cópias**: para ver de novo, o cliente
+  precisa do link.
+- **A mensagem do "Falar no WhatsApp" já leva o código** ("Olá! Fiz a reserva CODIGO na banca ..."), mas não o link.
+  Quem tocou nesse botão tem o código na conversa com a banca.
+- **O servidor responde o link por 30 dias.** Depois disso o nome, o telefone e a observação são apagados
+  (anonimização, RN-RES-10) e a página diz "Reserva não encontrada". A reserva em si (código, banca, data, itens)
+  continua no banco, sem dados da pessoa.
+- **A página "Sua reserva" já mostra** o estado, a banca, o dia e horário, o lugar, os **boxes da banca naquele lugar
+  hoje**, os itens com a soma, o Pix da banca e se o pagamento foi recebido. Consulta limitada a 20 por minuto por IP.
+- **Não há conta de cliente** (DF-16: "ainda não", para a Fase 3, depois de ouvir a associação no piloto). O cliente
+  é anônimo para o sistema.
+
+**O buraco:** o cliente que não abre o link, ou que perde o link, fica sem o código. E mesmo quem guarda não tem uma
+lista do que já reservou.
+
+---
+
+## 2. As opções
+
+| | A. Guardar no aparelho + "Minhas reservas" | B. Mandar o link para si mesmo | C. Recuperar pelo telefone | D. Conta opcional do cliente |
+|---|---|---|---|---|
+| O cliente faz | Nada (fica sozinho no aparelho) | Toca em "Enviar para mim" | Digita o telefone e um código recebido por SMS | Cria conta e entra |
+| Histórico | Sim, no aparelho | Não (só as mensagens) | Só dos últimos 30 dias | Sim, em qualquer aparelho |
+| Troca de celular | Perde | Mantém (no WhatsApp) | Mantém | Mantém |
+| Custo mensal | Zero | Zero | Pago por SMS ou WhatsApp oficial | Envio de e-mail e suporte |
+| Mudança no servidor | Nenhuma | Nenhuma | Grande | Muito grande |
+| Privacidade | Nada novo sai do aparelho | O link fica na conversa | Telefone vira chave de busca | Novos dados guardados por mais tempo |
+
+### 2.1 Opção A: guardar no aparelho e tela "Minhas reservas" (recomendada, junto com a B)
+
+- **Na hora do envio**, a tela "Reserva enviada" já grava no aparelho um resumo da reserva: código, banca (id e
+  nome), dia e horário de retirada, lugar, **o box da banca naquele dia** (o que veio na resposta da reserva), os
+  itens com quantidade e a soma quando houver. **Sem nome, telefone nem observação** (HC-2).
+- **Tela nova "Minhas reservas"** (`/minhas-reservas`), sem login. Lista da mais nova para a mais antiga, uma linha
+  por reserva: data, banca, lugar e box, estado e o código. Tocar abre "Sua reserva" enquanto o link vale.
+- **Abertas atualizam sozinhas.** Ao abrir a lista, o app consulta só as reservas que ainda podem mudar
+  (aguardando, confirmada antes da feira) pelo endpoint que já existe. As terminadas (recusada, expirada, retirada,
+  encerrada) não mudam mais e não gastam consulta (HC-5). Com 20 consultas por minuto por IP, isso cabe.
+- **Depois dos 30 dias** o link para de funcionar, mas a linha continua no aparelho como histórico, com
+  "Link vencido" no lugar do botão, até o prazo do histórico (P-2).
+- **Onde aparece:** um link "Minhas reservas" no topo da vitrine e da página da banca, só quando o aparelho tem
+  alguma reserva guardada; e um aviso na tela "Reserva enviada": "Esta reserva fica em Minhas reservas neste
+  celular."
+- **Reservas antigas entram na lista:** as cópias que já existem (`feira:acompanhamento:*`, de quem abriu o link)
+  são trazidas para o histórico na primeira vez (HC-6).
+- **Apagar:** cada linha tem "Apagar" e a tela tem "Apagar o histórico deste celular" (HC-7).
+
+**Custo:** cliente nenhum; feirante nenhum; Diretoria nenhum (só os guias mudam). Só tela: **sem migration, sem
+endpoint novo, sem dado novo no servidor.**
+**Privacidade e segurança:** nada novo sai do aparelho e nenhum endereço novo fica aberto a adivinhação. O
+histórico mora no navegador do próprio cliente. Num celular emprestado, quem pegar o aparelho vê o histórico (por
+isso não guarda nome nem telefone, e tem o "Apagar").
+**Limites:** some se o cliente limpar os dados do navegador, trocar de celular ou usar outro navegador. No iPhone,
+o Safari apaga os dados de um site que a pessoa não abre há 7 dias, **a não ser que o app esteja na tela de início**
+(R-1). Por isso a A sozinha não basta, e a B entra junto.
+
+### 2.2 Opção B: mandar o link para si mesmo (complemento da A)
+
+- Na tela "Reserva enviada" e na "Sua reserva", três botões: **Copiar link**, **Enviar pelo WhatsApp** (abre o
+  WhatsApp com o texto "Minha reserva CODIGO na banca X, dia dd/mm às hh:mm: LINK" para a pessoa escolher a quem
+  mandar, inclusive para ela mesma) e **Compartilhar** (o menu do próprio celular, onde houver).
+- A mensagem do **Falar no WhatsApp** com a banca passa a levar também o link, além do código (HC-4).
+
+**Custo:** zero. **Ganho:** o link sobrevive à troca de celular e à limpeza do navegador, porque fica na conversa.
+**Privacidade:** quem receber o link vê o estado, a banca e os itens daquela reserva, nunca o nome nem o telefone (o
+mesmo risco R-1 da F2-S9). Não guarda nada novo no servidor.
+**Limite:** não forma uma lista; o cliente acha as reservas procurando nas conversas.
+
+### 2.3 Opção C: recuperar pelo telefone mais um código (não recomendada agora)
+
+- O cliente digita o telefone que usou; o sistema manda um código por SMS ou WhatsApp; com o código certo, mostra as
+  reservas dos últimos 30 dias daquele número.
+- **Sem o código por SMS, não dá:** qualquer pessoa que soubesse um número veria onde e o que a outra comprou. Isso
+  abre o telefone como chave de busca de dados pessoais.
+- **Com o código, custa dinheiro e quebra regras atuais:** SMS ou WhatsApp oficial são pagos por mensagem; o sistema
+  hoje proíbe envio para fora (a regra de arquitetura que protege o PIN, DF-14); precisa de limite contra abuso
+  (alguém disparando SMS para números de outros). E o histórico só cobre 30 dias, porque o telefone é apagado na
+  anonimização.
+
+### 2.4 Opção D: conta opcional do cliente (Fase 3, se a associação quiser)
+
+- Cliente cria conta (e-mail com link de entrada, por exemplo) e vê todas as reservas em qualquer aparelho.
+- É a solução completa, mas é a maior: login novo, envio de e-mail (serviço pago ou configuração de servidor de
+  e-mail), recuperação de acesso, regra nova de LGPD (consentimento, prazo de guarda, exclusão a pedido), e muda a
+  anonimização de 30 dias, que hoje vale para todas as reservas. Também esbarra na DF-16, que deixou conta de cliente
+  para depois de ouvir a associação no piloto.
+
+### 2.5 O que já resolve hoje, sem construir nada
+
+Quem perdeu o código pode **pedir à banca**: o feirante vê a reserva na lista dele, com nome e telefone, por 30
+dias, e pode dizer o código. Vale pôr isso nos guias junto com a mudança (seção 6).
+
+---
+
+## 3. Recomendação
+
+**A com B, numa fatia só de tela.** O cliente não precisa fazer nada para o código ficar guardado, ganha a lista
+"Minhas reservas" com banca, lugar, box e itens, e tem como mandar o link para si mesmo para não perder ao trocar de
+celular. Custo zero, sem mudança no servidor e sem dado pessoal novo. C e D ficam registradas para a Fase 3, depois
+do piloto.
+
+---
+
+## 4. Decisões do plano (recomendações, a confirmar)
+
+| # | Assunto | Recomendação |
+|---|---|---|
+| **HC-1** | Quando gravar no aparelho | **Na hora em que a reserva é aceita**, na tela "Reserva enviada", sem o cliente tocar em nada. Também ao abrir "Sua reserva" (atualiza a linha) |
+| **HC-2** | O que gravar | Código, banca (id e nome), dia, horário, lugar, boxes daquele dia, itens (nome e quantidade), soma, estado e quando foi atualizado. **Nunca** nome, telefone, observação nem a chave Pix (a chave pode mudar; o Pix só aparece com a página aberta, como hoje) |
+| **HC-3** | Qual box mostrar | **O box do dia da reserva**, gravado na hora, com o texto "Box no dia da reserva". Enquanto o link vale, a página "Sua reserva" continua mostrando o box de hoje, como já faz |
+| **HC-4** | Mensagem do "Falar no WhatsApp" | Passa a levar o link além do código |
+| **HC-5** | Atualização da lista | Só as reservas que ainda podem mudar, uma consulta cada, ao abrir a lista e ao tocar em "Atualizar". Sem endpoint novo de várias reservas de uma vez |
+| **HC-6** | Reservas de antes da mudança | As cópias que já estão no aparelho (de quem abriu o link) entram na lista na primeira vez |
+| **HC-7** | Apagar | "Apagar" em cada linha e "Apagar o histórico deste celular", com confirmação |
+| **HC-8** | Nome na tela | **"Minhas reservas"**, para combinar com "reserva" no resto do sistema e nos guias |
+| **HC-9** | iPhone | Na "Minhas reservas", no Safari fora da tela de início, uma linha: "No iPhone, adicione o app à tela de início para não perder este histórico." |
+| **HC-10** | Quantidade guardada | Até 50 reservas; acima disso sai a mais antiga |
+
+---
+
+## 5. Perguntas para ele
+
+- **P-1. Qual caminho?** Recomendo **A com B** (lista no celular e enviar o link para si mesmo). As outras: só B
+  (mais simples, sem lista), C (pelo telefone, pago por SMS) ou D (conta, Fase 3).
+- **P-2. Por quanto tempo o histórico fica no celular do cliente?** O link só funciona 30 dias. Recomendo **6
+  meses** no aparelho, para o cliente lembrar de banca e box de uma feira para outra. Outras: 30 dias (igual ao
+  link) ou 1 ano.
+- **P-3. Mostrar o valor no histórico?** Recomendo **sim**: a soma dos itens ou o valor que o feirante pôs, e
+  "Pagamento recebido" quando ele marcou. Fica só no celular do cliente. A alternativa é mostrar só itens e
+  quantidades.
+
+---
+
+## 6. O que muda por dentro (para A com B)
+
+| Peça | Mudança |
+|---|---|
+| Servidor | **Nenhuma.** Sem migration, sem endpoint novo. O `POST` da reserva já devolve código, dia, horário, lugar, boxes e itens; a consulta pública já existe |
+| `reservar.ts` | Grava o resumo ao receber `ReservaCriada`; aviso "Fica em Minhas reservas"; botões Copiar, Enviar pelo WhatsApp e Compartilhar; link na mensagem para a banca |
+| `acompanhar-reserva.ts` | Atualiza a linha do histórico a cada leitura; mesmos três botões de enviar |
+| Novo `core/historico/historico-do-cliente.ts` | Ler, gravar, migrar as cópias antigas (HC-6), limite de 50 (HC-10), prazo (P-2), apagar |
+| Nova tela `features/vitrine/minhas-reservas.ts` e rota `/minhas-reservas` | Carregada sob demanda; o JS inicial não muda |
+| `vitrine.ts` e `banca-publica.ts` | Link "Minhas reservas" quando houver alguma guardada |
+
+### Testes previstos
+- Unidade: o histórico grava sem nome, telefone, observação e chave Pix; migra as cópias antigas; corta em 50;
+  apaga as vencidas pelo prazo; funciona sem `localStorage` (navegador bloqueado) sem quebrar a reserva.
+- Tela: "Reserva enviada" grava e mostra o aviso; "Minhas reservas" lista em ordem, consulta só as abertas, mostra
+  "Link vencido" depois dos 30 dias, apaga uma e todas; o texto do WhatsApp leva o link.
+- E2E: reservar, fechar a tela sem tocar em nada, abrir a vitrine, tocar em "Minhas reservas", ver a reserva com
+  banca, lugar e box; o feirante confirma; a lista mostra "Confirmada". Acessibilidade (axe) e 360 px sem rolagem
+  lateral.
+
+### Documentos
+- `guia-do-feirante.md`: o cliente acha a reserva em "Minhas reservas"; se perdeu o código, o feirante pode dizer.
+- `guia-da-associacao.md` e `manual-diretoria.md`: uma linha sobre o histórico no celular do cliente.
+- `gate-de-piloto.md`: no Android com Chrome e no iPhone com Safari, reservar, fechar, voltar no dia seguinte e
+  achar a reserva; no iPhone, com e sem o app na tela de início.
+- `prd.md` e `fase-2-plano.md`: nota de que a lista no aparelho entrou e a conta de cliente (DF-16) continua para
+  depois.
+
+---
+
+## 7. Riscos
+
+- **R-1, iPhone apaga o histórico:** o Safari apaga os dados de um site não aberto há 7 dias, se o app não estiver na
+  tela de início. Mitigação: a B (link no WhatsApp) e o aviso HC-9. Conferir no gate.
+- **R-2, link aberto dentro de outro app:** o navegador interno de alguns apps (Instagram, por exemplo) guarda os
+  dados separado do navegador normal; a reserva feita ali não aparece no Chrome. Mitigação: a B.
+- **R-3, celular emprestado ou da família:** quem usar o aparelho vê o histórico. Mitigação: sem nome nem telefone,
+  e botão de apagar.
+- **R-4, link repassado:** quem receber o link vê o estado, a banca e os itens daquela reserva por 30 dias, nunca
+  nome nem telefone (já é assim desde a F2-S9).
+
+---
+
+## 8. Fora deste plano
+
+Conta de cliente (D), recuperação por telefone (C), aviso automático ao cliente quando o feirante confirmar (DF-14
+segue só para o feirante), levar o histórico de um celular para outro, "pedir de novo" a partir do histórico e
+favoritos de banca.
+
+## 9. Próximos passos
+
+1. Ele responde P-1 a P-3.
+2. Com o sim dele, o plano vai para a `main` e a fatia é construída (só tela), com testes, guias e PDFs.
