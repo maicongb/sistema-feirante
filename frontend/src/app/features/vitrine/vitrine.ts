@@ -26,6 +26,7 @@ import {
   ProdutoPublico,
 } from '../../core/http/api.service';
 import { paraErroApi } from '../../core/http/erro-api';
+import { temHistorico } from '../../core/historico/historico-do-cliente';
 import { AtualizadoEm } from '../../shared/ui/atualizado-em';
 import { AvisosDaFeira } from './avisos-da-feira';
 import { Botao } from '../../shared/ui/botao';
@@ -88,6 +89,9 @@ interface Lista<T> {
       </div>
     </header>
     <main class="tela">
+      @if (temHistorico) {
+        <a class="link minhas" routerLink="/minhas-reservas"><app-icone nome="cesta" /> Minhas reservas</a>
+      }
 
       <app-avisos-da-feira />
 
@@ -294,6 +298,9 @@ interface Lista<T> {
       color: var(--feira-sobre-marca);
       text-underline-offset: 3px;
     }
+    .link.minhas {
+      gap: var(--feira-espaco-2);
+    }
     .feirante,
     .link {
       display: inline-flex;
@@ -455,6 +462,8 @@ interface Lista<T> {
   `,
 })
 export class Vitrine {
+  /** HC-18: o link "Minhas reservas" só aparece quando o aparelho tem alguma reserva guardada. */
+  protected readonly temHistorico = temHistorico();
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   /** Miniatura pública da foto (F2-S3): só aparece quando há `fotoId`. */

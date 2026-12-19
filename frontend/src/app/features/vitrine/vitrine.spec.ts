@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { ConexaoService } from '../../core/conexao.service';
 import { botaoPorTexto, digitar, enviar, estabilizar, texto } from '../../../testing/ajudas';
+import { daReservaCriada, gravarNoHistorico, limparHistorico } from '../../core/historico/historico-do-cliente';
 import { BancaPublica } from './banca-publica';
 import { Vitrine } from './vitrine';
 
@@ -492,5 +493,38 @@ describe('FI-S4 vitrine e banca por dia', () => {
     ]);
     // O mapa do endereço do lugar continua lá.
     expect(texto(el)).toContain('Ver no mapa (Estacionamento de Samambaia)');
+  });
+});
+
+describe('link "Minhas reservas" (histórico do cliente, HC-18)', () => {
+  function guardarUmaReserva() {
+    gravarNoHistorico(
+      daReservaCriada(
+        { codigo: 'R7K2M9XP', estado: 'PENDENTE', diaFeira: '2026-12-21', retiradaHorario: '19:30', itens: [] },
+        { id: 5, nome: 'Banca da Maria' },
+      ),
+    );
+  }
+
+  it('aparece na vitrine e na página da banca só com reserva guardada no aparelho, e some depois de limpar', async () => {
+    preparar();
+    let vitrine = TestBed.createComponent(Vitrine);
+    await assentar(vitrine);
+    expect(texto(vitrine.nativeElement)).not.toContain('Minhas reservas');
+    vitrine.destroy();
+
+    guardarUmaReserva();
+    vitrine = TestBed.createComponent(Vitrine);
+    await assentar(vitrine);
+    expect(botaoPorTexto(vitrine.nativeElement, 'Minhas reservas').getAttribute('href')).toBe('/minhas-reservas');
+    const banca = TestBed.createComponent(BancaPublica);
+    banca.componentRef.setInput('id', '5');
+    await assentar(banca);
+    expect(botaoPorTexto(banca.nativeElement, 'Minhas reservas').getAttribute('href')).toBe('/minhas-reservas');
+
+    limparHistorico(false);
+    const depois = TestBed.createComponent(Vitrine);
+    await assentar(depois);
+    expect(texto(depois.nativeElement)).not.toContain('Minhas reservas');
   });
 });

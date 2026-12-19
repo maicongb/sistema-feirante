@@ -15,6 +15,7 @@ import { AoVivo } from '../../core/ao-vivo/ao-vivo';
 import { ConexaoService } from '../../core/conexao.service';
 import { ApiService, BancaPublica as DadosDaBanca, enderecoDaFoto } from '../../core/http/api.service';
 import { paraErroApi } from '../../core/http/erro-api';
+import { temHistorico } from '../../core/historico/historico-do-cliente';
 import { AtualizadoEm } from '../../shared/ui/atualizado-em';
 import { Botao } from '../../shared/ui/botao';
 import { EstadoVazio } from '../../shared/ui/estado-vazio';
@@ -40,6 +41,9 @@ import { textoDoPreco } from '../../shared/util/unidade';
     <app-faixa-conexao />
     <main class="tela">
       <a class="voltar" routerLink="/">Voltar para a vitrine</a>
+      @if (temHistorico) {
+        <a class="voltar minhas" routerLink="/minhas-reservas"><app-icone nome="cesta" /> Minhas reservas</a>
+      }
       <p class="oculto" role="status" aria-live="polite">{{ mudancas() }}</p>
       @if (banca(); as b) {
         @if (b.fotoId) {
@@ -141,6 +145,9 @@ import { textoDoPreco } from '../../shared/util/unidade';
       color: var(--feira-primaria);
       font-weight: 700;
     }
+    .minhas {
+      gap: var(--feira-espaco-2);
+    }
     h1 {
       overflow-wrap: anywhere;
     }
@@ -212,6 +219,8 @@ import { textoDoPreco } from '../../shared/util/unidade';
   `,
 })
 export class BancaPublica {
+  /** HC-18: o link "Minhas reservas" só aparece quando o aparelho tem alguma reserva guardada. */
+  protected readonly temHistorico = temHistorico();
   private readonly api = inject(ApiService);
   private readonly conexao = inject(ConexaoService);
 

@@ -14,7 +14,7 @@ import { estabilizar, texto } from '../testing/ajudas';
  *
  *  - leitura:    tela que carrega dados. Sem cache e sem rede, mostra a mensagem padrão (este spec prova).
  *  - formulario: tela que só envia (entrar, trocar PIN, novo): a falta de rede aparece ao enviar, com mensagem própria.
- *  - local:      lê só a fila do próprio aparelho (pendências): não precisa de rede.
+ *  - local:      lê só o próprio aparelho (pendências, Minhas reservas): não precisa de rede.
  *  - redireciona: sem conteúdo.
  */
 type Tipo = 'leitura' | 'formulario' | 'redireciona' | 'local';
@@ -28,6 +28,7 @@ const MATRIZ: Record<string, Tipo> = {
   carteirinha: 'leitura',
   comunicados: 'leitura',
   pendencias: 'local',
+  'minhas-reservas': 'local', // histórico do cliente: lê só o próprio aparelho; sem rede, mostra o guardado
   mensalidades: 'leitura',
   'minha-banca': 'leitura',
   'minha-banca/cartaz': 'leitura',

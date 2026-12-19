@@ -261,7 +261,13 @@ test('cliente (celular)', async ({ browser }) => {
   await print(page, 'cliente-reservar', 1250);
 
   await page.goto(`/reserva/${dados.reservaConfirmada}`);
-  await print(page, 'cliente-acompanhar-reserva', 900);
+  await print(page, 'cliente-acompanhar-reserva', 1150);
+
+  // Histórico do cliente: as reservas abertas por este celular entram em "Minhas reservas".
+  await page.goto(`/reserva/${dados.reservaPendente}`);
+  await assentar(page);
+  await page.goto('/minhas-reservas');
+  await print(page, 'cliente-minhas-reservas', 1300);
   await ctx.close();
 });
 

@@ -3,6 +3,7 @@ import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@a
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { botaoPorTexto, estabilizar, texto } from '../../../testing/ajudas';
+import { gravarNoHistorico, daReservaCriada, lerHistorico } from '../../core/historico/historico-do-cliente';
 import { AcompanharReserva, FRASES_DO_ESTADO, PREFIXO_ACOMPANHAMENTO, lerCopia } from './acompanhar-reserva';
 
 const URL = '/api/v1/public/reservas/R7K2M9XP';
@@ -87,9 +88,47 @@ describe('T-C4 acompanhar a reserva', () => {
     expect(t).toContain('12/12/2026 às 09:30');
     expect(t).toContain('2 kg de Tomate');
     expect(t).toContain('Este link funciona até');
-    expect(t).not.toContain('WhatsApp');
+    // O WhatsApp da banca não aparece aqui; o único WhatsApp é o de mandar o link para si mesmo, sem número.
+    expect(Array.from(el.querySelectorAll('a[href*="wa.me"]')).map((a) => a.getAttribute('href'))).toEqual([
+      expect.stringMatching(/^https:\/\/wa\.me\/\?text=/),
+    ]);
     expect(t).not.toContain('Atualizado em');
     expect(botaoPorTexto(el, 'Ver a banca').getAttribute('href')).toBe('/bancas/5');
+  });
+
+  it('histórico (HC-1, HC-16): cada leitura atualiza a linha de Minhas reservas e devolve a que foi tirada', async () => {
+    gravarNoHistorico(
+      daReservaCriada(
+        {
+          codigo: 'R7K2M9XP',
+          estado: 'PENDENTE',
+          diaFeira: '2026-12-12',
+          retiradaHorario: '09:30',
+          itens: [{ nome: 'Tomate', quantidade: '2 kg' }],
+          boxes: [{ numero: '12', setor: 'Hortifrúti' }],
+        },
+        { id: 5, nome: 'Banca da Maria' },
+      ),
+    );
+    const { el, backend, assentar } = await abrir();
+    (await pedido(backend)).flush(reserva('CONFIRMADA', { boxes: [{ numero: '99', setor: 'Outro' }], pagamentoRecebido: true }));
+    await assentar();
+    const [linha] = lerHistorico();
+    expect(linha.estado).toBe('CONFIRMADA');
+    expect(linha.pagamentoRecebido).toBe(true);
+    expect(linha.boxesDoDia).toEqual([{ numero: '12', setor: 'Hortifrúti' }]);
+    expect(botaoPorTexto(el, 'Minhas reservas').getAttribute('href')).toBe('/minhas-reservas');
+  });
+
+  it('opção B: botões para mandar o link a si mesmo', async () => {
+    const { el, backend, assentar } = await abrir();
+    (await pedido(backend)).flush(reserva('CONFIRMADA'));
+    await assentar();
+    const paraMim = el.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/?text="]')!;
+    expect(decodeURIComponent(paraMim.href)).toContain(
+      `Minha reserva R7K2M9XP na banca Banca da Maria, dia 12/12 às 09:30: ${location.origin}/reserva/R7K2M9XP`,
+    );
+    expect(botaoPorTexto(el, 'Copiar link').tagName).toBe('BUTTON');
   });
 
   it('FI-S4: mostra onde retirar com o mapa e avisa quando a feira do dia foi cancelada', async () => {

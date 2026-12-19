@@ -36,6 +36,8 @@ import { Produto } from './features/feirante/produtos/produto';
 import { BancaPublica } from './features/vitrine/banca-publica';
 import { Vitrine } from './features/vitrine/vitrine';
 import { AcompanharReserva } from './features/vitrine/acompanhar-reserva';
+import { MinhasReservas } from './features/vitrine/minhas-reservas';
+import { daReservaCriada, gravarNoHistorico } from './core/historico/historico-do-cliente';
 import { Reservar } from './features/vitrine/reservar';
 import { Reserva } from './features/feirante/reservas/reserva';
 import { Reservas } from './features/feirante/reservas/reservas';
@@ -65,8 +67,10 @@ async function auditar(
   antes?: (b: HttpTestingController) => void,
   entradas: Record<string, unknown> = {},
   depois?: (el: HTMLElement, f: { detectChanges(): void; whenStable(): Promise<unknown> }) => Promise<void> | void,
+  semear?: () => void,
 ) {
   localStorage.clear();
+  semear?.();
   TestBed.configureTestingModule({
     providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
   });
@@ -557,6 +561,52 @@ describe('acessibilidade (axe)', () => {
         { codigo: 'R7K2M9XP' },
       ),
     ).toEqual([]));
+  it('Minhas reservas (histórico do cliente)', async () =>
+    expect(
+      await auditar(
+        MinhasReservas,
+        (b) => b.match(() => true).forEach((r) => r.error(new ProgressEvent('error'))),
+        {},
+        undefined,
+        () => {
+          for (const [codigo, estado] of [['R7K2M9XP', 'PENDENTE'], ['Q4W8E2RT', 'CONCLUIDA']] as const) {
+            gravarNoHistorico({
+              ...daReservaCriada(
+                {
+                  codigo,
+                  estado,
+                  diaFeira: '2027-01-10',
+                  retiradaHorario: '19:30',
+                  itens: [{ nome: 'Tomate', quantidade: '2 kg', subtotal: 16 }],
+                  somaDosItens: 16,
+                  local: { nome: 'Estacionamento de Samambaia' },
+                  boxes: [{ numero: '12', setor: 'Hortifrúti' }],
+                },
+                { id: 5, nome: 'Banca da Maria' },
+              ),
+              pagamentoRecebido: estado === 'CONCLUIDA' || undefined,
+            });
+          }
+        },
+      ),
+    ).toEqual([]));
+  it('Minhas reservas com o diálogo de limpar aberto', async () =>
+    expect(
+      await auditar(
+        MinhasReservas,
+        (b) => b.match(() => true).forEach((r) => r.error(new ProgressEvent('error'))),
+        {},
+        (el) => botaoPorTexto(el, 'Limpar o histórico').click(),
+        () =>
+          gravarNoHistorico(
+            daReservaCriada(
+              { codigo: 'R7K2M9XP', estado: 'PENDENTE', diaFeira: '2027-01-10', retiradaHorario: '19:30', itens: [] },
+              { id: 5, nome: 'Banca da Maria' },
+            ),
+          ),
+      ),
+    ).toEqual([]));
+  it('Minhas reservas vazia', async () => expect(await auditar(MinhasReservas)).toEqual([]));
   it('T-C4 reserva não encontrada (F2-S9)', async () =>
     expect(
       await auditar(

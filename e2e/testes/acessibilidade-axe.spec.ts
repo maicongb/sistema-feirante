@@ -70,6 +70,7 @@ test.describe('Auditoria axe no navegador real', () => {
     await auditar(page, `/bancas/${feirante.bancaId}/reservar`, testInfo);
     const reserva = await reservarPelaApi(request, feirante);
     await auditar(page, `/reserva/${reserva.codigo}`, testInfo); // F2-S9
+    await auditar(page, '/minhas-reservas', testInfo); // histórico do cliente, já com a reserva acima
   });
 
   test('primeiro acesso do feirante: trocar PIN', async ({ page, request }, testInfo) => {
