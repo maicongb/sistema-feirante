@@ -4,6 +4,8 @@ Estado: **só plano, na branch `claude/plano-historico-cliente`, fora da `main`.
 **Decidido por ele em 18/12/2026 (seção 5):** caminho A com B, histórico de 6 meses no celular do cliente, e o
 histórico mostra o valor e se o pagamento foi recebido. Ele disse "Pode fazer o que sugeriu" (18/12/2026, 21:49 no
 horário dele), respondendo à recomendação dessas três decisões. Construir e levar à `main` só com o pedido dele.
+**Pedido dele em 19/12/2026:** "Inclua a possibilidade do cliente limpar ou excluir registro de histórico". Como
+fica está na seção 10 (HC-11 a HC-18).
 Escrito em 18/12/2026 sobre a main em `fe98f34`, a pedido dele ("planejamento de uma proposta para que me desse
 sugestão para o cliente não perder o código do pedido e tivesse um pequeno histórico das compras e box que efetuou o
 pedido"). No sistema, o "pedido" do cliente é a **reserva**; o plano usa esse nome.
@@ -72,7 +74,7 @@ lista do que já reservou.
   celular."
 - **Reservas antigas entram na lista:** as cópias que já existem (`feira:acompanhamento:*`, de quem abriu o link)
   são trazidas para o histórico na primeira vez (HC-6).
-- **Apagar:** cada linha tem "Apagar" e a tela tem "Apagar o histórico deste celular" (HC-7).
+- **Apagar:** cada linha tem "Tirar da lista" e a tela tem "Limpar o histórico" (HC-7, detalhado na seção 10).
 
 **Custo:** cliente nenhum; feirante nenhum; Diretoria nenhum (só os guias mudam). Só tela: **sem migration, sem
 endpoint novo, sem dado novo no servidor.**
@@ -140,7 +142,7 @@ do piloto.
 | **HC-4** | Mensagem do "Falar no WhatsApp" | Passa a levar o link além do código |
 | **HC-5** | Atualização da lista | Só as reservas que ainda podem mudar, uma consulta cada, ao abrir a lista e ao tocar em "Atualizar". Sem endpoint novo de várias reservas de uma vez |
 | **HC-6** | Reservas de antes da mudança | As cópias que já estão no aparelho (de quem abriu o link) entram na lista na primeira vez |
-| **HC-7** | Apagar | "Apagar" em cada linha e "Apagar o histórico deste celular", com confirmação |
+| **HC-7** | Apagar | "Tirar da lista" em cada linha e "Limpar o histórico" na tela. Detalhes na seção 10 (HC-11 a HC-18) |
 | **HC-8** | Nome na tela | **"Minhas reservas"**, para combinar com "reserva" no resto do sistema e nos guias |
 | **HC-9** | iPhone | Na "Minhas reservas", no Safari fora da tela de início, uma linha: "No iPhone, adicione o app à tela de início para não perder este histórico." |
 | **HC-10** | Quantidade guardada | Até 50 reservas; acima disso sai a mais antiga |
@@ -169,7 +171,7 @@ Resposta dele: "Pode fazer o que sugeriu". Valem as três recomendações abaixo
 | Servidor | **Nenhuma.** Sem migration, sem endpoint novo. O `POST` da reserva já devolve código, dia, horário, lugar, boxes e itens; a consulta pública já existe |
 | `reservar.ts` | Grava o resumo ao receber `ReservaCriada`; aviso "Fica em Minhas reservas"; botões Copiar, Enviar pelo WhatsApp e Compartilhar; link na mensagem para a banca |
 | `acompanhar-reserva.ts` | Atualiza a linha do histórico a cada leitura; mesmos três botões de enviar |
-| Novo `core/historico/historico-do-cliente.ts` | Ler, gravar, migrar as cópias antigas (HC-6), limite de 50 (HC-10), prazo (P-2), apagar |
+| Novo `core/historico/historico-do-cliente.ts` | Ler, gravar, migrar as cópias antigas (HC-6), limite de 50 (HC-10), prazo (P-2), tirar uma, limpar tudo ou só as terminadas, desfazer (seção 10) |
 | Nova tela `features/vitrine/minhas-reservas.ts` e rota `/minhas-reservas` | Carregada sob demanda; o JS inicial não muda |
 | `vitrine.ts` e `banca-publica.ts` | Link "Minhas reservas" quando houver alguma guardada |
 
@@ -177,7 +179,12 @@ Resposta dele: "Pode fazer o que sugeriu". Valem as três recomendações abaixo
 - Unidade: o histórico grava sem nome, telefone, observação e chave Pix; migra as cópias antigas; corta em 50;
   apaga as vencidas pelo prazo; funciona sem `localStorage` (navegador bloqueado) sem quebrar a reserva.
 - Tela: "Reserva enviada" grava e mostra o aviso; "Minhas reservas" lista em ordem, consulta só as abertas, mostra
-  "Link vencido" depois dos 30 dias, apaga uma e todas; o texto do WhatsApp leva o link.
+  "Link vencido" depois dos 30 dias; o texto do WhatsApp leva o link.
+- Apagar (seção 10): tirar uma terminada sai na hora com "Desfazer"; tirar uma aberta pede confirmação com o código;
+  "Limpar o histórico" com reservas abertas oferece "Só as terminadas" e "Tudo"; apagar também tira a cópia
+  `feira:acompanhamento:CODIGO` e ela não volta sozinha na migração (HC-6); "Desfazer" devolve a linha igual;
+  nenhuma chamada ao servidor ao apagar; funciona sem internet; com a lista vazia, o link "Minhas reservas" some
+  da vitrine.
 - E2E: reservar, fechar a tela sem tocar em nada, abrir a vitrine, tocar em "Minhas reservas", ver a reserva com
   banca, lugar e box; o feirante confirma; a lista mostra "Confirmada". Acessibilidade (axe) e 360 px sem rolagem
   lateral.
@@ -199,7 +206,11 @@ Resposta dele: "Pode fazer o que sugeriu". Valem as três recomendações abaixo
 - **R-2, link aberto dentro de outro app:** o navegador interno de alguns apps (Instagram, por exemplo) guarda os
   dados separado do navegador normal; a reserva feita ali não aparece no Chrome. Mitigação: a B.
 - **R-3, celular emprestado ou da família:** quem usar o aparelho vê o histórico. Mitigação: sem nome nem telefone,
-  e botão de apagar.
+  e "Limpar o histórico" (seção 10).
+- **R-5, cliente apaga achando que cancela:** a reserva continua na banca. Mitigação: o texto da confirmação diz isso
+  com todas as letras (HC-13).
+- **R-6, cliente apaga sem querer uma reserva aberta e perde o código:** Mitigação: a confirmação mostra o código e o
+  botão "Copiar link", e há "Desfazer" (HC-12, HC-15). Se ainda assim perder, a banca vê o código na lista dela.
 - **R-4, link repassado:** quem receber o link vê o estado, a banca e os itens daquela reserva por 30 dias, nunca
   nome nem telefone (já é assim desde a F2-S9).
 
@@ -217,3 +228,59 @@ favoritos de banca.
 2. Com o sim dele, o plano vai para a `main`.
 3. Quando ele pedir, a fatia é construída (só tela), com testes, guias e PDFs. As HC-1 a HC-10 ficam como
    recomendadas, a revisar por ele se quiser.
+
+---
+
+## 10. Limpar ou excluir do histórico (pedido dele, 19/12/2026)
+
+Ele pediu: "Inclua a possibilidade do cliente limpar ou excluir registro de histórico". As decisões abaixo seguem a
+mesma linha do resto do plano: tudo acontece **só no celular do cliente**, sem login e sem falar com o servidor.
+
+### 10.1 Como o cliente usa
+
+- **Tirar uma reserva da lista:** cada linha de "Minhas reservas" tem o botão **"Tirar da lista"**.
+  - **Reserva terminada** (recusada, expirada, retirada, encerrada ou com o link vencido): sai na hora, e aparece
+    embaixo a faixa "Reserva tirada da lista." com o botão **"Desfazer"**.
+  - **Reserva ainda aberta** (aguardando resposta, ou confirmada e a feira ainda não passou): antes de tirar, o app
+    pergunta: "Tirar a reserva CODIGO da lista? Ela continua valendo na banca. Sem a lista, você só acha a reserva
+    pelo código ou pelo link." Botões: **"Copiar link"**, **"Tirar da lista"** e **"Voltar"**.
+- **Limpar o histórico inteiro:** no fim da lista, o botão **"Limpar o histórico"**. O app pergunta antes:
+  - Sem reserva aberta: "Apagar as N reservas deste celular? Isso não cancela nenhuma reserva." Botões:
+    **"Apagar tudo"** e **"Voltar"**.
+  - Com reserva aberta: "Você tem N reservas ainda abertas. Apagar só as terminadas ou tudo?" Botões:
+    **"Só as terminadas"**, **"Apagar tudo"** e **"Voltar"**.
+  - Depois de apagar, a faixa "Histórico apagado." com **"Desfazer"**.
+- **Na página "Sua reserva"** não há botão de apagar: ela é a reserva em si, e o link continua funcionando. O lugar de
+  apagar é a lista.
+
+### 10.2 Decisões
+
+| # | Assunto | Recomendação |
+|---|---|---|
+| **HC-11** | O que "apagar" apaga | **Só o que está no celular:** a linha do histórico e a cópia guardada da página "Sua reserva" (`feira:acompanhamento:CODIGO`). Se a cópia ficasse, a migração (HC-6) traria a reserva de volta sozinha |
+| **HC-12** | Reserva aberta | Pede confirmação com o código à vista e o botão "Copiar link", para o cliente não perder o único jeito de voltar à reserva. A terminada sai sem perguntar, com "Desfazer" |
+| **HC-13** | O que acontece no servidor | **Nada.** Apagar não cancela a reserva, não avisa a banca e não apaga os dados no servidor. A reserva continua com o feirante, e o nome e o telefone do cliente saem do servidor aos 30 dias, como hoje (anonimização). Para cancelar, o cliente fala com a banca (C-10 da F2-S9) |
+| **HC-14** | Limpar com reservas abertas | Oferece "Só as terminadas" além de "Apagar tudo", porque o caso mais comum é querer tirar o que já passou e manter o que ainda vai buscar |
+| **HC-15** | Desfazer | Por 10 segundos depois de tirar uma ou limpar, a faixa mostra "Desfazer", que devolve exatamente o que saiu. Depois disso não volta |
+| **HC-16** | Se o cliente abrir o link de novo | A reserva volta para a lista, porque abrir o link é sinal de que ele quer acompanhar (HC-1). O que foi apagado não volta de outro jeito |
+| **HC-17** | Sem internet | Apagar funciona sem internet: não depende do servidor |
+| **HC-18** | Lista vazia | Depois de limpar tudo, o link "Minhas reservas" some da vitrine e da página da banca até a próxima reserva (como na seção 2.1) |
+
+### 10.3 Privacidade e segurança
+
+- Não há endpoint novo nem chamada ao servidor ao apagar, então não abre caminho para apagar a reserva de outra
+  pessoa nem para adivinhar códigos.
+- O histórico só guarda o que já não identifica a pessoa (sem nome, telefone nem observação, HC-2). "Limpar o
+  histórico" serve sobretudo para celular emprestado ou da família (R-3).
+- **Dados no servidor:** apagar no celular não é o pedido de exclusão da LGPD. O nome e o telefone do cliente já saem
+  do servidor aos 30 dias. Se um cliente pedir para apagar antes disso, o pedido vai à associação, como qualquer
+  outro pedido de dados pessoais. Isso fica fora deste plano.
+
+### 10.4 O que muda no resto do plano
+
+- HC-7 aponta para esta seção; a peça `historico-do-cliente.ts` ganha tirar uma, limpar tudo ou só as terminadas e
+  desfazer; os testes da seção 6 ganham os casos de apagar; R-5 e R-6 entram nos riscos.
+- `guia-do-feirante.md`: uma linha dizendo que o cliente pode apagar a lista no celular dele, e que isso não cancela
+  a reserva nem some da lista do feirante.
+- `gate-de-piloto.md`: no celular do cliente, tirar uma reserva aberta, conferir que o feirante ainda a vê, e abrir
+  o link de novo para ela voltar.
