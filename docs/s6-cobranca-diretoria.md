@@ -225,6 +225,7 @@ O filtro `pagamentoInformado` da Arquitetura 6.3 e 6.5 **não entra** (S7). Ver 
 
 ### 6.2 Geração, competência e vencimento [Premissa P-4]
 - Competência `AAAA-MM`, gravada como o 1º dia do mês. Vencimento = `dia_vencimento` daquele mês (1 a 28, existe em todo mês).
+  - **Mudou em 19/12/2026 (docs/plano-cobranca-pos-paga.md):** o vencimento passou a ser o `dia_vencimento` **do mês seguinte** (dezembro vence em janeiro), e a geração deixou de aceitar o mês que vem. Mensalidades já geradas não mudam.
 - **Instantâneo do valor:** o valor sai gravado no lançamento. Mudar a configuração ou o valor do box **depois** não altera o que já foi gerado. Para corrigir, a Diretoria **cancela** o lançamento e **gera de novo**: o cancelado sai do índice único parcial, então a regeração cria o novo com o valor atual (Q-6).
 - Concorrência: a geração é `INSERT ... SELECT ... ON CONFLICT DO NOTHING` sobre o índice único parcial. Duas gerações simultâneas somam exatamente um lançamento por associado.
 - Sem configuração mínima (`valor_padrao_box` e `dia_vencimento`) a prévia e a geração respondem **422 `CONFIGURACAO_INCOMPLETA`** e **não criam nada**. Se um box sem valor individual é cobrado e o padrão está vazio, também 422 (nunca gerar parcial). Ver Q-3.

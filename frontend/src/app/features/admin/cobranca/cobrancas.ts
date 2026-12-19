@@ -29,6 +29,7 @@ import {
   formatarData,
   formatarDataHora,
   hojeIso,
+  nomeDoMes,
   somarMeses,
 } from '../../../shared/util/data';
 import { formatarDinheiro, lerDinheiro } from '../../../shared/util/dinheiro';
@@ -65,6 +66,11 @@ const REGRAS: Record<string, string> = {
   POR_DIA: 'Regra: por dia de feira. Cada associado paga as feiras dos dias da banca no mês.',
   POR_DIA_E_LOCAL: 'Regra: por dia e por lugar. Cada feira vale o valor do seu lugar.',
 };
+
+/** PP-2: o recomendado é gerar o mês que já terminou, então o diálogo abre no mês passado. */
+function mesQueTerminou(): string {
+  return somarMeses(competenciaAtual(), -1);
+}
 
 type Dialogo =
   | { tipo: 'gerar' }
@@ -263,15 +269,26 @@ type Dialogo =
             </div>
             @if (previa(); as p) {
               <p role="status">
+                <strong>Mensalidade {{ rotuloMes(p.competencia) }}, vence em {{ data(p.vencimento) }}.</strong>
                 {{ p.associadosAbrangidos }} {{ p.associadosAbrangidos === 1 ? 'associado vai' : 'associados vão' }}
-                receber, num total de <strong>{{ dinheiro(p.valorTotal) }}</strong>, com vencimento em
-                {{ data(p.vencimento) }}.
+                receber, num total de <strong>{{ dinheiro(p.valorTotal) }}</strong>.
               </p>
+              @if (p.mesAindaNaoTerminou) {
+                <app-faixa-aviso variante="alerta">
+                  {{ nomeMes(p.competencia) }} ainda não terminou. Feira cancelada ou dia mudado depois de gerar não
+                  muda a mensalidade.
+                </app-faixa-aviso>
+              }
               @if (regra(p.regra); as r) {
                 <p class="apoio">{{ r }}</p>
               }
               @for (i of p.ignoradasPorMotivo; track i.motivo) {
-                <p class="apoio">{{ i.quantidade }} {{ motivo(i.motivo) }}: não recebem agora.</p>
+                <p class="apoio">
+                  {{ i.quantidade }} {{ motivo(i.motivo) }}: não recebem agora.
+                  @if (i.motivo === 'SUSPENSO') {
+                    Se algum usou a feira no mês, lance uma taxa.
+                  }
+                </p>
               }
               @if (p.vencimentoJaPassou) {
                 <app-faixa-aviso variante="alerta">
@@ -499,10 +516,12 @@ export class Cobrancas implements OnInit {
   protected readonly filtros = FILTROS;
   protected readonly formas = FORMAS;
   protected readonly hoje = hojeIso();
-  protected readonly meses = Array.from({ length: 14 }, (_, i) => somarMeses(competenciaAtual(), i - 12)).reverse();
+  /** Cobrança pós-paga (PP-2): de 12 meses atrás até o mês atual; o mês que vem ainda não foi usado. */
+  protected readonly meses = Array.from({ length: 13 }, (_, i) => somarMeses(competenciaAtual(), i - 12)).reverse();
   protected readonly dinheiro = formatarDinheiro;
   protected readonly data = formatarData;
   protected readonly rotuloMes = formatarCompetencia;
+  protected readonly nomeMes = nomeDoMes;
 
   protected readonly dados = signal<Pagina<Lancamento> | null>(null);
   protected readonly pagina = signal(0);
@@ -524,7 +543,7 @@ export class Cobrancas implements OnInit {
   protected readonly erroDialogo = signal<string | null>(null);
   protected readonly executando = signal(false);
 
-  protected readonly mesGeracao = signal(competenciaAtual());
+  protected readonly mesGeracao = signal(mesQueTerminou());
   protected readonly previa = signal<PreviaMensalidades | null>(null);
   protected readonly carregandoPrevia = signal(false);
   protected readonly associados = signal<AssociadoResumo[]>([]);
@@ -539,7 +558,10 @@ export class Cobrancas implements OnInit {
   protected readonly erroBaixa = signal<{ data?: string }>({});
   protected readonly motivoTexto = signal('');
 
-  protected readonly textoGerar = computed(() => 'Escolha o mês. Quem já tem a mensalidade desse mês não recebe outra.');
+  protected readonly textoGerar = computed(
+    () =>
+      'Escolha o mês que a feira usou. A mensalidade vence no mês seguinte. Quem já tem a mensalidade desse mês não recebe outra.',
+  );
 
   ngOnInit(): void {
     const id = Number(this.associadoIdEntrada());
@@ -622,7 +644,7 @@ export class Cobrancas implements OnInit {
   protected abrirGerar(): void {
     this.abrir({ tipo: 'gerar' });
     this.previa.set(null);
-    this.mesGeracao.set(competenciaAtual());
+    this.mesGeracao.set(mesQueTerminou());
     void this.carregarPrevia();
   }
 
@@ -656,13 +678,15 @@ export class Cobrancas implements OnInit {
     }
     this.executando.set(true);
     this.erroDialogo.set(null);
+    const vencimento = this.previa()?.vencimento;
     try {
       const r: ResultadoGeracao = await firstValueFrom(this.api.gerarMensalidades(this.mesGeracao()));
       this.dialogo.set(null);
       this.aviso.set(
         r.criadas === 0
           ? 'Nenhuma mensalidade nova: todos já tinham a deste mês ou não entram na geração.'
-          : `${r.criadas} ${r.criadas === 1 ? 'mensalidade criada' : 'mensalidades criadas'} para ${formatarCompetencia(this.mesGeracao())}.`,
+          : `${r.criadas} ${r.criadas === 1 ? 'mensalidade criada' : 'mensalidades criadas'}: Mensalidade ${formatarCompetencia(this.mesGeracao())}` +
+              (vencimento ? `, vence em ${formatarData(vencimento)}.` : '.'),
       );
       this.carregar(0);
     } catch (e) {

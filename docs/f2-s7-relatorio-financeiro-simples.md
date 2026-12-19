@@ -90,6 +90,8 @@ Para a competência `AAAA-MM`:
 
 A mensalidade sempre vence dentro da própria competência (`GeracaoMensalidades`: dia 1 a 28 do mês), então a regra é a mesma que "tudo que vence no mês", escrita de um jeito que não depende disso.
 
+**Nota de 19/12/2026 (docs/plano-cobranca-pos-paga.md, seção 4):** a mensalidade agora vence no mês seguinte (dezembro vence em janeiro). O relatório continua pela competência (P-3): o que entra em janeiro pela mensalidade de dezembro aparece no relatório de dezembro, que só fica completo depois do vencimento em janeiro. Exemplo: 3 feirantes de R$ 162,50 em dezembro, dois pagam em 08/01. Olhado em 20/12: previsto R$ 487,50, recebido R$ 0,00, em aberto R$ 487,50, vencido R$ 0,00. Olhado em 15/01: recebido R$ 325,00, em aberto e vencido R$ 162,50. As taxas continuam pelo mês do vencimento.
+
 ### 4.2 Totais
 Uma consulta agrupada por estado, forma de pagamento e "vencido" (em aberto com vencimento antes de hoje, na data da feira, como em `Vencimento`). Em Java:
 

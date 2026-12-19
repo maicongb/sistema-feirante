@@ -86,7 +86,8 @@ async function computador(browser: Browser): Promise<BrowserContext> {
 
 /** Espera a tela assentar (rede parada, fontes e imagens carregadas) antes do print. */
 async function assentar(page: Page): Promise<void> {
-  await page.waitForLoadState('networkidle');
+  // A vitrine e as telas do feirante ficam com uma conexão aberta para as mudanças ao vivo: a rede nunca fica parada.
+  await page.waitForLoadState('networkidle', { timeout: 3_000 }).catch(() => undefined);
   await page.evaluate(async () => {
     await document.fonts.ready;
     await Promise.all(
@@ -204,7 +205,7 @@ test('feirante (celular)', async ({ browser }) => {
   await page.goto('/mensalidades');
   await print(page, 'feirante-mensalidades', 1500);
   await page.getByText('Como a conta foi feita').first().click();
-  const cobranca = page.locator('li, article').filter({ hasText: `Mensalidade ${dados.competenciaAtual.slice(5)}/` }).first();
+  const cobranca = page.locator('li, article').filter({ hasText: `Mensalidade ${dados.mesPassado.slice(5)}/` }).first();
   await printDe(cobranca, 'feirante-mensalidade-conta');
 
   // Sem conexão: a troca de disponibilidade fica "Pendente de envio" e aparece em Pendências.
@@ -318,12 +319,16 @@ test('diretoria (computador)', async ({ browser }) => {
   await dialogo.getByRole('button', { name: /Cancelar|Voltar|Fechar/ }).first().click();
 
   await page.getByRole('button', { name: 'Gerar mensalidades' }).click();
-  await page.getByLabel('Mês das mensalidades').selectOption(dados.competenciaProxima);
-  await expect(page.getByRole('dialog').getByRole('status')).toBeVisible();
+  // O mês atual ainda não terminou: o print mostra o vencimento no mês seguinte e o aviso.
+  await page.getByLabel('Mês das mensalidades').selectOption(dados.competenciaAtual);
+  await expect(page.getByRole('dialog').getByRole('status').first()).toContainText('vence em');
+  await expect(page.getByRole('dialog').getByText('ainda não terminou')).toBeVisible();
   await printDe(page.getByRole('dialog'), 'diretoria-gerar-mensalidades');
   await page.getByRole('dialog').getByRole('button', { name: /Cancelar|Voltar|Fechar/ }).first().click();
 
   await page.goto('/diretoria/cobranca/resumo');
+  await page.getByLabel('Mês').selectOption(dados.mesPassado);
+  await assentar(page);
   await print(page, 'diretoria-resumo-do-mes', 1400);
 
   await page.goto('/diretoria/comunicados');

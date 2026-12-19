@@ -36,7 +36,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Geração mensal (US-13, RN-MEN-03). Idempotente: o índice único parcial do banco decide quem já tem a
+ * Geração mensal (US-13, RN-MEN-01, RN-MEN-03). A mensalidade do mês vence no mês seguinte (plano-cobranca-pos-paga).
+ * Idempotente: o índice único parcial do banco decide quem já tem a
  * mensalidade da competência, mesmo com duas gerações ao mesmo tempo. O valor sai gravado no lançamento (P-4). Com a
  * regra por dia (FI-S5) o valor é a soma das datas de feira do mês, e a conta detalhada fica em {@code lancamento_item}.
  */
@@ -66,7 +67,8 @@ public class GeracaoMensalidades {
     }
 
     public record Previa(String competencia, LocalDate vencimento, int associadosAbrangidos, BigDecimal valorTotal,
-            int jaGeradas, List<PorMotivo> ignoradasPorMotivo, boolean vencimentoJaPassou, String regra) {
+            int jaGeradas, List<PorMotivo> ignoradasPorMotivo, boolean vencimentoJaPassou, String regra,
+            boolean mesAindaNaoTerminou) {
     }
 
     public record Resultado(int criadas, int ignoradas, List<PorMotivo> ignoradasPorMotivo) {
@@ -85,9 +87,12 @@ public class GeracaoMensalidades {
         Plano plano = planejar(competencia);
         BigDecimal total = plano.gerar().stream().map(AGerar::valor).reduce(BigDecimal.ZERO.setScale(2),
                 BigDecimal::add);
+        LocalDate hoje = LocalDate.now(relogio);
         return new Previa(plano.mes().toString(), plano.vencimento(), plano.gerar().size(), total,
                 plano.ignoradas().getOrDefault(MotivoIgnorada.JA_GERADA, 0), lista(plano.ignoradas()),
-                plano.vencimento().isBefore(LocalDate.now(relogio)), plano.regra().name());
+                plano.vencimento().isBefore(hoje), plano.regra().name(),
+                // PP-2: o recomendado é gerar depois que o mês termina; gerar o mês atual continua possível.
+                plano.mes().equals(YearMonth.from(hoje)));
     }
 
     @Transactional
@@ -141,11 +146,12 @@ public class GeracaoMensalidades {
     }
 
     private Plano planejar(String competencia) {
-        YearMonth mes = Competencia.ler(competencia, LocalDate.now(relogio));
+        YearMonth mes = Competencia.lerParaGerar(competencia, LocalDate.now(relogio));
         Configuracao cfg = configuracao.atual();
         exigirConfiguracao(cfg);
         Regra regra = cfg.regraCobranca();
-        LocalDate vencimento = mes.atDay(cfg.diaVencimento());
+        // Usa primeiro, paga depois (PP-1): vence no dia configurado do mês seguinte.
+        LocalDate vencimento = Competencia.vencimento(mes, cfg.diaVencimento());
         Set<Long> jaTem = jdbc.sql("""
                 SELECT associado_id FROM lancamento
                 WHERE tipo = 'MENSALIDADE' AND competencia = :competencia AND estado <> 'CANCELADO'

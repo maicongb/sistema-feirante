@@ -19,12 +19,21 @@ import {
  * associado do teste (a mensalidade dele, o valor dele), nunca totais da feira.
  */
 
-/** Mês de dez meses atrás, "AAAA-MM": dentro da faixa permitida e longe do mês corrente (já nasce vencido). */
-function competenciaDistante(): { iso: string; rotulo: string } {
+/**
+ * Mês de dez meses atrás, "AAAA-MM": dentro da faixa permitida e longe do mês corrente (já nasce vencido).
+ * `mesDoVencimento` é o mês seguinte ("MM/AAAA"): a mensalidade vence no mês seguinte ao do uso.
+ */
+function competenciaDistante(): { iso: string; rotulo: string; mesDoVencimento: string } {
   const hoje = new Date();
   const d = new Date(hoje.getFullYear(), hoje.getMonth() - 10, 1);
+  const seguinte = new Date(d.getFullYear(), d.getMonth() + 1, 1);
   const mes = String(d.getMonth() + 1).padStart(2, '0');
-  return { iso: `${d.getFullYear()}-${mes}`, rotulo: `${mes}/${d.getFullYear()}` };
+  const mesSeguinte = String(seguinte.getMonth() + 1).padStart(2, '0');
+  return {
+    iso: `${d.getFullYear()}-${mes}`,
+    rotulo: `${mes}/${d.getFullYear()}`,
+    mesDoVencimento: `${mesSeguinte}/${seguinte.getFullYear()}`,
+  };
 }
 
 /**
@@ -91,7 +100,7 @@ test.describe('Cobrança da Diretoria (US-11, US-13, US-14, US-15)', () => {
     // Configuração (T-A8): valor, dia e Pix; sem valor e dia a geração é bloqueada.
     await page.goto('/diretoria/cobranca/configuracao');
     await page.getByLabel('Valor padrão por box (R$)').fill('100,00');
-    await page.getByLabel('Dia do vencimento (1 a 28)').fill('10');
+    await page.getByLabel('Dia do vencimento, no mês seguinte (1 a 28)').fill('10');
     await page.getByLabel('Chave Pix da associação').fill('pix-e2e@associacao.test');
     // F2-S8: nome e cidade ligam o Pix com valor (os mesmos valores dos outros testes, que rodam em paralelo).
     await page.getByLabel('Nome do recebedor (como no banco)').fill(PIX_NOME_RECEBEDOR);
@@ -106,7 +115,7 @@ test.describe('Cobrança da Diretoria (US-11, US-13, US-14, US-15)', () => {
     await expect(page.getByText('Pix com valor: Ligado. A chave vai no código como e-mail: pix-e2e@associacao.test.')).toBeVisible();
     await page.reload();
     await expect(page.getByLabel('Valor padrão por box (R$)')).toHaveValue('100,00');
-    await expect(page.getByLabel('Dia do vencimento (1 a 28)')).toHaveValue('10');
+    await expect(page.getByLabel('Dia do vencimento, no mês seguinte (1 a 28)')).toHaveValue('10');
     await expect(page.getByLabel('Chave Pix da associação')).toHaveValue('pix-e2e@associacao.test');
     await expect(page.getByLabel('Nome do recebedor (como no banco)')).toHaveValue(PIX_NOME_RECEBEDOR);
     await expect(page.getByLabel('Cidade do recebedor')).toHaveValue(PIX_CIDADE);
@@ -125,6 +134,9 @@ test.describe('Cobrança da Diretoria (US-11, US-13, US-14, US-15)', () => {
     await expect(page.getByText('Nenhum lançamento neste filtro')).toBeVisible();
     const previa = await gerarMes(page, mes.rotulo);
     expect(previa).toMatch(/associados? v(ão|ai) receber/);
+    // Usa primeiro, paga depois: a prévia diz o mês e o vencimento, que cai no mês seguinte.
+    expect(previa).toContain(`Mensalidade ${mes.rotulo}, vence em `);
+    expect(previa).toMatch(new RegExp(`vence em \\d{2}/${mes.mesDoVencimento.replace('/', '\\/')}\\.`));
     const mensalidade = page.getByRole('listitem').filter({ hasText: `Mensalidade ${mes.rotulo}` });
     await expect(mensalidade).toHaveCount(1);
     await expect(mensalidade).toContainText('R$ 150,00');

@@ -68,11 +68,13 @@ class GatilhosDeReavaliacaoIT extends InadimplenciaBase {
         configurar("100.00", 10);
         long maria = associadoComBoxes("Maria", TEL, "A1");
 
-        gerar(YearMonth.now(FUSO).plusMonths(1).toString()).andExpect(status().isOk())
+        // O mês atual vence no mês que vem: ninguém fica inadimplente.
+        gerar(YearMonth.now(FUSO).toString()).andExpect(status().isOk())
                 .andExpect(jsonPath("$.criadas").value(1));
         assertThat(statusDe(maria)).isEqualTo("ativo");
 
-        gerar(YearMonth.now(FUSO).minusMonths(1).toString()).andExpect(status().isOk())
+        // Dois meses atrás venceu no mês passado.
+        gerar(YearMonth.now(FUSO).minusMonths(2).toString()).andExpect(status().isOk())
                 .andExpect(jsonPath("$.criadas").value(1));
         assertThat(statusDe(maria)).isEqualTo("inadimplente");
     }
@@ -81,9 +83,9 @@ class GatilhosDeReavaliacaoIT extends InadimplenciaBase {
     void previaAvisaQuandoOVencimentoJaPassou() throws Exception {
         configurar("100.00", 10);
         associadoComBoxes("Maria", TEL, "A1");
-        buscar(ADMIN + "/mensalidades/previa?competencia=" + YearMonth.now(FUSO).minusMonths(1),
+        buscar(ADMIN + "/mensalidades/previa?competencia=" + YearMonth.now(FUSO).minusMonths(2),
                 tokenDiretoria()).andExpect(jsonPath("$.vencimentoJaPassou").value(true));
-        buscar(ADMIN + "/mensalidades/previa?competencia=" + YearMonth.now(FUSO).plusMonths(1),
+        buscar(ADMIN + "/mensalidades/previa?competencia=" + YearMonth.now(FUSO),
                 tokenDiretoria()).andExpect(jsonPath("$.vencimentoJaPassou").value(false));
     }
 

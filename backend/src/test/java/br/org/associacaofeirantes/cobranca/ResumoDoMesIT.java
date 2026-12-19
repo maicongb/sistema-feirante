@@ -20,8 +20,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * F2-S7, US-50 e US-51: resumo do mês e planilha com dados conhecidos. O mês é o anterior ao de hoje, então toda
- * cobrança em aberto dele já venceu.
+ * F2-S7, US-50 e US-51: resumo do mês e planilha com dados conhecidos. O mês é o de dois meses atrás: a mensalidade
+ * dele venceu no mês passado (usa primeiro, paga depois), então toda cobrança em aberto dele já venceu.
  */
 class ResumoDoMesIT extends CobrancaBase {
 
@@ -40,7 +40,7 @@ class ResumoDoMesIT extends CobrancaBase {
 
     @BeforeEach
     void dadosConhecidos() throws Exception {
-        mes = YearMonth.now(FUSO).minusMonths(1);
+        mes = YearMonth.now(FUSO).minusMonths(2);
         configurar("100.00", 10);
         ana = associadoComBoxes("Ana Lima", "11987650001", "A1");
         bruno = associadoComBoxes("Bruno Reis", "11987650002", "B1", "B2");
@@ -51,7 +51,7 @@ class ResumoDoMesIT extends CobrancaBase {
         mensalidadeDoBruno = lancamentoDe(bruno);
         mensalidadeDaCelia = lancamentoDe(celia);
         taxaDoAlvaro = avulsa(alvaro, "30.00", mes.atDay(15));
-        // Fora do mês: taxa que vence daqui a dois meses (ainda não vencida) e taxa paga que venceu no mês anterior.
+        // Fora do mês: taxa que vence no mês que vem (ainda não vencida) e taxa paga que venceu no mês anterior.
         avulsa(ana, "25.50", mes.plusMonths(3).atDay(5));
         long taxaDeOutroMes = avulsa(celia, "12.00", mes.minusMonths(1).atDay(20));
         baixar(taxaDeOutroMes, hoje().toString(), "OUTRO").andExpect(status().isOk());
@@ -143,7 +143,7 @@ class ResumoDoMesIT extends CobrancaBase {
         assertThat(linhas[1]).isEqualTo("\"Álvaro Souza\";\"\";\"Taxa\";\"Taxa de limpeza\";\"\";\""
                 + mes.atDay(15).format(BR) + "\";\"30,00\";\"Pago\";\"" + hojeBr + "\";\"Pix\"");
         assertThat(linhas[2]).isEqualTo("\"Ana Lima\";\"A1\";\"Mensalidade\";\"Mensalidade " + competencia + "\";\""
-                + competencia + "\";\"" + mes.atDay(10).format(BR) + "\";\"100,00\";\"Pago\";\"" + hojeBr
+                + competencia + "\";\"" + mes.plusMonths(1).atDay(10).format(BR) + "\";\"100,00\";\"Pago\";\"" + hojeBr
                 + "\";\"Pix\"");
         assertThat(linhas[3]).startsWith("\"Bruno Reis\";\"B1, B2\";\"Mensalidade\";")
                 .endsWith("\"200,00\";\"Vencido\";\"\";\"\"");

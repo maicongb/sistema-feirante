@@ -45,8 +45,10 @@ export interface DadosDeExemplo {
   reservaPendente: string;
   reservaConfirmada: string;
   lugares: Record<string, number>;
+  /** Mês que terminou: as mensalidades dele vencem neste mês (usa primeiro, paga depois). */
+  mesPassado: string;
+  /** Mês atual, ainda sem mensalidade: o print da geração mostra o aviso de mês não terminado. */
   competenciaAtual: string;
-  competenciaProxima: string;
 }
 
 const iso = (d: Date): string =>
@@ -211,10 +213,12 @@ export async function criarDadosDeExemplo(
   );
 
   const hoje = new Date();
+  // Usa primeiro, paga depois: a mensalidade de um mês vence no mês seguinte e é gerada depois que o mês termina.
+  const inicioMesRetrasado = new Date(hoje.getFullYear(), hoje.getMonth() - 2, 1, 12);
+  const mesRetrasado = competencia(inicioMesRetrasado);
   const inicioMesPassado = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1, 12);
   const mesPassado = competencia(inicioMesPassado);
   const competenciaAtual = competencia(hoje);
-  const competenciaProxima = competencia(new Date(hoje.getFullYear(), hoje.getMonth() + 1, 1, 12));
   const categorias = (await ok(await api.get('/api/v1/public/categorias'), 'categorias')) as {
     id: number;
     nome: string;
@@ -328,7 +332,7 @@ export async function criarDadosDeExemplo(
       await ok(
         await api.post(`/api/v1/admin/associados/${a.id}/participacoes`, {
           headers: auth(t),
-          data: { diaSemana: dia, inicio: iso(inicioMesPassado) },
+          data: { diaSemana: dia, inicio: iso(inicioMesRetrasado) },
         }),
         `dia ${dia} de ${p.nome}`,
       );
@@ -445,9 +449,9 @@ export async function criarDadosDeExemplo(
     'data sem ir',
   );
 
-  // Mensalidades do mês passado (todas pagas, menos a do Carlos) e do mês atual.
+  // Mensalidades do mês retrasado (pagas no mês passado, menos a do Carlos) e do mês passado (vencem neste mês).
+  await ok(await api.post('/api/v1/admin/mensalidades/geracao', { headers: auth(t), data: { competencia: mesRetrasado } }), 'gerar mês retrasado');
   await ok(await api.post('/api/v1/admin/mensalidades/geracao', { headers: auth(t), data: { competencia: mesPassado } }), 'gerar mês passado');
-  await ok(await api.post('/api/v1/admin/mensalidades/geracao', { headers: auth(t), data: { competencia: competenciaAtual } }), 'gerar mês atual');
   const lancamentos = (
     (await ok(await api.get('/api/v1/admin/lancamentos?size=50', { headers: auth(t) }), 'lançamentos')) as {
       content: { id: number; associadoId?: number; associado?: { id: number }; competencia?: string; associadoNome?: string }[];
@@ -459,19 +463,19 @@ export async function criarDadosDeExemplo(
   const formas = ['PIX', 'PIX', 'DINHEIRO', 'PIX', 'PIX'];
   let k = 0;
   for (const l of lancamentos) {
-    if (daCompetencia(l) === mesPassado && doAssociado(l) !== carlos.id) {
+    if (daCompetencia(l) === mesRetrasado && doAssociado(l) !== carlos.id) {
       await ok(
         await api.post(`/api/v1/admin/lancamentos/${l['id']}/baixa`, {
           headers: auth(t),
           data: { dataPagamento: iso(new Date(inicioMesPassado.getFullYear(), inicioMesPassado.getMonth(), 12, 12)), forma: formas[k++ % formas.length] },
         }),
-        'baixa do mês passado',
+        'baixa do mês retrasado',
       );
     }
   }
-  // Mês atual: Pedro e Rosa já pagaram; a Maria informou e mandou o comprovante.
+  // Mês passado (vence neste mês): Pedro e Rosa já pagaram; a Maria informou e mandou o comprovante.
   for (const l of lancamentos) {
-    if (daCompetencia(l) !== competenciaAtual) continue;
+    if (daCompetencia(l) !== mesPassado) continue;
     const quem = doAssociado(l);
     if (quem === pedro.id || quem === feirantes['Rosa'].id) {
       await ok(
@@ -479,7 +483,7 @@ export async function criarDadosDeExemplo(
           headers: auth(t),
           data: { dataPagamento: iso(new Date(hoje.getFullYear(), hoje.getMonth(), Math.min(hoje.getDate(), 5), 12)), forma: 'PIX' },
         }),
-        'baixa do mês atual',
+        'baixa do mês passado',
       );
     }
     if (quem === maria.id) {
@@ -580,5 +584,5 @@ export async function criarDadosDeExemplo(
   const confirmada = lista.find((r) => r.codigo === reservaConfirmada)!;
   await ok(await api.post(`/api/v1/feirante/reservas/${confirmada.id}/confirmacao`, { headers: auth(maria.token) }), 'confirmar');
 
-  return { maria, pedro, francisco: feirantes['Francisco'], reservaPendente, reservaConfirmada, lugares, competenciaAtual, competenciaProxima };
+  return { maria, pedro, francisco: feirantes['Francisco'], reservaPendente, reservaConfirmada, lugares, mesPassado, competenciaAtual };
 }

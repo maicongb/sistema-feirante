@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { botaoPorTexto, campoPorRotulo, digitar, estabilizar, texto } from '../../../testing/ajudas';
+import { competenciaAtual, somarMeses } from '../../shared/util/data';
 import { Cobrancas } from './cobranca/cobrancas';
 import { ConfiguracaoCobrancaTela } from './cobranca/configuracao-cobranca';
 
@@ -45,7 +46,9 @@ describe('T-A8 configuração de cobrança (S6)', () => {
     const backend = preparar();
     const { el } = await abrir(backend);
     expect(campoPorRotulo(el, 'Valor padrão por box (R$)').value).toBe('');
-    expect(campoPorRotulo(el, 'Dia do vencimento (1 a 28)').value).toBe('');
+    expect(campoPorRotulo(el, 'Dia do vencimento, no mês seguinte (1 a 28)').value).toBe('');
+    // Cobrança pós-paga (PP-5): a dica diz o efeito do dia.
+    expect(texto(el)).toContain('Com 10, a mensalidade de dezembro vence em 10 de janeiro.');
     expect(campoPorRotulo(el, 'Tolerância em dias').value).toBe('15');
     expect(campoPorRotulo(el, 'Limite de reservas pendentes por telefone e banca').value).toBe('3');
   });
@@ -54,7 +57,7 @@ describe('T-A8 configuração de cobrança (S6)', () => {
     const backend = preparar();
     const { fixture, el } = await abrir(backend);
     digitar(el, 'Valor padrão por box (R$)', '1.234,50');
-    digitar(el, 'Dia do vencimento (1 a 28)', '10');
+    digitar(el, 'Dia do vencimento, no mês seguinte (1 a 28)', '10');
     digitar(el, 'Chave Pix da associação', ' associacao@exemplo.org ');
     await estabilizar(fixture);
     digitar(el, 'Sua senha, para confirmar', 'senha da diretoria');
@@ -158,7 +161,7 @@ describe('T-A8 configuração de cobrança (S6)', () => {
     const backend = preparar();
     const { fixture, el } = await abrir(backend);
     digitar(el, 'Valor padrão por box (R$)', '0');
-    digitar(el, 'Dia do vencimento (1 a 28)', '29');
+    digitar(el, 'Dia do vencimento, no mês seguinte (1 a 28)', '29');
     digitar(el, 'Tolerância em dias', '91');
     submeter(el);
     await rodar(fixture);
@@ -339,18 +342,28 @@ describe('T-A9 cobranças (S6)', () => {
     botaoPorTexto(el, 'Gerar mensalidades').click();
     await estabilizar(fixture);
     const previa = backend.expectOne((r) => r.url === `${ADMIN}/mensalidades/previa`);
+    // Cobrança pós-paga (PP-2): o diálogo abre no mês que já terminou e não oferece o mês que vem.
+    expect(previa.request.params.get('competencia')).toBe(somarMeses(competenciaAtual(), -1));
+    const opcoes = Array.from(el.querySelectorAll<HTMLOptionElement>('#mes-geracao option')).map((o) => o.value);
+    expect(opcoes.length).toBe(13);
+    expect(opcoes[0]).toBe(competenciaAtual());
+    expect(opcoes).not.toContain(somarMeses(competenciaAtual(), 1));
     previa.flush({
       competencia: '2026-12',
-      vencimento: '2026-12-10',
+      vencimento: '2027-01-10',
       associadosAbrangidos: 2,
       valorTotal: 300,
       jaGeradas: 1,
       ignoradasPorMotivo: [{ motivo: 'SUSPENSO', quantidade: 1 }],
+      vencimentoJaPassou: false,
+      mesAindaNaoTerminou: false,
     });
     await rodar(fixture);
+    expect(texto(el)).toContain('Mensalidade 12/2026, vence em 10/01/2027.');
     expect(texto(el)).toContain('2 associados vão receber');
     expect(texto(el)).toContain('R$ 300,00');
-    expect(texto(el)).toContain('1 suspensos');
+    expect(texto(el)).toContain('1 suspensos: não recebem agora. Se algum usou a feira no mês, lance uma taxa.');
+    expect(texto(el)).not.toContain('ainda não terminou');
     backend.expectNone(`${ADMIN}/mensalidades/geracao`);
 
     const confirmar = Array.from(el.querySelectorAll<HTMLButtonElement>('.dialogo button')).find((b) =>
@@ -365,6 +378,28 @@ describe('T-A9 cobranças (S6)', () => {
     backend.expectOne((r) => r.url === `${ADMIN}/lancamentos`).flush(pagina([]));
     await rodar(fixture);
     expect(texto(el)).toContain('2 mensalidades criadas');
+    expect(texto(el)).toContain('vence em 10/01/2027.');
+  });
+
+  it('cobrança pós-paga: gerar o mês atual avisa que ele ainda não terminou', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    botaoPorTexto(el, 'Gerar mensalidades').click();
+    await estabilizar(fixture);
+    backend.expectOne((r) => r.url === `${ADMIN}/mensalidades/previa`).flush({
+      competencia: '2026-12',
+      vencimento: '2027-01-10',
+      associadosAbrangidos: 1,
+      valorTotal: 120,
+      jaGeradas: 0,
+      ignoradasPorMotivo: [],
+      vencimentoJaPassou: false,
+      mesAindaNaoTerminou: true,
+    });
+    await rodar(fixture);
+    expect(texto(el)).toContain(
+      'Dezembro ainda não terminou. Feira cancelada ou dia mudado depois de gerar não muda a mensalidade.',
+    );
   });
 
   it('FI-S5: a prévia diz a regra e quem fica sem feira no mês; o lançamento mostra como a conta foi feita', async () => {

@@ -63,6 +63,25 @@ class CalculoMensalidadeTest {
         assertThatThrownBy(() -> Competencia.ler(null, hoje)).isInstanceOf(NegocioException.class);
     }
 
+    /** PP-2: a geração vai de 12 meses atrás até o mês atual; o mês que vem ainda não foi usado. */
+    @Test
+    void geracaoAceitaDe12MesesAtrasAteOMesAtual() {
+        LocalDate hoje = LocalDate.of(2026, 12, 19);
+        assertThat(Competencia.lerParaGerar("2026-12", hoje)).isEqualTo(YearMonth.of(2026, 12));
+        assertThat(Competencia.lerParaGerar("2025-12", hoje)).isEqualTo(YearMonth.of(2025, 12));
+        assertThatThrownBy(() -> Competencia.lerParaGerar("2027-01", hoje)).isInstanceOf(NegocioException.class);
+        assertThatThrownBy(() -> Competencia.lerParaGerar("2025-11", hoje)).isInstanceOf(NegocioException.class);
+    }
+
+    /** PP-1: a mensalidade do mês vence no dia configurado do mês seguinte, inclusive na virada do ano. */
+    @Test
+    void vencimentoEhNoMesSeguinte() {
+        assertThat(Competencia.vencimento(YearMonth.of(2026, 12), 10)).isEqualTo(LocalDate.of(2027, 1, 10));
+        assertThat(Competencia.vencimento(YearMonth.of(2026, 11), 10)).isEqualTo(LocalDate.of(2026, 12, 10));
+        assertThat(Competencia.vencimento(YearMonth.of(2027, 1), 28)).isEqualTo(LocalDate.of(2027, 2, 28));
+        assertThat(Competencia.vencimento(YearMonth.of(2027, 1), 1)).isEqualTo(LocalDate.of(2027, 2, 1));
+    }
+
     @Test
     void vencidoSoNoDiaSeguinteEsoSeEmAberto() {
         LocalDate venc = LocalDate.of(2026, 12, 10);

@@ -35,8 +35,9 @@ class GeracaoMensalidadesIT extends CobrancaBase {
         assertThat(valor(maria)).isEqualByComparingTo("150.25");
         assertThat(valor(jose)).isEqualByComparingTo("100.00");
         YearMonth mes = YearMonth.now(FUSO);
+        // Usa primeiro, paga depois: a mensalidade do mês vence no dia configurado do mês seguinte.
         assertThat(jdbc.queryForObject("SELECT vencimento FROM lancamento WHERE associado_id = ?", LocalDate.class,
-                maria)).isEqualTo(mes.atDay(10));
+                maria)).isEqualTo(mes.plusMonths(1).atDay(10));
         assertThat(jdbc.queryForObject("SELECT competencia FROM lancamento WHERE associado_id = ?", LocalDate.class,
                 maria)).isEqualTo(mes.atDay(1));
         assertThat(jdbc.queryForObject("SELECT descricao FROM lancamento WHERE associado_id = ?", String.class,
@@ -113,16 +114,18 @@ class GeracaoMensalidadesIT extends CobrancaBase {
     void competenciaForaDaFaixaOuInvalidaEhRecusada() throws Exception {
         configurar("100.00", 10);
         YearMonth atual = YearMonth.now(FUSO);
-        gerar(atual.plusMonths(2).toString()).andExpect(status().isBadRequest())
+        // PP-2: o mês que vem ainda não foi usado, então não se gera.
+        gerar(atual.plusMonths(1).toString()).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campos.competencia").exists());
+        gerar(atual.plusMonths(2).toString()).andExpect(status().isBadRequest());
         gerar(atual.minusMonths(13).toString()).andExpect(status().isBadRequest());
         gerar("dezembro").andExpect(status().isBadRequest());
         postar(ADMIN + "/mensalidades/geracao", tokenDiretoria(), "{}").andExpect(status().isBadRequest());
-        gerar(atual.plusMonths(1).toString()).andExpect(status().isOk());
+        gerar(atual.toString()).andExpect(status().isOk());
         gerar(atual.minusMonths(12).toString()).andExpect(status().isOk());
     }
 
-    /** Q-5: mês passado cria lançamentos já vencidos. */
+    /** Q-5: mês de dois meses atrás (vencido no mês passado) cria lançamentos já vencidos. */
     @Test
     void competenciaPassadaCriaLancamentosJaVencidos() throws Exception {
         configurar("100.00", 10);
@@ -144,7 +147,9 @@ class GeracaoMensalidadesIT extends CobrancaBase {
                 .andExpect(jsonPath("$.associadosAbrangidos").value(2))
                 .andExpect(jsonPath("$.valorTotal").value(300.0))
                 .andExpect(jsonPath("$.jaGeradas").value(0))
-                .andExpect(jsonPath("$.vencimento").value(YearMonth.now(FUSO).atDay(12).toString()))
+                .andExpect(jsonPath("$.vencimento").value(YearMonth.now(FUSO).plusMonths(1).atDay(12).toString()))
+                .andExpect(jsonPath("$.vencimentoJaPassou").value(false))
+                .andExpect(jsonPath("$.mesAindaNaoTerminou").value(true))
                 .andExpect(jsonPath("$.ignoradasPorMotivo[0].motivo").value("SUSPENSO"));
         assertThat(contar("lancamento")).isZero();
         assertThat(contar("auditoria WHERE acao = 'MENSALIDADES_GERADAS'")).isZero();

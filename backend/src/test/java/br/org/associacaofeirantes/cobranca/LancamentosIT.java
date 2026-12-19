@@ -58,9 +58,10 @@ class LancamentosIT extends CobrancaBase {
         configurar("100.00", 10);
         long maria = associadoComBoxes("Maria", "11987654321", "A1");
         long jose = associadoComBoxes("José", "11987654322", "B1");
-        String proxima = YearMonth.now(FUSO).plusMonths(1).toString();
-        gerar(proxima);
-        long futura = avulsa(maria, "10", hoje().plusDays(30));
+        // A mensalidade do mês atual vence no dia 10 do mês que vem (usa primeiro, paga depois).
+        String atual = YearMonth.now(FUSO).toString();
+        gerar(atual);
+        long futura = avulsa(maria, "10", hoje().plusDays(60));
         long vencida = avulsa(maria, "20", hoje().minusDays(3));
         long paga = avulsa(jose, "30", hoje().minusDays(10));
         baixar(paga, hoje().toString(), "PIX").andExpect(status().isOk());
@@ -75,10 +76,10 @@ class LancamentosIT extends CobrancaBase {
                 .andExpect(jsonPath("$.content[0].id").value(paga));
         buscar(URL + "?estado=EM_ABERTO", tokenDiretoria()).andExpect(jsonPath("$.totalElements").value(4));
         buscar(URL + "?estado=CANCELADO", tokenDiretoria()).andExpect(jsonPath("$.totalElements").value(0));
-        buscar(URL + "?competencia=" + proxima, tokenDiretoria())
+        buscar(URL + "?competencia=" + atual, tokenDiretoria())
                 .andExpect(jsonPath("$.totalElements").value(2))
                 .andExpect(jsonPath("$.content[0].tipo").value("MENSALIDADE"))
-                .andExpect(jsonPath("$.content[0].competencia").value(proxima));
+                .andExpect(jsonPath("$.content[0].competencia").value(atual));
         buscar(URL + "?size=2&page=1", tokenDiretoria()).andExpect(jsonPath("$.content.length()").value(2))
                 .andExpect(jsonPath("$.totalElements").value(5)).andExpect(jsonPath("$.page").value(1));
         buscar(URL + "?estado=XX", tokenDiretoria()).andExpect(status().isBadRequest());

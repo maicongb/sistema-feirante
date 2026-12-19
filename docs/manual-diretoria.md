@@ -1,6 +1,6 @@
 # Manual da Diretoria (piloto)
 
-Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.20 (cartaz com uma folha por lugar; imprimir os cartazes de uma feira e o de um feirante que pedir, seções 7 e 15). Versão 1.19 (preço em número e soma da reserva, seção 4). Versão 1.18 (Pix da banca: o cliente paga a reserva direto na conta do feirante, seção 4). Versão 1.17 (segurança: senha para mudar o Pix e o WhatsApp e aviso de 7 dias, seção 4; senha errada muitas vezes, seção 6; quem sai da associação e celular perdido, seção 19). Versão 1.16 (mensalidade por dia no valor exato, sem arredondar: R$ 162,50 em mês de 5 quintas, seção 18). Versão 1.15 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.14 (feira itinerante completa: o lugar de cada box no cartaz, seção 7). Versão 1.13: FI-S5, cobrança por dia de feira e conta detalhada, seção 18. Versão 1.12: FI-S4, vitrine e reservas por dia, com o lugar, seção 17. Versão 1.11: FI-S3, dias na feira de cada associado e datas sem ir, seção 16. Versão 1.10: FI-S2, setores e boxes de cada lugar, seção 15. Versão 1.9: FI-S1, feira itinerante: lugares da feira e mudanças por data, seção 14. Versão 1.8: F2-S10, quem leu o comunicado, seção 13. Versão 1.7: F2-S8, Pix com valor, seção 12. Versão 1.6: F2-S7, resumo do mês e planilha, seção 11. Versão 1.5: F2-S6, documentos no mural, seção 10. Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
+Texto para quem usa o sistema no dia a dia. Sem termos técnicos. Versão 1.21 (usa primeiro, paga depois: a mensalidade de um mês vence no mês seguinte; quando gerar, o aviso do mês que ainda não terminou e o resumo do mês, seções 11, 18, 19 e 20). Versão 1.20 (cartaz com uma folha por lugar; imprimir os cartazes de uma feira e o de um feirante que pedir, seções 7 e 15). Versão 1.19 (preço em número e soma da reserva, seção 4). Versão 1.18 (Pix da banca: o cliente paga a reserva direto na conta do feirante, seção 4). Versão 1.17 (segurança: senha para mudar o Pix e o WhatsApp e aviso de 7 dias, seção 4; senha errada muitas vezes, seção 6; quem sai da associação e celular perdido, seção 19). Versão 1.16 (mensalidade por dia no valor exato, sem arredondar: R$ 162,50 em mês de 5 quintas, seção 18). Versão 1.15 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.14 (feira itinerante completa: o lugar de cada box no cartaz, seção 7). Versão 1.13: FI-S5, cobrança por dia de feira e conta detalhada, seção 18. Versão 1.12: FI-S4, vitrine e reservas por dia, com o lugar, seção 17. Versão 1.11: FI-S3, dias na feira de cada associado e datas sem ir, seção 16. Versão 1.10: FI-S2, setores e boxes de cada lugar, seção 15. Versão 1.9: FI-S1, feira itinerante: lugares da feira e mudanças por data, seção 14. Versão 1.8: F2-S10, quem leu o comunicado, seção 13. Versão 1.7: F2-S8, Pix com valor, seção 12. Versão 1.6: F2-S7, resumo do mês e planilha, seção 11. Versão 1.5: F2-S6, documentos no mural, seção 10. Versão 1.4: F2-S5, foto na carteirinha, seção 9. Versão 1.3: F2-S4, comprovante do pagamento, seção 8. Versão 1.2: F2-S1, contas da Diretoria, seção 6; F2-S2, cartazes das bancas, seção 7.
 
 ## 1. Instalar o app no celular
 
@@ -122,9 +122,10 @@ Dá para anexar um PDF a um comunicado, como a ata da assembleia ou o regulament
 Mostra quanto a feira esperava receber num mês, quanto entrou e quanto falta. Sem gráfico e sem contabilidade.
 - Em **Cobrança**, toque em **Resumo do mês**. A tela abre no mês de hoje; para ver outro, escolha em **Mês** (até 12 meses atrás).
 
-  <img src="imagens/guias/diretoria-resumo-do-mes.png" alt="Resumo do mês" width="614" height="753">
+  <img src="imagens/guias/diretoria-resumo-do-mes.png" alt="Resumo do mês" width="614" height="839">
 
 - **O que conta no mês:** as mensalidades daquele mês e as taxas que vencem nele. Um pagamento feito em outro mês conta no mês da cobrança, não no dia em que foi pago.
+- **Mensalidade paga no mês seguinte:** a mensalidade de dezembro vence em janeiro (seção 20), então o que entra em janeiro por ela aparece no resumo de **dezembro**. O resumo de um mês só fica completo depois do vencimento no mês seguinte. Ex.: 3 feirantes de R$ 162,50 em dezembro, dois pagam em 08/01. Em 20/12 o resumo de dezembro mostra previsto R$ 487,50, recebido R$ 0,00 e nada vencido. Em 15/01 mostra recebido R$ 325,00 e R$ 162,50 em aberto e vencido. O resumo de janeiro fica sem mensalidades até você gerar janeiro, no começo de fevereiro.
 - **Previsto** é o recebido mais o em aberto. **Dos quais vencido** é a parte do em aberto que já passou do vencimento, olhando para hoje. **Cancelados** aparecem à parte e não entram no previsto.
 - **Recebido por forma de pagamento** soma as baixas de Pix, dinheiro, boleto e outro. Um estorno tira o valor do recebido e devolve para o em aberto.
 - **Inadimplentes e suspensos (hoje)** mostra quem está assim agora, com o total em aberto de todos os meses. Toque no nome para abrir a ficha. Num mês antigo, a lista continua sendo a de hoje.
@@ -236,7 +237,7 @@ A vitrine e as reservas seguem os dias de cada banca e o lugar de cada data.
 
 A mensalidade pode ser calculada de três jeitos. Escolha em **Cobrança**, **Configuração de cobrança**, em **Como a mensalidade é calculada?**, e toque em **Salvar configuração**. A troca vale para as próximas mensalidades geradas; as já geradas não mudam.
 
-<img src="imagens/guias/diretoria-configuracao-mensalidade.png" alt="Como a mensalidade é calculada" width="336" height="448">
+<img src="imagens/guias/diretoria-configuracao-mensalidade.png" alt="Como a mensalidade é calculada" width="336" height="463">
 
 - **Mensal por box:** como antes. Cada box do associado conta o seu valor (ou o **Valor padrão por box**).
 - **Por dia de feira:** informe o **Valor por feira (R$)**. Cada associado paga as datas do mês em que a banca dele estava marcada (seção 16). Ex.: a Maria vai às quintas; em abril de 2027 são 5 quintas: 5 × R$ 32,50 = R$ 162,50. Em mês de 4 quintas, R$ 130,00. O valor é cobrado exato, com os centavos.
@@ -244,18 +245,35 @@ A mensalidade pode ser calculada de três jeitos. Escolha em **Cobrança**, **Co
 - **Mais de um lugar:** quem vai a mais de um lugar recebe uma mensalidade só no mês, com a soma de todos os lugares. A conta mostra uma linha para cada lugar.
 - **O que conta:** feira cancelada não conta. "Não vai nesta data" conta (a falta é paga). Quem começou ou parou no meio do mês paga só as datas em que estava marcado. Associado com todos os boxes em zero continua isento.
 - **Quem fica de fora:** associado sem nenhuma data marcada no mês não recebe mensalidade. A prévia mostra quantos ("sem feira no mês").
-- **Gerar:** em **Cobranças**, **Gerar mensalidades**. A prévia diz a regra em uso e o total. Cada mensalidade tem **Como a conta foi feita**, com as datas de cada dia e as feiras canceladas. O feirante vê o mesmo na tela de mensalidades.
+- **Gerar:** em **Cobranças**, **Gerar mensalidades**, depois que o mês termina (seção 20). A prévia diz o vencimento, a regra em uso e o total. Cada mensalidade tem **Como a conta foi feita**, com as datas de cada dia e as feiras canceladas. O feirante vê o mesmo na tela de mensalidades.
 
-  <img src="imagens/guias/diretoria-gerar-mensalidades.png" alt="Gerar mensalidades com a prévia" width="288" height="312">
+  <img src="imagens/guias/diretoria-gerar-mensalidades.png" alt="Gerar mensalidades com a prévia" width="288" height="393">
 
-  <img src="imagens/guias/diretoria-como-a-conta.png" alt="Como a conta foi feita" width="595" height="204">
+  <img src="imagens/guias/diretoria-como-a-conta.png" alt="Como a conta foi feita" width="595" height="185">
 
 - **Cancelou uma data depois de gerar:** ao marcar a data como cancelada em **Lugares**, a mensagem diz quantas mensalidades daquele mês estão em aberto e quais já foram pagas. As em aberto você cancela em **Cobranças** e gera de novo: a nova conta já tira a data. As pagas você acerta com o feirante (por exemplo, com desconto no mês seguinte). Nada muda sozinho.
 - **Mudar dias ou lugares depois de gerar:** vale o mesmo. A mensalidade gerada guarda a conta do dia em que foi gerada.
 
 ## 19. Quem sai da associação e celular perdido
 
-- **Feirante saiu ou foi afastado:** na ficha do associado, em **Acesso ao app**, toque em **Desligar acesso**, escreva o motivo se quiser e confirme. Ele sai do app na hora e não consegue entrar de novo. O associado fica **suspenso**: a banca some da vitrine e a mensalidade deixa de ser gerada. O cadastro e as cobranças ficam guardados, porque o contador pode precisar deles.
+- **Feirante saiu ou foi afastado:** na ficha do associado, em **Acesso ao app**, toque em **Desligar acesso**, escreva o motivo se quiser e confirme. Ele sai do app na hora e não consegue entrar de novo. O associado fica **suspenso**: a banca some da vitrine e a mensalidade deixa de ser gerada. O cadastro e as cobranças ficam guardados, porque o contador pode precisar deles. **Antes de desligar, gere as mensalidades do último mês que ele usou** (seção 20): quem está suspenso no dia da geração fica sem a mensalidade. Se esqueceu, lance uma **Nova taxa** para ele.
 - **Voltou:** toque em **Religar acesso**. Ele entra com o mesmo PIN. O status continua suspenso: quando a banca puder voltar à vitrine, toque em **Reativar associado**.
 - **Pediu para apagar os dados (LGPD):** o sistema ainda não faz isso sozinho. Anote o pedido, desligue o acesso e combine com quem cuida do servidor.
 - **Celular perdido ou roubado:** toque em **Redefinir PIN**. Na próxima vez que o celular perdido falar com o servidor, o app sai sozinho e apaga a banca, as reservas, a cobrança e os comunicados guardados. Sem internet, o app pede para entrar de novo depois de 7 dias.
+
+## 20. Usa primeiro, paga depois: quando gerar e quando vence
+
+A associação cobra depois do uso: o feirante usa a feira em dezembro e paga em janeiro. Por isso a mensalidade de um mês **vence no mês seguinte**, no **Dia do vencimento, no mês seguinte** da **Configuração de cobrança**.
+
+- **Exemplo com o dia 10 e tolerância de 15 dias:** a **Mensalidade 12/2026** vence em **10/01/2027**. Em dezembro ninguém fica inadimplente por ela. Em 11/01, quem não pagou fica inadimplente e recebe o aviso no celular. Em 26/01, quem ainda não pagou tem a banca fora da vitrine (o último dia visível é 25/01). A baixa traz a banca de volta na hora.
+- **Quando gerar:** depois que o mês termina, nos primeiros dias do mês seguinte e antes do vencimento. Com o dia 10, gere dezembro entre 1º e 9 de janeiro. Ao abrir **Gerar mensalidades**, o mês que acabou de terminar já vem escolhido. A prévia mostra **Mensalidade 12/2026, vence em 10/01/2027**.
+- **Gerar o mês atual:** dá para gerar, mas a prévia avisa, por exemplo, **"Dezembro ainda não terminou. Feira cancelada ou dia mudado depois de gerar não muda a mensalidade."** Nesse caso, se cancelar uma data depois, cancele as em aberto e gere de novo (seção 18). O mês que vem não aparece na lista.
+
+  <img src="imagens/guias/diretoria-gerar-mensalidades.png" alt="Gerar mensalidades do mês atual, com o vencimento no mês seguinte e o aviso de mês não terminado" width="288" height="393">
+
+- **Gerou depois do vencimento:** se você gerar dezembro em 15/01, as mensalidades já nascem vencidas e quem não pagou fica inadimplente na hora. A prévia avisa antes.
+- **Gere antes de mudar dias e lugares:** a conta usa os dias de feira, o lugar de costume e os boxes do dia em que você gera. Mudou um dia ou um lugar em janeiro antes de gerar dezembro? A conta de dezembro sai com a mudança. Confira na prévia e em **Como a conta foi feita**.
+- **Suspensos:** quem está suspenso no dia da geração fica de fora. A prévia mostra quantos e lembra: **"Se algum usou a feira no mês, lance uma taxa."**
+- **Primeiro mês no sistema:** se a associação começar a usar o sistema em fevereiro, a primeira mensalidade de fevereiro vence em março. Para receber pelo sistema já em fevereiro, gere também **janeiro** (a lista aceita até 12 meses atrás).
+- **Mensalidades geradas antes desta mudança** continuam com o vencimento antigo. Para o vencimento novo, cancele e gere de novo.
+- **O que o feirante vê:** em **Mensalidades**, "Mensalidade 12/2026" com **Vence em 10/01/2027**. O guia do feirante explica que não está atrasada. Vale avisar no comunicado de início.

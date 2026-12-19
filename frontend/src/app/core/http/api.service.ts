@@ -386,6 +386,8 @@ export interface PreviaMensalidades {
   ignoradasPorMotivo: PorMotivo[];
   /** A competência já venceu: os lançamentos nascem vencidos (S7). */
   vencimentoJaPassou: boolean;
+  /** O mês escolhido é o atual, que ainda não terminou (cobrança pós-paga, PP-2). */
+  mesAindaNaoTerminou?: boolean;
   /** FI-S5: a regra usada no cálculo. */
   regra?: RegraCobranca;
 }

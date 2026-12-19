@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 1.5 (2026-12-17: linha do cartaz na seção 3 com a banca em 2 lugares, uma folha por lugar). Versão 1.4 (2026-12-16: passos 1.1, 1.2 e 2.3 apontam para `scripts/preparar-servidor.sh`, seção 0 de `docs/operacao.md`). Versão 1.3 (2026-12-14: seção 5 sem a frase de que o preço é só informativo, desatualizada desde a etapa 2 do Pix da banca). Versão 1.2 (2026-12-14: linha do teste do contador de vendas na seção 3, DC-1 de `docs/plano-contador-de-vendas.md`). Versão 1.1 (2026-12-12): seção 0 conferida de novo e seção 5 ajustada à Fase 2 completa |
+| Versão | 1.6 (2026-12-19: cobrança "usa primeiro, paga depois": dia do vencimento no mês seguinte no passo 2 da carga, passo 4 novo para gerar o mês anterior ao início e linha das mensalidades com as datas da inadimplência, `docs/plano-cobranca-pos-paga.md`). Versão 1.5 (2026-12-17: linha do cartaz na seção 3 com a banca em 2 lugares, uma folha por lugar). Versão 1.4 (2026-12-16: passos 1.1, 1.2 e 2.3 apontam para `scripts/preparar-servidor.sh`, seção 0 de `docs/operacao.md`). Versão 1.3 (2026-12-14: seção 5 sem a frase de que o preço é só informativo, desatualizada desde a etapa 2 do Pix da banca). Versão 1.2 (2026-12-14: linha do teste do contador de vendas na seção 3, DC-1 de `docs/plano-contador-de-vendas.md`). Versão 1.1 (2026-12-12): seção 0 conferida de novo e seção 5 ajustada à Fase 2 completa |
 | Base | `docs/operacao.md`, `docs/manual-diretoria.md`, `docs/s9-pendencias-e-operacao.md` (1.4, 6.5, 8, 9, 13), `docs/roadmap-fases.md` |
 | Natureza | Checklist de operação. Nenhum código novo. Marque cada item com data e responsável. |
 
@@ -52,8 +52,9 @@ As pendências da versão 1.0 estão resolvidas na `main`:
 
 **Carga (Diretoria, um a um; não existe importação):**
 1. Cadastrar setores e boxes (Diretoria, Setores), definir dias e horários da feira, categorias.
-2. Em Cobrança, Configuração: valor padrão do box, dia de vencimento, tolerância, **chave Pix e WhatsApp reais** da associação (insumos externos) e, para o Pix com valor (F2-S8), o **nome do recebedor como aparece no banco** e a **cidade**.
+2. Em Cobrança, Configuração: valor padrão do box, dia de vencimento (**do mês seguinte**: com 10, a mensalidade de dezembro vence em 10 de janeiro), tolerância, **chave Pix e WhatsApp reais** da associação (insumos externos) e, para o Pix com valor (F2-S8), o **nome do recebedor como aparece no banco** e a **cidade**.
 3. Cadastrar os associados (nome, telefone, PIN inicial mostrado **uma vez**), vincular boxes, entregar o PIN pessoalmente. Começar por **5 a 10** associados do piloto, não os 100 a 200 de uma vez.
+4. **Gerar o mês anterior ao início** (PP-13 de `docs/plano-cobranca-pos-paga.md`): se o piloto começa em fevereiro, a mensalidade de fevereiro só vence em março. Para ter o que receber pelo sistema em fevereiro, gerar também **janeiro** (a geração aceita até 12 meses atrás). Combinar com a Diretoria se janeiro já foi cobrado fora do sistema.
 
 **Roteiro em Android com Chrome (e iPhone com Safari, se houver):**
 | Passo | Esperado |
@@ -67,6 +68,7 @@ As pendências da versão 1.0 estão resolvidas na `main`:
 | Versão nova | Depois de uma atualização do servidor, o app aberto mostra "Há uma versão nova do app. Atualizar" |
 | Vitrine e reserva | Outro celular, sem login: achar a banca, reservar (código mostrado); o feirante confirma/recusa; banca de associado inadimplente além da tolerância some |
 | Mensalidades e Pix | Diretoria gera mensalidades; o feirante vê, copia o Pix, "Informar pagamento" abre o WhatsApp; Diretoria dá a baixa |
+| Usa primeiro, paga depois | A prévia mostra "Mensalidade MM/AAAA, vence em" uma data do mês seguinte; gerar o mês atual mostra o aviso de mês não terminado e o mês que vem não aparece. No piloto, **ninguém fica inadimplente antes do vencimento** no mês seguinte; no dia seguinte ao vencimento quem não pagou fica inadimplente, e a banca só some depois da tolerância. O feirante entende "Vence em" no mês seguinte sem achar que está atrasado |
 | Comunicados | Diretoria publica um interno e um público; feirante vê a faixa e marca como lido; visitante vê o público |
 | Fotos (F2-S3) | No celular real, em 4G: tirar a foto de um produto pela câmera e outra da galeria; conferir que não chega deitada, que a vitrine mostra a miniatura e a página da banca a foto grande. Com o Chrome em Slow 4G, a vitrine com fotos abre com LCP ≤ 3 s. Ligar o modo avião no meio do envio: aparece "Foto não enviada." e a foto anterior continua |
 | Comprovante (F2-S4) | No celular real: informar o pagamento de uma cobrança e anexar o print do comprovante de dois bancos diferentes; conferir o aviso de privacidade e o selo "Comprovante enviado". No computador da Diretoria, o print fica legível no diálogo "Dar baixa" (valor, data e nome). Ligar o modo avião antes de enviar: o botão fica desabilitado e o "Informar pagamento" continua indo pela fila |

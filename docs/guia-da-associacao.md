@@ -1,6 +1,6 @@
 # Guia da Associação (Diretoria)
 
-Como administrar o sistema da feira. Funciona no computador (recomendado) e no celular. Versão 1.16 (cartaz com uma folha por lugar e escolha de lugar para imprimir os cartazes de uma feira, seção 3). Versão 1.15 (montagem da feira em passos na ordem do menu, com exemplos: lugares, dias de feira, setores e boxes, associados, categorias, cobrança e conferência, seção 2; menu na ordem de cadastro, seção 1; desfazer encerramento de dia e box na página da reserva, seções 3 e 6). Versão 1.14 (preço em número no produto e soma da reserva, seção 6). Versão 1.13 (Pix da banca: o feirante pode receber o pagamento da reserva por Pix na própria conta, seção 6). Versão 1.12 (segurança: troca da senha da conta inicial no primeiro acesso, seção 1; senha para mudar o Pix e aviso de 7 dias, seção 2; desligar e religar o acesso, seção 3). Versão 1.11 (mensalidade por dia no valor exato, sem arredondar, seção 4). Versão 1.10 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.9 (feira itinerante completa: ordem da montagem com os lugares primeiro e o primeiro passo de renomear "Local da feira", seção 2; box por lugar e dias do associado novo, seção 3; vitrine e reservas por data, seção 6). Versão 1.8: FI-S5, cobrança por dia de feira, seções 2 e 4. Versão 1.7: FI-S4, vitrine e reservas por dia, seção 2. Versão 1.6: FI-S3, dias na feira de cada associado, seção 3. Versão 1.5: FI-S2, setores e boxes de cada lugar, seção 2. Versão 1.4: FI-S1, lugares da feira e mudanças por data, seção 2. Versão 1.3 (Fase 2 completa: contas da Diretoria e Minha conta, seção 1; cartaz da banca e foto na carteirinha, seção 3; comprovante na baixa e resumo do mês, seção 4). Versão 1.2: F2-S10, quem leu o comunicado, seção 5. Versão 1.1: F2-S6, documento em PDF no comunicado, seção 5.
+Como administrar o sistema da feira. Funciona no computador (recomendado) e no celular. Versão 1.17 (usa primeiro, paga depois: a mensalidade de um mês vence no mês seguinte e é gerada depois que o mês termina; gere antes de suspender quem sai, seções 2, 3, 4 e 7). Versão 1.16 (cartaz com uma folha por lugar e escolha de lugar para imprimir os cartazes de uma feira, seção 3). Versão 1.15 (montagem da feira em passos na ordem do menu, com exemplos: lugares, dias de feira, setores e boxes, associados, categorias, cobrança e conferência, seção 2; menu na ordem de cadastro, seção 1; desfazer encerramento de dia e box na página da reserva, seções 3 e 6). Versão 1.14 (preço em número no produto e soma da reserva, seção 6). Versão 1.13 (Pix da banca: o feirante pode receber o pagamento da reserva por Pix na própria conta, seção 6). Versão 1.12 (segurança: troca da senha da conta inicial no primeiro acesso, seção 1; senha para mudar o Pix e aviso de 7 dias, seção 2; desligar e religar o acesso, seção 3). Versão 1.11 (mensalidade por dia no valor exato, sem arredondar, seção 4). Versão 1.10 (telas do sistema junto dos passos, com dados de exemplo fictícios). Versão 1.9 (feira itinerante completa: ordem da montagem com os lugares primeiro e o primeiro passo de renomear "Local da feira", seção 2; box por lugar e dias do associado novo, seção 3; vitrine e reservas por data, seção 6). Versão 1.8: FI-S5, cobrança por dia de feira, seções 2 e 4. Versão 1.7: FI-S4, vitrine e reservas por dia, seção 2. Versão 1.6: FI-S3, dias na feira de cada associado, seção 3. Versão 1.5: FI-S2, setores e boxes de cada lugar, seção 2. Versão 1.4: FI-S1, lugares da feira e mudanças por data, seção 2. Versão 1.3 (Fase 2 completa: contas da Diretoria e Minha conta, seção 1; cartaz da banca e foto na carteirinha, seção 3; comprovante na baixa e resumo do mês, seção 4). Versão 1.2: F2-S10, quem leu o comunicado, seção 5. Versão 1.1: F2-S6, documento em PDF no comunicado, seção 5.
 
 ## 1. Entrar
 
@@ -73,11 +73,11 @@ O sistema já traz Alimentos, Hortifrúti, Cosméticos, Roupas, Utilidades e Out
 **Cobrança**, **Configuração de cobrança**. Exemplo:
 
 - **Como a mensalidade é calculada:** `Por dia de feira`, **Valor por feira** `R$ 32,50` (outras regras: **Mensal por box** e **Por dia e por lugar**; veja a seção 4).
-- **Dia do vencimento** `10` (de 1 a 28) e **tolerância** `15` dias.
+- **Dia do vencimento, no mês seguinte** `10` (de 1 a 28) e **tolerância** `15` dias. Com o dia 10, a mensalidade de dezembro vence em 10 de janeiro: a associação cobra depois do uso.
 - **Chave Pix** e **WhatsApp** da associação, **nome do recebedor** e **cidade** (ligam o Pix com valor para o feirante; `manual-diretoria.md`, seção 12) e o limite de reservas pendentes por telefone e banca.
 - Mudar a chave Pix, o recebedor, a cidade ou o WhatsApp pede a sua senha e deixa um aviso por 7 dias para todas as contas da Diretoria.
 
-<img src="imagens/guias/diretoria-configuracao-mensalidade.png" alt="Configuração: como a mensalidade é calculada" width="336" height="448">
+<img src="imagens/guias/diretoria-configuracao-mensalidade.png" alt="Configuração: como a mensalidade é calculada" width="336" height="463">
 
 ### Passo 7. Conferir
 
@@ -115,7 +115,7 @@ O sistema já traz Alimentos, Hortifrúti, Cosméticos, Roupas, Utilidades e Out
   <img src="imagens/guias/diretoria-ficha-dias.png" alt="Dias na feira na ficha do associado" width="595" height="563">
 
 - **Redefinir PIN:** quando o feirante esquece o PIN, o celular some ou ele não consegue entrar mesmo com o PIN certo (alguém pode estar errando o PIN dele de propósito; o PIN novo libera na hora). Gera um PIN novo (também mostrado uma vez) e derruba as sessões abertas dele.
-- **Desligar acesso:** para quem saiu ou foi afastado da associação. O feirante sai do app na hora e não entra mais; o associado fica suspenso (some da vitrine e a mensalidade deixa de ser gerada). O cadastro e as cobranças ficam guardados. **Religar acesso** devolve a entrada com o mesmo PIN; para a banca voltar, reative o associado. Passo a passo no `manual-diretoria.md`, seção 19.
+- **Desligar acesso:** para quem saiu ou foi afastado da associação. O feirante sai do app na hora e não entra mais; o associado fica suspenso (some da vitrine e a mensalidade deixa de ser gerada). Gere antes as mensalidades do último mês que ele usou, senão ele fica sem a desse mês. O cadastro e as cobranças ficam guardados. **Religar acesso** devolve a entrada com o mesmo PIN; para a banca voltar, reative o associado. Passo a passo no `manual-diretoria.md`, seção 19.
 - Histórico de mudanças de status e atalho **Ver lançamentos**.
 - **Foto do associado** (logo abaixo de **Dados**, opcional): **Tirar ou escolher foto**, confira a prévia e **Salvar foto**. **Remover foto** tira. Ela aparece só na carteirinha dele e na ficha, nunca na vitrine nem no cartaz. Peça licença antes de fotografar. Passo a passo no `manual-diretoria.md`, seção 9.
 
@@ -133,13 +133,17 @@ O sistema já traz Alimentos, Hortifrúti, Cosméticos, Roupas, Utilidades e Out
 
 <img src="imagens/guias/diretoria-cobrancas.png" alt="Tela Cobranças" width="614" height="460">
 
-- **Gerar mensalidades:** escolha o **mês**, veja a **prévia** (a regra em uso, quem entra e quem fica de fora e por quê) e confirme. Gerar de novo o mesmo mês não duplica.
+- **Gerar mensalidades:** escolha o **mês que a feira usou**, veja a **prévia** (o vencimento, a regra em uso, quem entra e quem fica de fora e por quê) e confirme. Gerar de novo o mesmo mês não duplica.
+  - **Quando gerar:** depois que o mês termina, nos primeiros dias do mês seguinte e antes do vencimento. Exemplo com o dia 10: gere dezembro entre 1º e 9 de janeiro. A prévia mostra **Mensalidade 12/2026, vence em 10/01/2027**. Assim as feiras canceladas e os dias mudados de dezembro já entram na conta.
+  - **Mês atual:** dá para gerar, mas a prévia avisa que ele ainda não terminou: feira cancelada ou dia mudado depois de gerar não muda a mensalidade. O mês que vem não aparece na lista.
+  - **Suspensos** no dia da geração ficam de fora. Se algum usou a feira no mês, lance uma **Nova taxa** para ele.
+  - **Primeiro mês no sistema:** se a associação começar a usar o sistema em fevereiro, gere também **janeiro**, para ter o que receber em fevereiro.
 
-  <img src="imagens/guias/diretoria-gerar-mensalidades.png" alt="Gerar mensalidades com a prévia" width="288" height="312">
+  <img src="imagens/guias/diretoria-gerar-mensalidades.png" alt="Gerar mensalidades com a prévia" width="288" height="393">
 
 - **Regra da mensalidade:** **Mensal por box** soma os boxes, como antes. **Por dia de feira** cobra o valor por feira vezes as datas do mês em que a banca estava marcada (feira cancelada não conta; falta conta), no valor exato: com R$ 32,50 por feira, R$ 130,00 em mês de 4 quintas e R$ 162,50 em mês de 5. **Por dia e por lugar** usa o valor de cada lugar (em **Lugares**, **Editar**); quem vai a mais de um lugar paga a soma, numa mensalidade só no mês. Cada mensalidade mostra **Como a conta foi feita**. Se você cancelar uma data depois de gerar, cancele as em aberto e gere de novo, e acerte as pagas com o feirante. Passo a passo no `manual-diretoria.md`, seção 18.
 
-  <img src="imagens/guias/diretoria-como-a-conta.png" alt="Cobrança aberta em Como a conta foi feita" width="595" height="204">
+  <img src="imagens/guias/diretoria-como-a-conta.png" alt="Cobrança aberta em Como a conta foi feita" width="595" height="185">
 
 - **Dar baixa:** quando o dinheiro chegou, informe a data e a forma de pagamento. **Estornar** desfaz a baixa. **Cancelar** cancela um lançamento.
 - **Nova taxa:** taxa avulsa para um associado.
@@ -148,11 +152,11 @@ O sistema já traz Alimentos, Hortifrúti, Cosméticos, Roupas, Utilidades e Out
 
   <img src="imagens/guias/diretoria-dar-baixa.png" alt="Dar baixa com o comprovante ampliado" width="614" height="779">
 
-- **Resumo do mês:** previsto, recebido, em aberto e vencido do mês, o recebido por forma de pagamento e quem está inadimplente ou suspenso hoje. **Baixar planilha** gera o arquivo para o contador (tem nomes e valores: envie só para quem precisa). Um pagamento conta no mês da cobrança, não no dia em que foi pago. Passo a passo no `manual-diretoria.md`, seção 11.
+- **Resumo do mês:** previsto, recebido, em aberto e vencido do mês, o recebido por forma de pagamento e quem está inadimplente ou suspenso hoje. **Baixar planilha** gera o arquivo para o contador (tem nomes e valores: envie só para quem precisa). Um pagamento conta no mês da cobrança, não no dia em que foi pago: o que entra em janeiro pela mensalidade de dezembro aparece no resumo de dezembro, que só fica completo depois do vencimento em janeiro. Passo a passo no `manual-diretoria.md`, seção 11.
 
-  <img src="imagens/guias/diretoria-resumo-do-mes.png" alt="Resumo do mês" width="614" height="753">
+  <img src="imagens/guias/diretoria-resumo-do-mes.png" alt="Resumo do mês" width="614" height="839">
 
-- **Inadimplência:** passou do vencimento, o associado fica inadimplente; depois da **tolerância** em dias, a banca sai da vitrine até regularizar (a baixa a traz de volta).
+- **Inadimplência:** passou do vencimento, o associado fica inadimplente; depois da **tolerância** em dias, a banca sai da vitrine até regularizar (a baixa a traz de volta). Exemplo com o dia 10 e tolerância 15: a mensalidade de dezembro deixa o associado inadimplente a partir de 11/01, e a banca sai da vitrine em 26/01. Em dezembro ninguém fica inadimplente por ela.
 
 ## 5. Comunicados
 
@@ -181,7 +185,7 @@ O sistema já traz Alimentos, Hortifrúti, Cosméticos, Roupas, Utilidades e Out
 ## 7. Boas práticas
 
 - Entregue o PIN pessoalmente e peça ao feirante que o troque no primeiro acesso.
-- Gere as mensalidades no início do mês e dê a baixa assim que conferir o Pix.
+- Gere as mensalidades do mês que terminou nos primeiros dias do mês seguinte, antes do vencimento, e dê a baixa assim que conferir o Pix. Gere antes de mudar dias de feira e lugares de costume e antes de suspender quem saiu: a conta usa os dias, os lugares e o status do dia em que você gera.
 - Marque as mudanças de lugar e os cancelamentos em **Lugares** assim que souber, e as datas em que o feirante não vai na ficha dele: a vitrine e as reservas seguem essas marcações. Na cobrança por dia, faça isso antes de gerar as mensalidades do mês.
 - A Diretoria trabalha **com conexão**: as ações dela não ficam em fila offline.
 - Instalação, atualização e uso sem sinal: `docs/manual-diretoria.md`. Servidor, backup e restauração: `docs/operacao.md`.

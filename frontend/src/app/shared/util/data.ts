@@ -46,6 +46,26 @@ export function somarMeses(competencia: string, meses: number): string {
   return `${Math.floor(indice / 12)}-${String((indice % 12) + 1).padStart(2, '0')}`;
 }
 
+const NOMES_DOS_MESES = [
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
+];
+
+/** "2026-12" → "Dezembro". */
+export function nomeDoMes(competencia: string): string {
+  return NOMES_DOS_MESES[Number(competencia.split('-')[1]) - 1] ?? '';
+}
+
 /** "2026-12" → "12/2026". */
 export function formatarCompetencia(competencia: string): string {
   const [ano, mes] = competencia.split('-');

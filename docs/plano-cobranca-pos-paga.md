@@ -1,6 +1,7 @@
 # Plano: cobrança "usa primeiro, paga depois" (a mensalidade de um mês vence no mês seguinte)
 
-Estado: **só plano, na `main`.** Nada construído; construir só com o pedido dele.
+Estado: **construído na branch `claude/cobranca-pos-paga`** (pedido dele "Construir a cobrança", 19/12/2026), esperando o
+"direto na main" dele. Escolhas feitas na construção na seção 10.
 **Decidido por ele em 19/12/2026 (seção 5):** seguir as 4 recomendações (P-1 a P-4). Ele respondeu "Sim, direto na
 main" (19/12/2026, 11:11 no horário dele) à pergunta "Sigo as 4 recomendações e levo o plano, que é só documento,
 direto na main?". O "direto na main" vale só para este documento.
@@ -213,5 +214,41 @@ Nada muda em `Vencimento`, `SituacaoDeInadimplencia`, `RotinaDeInadimplencia`, `
 
 1. ~~Ele responde P-1 a P-4.~~ Feito em 19/12/2026: as 4 recomendações.
 2. ~~Levar este plano para a `main`.~~ Feito em 19/12/2026, com o "direto na main" dele.
-3. Construir só com o pedido dele, numa fatia: cálculo, prévia, telas, testes, documentos, guias e PDFs.
+3. ~~Construir só com o pedido dele, numa fatia: cálculo, prévia, telas, testes, documentos, guias e PDFs.~~ Feito em
+   19/12/2026 na branch `claude/cobranca-pos-paga` (seção 10), esperando o "direto na main" dele.
 4. No gate de piloto: gerar o mês anterior ao início (PP-13) e conferir as datas da inadimplência.
+
+---
+
+## 10. Construção (19/12/2026)
+
+Pedido dele: "Construir a cobrança" (19/12/2026). Branch `claude/cobranca-pos-paga`, sobre a `main` em `00e07ad`.
+Opção A com as 4 recomendações (P-1 a P-4). **Sem migration.**
+
+### 10.1 O que mudou
+
+| Onde | Mudança |
+|---|---|
+| `Competencia` | `vencimento(mes, dia)` = dia do mês seguinte (PP-1). `lerParaGerar` aceita de 12 meses atrás até o mês atual (PP-2); `ler` continua com a faixa do relatório (até 1 mês à frente, C-10) |
+| `GeracaoMensalidades` | Vencimento pelo `Competencia.vencimento`; geração e prévia pela faixa nova; `Previa.mesAindaNaoTerminou` (a competência é o mês de hoje) |
+| `cobrancas.ts` | Lista de meses de 12 atrás até o atual; o diálogo abre no mês passado; prévia com "Mensalidade 12/2026, vence em 10/01/2027." (PP-3); aviso do mês não terminado; texto dos suspensos (PP-8); o aviso depois de gerar repete o vencimento |
+| `configuracao-cobranca.ts` | Rótulo "Dia do vencimento, no mês seguinte (1 a 28)" e a dica do exemplo (PP-5) |
+| Testes | `CobrancaPosPagaIT` novo (datas fixas de 2031 e 2032: virada do ano, inadimplência em 11/01, banca visível em 25/01 e oculta em 26/01, baixa traz de volta, mês que vem recusado, gerar depois do vencimento, relatório da seção 4). Ajustados: `CalculoMensalidadeTest`, `GeracaoMensalidadesIT`, `GatilhosDeReavaliacaoIT`, `LancamentosIT`, `ResumoDoMesIT`, `cobranca.spec.ts`, E2E `cobranca-diretoria.spec.ts` |
+| Documentos | PRD (RN-MEN-01 e RN-MEN-03), `s6-cobranca-diretoria.md` 6.2, `f2-s7-relatorio-financeiro-simples.md` 4.1, guia do feirante 1.20, guia da associação 1.17, manual da Diretoria 1.21 (seção 20 nova), gate de piloto 1.6 |
+| Telas dos guias | `dados-de-exemplo.ts` gera o mês retrasado (pago no mês passado, menos o Carlos) e o mês passado (vence neste mês); o print da geração mostra o mês atual com o aviso; o resumo do mês é o do mês passado |
+
+### 10.2 Escolhas feitas na construção (não revisadas por ele)
+
+| Código | Escolha | Por quê |
+|---|---|---|
+| **CC-1** | Dois limites em `Competencia`: `lerParaGerar` (até o mês atual) e `ler` (relatório, até 1 mês à frente, como antes) | O plano separa os dois (seção 6); o relatório não muda |
+| **CC-2** | O diálogo **Gerar mensalidades** abre no **mês passado** (o que acabou de terminar), e não no mês atual | É o mês recomendado no PP-2; abrir no atual mostraria o aviso toda vez |
+| **CC-3** | A prévia começa com "**Mensalidade 12/2026, vence em 10/01/2027.**" em negrito, antes de "N associados vão receber..."; o aviso de sucesso diz "2 mensalidades criadas: Mensalidade 12/2026, vence em 10/01/2027." | PP-3, nas palavras do plano |
+| **CC-4** | O aviso do mês não terminado é a faixa amarela de alerta, com o nome do mês: "Dezembro ainda não terminou. Feira cancelada ou dia mudado depois de gerar não muda a mensalidade." | Texto do PP-2; mesma faixa do aviso "Esta competência já venceu" |
+| **CC-5** | Texto dos suspensos no plural: "1 suspensos: não recebem agora. Se algum usou a feira no mês, lance uma taxa." | A linha da prévia já é no plural; um texto só serve para 1 ou mais |
+| **CC-6** | O texto do diálogo passou a ser "Escolha o mês que a feira usou. A mensalidade vence no mês seguinte. Quem já tem a mensalidade desse mês não recebe outra." | Diz o efeito antes de escolher |
+| **CC-7** | A dica da configuração junta o exemplo com a frase que já existia: "Com 10, a mensalidade de dezembro vence em 10 de janeiro. Sem o dia do vencimento não é possível gerar mensalidades." | PP-5 sem perder o aviso antigo |
+| **CC-8** | O mês que vem é recusado com a mesma mensagem da faixa ("Escolha um mês entre 12/2025 e 12/2026.") | Sem mensagem nova; a tela nem oferece o mês que vem |
+| **CC-9** | Testes que contavam com "o mês passado já venceu" passaram a usar o mês de **dois meses atrás**, e o teste novo usa datas fixas | O mês passado agora vence no dia N deste mês: o resultado mudaria com o dia em que o teste roda |
+| **CC-10** | Seção 20 nova no manual da Diretoria com o exemplo completo (gerar, aviso, suspensos, primeiro mês, mensalidades antigas) | O manual não tinha uma seção de gerar mensalidades fora da cobrança por dia |
+| **CC-11** | Versões dos guias: feirante 1.20, associação 1.17, manual 1.21, gate 1.6. A branch `claude/historico-do-cliente` usa os mesmos números | Quem for para a `main` por último renumera as versões e refaz os PDFs |

@@ -114,11 +114,11 @@ function textoDoPix(entrada: string, tamanho: number, mensagemDeTamanho: string)
               />
             }
             <app-campo
-              rotulo="Dia do vencimento (1 a 28)"
+              rotulo="Dia do vencimento, no mês seguinte (1 a 28)"
               [(valor)]="diaVencimento"
               [erro]="erros().diaVencimento ?? null"
               modoDeEntrada="numeric"
-              dica="Sem o dia do vencimento não é possível gerar mensalidades."
+              dica="Com 10, a mensalidade de dezembro vence em 10 de janeiro. Sem o dia do vencimento não é possível gerar mensalidades."
               [maximo]="2"
               autocompletar="off"
             />
