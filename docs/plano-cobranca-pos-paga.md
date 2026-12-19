@@ -1,7 +1,7 @@
 # Plano: cobrança "usa primeiro, paga depois" (a mensalidade de um mês vence no mês seguinte)
 
-Estado: **construído na branch `claude/cobranca-pos-paga`** (pedido dele "Construir a cobrança", 19/12/2026), esperando o
-"direto na main" dele. Escolhas feitas na construção na seção 10.
+Estado: **construído e na `main`** (pedido dele "Construir a cobrança" e "Direto na main", 19/12/2026; commit `f6c5ecb`,
+CI verde). Escolhas feitas na construção na seção 10.
 **Decidido por ele em 19/12/2026 (seção 5):** seguir as 4 recomendações (P-1 a P-4). Ele respondeu "Sim, direto na
 main" (19/12/2026, 11:11 no horário dele) à pergunta "Sigo as 4 recomendações e levo o plano, que é só documento,
 direto na main?". O "direto na main" vale só para este documento.
@@ -215,7 +215,7 @@ Nada muda em `Vencimento`, `SituacaoDeInadimplencia`, `RotinaDeInadimplencia`, `
 1. ~~Ele responde P-1 a P-4.~~ Feito em 19/12/2026: as 4 recomendações.
 2. ~~Levar este plano para a `main`.~~ Feito em 19/12/2026, com o "direto na main" dele.
 3. ~~Construir só com o pedido dele, numa fatia: cálculo, prévia, telas, testes, documentos, guias e PDFs.~~ Feito em
-   19/12/2026 na branch `claude/cobranca-pos-paga` (seção 10), esperando o "direto na main" dele.
+   19/12/2026 (seção 10) e levado para a `main` com o "Direto na main" dele.
 4. No gate de piloto: gerar o mês anterior ao início (PP-13) e conferir as datas da inadimplência.
 
 ---
