@@ -215,7 +215,7 @@ Não há ciclo. O único acoplamento "de volta" (E03 afeta E05 e E07) é resolvi
 - **Bloqueios:** **Q-4** (valores iniciais e comportamento sem configuração); **F-10** (valor da mensalidade e dia de vencimento reais).
 
 #### S7 — Feirante paga e a inadimplência passa a valer
-- **Jornada:** o feirante vê seus lançamentos e seu status, copia a chave Pix com um toque e toca em "Informar pagamento / Enviar no WhatsApp". Depois do vencimento, o sistema marca o associado como `inadimplente`; passada a tolerância, a banca some da vitrine e deixa de aceitar reservas, e a baixa a traz de volta.
+- **Jornada:** o feirante vê seus lançamentos e seu status, copia a chave Pix com um toque e toca em "Informar pagamento no WhatsApp". Depois do vencimento, o sistema marca o associado como `inadimplente`; passada a tolerância, a banca some da vitrine e deixa de aceitar reservas, e a baixa a traz de volta.
 - **Histórias:** US-17, US-18, US-19.
 - **Embutido:** rotina diária de inadimplência e visibilidade (00:10, com recuperação ao iniciar); recálculo imediato na baixa, estorno, mudança de status e mudança da tolerância; "informar pagamento" pela fila.
 - **Fecha os critérios adiados:** US-15 (volta a `ativo`), US-16 (filtro "pagamento informado"), US-23 e US-31 (tolerância esgotada).

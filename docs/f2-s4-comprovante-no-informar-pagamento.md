@@ -16,7 +16,7 @@
 ## 1. Objetivo e escopo
 
 ### 1.1 Jornada
-O feirante paga pelo banco, abre **"Mensalidades"** e toca em **"Informar pagamento / Enviar no WhatsApp"**, como na S7: o WhatsApp abre e o aviso vai para o servidor, ou para a fila se estiver sem internet. No mesmo cartão aparece **"Anexar comprovante (opcional)"**. Ao tocar, ele vê para que serve e por quanto tempo fica guardado, escolhe o print na galeria, vê a prévia e toca em **"Enviar comprovante"**. O cartão passa a mostrar **"Comprovante enviado"**. Se a rede cair, a tela diz **"Comprovante não enviado."** com **"Tentar de novo"**. Enquanto a cobrança está em aberto, ele pode trocar ou remover o print.
+O feirante paga pelo banco, abre **"Mensalidades"** e toca em **"Informar pagamento no WhatsApp"**, como na S7: o WhatsApp abre e o aviso vai para o servidor, ou para a fila se estiver sem internet. No mesmo cartão aparece **"Anexar comprovante (opcional)"**. Ao tocar, ele vê para que serve e por quanto tempo fica guardado, escolhe o print na galeria, vê a prévia e toca em **"Enviar comprovante"**. O cartão passa a mostrar **"Comprovante enviado"**. Se a rede cair, a tela diz **"Comprovante não enviado."** com **"Tentar de novo"**. Enquanto a cobrança está em aberto, ele pode trocar ou remover o print.
 
 A Diretoria filtra **"Pagamento informado"**, vê o selo **"Com comprovante"** e toca em **"Dar baixa"**: o diálogo mostra o print ampliado acima da data e da forma de pagamento. Depois da baixa ou do cancelamento, o print ainda pode ser visto por 90 dias (**"Ver comprovante"**), para tirar uma dúvida. No dia seguinte ao prazo, a rotina diária apaga o print; a baixa continua registrada.
 

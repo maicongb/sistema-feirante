@@ -143,7 +143,7 @@ Um cliente reserva produtos da sua banca pela vitrine, sem cadastro. Você vê a
 
 - **Pagamento por Pix (opcional):** com a chave cadastrada (seção 4), a reserva confirmada mostra **Pagamento por Pix**.
   1. Se todos os itens têm preço em número, ao confirmar o campo **Valor para o Pix (opcional)** já vem com a soma. Para dar desconto, troque o valor e toque em **Salvar valor**. Se algum item não tem preço, digite o total você mesmo (ex.: 45,50) e toque em **Salvar valor**. Sem valor, o cliente copia só a chave e digita o valor no banco.
-  2. A mensagem de confirmação no WhatsApp já leva o total e o link da reserva. No link, o cliente toca em **Copiar Pix com valor** (ou **Copiar chave Pix**) e paga no app do banco, escrevendo o código da reserva na mensagem do Pix.
+  2. A mensagem de confirmação no WhatsApp já leva o total e o link da reserva. No link, o cliente toca em **Copiar Pix com valor** (ou **Copiar só a chave Pix**, quando os dois aparecem) e paga no app do banco, escrevendo o código da reserva na mensagem do Pix.
   3. Confira no **extrato do seu banco** se o Pix chegou. Só então toque em **Marcar como paga** e confirme. O cliente passa a ver "A banca recebeu o seu pagamento." Se marcou por engano, **Desfazer: não recebi**.
   4. Valor e **Marcar como paga** precisam de internet. Depois de marcar, o valor não muda; desfaça a marca para mudar.
 

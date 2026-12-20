@@ -22,7 +22,7 @@ Dar à associação um sistema simples, usável no celular e tolerante a 4G inst
 | # | Decisão |
 |---|---|
 | D1 | Login do feirante por **telefone (WhatsApp) + senha/PIN simples**. **CPF não é coletado** no MVP (minimização LGPD). |
-| D2 | Pagamento: botão **"Copiar chave Pix"** e botão **"Informar pagamento / Enviar no WhatsApp"**. **Sem upload** de imagem ou PDF no MVP; upload fica para a Fase 2. **Fase 2:** comprovante opcional, só imagem (US-45, US-46, RN-ARQ-06), e Pix Copia e Cola com valor (US-48). Continua sem gateway e com baixa manual. |
+| D2 | Pagamento: botão **"Copiar chave Pix"** e botão **"Informar pagamento no WhatsApp"**. **Sem upload** de imagem ou PDF no MVP; upload fica para a Fase 2. **Fase 2:** comprovante opcional, só imagem (US-45, US-46, RN-ARQ-06), e Pix Copia e Cola com valor (US-48). Continua sem gateway e com baixa manual. |
 | D3 | Efeito do status: `ativo` (visível e apto a reservas), `inadimplente` (visível durante a tolerância, padrão **15 dias** após o vencimento, com alerta no painel), `suspenso` (banca oculta e novas reservas bloqueadas, painel do feirante continua acessível). |
 | D4 | Mensalidade: valor configurável pela Diretoria (**padrão por box**, com ajuste individual) e **vencimento em dia fixo do mês**, configurável. |
 | D5 | Dados do cliente na reserva (nome e telefone) mantidos por **até 30 dias**, depois **anonimizados/expurgados**. |
@@ -252,11 +252,12 @@ Prioridade: **M** = Must (necessário para o piloto), **S** = Should (importante
 
 **US-18 (M) — Copiar chave Pix.** Como feirante, quero copiar a chave Pix com um toque.
 - **Dado** que a chave Pix foi configurada, **quando** o feirante toca em "Copiar chave Pix", **então** a chave é copiada e aparece a confirmação "Chave copiada".
+- **Nota (revisão de UX, UX-008):** quando a tela também oferece "Copiar Pix com valor" (F2-S8), o botão da chave passa a dizer "Copiar só a chave Pix", para não confundir os dois. Sem o Pix com valor, o rótulo continua "Copiar chave Pix".
 - **Dado** que o aparelho não permite copiar automaticamente, **quando** o feirante toca no botão, **então** a chave é exibida em texto selecionável.
 - **Dado** que a chave Pix não foi configurada, **quando** o feirante abre a tela, **então** vê a orientação de procurar a Diretoria.
 
 **US-19 (M) — Informar pagamento / enviar no WhatsApp.** Como feirante, quero avisar a Diretoria do meu pagamento sem enviar arquivos.
-- **Dado** um lançamento `em aberto` ou `vencido`, **quando** o feirante toca em "Informar pagamento / Enviar no WhatsApp", **então** o WhatsApp da associação abre com a mensagem pré-preenchida (nome, box, competência e valor).
+- **Dado** um lançamento `em aberto` ou `vencido`, **quando** o feirante toca em "Informar pagamento no WhatsApp", **então** o WhatsApp da associação abre com a mensagem pré-preenchida (nome, box, competência e valor).
 - **Dado** o toque acima, **quando** o sistema tem conexão, **então** o lançamento é marcado como "pagamento informado"; sem conexão, o registro entra na fila (E08) e o status "pendente de envio" fica visível.
 - **Dado** um lançamento "pagamento informado", **quando** o feirante o consulta, **então** ele continua `em aberto` até a baixa da Diretoria.
 

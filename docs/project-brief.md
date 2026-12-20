@@ -97,7 +97,7 @@ Acessa sem cadastro, pelo celular.
 - A Diretoria lança a mensalidade **por box ou por associado** e dá **baixa manual** [Confirmado].
 - **Sem gateway de pagamento** [Confirmado].
 - Cadastro da **chave Pix da associação**, exibida no painel do feirante com botão **"Copiar chave Pix"** [Confirmado].
-- O feirante usa **"Informar pagamento / Enviar no WhatsApp"** e a Diretoria confirma a baixa. **Sem upload de arquivo no MVP** (fica para a Fase 2) [Confirmado].
+- O feirante usa **"Informar pagamento no WhatsApp"** e a Diretoria confirma a baixa. **Sem upload de arquivo no MVP** (fica para a Fase 2) [Confirmado].
 - Visão de situação e histórico para o feirante.
 - Comunicados **internos** (só associados) e **públicos**.
 
