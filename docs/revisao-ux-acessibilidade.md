@@ -283,7 +283,7 @@ UX-006: 737 testes unitários passam. No navegador, ao tocar num link da página
 
 Página completa depois da mudança: os avisos seguem na vitrine, logo abaixo da busca e dos filtros (`imagens/revisao-ux/9-vitrine-pagina-completa.png`).
 
-UX-012: 739 testes unitários passam; e2e completo com o mesmo resultado (195 passaram, 1 falha ambiental).
+UX-012: 737 testes unitários passam; e2e completo com o mesmo resultado (195 passaram, 1 falha ambiental).
 
 UX-007: 738 testes unitários passam; e2e completo com o mesmo resultado (195 passaram, 1 falha ambiental).
 
