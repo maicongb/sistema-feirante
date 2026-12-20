@@ -31,6 +31,8 @@ export function textoDaMudanca(m: MudancaSensivel): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Botao, FaixaAviso, Icone, Marca, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
+    <!-- UX-012: primeiro item da tela; só aparece ao receber foco. Pula cabeçalho e menu (WCAG 2.4.1). -->
+    <a class="pular" href="#conteudo" (click)="irParaOConteudo($event)">Ir para o conteúdo</a>
     <header class="barra">
       <app-marca [sobreEscuro]="true">
         <span><strong class="titulo">Diretoria</strong> <span class="feira">· {{ nomeDaFeira }}</span></span>
@@ -76,6 +78,25 @@ export function textoDaMudanca(m: MudancaSensivel): string {
     <router-outlet />
   `,
   styles: `
+    .pular {
+      position: absolute;
+      top: var(--feira-espaco-2);
+      left: var(--feira-espaco-2);
+      z-index: 20;
+      padding: var(--feira-espaco-3) var(--feira-espaco-4);
+      border-radius: var(--feira-raio);
+      background: var(--feira-fundo);
+      color: var(--feira-primaria);
+      font-weight: 700;
+      transform: translateY(-300%);
+    }
+    .pular:focus {
+      transform: none;
+    }
+    /* Fica sobre o cabeçalho escuro: anel amarelo, como no resto da barra (UX-003). */
+    .pular:focus-visible {
+      outline-color: var(--feira-destaque);
+    }
     .barra {
       display: flex;
       flex-wrap: wrap;
@@ -173,6 +194,16 @@ export class DiretoriaLayout {
       // Sem rede, o aviso que já estava continua; não há o que mostrar de novo.
       error: () => undefined,
     });
+  }
+
+  /** Leva o foco ao <main> da tela atual, sem mexer na URL. */
+  protected irParaOConteudo(evento: Event): void {
+    evento.preventDefault();
+    const principal = document.querySelector<HTMLElement>('main');
+    if (principal) {
+      principal.setAttribute('tabindex', '-1');
+      principal.focus();
+    }
   }
 
   protected sair(): void {
