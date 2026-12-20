@@ -186,7 +186,7 @@ function limparCopiasVencidas(agora: Date): void {
               }
               <p class="chave" aria-label="Chave Pix">{{ pix.chave }}</p>
               <button appBotao [variante]="pix.copiaECola ? 'secundario' : 'principal'" type="button" (click)="copiar(pix.chave, 'CHAVE')">
-                <app-icone nome="copiar" /> Copiar chave Pix
+                <app-icone nome="copiar" /> {{ pix.copiaECola ? 'Copiar só a chave Pix' : 'Copiar chave Pix' }}
               </button>
               <p class="confirmacao" role="status">{{ confirmacao() }}</p>
               @if (copiaFalhou()) {

@@ -63,7 +63,7 @@ import { ComprovanteDoLancamento } from './comprovante-do-lancamento';
           @if (cobranca.pagamento()?.chavePix; as chave) {
             <p class="chave" aria-label="Chave Pix">{{ chave }}</p>
             <button appBotao type="button" class="copiar" (click)="copiar(chave)">
-              <app-icone nome="copiar" /> Copiar chave Pix
+              <app-icone nome="copiar" /> {{ temPixComValor() ? 'Copiar só a chave Pix' : 'Copiar chave Pix' }}
             </button>
           } @else {
             <app-faixa-aviso variante="info">A Diretoria ainda não cadastrou a chave Pix. Fale com ela.</app-faixa-aviso>
@@ -146,7 +146,7 @@ import { ComprovanteDoLancamento } from './comprovante-do-lancamento';
                         rel="noopener noreferrer"
                         (click)="informar(l)"
                       >
-                        {{ informadoEm(l) ? 'Enviar no WhatsApp de novo' : 'Informar pagamento / Enviar no WhatsApp' }}
+                        {{ informadoEm(l) ? 'Enviar no WhatsApp de novo' : 'Informar pagamento no WhatsApp' }}
                       </a>
                     } @else {
                       <button appBotao variante="secundario" type="button" (click)="informar(l)">Informar pagamento</button>
@@ -253,6 +253,10 @@ export class Mensalidades {
   protected readonly data = formatarData;
   protected readonly dataHora = formatarDataHora;
 
+  /** Com o Pix com valor na tela, o botão da chave diz que copia só a chave (UX-008). */
+  protected readonly temPixComValor = computed(() =>
+    (this.cobranca.lancamentos() ?? []).some((l) => l.estado === 'EM_ABERTO' && !!l.pixCopiaECola),
+  );
   protected readonly copiada = signal(false);
   protected readonly copiaFalhou = signal(false);
   protected readonly confirmacao = computed(() => (this.copiada() ? 'Chave copiada' : ''));

@@ -309,7 +309,7 @@ describe('Pix da banca na página da reserva', () => {
     await assentar();
     expect(gravar).toHaveBeenCalledWith('000201PIXCOMVALOR');
     expect(texto(el)).toContain('Pix com valor copiado.');
-    botaoPorTexto(el, 'Copiar chave Pix').click();
+    botaoPorTexto(el, 'Copiar só a chave Pix').click();
     await assentar();
     expect(gravar).toHaveBeenLastCalledWith('52998224725');
     expect(texto(el)).toContain('Chave Pix copiada.');

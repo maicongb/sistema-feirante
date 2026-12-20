@@ -297,6 +297,13 @@ describe('T-F9 mensalidades', () => {
       expect(el.querySelector('.codigo-pix')?.textContent).toContain(CODIGO);
     });
 
+    it('com Pix com valor na tela, o botão da chave diz que copia só a chave', async () => {
+      const { el, carregar } = await abrir();
+      await carregar(SITUACAO, [lanc(1, { pixCopiaECola: CODIGO })]);
+      expect(texto(el)).toContain('Copiar só a chave Pix');
+      expect(texto(el)).toContain('Copiar Pix com valor');
+    });
+
     it('sem código (configuração incompleta), a chave continua e o botão novo não aparece', async () => {
       const { el, carregar } = await abrir();
       await carregar(SITUACAO, [lanc(1)]);
