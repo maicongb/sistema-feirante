@@ -56,7 +56,7 @@ import { ComunicadosFeirante } from './comunicados-feirante';
                   [attr.aria-controls]="'texto-' + c.id"
                   (click)="alternar(c.id)"
                 >
-                  {{ aberto(c.id) ? 'Fechar' : 'Ler' }}
+                  {{ aberto(c.id) ? 'Fechar' : 'Ler' }}<span class="oculto">: {{ c.titulo }}</span>
                 </button>
               </li>
             }

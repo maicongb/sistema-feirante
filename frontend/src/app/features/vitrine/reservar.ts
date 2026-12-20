@@ -246,7 +246,7 @@ function novaChave(): string {
               <app-faixa-aviso [variante]="semConexao() ? 'offline' : 'erro'">{{ mensagem }}</app-faixa-aviso>
             }
             <div class="tela__acoes">
-              <button appBotao type="submit" [carregando]="enviando()" textoCarregando="Enviando...">
+              <button appBotao variante="principal" type="submit" [carregando]="enviando()" textoCarregando="Enviando...">
                 {{ semConexao() ? 'Tentar de novo' : 'Reservar' }}
               </button>
             </div>

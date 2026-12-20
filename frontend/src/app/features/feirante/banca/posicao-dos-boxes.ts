@@ -70,7 +70,7 @@ export function posicaoDoAparelho(): Promise<{ latitude: number; longitude: numb
           <app-faixa-aviso [variante]="semConexao() ? 'offline' : 'erro'">{{ mensagem }}</app-faixa-aviso>
         }
         <div class="tela__acoes">
-          <button appBotao type="submit" [carregando]="salvando()" textoCarregando="Salvando...">
+          <button appBotao variante="principal" type="submit" [carregando]="salvando()" textoCarregando="Salvando...">
             Salvar posição
           </button>
           @if (guardada()) {

@@ -104,7 +104,7 @@ import { SEM_CONEXAO_PARA_SALVAR } from '../banca/minha-banca';
             <app-faixa-aviso [variante]="semConexao() ? 'offline' : 'erro'">{{ mensagem }}</app-faixa-aviso>
           }
           <div class="tela__acoes">
-            <button appBotao type="submit" [carregando]="salvando()" textoCarregando="Salvando...">Salvar</button>
+            <button appBotao variante="principal" type="submit" [carregando]="salvando()" textoCarregando="Salvando...">Salvar</button>
             @if (id()) {
               <button appBotao variante="perigo" type="button" (click)="confirmando.set(true)">Remover produto</button>
             }

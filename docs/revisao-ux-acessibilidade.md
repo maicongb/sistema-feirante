@@ -248,6 +248,21 @@ Não desfaçam estes pontos.
 - **Esforço:** M
 - **Confiança:** Baixa (hipótese; depende do número de produtos real).
 
+## 4.1 Correções aplicadas (2026-12-20)
+
+| Achado | Situação | O que mudou |
+|---|---|---|
+| UX-001 | Aplicado | `variante="principal"` em Confirmar e Marcar como retirada (`reserva.ts`), Reservar (`reservar.ts`), Reservar produtos (`banca-publica.ts`), Novo produto (`meus-produtos.ts`) e Salvar (`produto.ts`, `minha-banca.ts`, `pix-da-banca.ts`, `posicao-dos-boxes.ts`). O padrão do `Botao` não mudou. |
+| UX-003 | Aplicado | `faixa-conexao.ts`: anel de foco branco dentro das faixas escuras. |
+| UX-010 | Aplicado | `comunicados.ts`: o botão "Ler" leva o título do comunicado em texto oculto. |
+| UX-011 | **Não aplicado** | Os testes e2e localizam o código da reserva e a chave Pix por `getByLabel` (`minhas-reservas`, `pix-da-banca`, `reserva`, `vitrine-por-dia`) e há um teste unitário que usa o mesmo `aria-label`. Trocar o rótulo exige ajustar esses testes e rodar o e2e, que não roda neste ambiente. O achado também tem confiança baixa. |
+
+Verificação: 734 testes unitários passam (51 arquivos). Capturas antes e depois, com os mesmos dados simulados, em `docs/imagens/revisao-ux/`. O e2e não foi rodado. Na captura, "Carteirinha" quebra em duas linhas por causa da fonte do sistema deste ambiente; acontece igual antes e depois e não aparece nas capturas oficiais do guia.
+
+![Reserva do feirante, antes e depois](imagens/revisao-ux/1-reserva-feirante.png)
+
+![Foco na faixa sem conexão, antes e depois](imagens/revisao-ux/5-foco-faixa.png)
+
 ## 5. Causas raiz compartilhadas
 
 | Componente ou arquivo | Gera |

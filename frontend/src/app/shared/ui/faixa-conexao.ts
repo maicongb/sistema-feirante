@@ -59,6 +59,10 @@ import { Icone } from './icone';
     .faixa--falha {
       background: var(--feira-faixa-falha);
     }
+    /* O anel verde padrão some sobre as faixas escuras (1,25 a 2,24:1): aqui ele fica branco (UX-003). */
+    .faixa :focus-visible {
+      outline-color: var(--feira-sobre-primaria);
+    }
     .faixa a {
       display: inline-flex;
       align-items: center;

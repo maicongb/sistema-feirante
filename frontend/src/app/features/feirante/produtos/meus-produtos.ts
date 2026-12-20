@@ -71,7 +71,7 @@ const CONSULTA_DA_BANCA_MS = 10_000;
           </ul>
         }
         <div class="tela__acoes">
-          <a appBotao routerLink="/produtos/novo"><app-icone nome="mais" /> Novo produto</a>
+          <a appBotao variante="principal" routerLink="/produtos/novo"><app-icone nome="mais" /> Novo produto</a>
         </div>
       } @else if (erro(); as mensagem) {
         <app-faixa-aviso [variante]="semConexao() ? 'offline' : 'erro'">{{ mensagem }}</app-faixa-aviso>

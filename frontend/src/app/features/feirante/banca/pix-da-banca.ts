@@ -68,7 +68,7 @@ import { SEM_CONEXAO_PARA_SALVAR } from './minha-banca';
             <app-faixa-aviso [variante]="semConexao() ? 'offline' : 'erro'">{{ mensagem }}</app-faixa-aviso>
           }
           <div class="tela__acoes">
-            <button appBotao type="submit" [carregando]="salvando()" textoCarregando="Salvando...">
+            <button appBotao variante="principal" type="submit" [carregando]="salvando()" textoCarregando="Salvando...">
               Salvar chave Pix
             </button>
             @if (temChave()) {

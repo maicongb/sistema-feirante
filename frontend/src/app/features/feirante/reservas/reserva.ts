@@ -154,10 +154,10 @@ import { AVISO_DA_RESERVA } from './aviso-da-reserva';
             </a>
           }
           @if (estado() === 'PENDENTE') {
-            <button appBotao type="button" (click)="responder('confirmacao')">Confirmar</button>
+            <button appBotao variante="principal" type="button" (click)="responder('confirmacao')">Confirmar</button>
             <button appBotao variante="perigo" type="button" (click)="pedirRecusa.set(true)">Recusar</button>
           } @else if (estado() === 'CONFIRMADA') {
-            <button appBotao type="button" (click)="responder('conclusao')">Marcar como retirada</button>
+            <button appBotao variante="principal" type="button" (click)="responder('conclusao')">Marcar como retirada</button>
           }
         </div>
         @if (pedirRecusa()) {

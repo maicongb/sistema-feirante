@@ -99,7 +99,7 @@ import { textoDoPreco } from '../../shared/util/unidade';
           }
         }
         @if (b.aceitaReserva) {
-          <a appBotao [routerLink]="['/bancas', b.id, 'reservar']">Reservar produtos</a>
+          <a appBotao variante="principal" [routerLink]="['/bancas', b.id, 'reservar']">Reservar produtos</a>
         } @else {
           <app-faixa-aviso variante="info">Esta banca não está aceitando reservas agora.</app-faixa-aviso>
         }
