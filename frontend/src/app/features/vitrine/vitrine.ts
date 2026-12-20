@@ -93,8 +93,6 @@ interface Lista<T> {
         <a class="link minhas" routerLink="/minhas-reservas"><app-icone nome="cesta" /> Minhas reservas</a>
       }
 
-      <app-avisos-da-feira />
-
       @if (feira(); as f) {
         <section class="dias" aria-labelledby="titulo-dias">
           <h2 id="titulo-dias" class="oculto">Dias e horários</h2>
@@ -177,6 +175,9 @@ interface Lista<T> {
           }
         </div>
       }
+
+      <!-- Avisos depois da busca e dos filtros: quem veio achar um produto não atravessa os avisos antes (UX-007). -->
+      <app-avisos-da-feira />
 
       @if (carimbo(); as momento) {
         <app-atualizado-em [momento]="momento" />
