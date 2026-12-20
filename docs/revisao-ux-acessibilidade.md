@@ -29,7 +29,7 @@ Os problemas estão na **hierarquia e na clareza das ações**, não na conformi
 
 **Não foi possível verificar:**
 
-- **E2E com `axe` no navegador real** (`e2e/testes/acessibilidade-axe.spec.ts`). Ele precisa da stack no Docker Compose e o daemon do Docker não respondeu. Por isso não afirmo nada sobre contraste calculado pelo navegador.
+- **E2E com `axe` no navegador real.** Na primeira rodada o Docker não respondeu. Depois da aplicação das correções (seção 4.1), subi o daemon e rodei a suíte completa; ver o resultado na seção 4.1. Isso não substitui a CI do projeto.
 - **Leitor de tela e teclado de verdade.** Os achados de semântica vêm da leitura do código. Nenhum foi testado com TalkBack ou NVDA.
 - **Leitura ao ar livre.** Só teste em campo responde (RNF-USA-06). Calculei razões de contraste, mas elas não medem reflexo de sol.
 - **Jornadas 8, 9 e 10 (Diretoria)** só parcialmente. Li a lista de cobranças e a lista de associados. Não li `novo-associado.ts`, `detalhe-associado.ts`, `comunicados-diretoria.ts` nem os diálogos de "gerar mensalidades" e "dar baixa". Também só vi por busca textual `acompanhar-reserva.ts` (jornada 7, parte do acompanhamento).
@@ -258,7 +258,7 @@ Não desfaçam estes pontos.
 | UX-010 | Aplicado | `comunicados.ts`: o botão "Ler" leva o título do comunicado em texto oculto. |
 | UX-011 | **Não aplicado** | Os testes e2e localizam o código da reserva e a chave Pix por `getByLabel` (`minhas-reservas`, `pix-da-banca`, `reserva`, `vitrine-por-dia`) e há um teste unitário que usa o mesmo `aria-label`. Trocar o rótulo exige ajustar esses testes e rodar o e2e, que não roda neste ambiente. O achado também tem confiança baixa. |
 
-Verificação: 734 testes unitários passam (51 arquivos). Capturas antes e depois, com os mesmos dados simulados, em `docs/imagens/revisao-ux/`. O e2e não foi rodado. Na captura, "Carteirinha" quebra em duas linhas por causa da fonte do sistema deste ambiente; acontece igual antes e depois e não aparece nas capturas oficiais do guia.
+Verificação: 734 testes unitários passam (51 arquivos). E2E completo contra a stack do Docker Compose (nginx, backend e PostgreSQL), com as quatro correções: **195 passaram e 1 falhou**. A falha é `pwa-instalavel` no projeto celular (`in-incognito`: o Chrome do teste roda em contexto anônimo e o Chrome não permite instalar nele); a versão anterior às correções falha do mesmo jeito neste ambiente. O `acessibilidade-axe` passou nos dois projetos, em todas as rotas, sem exceções. Como o backend exige JDK 25 e o ambiente tem o 21, compilei o jar no contêiner de build do projeto e a stack usou o jar e o frontend já compilados, sem alterar nenhum arquivo do projeto. Capturas antes e depois, com os mesmos dados simulados, em `docs/imagens/revisao-ux/`. Na captura, "Carteirinha" quebra em duas linhas por causa da fonte do sistema deste ambiente; acontece igual antes e depois e não aparece nas capturas oficiais do guia.
 
 ![Reserva do feirante, antes e depois](imagens/revisao-ux/1-reserva-feirante.png)
 
