@@ -245,7 +245,12 @@ function novaChave(): string {
             @if (erro(); as mensagem) {
               <app-faixa-aviso [variante]="semConexao() ? 'offline' : 'erro'">{{ mensagem }}</app-faixa-aviso>
             }
-            <div class="tela__acoes">
+            <!-- Fixo no rodapé: com muitos produtos o botão não fica a várias telas de distância (UX-014). -->
+            <div class="tela__acoes acoes-fixas">
+              <!-- O total já é anunciado acima (aria-live); aqui é só para quem enxerga. -->
+              <p class="resumo-fixo" aria-hidden="true">
+                {{ escolhidos() === 0 ? 'Nenhum produto escolhido' : escolhidos() === 1 ? '1 produto' : escolhidos() + ' produtos' }}@if (conta(); as c) { · {{ c.semPreco ? 'a partir de' : 'total' }} {{ dinheiro(c.soma) }} }
+              </p>
               <button appBotao variante="principal" type="submit" [carregando]="enviando()" textoCarregando="Enviando...">
                 {{ semConexao() ? 'Tentar de novo' : 'Reservar' }}
               </button>
@@ -300,6 +305,20 @@ function novaChave(): string {
       margin-bottom: var(--feira-espaco-2);
       padding: 0;
       font-weight: 700;
+    }
+    .acoes-fixas {
+      position: sticky;
+      bottom: 0;
+      z-index: 1;
+      margin-inline: calc(var(--feira-espaco-4) * -1);
+      padding: var(--feira-espaco-3) var(--feira-espaco-4);
+      background: var(--feira-fundo);
+      border-top: 1px solid var(--feira-superficie-borda);
+    }
+    .resumo-fixo {
+      margin: 0;
+      font-weight: 700;
+      text-align: center;
     }
     .conta {
       display: grid;
@@ -461,6 +480,11 @@ export class Reservar {
     }
     return comPreco ? { soma: Math.round(soma * 100) / 100, semPreco } : null;
   });
+
+  /** Quantos produtos já têm quantidade: aparece ao lado do botão fixo (UX-014). */
+  protected readonly escolhidos = computed(
+    () => this.disponiveis().filter((p) => (this.quantidades()[p.id] ?? '').trim() !== '').length,
+  );
 
   /** FI-S4 (DI-9): a reserva vai para a próxima data da banca; sem ela, a próxima feira (como antes). */
   private readonly proxima = computed(() => this.banca()?.proximaData ?? this.feira()?.proximaFeira ?? null);

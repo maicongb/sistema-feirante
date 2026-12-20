@@ -118,6 +118,16 @@ describe('T-C3 reservar', () => {
     expect(el.querySelector('form')).toBeNull();
   });
 
+  it('UX-014: o botão fica numa barra fixa que diz quantos produtos já foram escolhidos', async () => {
+    const { el, assentar } = await abrir();
+    const barra = el.querySelector('.acoes-fixas')!;
+    expect(barra.querySelector('button[type="submit"]')).not.toBeNull();
+    expect(barra.textContent).toContain('Nenhum produto escolhido');
+    digitar(el, 'Quantidade de Tomate', '2 kg');
+    await assentar();
+    expect(barra.textContent).toContain('1 produto');
+  });
+
   it('valida no aparelho: sem produto, nome, telefone e horário não chama a API', async () => {
     const { el, backend, assentar } = await abrir();
     enviar(el);
