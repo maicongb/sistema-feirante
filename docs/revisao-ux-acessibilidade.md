@@ -356,6 +356,16 @@ Só diagnóstico: nada foi alterado. Método: leitura de código, na mesma régu
 - **Recomendação:** não mudar sem saber o que a Diretoria mais faz ali. Se for cobrança, subir "Cobrança" para logo abaixo do título, e deixar as ações de risco no fim.
 - **Esforço:** P. **Confiança:** Baixa (hipótese de uso).
 
+**Correções aplicadas (UX-015, UX-016 e UX-017):**
+
+| Achado | O que mudou |
+|---|---|
+| UX-015 | `DialogoConfirmacao` ganhou a entrada `desabilitado` (bloqueia só o botão de confirmar, sem texto de espera). Em "Gerar mensalidades", a prévia carregando só desabilita o botão, que segue dizendo "Gerar mensalidades"; "Gerando..." fica só para a geração. Teste novo no `cobranca.spec.ts`. |
+| UX-016 | `variante="principal"` em "Novo comunicado" e "Publicar/Salvar". |
+| UX-017 | Os filtros de situação usam `Botao` com `variante="selecionado"` e o ícone "confere"; saiu o CSS próprio `.filtro`. Captura: `imagens/revisao-ux/13-comunicados-diretoria.png` (antes em cima, depois embaixo). |
+
+738 testes unitários passam; e2e completo com o mesmo resultado (195 passaram, 1 falha ambiental). UX-018, 019 e 020 seguem abertos.
+
 **Não encontrei problema** em `novo-associado.ts` além do que já foi corrigido (UX-013): foco no primeiro erro, rótulos, `legend`, aviso de que o PIN aparece uma vez e botão principal correto.
 
 ## 5. Causas raiz compartilhadas

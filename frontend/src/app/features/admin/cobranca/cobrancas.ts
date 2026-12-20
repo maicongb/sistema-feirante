@@ -255,7 +255,8 @@ type Dialogo =
             rotuloConfirmar="Gerar mensalidades"
             textoCarregando="Gerando..."
             [erro]="erroDialogo()"
-            [carregando]="executando() || carregandoPrevia()"
+            [carregando]="executando()"
+            [desabilitado]="carregandoPrevia() || !previa()"
             (confirmada)="gerar()"
             (cancelar)="fechar()"
           >

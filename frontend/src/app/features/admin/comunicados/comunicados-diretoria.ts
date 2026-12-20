@@ -8,6 +8,7 @@ import {
   VisibilidadeComunicado,
 } from '../../../core/http/api.service';
 import { paraErroApi } from '../../../core/http/erro-api';
+import { Icone } from '../../../shared/ui/icone';
 import { Botao } from '../../../shared/ui/botao';
 import { BotaoDocumento } from '../../../shared/ui/botao-documento';
 import { Campo } from '../../../shared/ui/campo';
@@ -53,7 +54,7 @@ const FILTROS: { rotulo: string; valor: Filtro }[] = [
 @Component({
   selector: 'app-comunicados-diretoria',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Botao, BotaoDocumento, Campo, DialogoConfirmacao, EstadoVazio, FaixaAviso, PainelDeLeitura, SeloComunicado],
+  imports: [Botao, BotaoDocumento, Campo, DialogoConfirmacao, EstadoVazio, FaixaAviso, Icone, PainelDeLeitura, SeloComunicado],
   template: `
     <main class="tela tela--larga">
       <h1 tabindex="-1">Comunicados</h1>
@@ -141,19 +142,25 @@ const FILTROS: { rotulo: string; valor: Filtro }[] = [
               }
             </div>
           </fieldset>
-          <button appBotao type="submit" [carregando]="salvando()" textoCarregando="Salvando...">
+          <button appBotao variante="principal" type="submit" [carregando]="salvando()" textoCarregando="Salvando...">
             {{ editandoId() === null ? 'Publicar' : 'Salvar' }}
           </button>
           <button appBotao variante="secundario" type="button" (click)="fecharForm()">Cancelar</button>
         </form>
       } @else {
-        <button appBotao type="button" (click)="novo()">Novo comunicado</button>
+        <button appBotao variante="principal" type="button" (click)="novo()">Novo comunicado</button>
       }
 
       <div class="filtros" role="group" aria-label="Situação">
         @for (f of filtros; track f.rotulo) {
-          <button type="button" class="filtro" [attr.aria-pressed]="filtro() === f.valor" (click)="filtrar(f.valor)">
-            {{ f.rotulo }}
+          <button
+            appBotao
+            type="button"
+            [variante]="filtro() === f.valor ? 'selecionado' : 'secundario'"
+            [attr.aria-pressed]="filtro() === f.valor"
+            (click)="filtrar(f.valor)"
+          >
+            @if (filtro() === f.valor) {<app-icone nome="confere" />}{{ f.rotulo }}
           </button>
         }
       </div>
@@ -281,22 +288,6 @@ const FILTROS: { rotulo: string; valor: Filtro }[] = [
       display: flex;
       flex-wrap: wrap;
       gap: var(--feira-espaco-2);
-    }
-    .filtro {
-      min-height: var(--feira-alvo);
-      padding: 0 var(--feira-espaco-4);
-      border: var(--feira-borda-controle) solid var(--feira-borda);
-      border-radius: var(--feira-raio);
-      background: var(--feira-fundo);
-      color: var(--feira-texto);
-      font-size: var(--feira-fonte-apoio);
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .filtro[aria-pressed='true'] {
-      border-color: var(--feira-primaria);
-      background: var(--feira-primaria);
-      color: var(--feira-sobre-primaria);
     }
     .lista {
       display: grid;

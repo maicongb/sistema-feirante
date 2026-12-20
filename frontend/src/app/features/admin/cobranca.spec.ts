@@ -348,6 +348,12 @@ describe('T-A9 cobranças (S6)', () => {
     expect(opcoes.length).toBe(13);
     expect(opcoes[0]).toBe(competenciaAtual());
     expect(opcoes).not.toContain(somarMeses(competenciaAtual(), 1));
+    // UX-015: com a prévia carregando, o botão está desabilitado mas não diz "Gerando...".
+    const botaoGerar = (): HTMLButtonElement =>
+      Array.from(el.querySelectorAll<HTMLButtonElement>('.dialogo button')).find((b) => b.textContent?.includes('Gerar'))!;
+    expect(botaoGerar().disabled).toBe(true);
+    expect(botaoGerar().textContent).not.toContain('Gerando');
+    expect(botaoGerar().hasAttribute('aria-busy')).toBe(false);
     previa.flush({
       competencia: '2026-12',
       vencimento: '2027-01-10',
@@ -359,6 +365,7 @@ describe('T-A9 cobranças (S6)', () => {
       mesAindaNaoTerminou: false,
     });
     await rodar(fixture);
+    expect(botaoGerar().disabled).toBe(false);
     expect(texto(el)).toContain('Mensalidade 12/2026, vence em 10/01/2027.');
     expect(texto(el)).toContain('2 associados vão receber');
     expect(texto(el)).toContain('R$ 300,00');

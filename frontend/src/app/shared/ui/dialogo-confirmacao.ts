@@ -38,6 +38,7 @@ let proximoId = 0;
           [variante]="variante()"
           type="button"
           [carregando]="carregando()"
+          [desabilitado]="desabilitado()"
           [textoCarregando]="textoCarregando()"
           (click)="confirmar()"
         >
@@ -88,6 +89,8 @@ export class DialogoConfirmacao implements AfterViewInit, OnDestroy {
   readonly variante = input<VarianteBotao>('principal');
   readonly erro = input<string | null>(null);
   readonly carregando = input(false);
+  /** Bloqueia só o botão de confirmar, sem texto de espera (ex.: a prévia ainda carrega). */
+  readonly desabilitado = input(false);
   readonly confirmada = output<void>();
   readonly cancelar = output<void>();
 
