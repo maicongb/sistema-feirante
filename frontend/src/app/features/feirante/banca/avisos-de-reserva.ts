@@ -48,10 +48,10 @@ import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
           @case ('ligado') {
             <p class="apoio">Avisos ativados neste aparelho.</p>
             <div class="acoes">
-              <button appBotao variante="secundario" type="button" [disabled]="aviso.ocupado()" (click)="aviso.testar()">
+              <button appBotao variante="secundario" type="button" [desabilitado]="aviso.ocupado()" (click)="aviso.testar()">
                 Enviar aviso de teste
               </button>
-              <button appBotao variante="secundario" type="button" [disabled]="aviso.ocupado()" (click)="aviso.desativar()">
+              <button appBotao variante="secundario" type="button" [desabilitado]="aviso.ocupado()" (click)="aviso.desativar()">
                 Desativar avisos
               </button>
             </div>

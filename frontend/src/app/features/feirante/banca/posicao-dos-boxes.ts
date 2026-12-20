@@ -74,7 +74,7 @@ export function posicaoDoAparelho(): Promise<{ latitude: number; longitude: numb
             Salvar posição
           </button>
           @if (guardada()) {
-            <button appBotao variante="secundario" type="button" [disabled]="salvando()" (click)="apagar()">
+            <button appBotao variante="secundario" type="button" [desabilitado]="salvando()" (click)="apagar()">
               Apagar posição
             </button>
           }

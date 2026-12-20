@@ -13,7 +13,7 @@ export type VarianteBotao = 'principal' | 'secundario' | 'perigo';
   imports: [NgTemplateOutlet],
   host: {
     '[class]': 'classe()',
-    '[attr.disabled]': 'carregando() ? "" : null',
+    '[attr.disabled]': 'carregando() || desabilitado() ? "" : null',
     '[attr.aria-busy]': 'carregando() ? "true" : null',
   },
   template: `
@@ -58,7 +58,14 @@ export type VarianteBotao = 'principal' | 'secundario' | 'perigo';
       border-color: var(--feira-perigo);
       color: var(--feira-sobre-primaria);
     }
-    :host([disabled]) {
+    /* Em carregamento o botão mantém a cor da variante (aria-busy); só o desabilitado fica cinza. */
+    :host([disabled]:not([aria-busy])) {
+      background: var(--feira-neutro-fundo);
+      border-color: var(--feira-desabilitado);
+      color: var(--feira-desabilitado);
+      cursor: not-allowed;
+    }
+    :host([disabled][aria-busy]) {
       cursor: not-allowed;
       opacity: 0.85;
     }
@@ -67,6 +74,8 @@ export type VarianteBotao = 'principal' | 'secundario' | 'perigo';
 export class Botao {
   readonly variante = input<VarianteBotao>('secundario');
   readonly carregando = input(false);
+  /** Bloqueia o toque sem texto de espera (ex.: "Anterior" na primeira página). */
+  readonly desabilitado = input(false);
   readonly textoCarregando = input('Aguarde...');
   protected readonly classe = computed(() => `botao--${this.variante()}`);
 }

@@ -1,34 +1,27 @@
-import {
-  AfterViewInit,
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  inject,
-  input,
-  output,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { AssociadoResumo } from '../../../core/http/api.service';
 import { Botao } from '../../../shared/ui/botao';
 import { CampoPin } from '../../../shared/ui/campo-pin';
-import { FaixaAviso } from '../../../shared/ui/faixa-aviso';
+import { DialogoConfirmacao } from '../../../shared/ui/dialogo-confirmacao';
 import { MENSAGEM_PIN_REGRA, validarPinNovo } from '../../../shared/util/pin';
 
-/** Diálogo de confirmação para redefinir o PIN: digitar ou gerar. É a 2ª etapa da ação. */
+/** Redefinir o PIN: digitar ou gerar. Usa o diálogo comum (foco preso, Esc, foco devolvido); aqui só entra a escolha. */
 @Component({
   selector: 'app-dialogo-redefinir-pin',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Botao, CampoPin, FaixaAviso],
-  host: { '(keydown)': 'aoTeclar($event)' },
+  imports: [Botao, CampoPin, DialogoConfirmacao],
   template: `
-    <div class="fundo" (click)="cancelar.emit()"></div>
-    <div class="dialogo" role="dialog" aria-modal="true" aria-labelledby="dlg-titulo" tabindex="-1" #caixa>
-      <h2 id="dlg-titulo">Redefinir o PIN de {{ associado().nome }}?</h2>
-      <p>O PIN antigo deixa de valer e o associado precisará trocar no próximo acesso.</p>
-      @if (erro(); as mensagem) {
-        <app-faixa-aviso variante="erro">{{ mensagem }}</app-faixa-aviso>
-      }
+    <app-dialogo-confirmacao
+      [titulo]="'Redefinir o PIN de ' + associado().nome + '?'"
+      texto="O PIN antigo deixa de valer e o associado precisará trocar no próximo acesso."
+      rotuloConfirmar="Redefinir PIN"
+      variante="perigo"
+      textoCarregando="Redefinindo..."
+      [erro]="erro()"
+      [carregando]="carregando()"
+      (confirmada)="confirmar()"
+      (cancelar)="cancelar.emit()"
+    >
       <div class="opcoes">
         <button
           appBotao
@@ -52,40 +45,9 @@ import { MENSAGEM_PIN_REGRA, validarPinNovo } from '../../../shared/util/pin';
       @if (!gerar()) {
         <app-campo-pin rotulo="Novo PIN" [(valor)]="pin" [erro]="erroPin()" [dica]="regra" />
       }
-      <div class="acoes">
-        <button appBotao variante="perigo" type="button" [carregando]="carregando()" textoCarregando="Redefinindo..." (click)="confirmar()">
-          Redefinir PIN
-        </button>
-        <button appBotao variante="secundario" type="button" (click)="cancelar.emit()">Cancelar</button>
-      </div>
-    </div>
+    </app-dialogo-confirmacao>
   `,
   styles: `
-    :host {
-      position: fixed;
-      inset: 0;
-      z-index: 10;
-      display: grid;
-      place-items: center;
-      padding: var(--feira-espaco-4);
-    }
-    .fundo {
-      position: absolute;
-      inset: 0;
-      background: rgb(17 24 39 / 0.7);
-    }
-    .dialogo {
-      position: relative;
-      display: grid;
-      gap: var(--feira-espaco-4);
-      width: 100%;
-      max-width: 480px;
-      max-height: 100%;
-      overflow: auto;
-      padding: var(--feira-espaco-5);
-      border-radius: var(--feira-raio);
-      background: var(--feira-fundo);
-    }
     .opcoes {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -94,13 +56,9 @@ import { MENSAGEM_PIN_REGRA, validarPinNovo } from '../../../shared/util/pin';
     .opcoes button {
       padding: 0 var(--feira-espaco-2);
     }
-    .acoes {
-      display: grid;
-      gap: var(--feira-espaco-3);
-    }
   `,
 })
-export class DialogoRedefinirPin implements AfterViewInit {
+export class DialogoRedefinirPin {
   readonly associado = input.required<AssociadoResumo>();
   readonly erro = input<string | null>(null);
   readonly carregando = input(false);
@@ -112,17 +70,8 @@ export class DialogoRedefinirPin implements AfterViewInit {
   protected readonly gerar = signal(true);
   protected readonly pin = signal('');
   protected readonly erroPin = signal<string | null>(null);
-  private readonly caixa = viewChild.required<ElementRef<HTMLElement>>('caixa');
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-
-  ngAfterViewInit(): void {
-    this.caixa().nativeElement.focus();
-  }
 
   protected confirmar(): void {
-    if (this.carregando()) {
-      return;
-    }
     if (this.gerar()) {
       this.confirmada.emit(undefined);
       return;
@@ -131,33 +80,6 @@ export class DialogoRedefinirPin implements AfterViewInit {
     this.erroPin.set(mensagem);
     if (!mensagem) {
       this.confirmada.emit(this.pin());
-    }
-  }
-
-  protected aoTeclar(evento: KeyboardEvent): void {
-    if (evento.key === 'Escape') {
-      this.cancelar.emit();
-      return;
-    }
-    if (evento.key !== 'Tab') {
-      return;
-    }
-    // Mantém o foco dentro do diálogo.
-    const focaveis = Array.from(
-      this.host.nativeElement.querySelectorAll<HTMLElement>('button:not([disabled]), input'),
-    );
-    if (focaveis.length === 0) {
-      return;
-    }
-    const primeiro = focaveis[0];
-    const ultimo = focaveis[focaveis.length - 1];
-    const ativo = document.activeElement;
-    if (evento.shiftKey && (ativo === primeiro || ativo === this.caixa().nativeElement)) {
-      evento.preventDefault();
-      ultimo.focus();
-    } else if (!evento.shiftKey && ativo === ultimo) {
-      evento.preventDefault();
-      primeiro.focus();
     }
   }
 }

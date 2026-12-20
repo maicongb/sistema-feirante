@@ -226,14 +226,14 @@ type Dialogo =
           </ul>
           @if (totalPaginas() > 1) {
             <nav class="paginacao" aria-label="Páginas">
-              <button appBotao type="button" [attr.disabled]="d.page === 0 ? '' : null" (click)="carregar(d.page - 1)">
+              <button appBotao type="button" [desabilitado]="d.page === 0" (click)="carregar(d.page - 1)">
                 Anterior
               </button>
               <span class="apoio">Página {{ d.page + 1 }} de {{ totalPaginas() }}</span>
               <button
                 appBotao
                 type="button"
-                [attr.disabled]="d.page + 1 >= totalPaginas() ? '' : null"
+                [desabilitado]="d.page + 1 >= totalPaginas()"
                 (click)="carregar(d.page + 1)"
               >
                 Próxima

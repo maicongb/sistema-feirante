@@ -5,6 +5,7 @@ import {
   ElementRef,
   inject,
   input,
+  OnDestroy,
   output,
   viewChild,
 } from '@angular/core';
@@ -78,7 +79,7 @@ let proximoId = 0;
     }
   `,
 })
-export class DialogoConfirmacao implements AfterViewInit {
+export class DialogoConfirmacao implements AfterViewInit, OnDestroy {
   readonly titulo = input.required<string>();
   readonly texto = input.required<string>();
   readonly rotuloConfirmar = input.required<string>();
@@ -94,8 +95,17 @@ export class DialogoConfirmacao implements AfterViewInit {
   private readonly caixa = viewChild.required<ElementRef<HTMLElement>>('caixa');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  /** Quem tinha o foco antes de abrir: ao fechar, o foco volta para lá (WCAG 2.4.3). */
+  private readonly abridor = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
   ngAfterViewInit(): void {
     this.caixa().nativeElement.focus();
+  }
+
+  ngOnDestroy(): void {
+    if (this.abridor?.isConnected) {
+      this.abridor.focus();
+    }
   }
 
   protected confirmar(): void {
@@ -113,7 +123,7 @@ export class DialogoConfirmacao implements AfterViewInit {
       return;
     }
     const focaveis = Array.from(
-      this.host.nativeElement.querySelectorAll<HTMLElement>('button:not([disabled]), input, select, textarea'),
+      this.host.nativeElement.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
     );
     if (focaveis.length === 0) {
       return;

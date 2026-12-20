@@ -346,7 +346,7 @@ describe('T-A2 lista de associados', () => {
 
     botaoPorTexto(el, 'Redefinir PIN').click();
     await estabilizar(fixture);
-    el.querySelector('app-dialogo-redefinir-pin')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    el.querySelector('app-dialogo-redefinir-pin app-dialogo-confirmacao')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await estabilizar(fixture);
     expect(el.querySelector('app-dialogo-redefinir-pin')).toBeNull();
     backend.expectNone(`${ADMIN}/7/pin`);

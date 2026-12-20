@@ -256,15 +256,21 @@ Não desfaçam estes pontos.
 | UX-002 | Aplicado | `alternar-disponibilidade.ts`: o botão ganhou a dica visual "Toque para trocar" (`aria-hidden`, então o nome lido pelo leitor de tela e os testes e2e não mudam). A largura do botão foi mantida a de antes (a dica quebra em "Toque para / trocar"), então o nome do produto não perde espaço; o botão fica mais alto. Redação e altura ainda precisam do teste em campo (tarefa 1 do roteiro). |
 | UX-003 | Aplicado | `faixa-conexao.ts`: anel de foco branco dentro das faixas escuras. |
 | UX-010 | Aplicado | `comunicados.ts`: o botão "Ler" leva o título do comunicado em texto oculto. |
+| UX-004 | Aplicado | `botao.ts`: botão desabilitado fica cinza (`--feira-desabilitado`, fundo neutro, cursor bloqueado) e o carregamento mantém a cor da variante. Nova entrada `desabilitado` no `Botao`; paginação (`lista-associados`, `cobrancas`), `posicao-dos-boxes` e `avisos-de-reserva` passam a usá-la. Antes, o `[attr.disabled]` externo disputava o atributo com o binding interno do `Botao`. |
+| UX-005 | Aplicado | `dialogo-confirmacao.ts`: guarda quem tinha o foco ao abrir e devolve o foco ao fechar; a armadilha de Tab passa a incluir links e `tabindex`. `dialogo-redefinir-pin.ts` agora usa o diálogo comum (a escolha Gerar/Digitar entra pelo slot), o que remove a cópia. Mesmo seletor, entradas e saídas. |
 | UX-011 | **Não aplicado** | Os testes e2e localizam o código da reserva e a chave Pix por `getByLabel` (`minhas-reservas`, `pix-da-banca`, `reserva`, `vitrine-por-dia`) e há um teste unitário que usa o mesmo `aria-label`. Trocar o rótulo exige ajustar esses testes e rodar o e2e, que não roda neste ambiente. O achado também tem confiança baixa. |
 
-Verificação: 734 testes unitários passam (51 arquivos). E2E completo contra a stack do Docker Compose (nginx, backend e PostgreSQL), com as quatro correções: **195 passaram e 1 falhou**. A falha é `pwa-instalavel` no projeto celular (`in-incognito`: o Chrome do teste roda em contexto anônimo e o Chrome não permite instalar nele); a versão anterior às correções falha do mesmo jeito neste ambiente. O `acessibilidade-axe` passou nos dois projetos, em todas as rotas, sem exceções. Como o backend exige JDK 25 e o ambiente tem o 21, compilei o jar no contêiner de build do projeto e a stack usou o jar e o frontend já compilados, sem alterar nenhum arquivo do projeto. Capturas antes e depois, com os mesmos dados simulados, em `docs/imagens/revisao-ux/`. Na captura, "Carteirinha" quebra em duas linhas por causa da fonte do sistema deste ambiente; acontece igual antes e depois e não aparece nas capturas oficiais do guia.
+Verificação: 734 testes unitários passam (51 arquivos) com as quatro primeiras correções. E2E completo contra a stack do Docker Compose (nginx, backend e PostgreSQL), com as quatro correções: **195 passaram e 1 falhou**. A falha é `pwa-instalavel` no projeto celular (`in-incognito`: o Chrome do teste roda em contexto anônimo e o Chrome não permite instalar nele); a versão anterior às correções falha do mesmo jeito neste ambiente. O `acessibilidade-axe` passou nos dois projetos, em todas as rotas, sem exceções. Como o backend exige JDK 25 e o ambiente tem o 21, compilei o jar no contêiner de build do projeto e a stack usou o jar e o frontend já compilados, sem alterar nenhum arquivo do projeto. Capturas antes e depois, com os mesmos dados simulados, em `docs/imagens/revisao-ux/`. Na captura, "Carteirinha" quebra em duas linhas por causa da fonte do sistema deste ambiente; acontece igual antes e depois e não aparece nas capturas oficiais do guia.
 
 ![Reserva do feirante, antes e depois](imagens/revisao-ux/1-reserva-feirante.png)
 
 ![Foco na faixa sem conexão, antes e depois](imagens/revisao-ux/5-foco-faixa.png)
 
 ![Botão de disponibilidade, antes e depois](imagens/revisao-ux/6-disponibilidade.png)
+
+Depois de UX-004 e UX-005: 736 testes unitários passam (52 arquivos, dois testes novos em `dialogo-confirmacao.spec.ts`). Medi no navegador, com dados simulados: ao fechar o diálogo com Esc, o foco antes ia para o `body` e agora volta para "Redefinir PIN de Associado 1". Não rodei o e2e completo de novo depois dessas duas correções; falta rodar antes de integrar.
+
+![Paginação com "Anterior" desabilitado, antes (em cima) e depois (embaixo)](imagens/revisao-ux/7-paginacao.png)
 
 ## 5. Causas raiz compartilhadas
 
