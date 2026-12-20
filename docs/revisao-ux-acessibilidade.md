@@ -258,6 +258,7 @@ Não desfaçam estes pontos.
 | UX-010 | Aplicado | `comunicados.ts`: o botão "Ler" leva o título do comunicado em texto oculto. |
 | UX-004 | Aplicado | `botao.ts`: botão desabilitado fica cinza (`--feira-desabilitado`, fundo neutro, cursor bloqueado) e o carregamento mantém a cor da variante. Nova entrada `desabilitado` no `Botao`; paginação (`lista-associados`, `cobrancas`), `posicao-dos-boxes` e `avisos-de-reserva` passam a usá-la. Antes, o `[attr.disabled]` externo disputava o atributo com o binding interno do `Botao`. |
 | UX-005 | Aplicado | `dialogo-confirmacao.ts`: guarda quem tinha o foco ao abrir e devolve o foco ao fechar; a armadilha de Tab passa a incluir links e `tabindex`. `dialogo-redefinir-pin.ts` agora usa o diálogo comum (a escolha Gerar/Digitar entra pelo slot), o que remove a cópia. Mesmo seletor, entradas e saídas. |
+| UX-006 | Aplicado | Novo `core/navegacao/foco-na-rota.ts`: a cada troca de tela leva o foco ao `h1` da `main` (com `tabindex="-1"`). Não age na primeira carga nem quando só muda query ou fragmento. Sem biblioteca. Não testado com leitor de tela. |
 | UX-011 | **Não aplicado** | Os testes e2e localizam o código da reserva e a chave Pix por `getByLabel` (`minhas-reservas`, `pix-da-banca`, `reserva`, `vitrine-por-dia`) e há um teste unitário que usa o mesmo `aria-label`. Trocar o rótulo exige ajustar esses testes e rodar o e2e, que não roda neste ambiente. O achado também tem confiança baixa. |
 
 Verificação: 734 testes unitários passam (51 arquivos) com as quatro primeiras correções. E2E completo contra a stack do Docker Compose (nginx, backend e PostgreSQL), com as quatro correções: **195 passaram e 1 falhou**. A falha é `pwa-instalavel` no projeto celular (`in-incognito`: o Chrome do teste roda em contexto anônimo e o Chrome não permite instalar nele); a versão anterior às correções falha do mesmo jeito neste ambiente. O `acessibilidade-axe` passou nos dois projetos, em todas as rotas, sem exceções. Como o backend exige JDK 25 e o ambiente tem o 21, compilei o jar no contêiner de build do projeto e a stack usou o jar e o frontend já compilados, sem alterar nenhum arquivo do projeto. Capturas antes e depois, com os mesmos dados simulados, em `docs/imagens/revisao-ux/`. Na captura, "Carteirinha" quebra em duas linhas por causa da fonte do sistema deste ambiente; acontece igual antes e depois e não aparece nas capturas oficiais do guia.
@@ -311,3 +312,6 @@ Roteiro curto, com 4 a 6 feirantes e 4 a 6 clientes, celular de entrada, sol dir
 | 6 | Feirante: "reconecte e confira o que ficou pendente" com a rede cortada | Se encontra "Ver pendências" na faixa escura (UX-003) |
 
 Registrar para cada tarefa: concluiu sozinho (sim ou não), tempo, erros e o que disse em voz alta.
+
+
+UX-006: 737 testes unitários passam. No navegador, ao tocar num link da página inicial, o foco foi do `body` para o `h1` "Entrar". E2E completo de novo: 195 passaram, 1 falhou (o mesmo `pwa-instalavel`, ambiental).
