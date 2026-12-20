@@ -608,6 +608,39 @@ describe('T-A9 cobranças (S6)', () => {
     backend.expectOne((r) => r.url === `${ADMIN}/lancamentos` && r.method === 'GET').flush(pagina([]));
   });
 
+  it('UX-018: com muitos associados, o campo de busca filtra os nomes e mantém o escolhido', async () => {
+    const backend = preparar();
+    const { fixture, el } = await abrir(backend);
+    botaoPorTexto(el, 'Nova taxa').click();
+    await estabilizar(fixture);
+    const nomes = ['José Ângelo', 'Maria Souza', ...Array.from({ length: 18 }, (_, i) => `Feirante ${i + 1}`)];
+    backend
+      .expectOne((r) => r.url === `${ADMIN}/associados`)
+      .flush({
+        content: nomes.map((nome, i) => ({ id: i + 1, nome })),
+        page: 0,
+        size: 50,
+        totalElements: nomes.length,
+      });
+    await rodar(fixture);
+    const opcoes = () => Array.from(el.querySelectorAll<HTMLOptionElement>('#taxa-associado option')).map((o) => o.textContent?.trim());
+    expect(opcoes().length).toBe(21);
+    digitar(el, 'Procurar pelo nome', 'jose');
+    await rodar(fixture);
+    expect(opcoes()).toEqual(['Escolha o associado', 'José Ângelo']);
+    expect(texto(el)).toContain('1 de 20 nomes');
+
+    const select = el.querySelector<HTMLSelectElement>('#taxa-associado')!;
+    select.value = '1';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    digitar(el, 'Procurar pelo nome', 'maria');
+    await rodar(fixture);
+    expect(opcoes()).toEqual(['Escolha o associado', 'José Ângelo', 'Maria Souza']);
+    digitar(el, 'Procurar pelo nome', 'zzz');
+    await rodar(fixture);
+    expect(texto(el)).toContain('Nenhum nome encontrado.');
+  });
+
   it('sem rede: a lista mostra a mensagem e tenta de novo', async () => {
     const backend = preparar();
     const fixture = TestBed.createComponent(Cobrancas);

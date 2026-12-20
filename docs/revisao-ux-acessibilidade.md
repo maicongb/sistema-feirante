@@ -373,7 +373,10 @@ Só diagnóstico: nada foi alterado. Método: leitura de código, na mesma régu
 | UX-019 | A regra do UX-009 (rótulo de ação, sem `aria-expanded`) agora vale também em "Ver quem não leu" (comunicados da Diretoria), "Ver comprovante" (cobrança da Diretoria) e "Ler/Fechar" dos avisos da vitrine. O "Anexar/Ver ou trocar comprovante" do feirante mantém `aria-expanded`, porque o rótulo dele não muda ao abrir. Ajustei três testes unitários e dois e2e (`painel-de-leitura`, `comunicados-visitante`). |
 | UX-020 | `detalhe-associado.ts`: a seção Cobrança subiu para logo abaixo do título (antes de Dados, Status e Acesso). Só mudei a ordem. Era hipótese; confirme com a Diretoria o que mais se faz na ficha. |
 
-738 testes unitários passam; e2e completo de novo com o mesmo resultado (195 passaram, 1 falha ambiental). **UX-018 segue aberto**: depende de saber quantos associados a feira tem.
+738 testes unitários passam; e2e completo de novo com o mesmo resultado (195 passaram, 1 falha ambiental).
+**Correção aplicada (UX-018):** você informou que pode haver centenas de associados. Em "Nova taxa", quando a lista passa de 15 nomes, aparece o campo "Procurar pelo nome" acima do seletor. Ele filtra sem diferenciar maiúsculas nem acentos ("jose" acha "José Ângelo"), mostra "N de M nomes" (ou "Nenhum nome encontrado.") e mantém na lista o associado já escolhido. Com 15 nomes ou menos, nada muda. O seletor e o rótulo "Associado" continuam os mesmos, então os testes e2e não mudaram. Sem biblioteca. Captura com 200 nomes: `imagens/revisao-ux/14-taxa-busca-por-nome.png`. 739 testes unitários passam (um novo); e2e completo com o mesmo resultado (195 passaram, 1 falha ambiental).
+
+**Com isso, os vinte achados das duas rodadas estão tratados**, exceto UX-011 (não aplicado, com motivo).
 
 **Não encontrei problema** em `novo-associado.ts` além do que já foi corrigido (UX-013): foco no primeiro erro, rótulos, `legend`, aviso de que o PIN aparece uma vez e botão principal correto.
 

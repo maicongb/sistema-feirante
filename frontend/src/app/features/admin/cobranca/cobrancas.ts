@@ -83,6 +83,8 @@ type Dialogo =
  * T-A9 (S6): cobranças da Diretoria. Gera as mensalidades do mês (com prévia), lança taxa avulsa e dá baixa,
  * estorna ou cancela (US-13, US-14, US-15). Sem rede a ação falha na hora; nada fica pendente (Q-9).
  */
+const semAcento = (t: string): string => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 @Component({
   selector: 'app-cobrancas',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -309,6 +311,13 @@ type Dialogo =
             (confirmada)="lancarTaxa()"
             (cancelar)="fechar()"
           >
+            <!-- Com muitos associados, a lista simples vira rolagem longa: o campo filtra os nomes (UX-018). -->
+            @if (associados().length > LIMITE_SEM_BUSCA) {
+              <app-campo rotulo="Procurar pelo nome" [(valor)]="taxaBusca" [maximo]="60" autocompletar="off" />
+              <p class="apoio" role="status">
+                {{ associadosFiltrados().length === 0 ? 'Nenhum nome encontrado.' : associadosFiltrados().length + ' de ' + associados().length + ' nomes' }}
+              </p>
+            }
             <div class="campo">
               <label for="taxa-associado">Associado</label>
               <select
@@ -319,7 +328,7 @@ type Dialogo =
                 [attr.aria-invalid]="erroTaxa().associado ? 'true' : null"
               >
                 <option value="">Escolha o associado</option>
-                @for (a of associados(); track a.id) {
+                @for (a of associadosDaLista(); track a.id) {
                   <option [value]="a.id">{{ a.nome }}</option>
                 }
               </select>
@@ -548,6 +557,20 @@ export class Cobrancas implements OnInit {
   protected readonly carregandoPrevia = signal(false);
   protected readonly associados = signal<AssociadoResumo[]>([]);
   protected readonly taxaAssociado = signal('');
+  protected readonly taxaBusca = signal('');
+  /** Até esse número a lista simples basta; acima dele aparece o campo de busca (UX-018). */
+  protected readonly LIMITE_SEM_BUSCA = 15;
+  protected readonly associadosFiltrados = computed(() => {
+    const busca = semAcento(this.taxaBusca().trim());
+    const todos = this.associados();
+    return busca ? todos.filter((a) => semAcento(a.nome).includes(busca)) : todos;
+  });
+  /** O escolhido nunca some da lista, mesmo que a busca mude depois da escolha. */
+  protected readonly associadosDaLista = computed(() => {
+    const filtrados = this.associadosFiltrados();
+    const escolhido = this.associados().find((a) => String(a.id) === this.taxaAssociado());
+    return escolhido && !filtrados.includes(escolhido) ? [escolhido, ...filtrados] : filtrados;
+  });
   protected readonly taxaDescricao = signal('');
   protected readonly taxaValor = signal('');
   protected readonly taxaVencimento = signal('');
@@ -702,6 +725,7 @@ export class Cobrancas implements OnInit {
     this.taxaDescricao.set('');
     this.taxaValor.set('');
     this.taxaVencimento.set(hojeIso());
+    this.taxaBusca.set('');
     this.taxaAssociado.set(this.associadoId() ? String(this.associadoId()) : '');
     if (this.associados().length === 0) {
       await this.carregarAssociados();
