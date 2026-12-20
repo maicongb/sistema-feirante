@@ -268,7 +268,7 @@ Verificação: 734 testes unitários passam (51 arquivos) com as quatro primeira
 
 ![Botão de disponibilidade, antes e depois](imagens/revisao-ux/6-disponibilidade.png)
 
-Depois de UX-004 e UX-005: 736 testes unitários passam (52 arquivos, dois testes novos em `dialogo-confirmacao.spec.ts`). Medi no navegador, com dados simulados: ao fechar o diálogo com Esc, o foco antes ia para o `body` e agora volta para "Redefinir PIN de Associado 1". Não rodei o e2e completo de novo depois dessas duas correções; falta rodar antes de integrar.
+Depois de UX-004 e UX-005: 736 testes unitários passam (52 arquivos, dois testes novos em `dialogo-confirmacao.spec.ts`). Medi no navegador, com dados simulados: ao fechar o diálogo com Esc, o foco antes ia para o `body` e agora volta para "Redefinir PIN de Associado 1". E2E completo de novo, com as seis correções: **195 passaram e 1 falhou**, o mesmo `pwa-instalavel` (celular, `in-incognito`) de antes, ambiental. O `cobranca-por-dia` não rodou no conjunto por depender desse projeto; rodado à parte, passou.
 
 ![Paginação com "Anterior" desabilitado, antes (em cima) e depois (embaixo)](imagens/revisao-ux/7-paginacao.png)
 
