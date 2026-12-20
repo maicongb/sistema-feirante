@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { AssociadoResumo } from '../../../core/http/api.service';
+import { Icone } from '../../../shared/ui/icone';
 import { Botao } from '../../../shared/ui/botao';
 import { CampoPin } from '../../../shared/ui/campo-pin';
 import { DialogoConfirmacao } from '../../../shared/ui/dialogo-confirmacao';
@@ -9,7 +10,7 @@ import { MENSAGEM_PIN_REGRA, validarPinNovo } from '../../../shared/util/pin';
 @Component({
   selector: 'app-dialogo-redefinir-pin',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Botao, CampoPin, DialogoConfirmacao],
+  imports: [Botao, Icone, CampoPin, DialogoConfirmacao],
   template: `
     <app-dialogo-confirmacao
       [titulo]="'Redefinir o PIN de ' + associado().nome + '?'"
@@ -26,20 +27,20 @@ import { MENSAGEM_PIN_REGRA, validarPinNovo } from '../../../shared/util/pin';
         <button
           appBotao
           type="button"
-          [variante]="gerar() ? 'principal' : 'secundario'"
+          [variante]="gerar() ? 'selecionado' : 'secundario'"
           [attr.aria-pressed]="gerar()"
           (click)="gerar.set(true)"
         >
-          Gerar PIN
+          @if (gerar()) {<app-icone nome="confere" />}Gerar PIN
         </button>
         <button
           appBotao
           type="button"
-          [variante]="gerar() ? 'secundario' : 'principal'"
+          [variante]="gerar() ? 'secundario' : 'selecionado'"
           [attr.aria-pressed]="!gerar()"
           (click)="gerar.set(false)"
         >
-          Digitar PIN
+          @if (!gerar()) {<app-icone nome="confere" />}Digitar PIN
         </button>
       </div>
       @if (!gerar()) {

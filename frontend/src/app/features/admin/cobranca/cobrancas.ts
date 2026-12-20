@@ -132,23 +132,23 @@ type Dialogo =
             <button
               appBotao
               type="button"
-              [variante]="estado() === f.valor ? 'principal' : 'secundario'"
+              [variante]="estado() === f.valor ? 'selecionado' : 'secundario'"
               [attr.aria-pressed]="estado() === f.valor"
               class="chip"
               (click)="filtrar(f.valor)"
             >
-              {{ f.rotulo }}
+              @if (estado() === f.valor) {<app-icone nome="confere" />}{{ f.rotulo }}
             </button>
           }
           <button
             appBotao
             type="button"
-            [variante]="informados() ? 'principal' : 'secundario'"
+            [variante]="informados() ? 'selecionado' : 'secundario'"
             [attr.aria-pressed]="informados()"
             class="chip"
             (click)="alternarInformados()"
           >
-            Pagamento informado
+            @if (informados()) {<app-icone nome="confere" />}Pagamento informado
           </button>
         </div>
         <div class="campo">

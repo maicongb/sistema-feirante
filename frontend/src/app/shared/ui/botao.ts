@@ -1,10 +1,11 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-export type VarianteBotao = 'principal' | 'secundario' | 'perigo';
+export type VarianteBotao = 'principal' | 'secundario' | 'perigo' | 'selecionado';
 
 /**
  * Botão principal (56 px, largura total), secundário e perigo (48 px ou mais).
+ * `selecionado` marca a opção ou o filtro escolhido (cor cheia, 48 px).
  * Em carregamento mostra o texto de espera e bloqueia novo toque.
  */
 @Component({
@@ -52,6 +53,13 @@ export type VarianteBotao = 'principal' | 'secundario' | 'perigo';
       background: var(--feira-fundo);
       border-color: var(--feira-primaria);
       color: var(--feira-primaria);
+    }
+    /* Filtro ou opção escolhida: mesma cor cheia, mas 48 px e sem largura total; quem usa acrescenta o ícone "confere".
+       Assim "escolhido" não se confunde com "a ação desta tela" (UX-013). */
+    :host(.botao--selecionado) {
+      background: var(--feira-primaria);
+      border-color: var(--feira-primaria);
+      color: var(--feira-sobre-primaria);
     }
     :host(.botao--perigo) {
       background: var(--feira-perigo);

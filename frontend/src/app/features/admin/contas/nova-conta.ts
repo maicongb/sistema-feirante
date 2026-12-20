@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../../core/http/api.service';
 import { paraErroApi } from '../../../core/http/erro-api';
+import { Icone } from '../../../shared/ui/icone';
 import { Botao } from '../../../shared/ui/botao';
 import { Campo } from '../../../shared/ui/campo';
 import { CampoSenha } from '../../../shared/ui/campo-senha';
@@ -15,7 +16,7 @@ import { FluxoContas } from './fluxo-contas';
 @Component({
   selector: 'app-nova-conta',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Botao, Campo, CampoSenha, FaixaAviso, RouterLink],
+  imports: [Botao, Icone, Campo, CampoSenha, FaixaAviso, RouterLink],
   template: `
     <main class="tela tela--larga">
       <h1>Nova conta da Diretoria</h1>
@@ -40,20 +41,20 @@ import { FluxoContas } from './fluxo-contas';
             <button
               appBotao
               type="button"
-              [variante]="gerar() ? 'principal' : 'secundario'"
+              [variante]="gerar() ? 'selecionado' : 'secundario'"
               [attr.aria-pressed]="gerar()"
               (click)="gerar.set(true)"
             >
-              Gerar senha
+              @if (gerar()) {<app-icone nome="confere" />}Gerar senha
             </button>
             <button
               appBotao
               type="button"
-              [variante]="gerar() ? 'secundario' : 'principal'"
+              [variante]="gerar() ? 'secundario' : 'selecionado'"
               [attr.aria-pressed]="!gerar()"
               (click)="gerar.set(false)"
             >
-              Digitar senha
+              @if (!gerar()) {<app-icone nome="confere" />}Digitar senha
             </button>
           </div>
           @if (gerar()) {
