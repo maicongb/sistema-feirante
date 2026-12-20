@@ -32,7 +32,7 @@ import { Icone } from './icone';
       justify-content: center;
       gap: var(--feira-espaco-1);
             min-height: var(--feira-botao-principal);
-      padding: 0 var(--feira-espaco-2);
+      padding: var(--feira-espaco-2);
       border: var(--feira-borda-controle) solid currentColor;
       border-radius: var(--feira-raio);
       font-size: var(--feira-fonte-apoio);
@@ -42,7 +42,10 @@ import { Icone } from './icone';
     .texto {
       display: grid;
       justify-items: center;
+      /* Limita a largura ao que o botão ocupava antes da dica: ela quebra em "Toque para / trocar" e o nome do produto não perde espaço. */
+      max-width: 7rem;
       line-height: 1.2;
+      text-align: center;
     }
     .dica {
       font-size: var(--feira-fonte-apoio);
