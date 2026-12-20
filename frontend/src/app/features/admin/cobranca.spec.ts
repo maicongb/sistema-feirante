@@ -673,7 +673,7 @@ describe('T-A9 cobranças (S6)', () => {
       expect(texto(itens[2] as HTMLElement)).not.toContain('Ver comprovante');
 
       const ver = botaoPorTexto(itens[0] as HTMLElement, 'Ver comprovante');
-      expect(ver.getAttribute('aria-expanded')).toBe('false');
+      expect(ver.hasAttribute('aria-expanded')).toBe(false);
       ver.click();
       await rodar(fixture);
       backend.expectOne(`${ADMIN}/lancamentos/3/comprovante`).error(new ProgressEvent('error'), {

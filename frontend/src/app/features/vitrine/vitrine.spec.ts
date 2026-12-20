@@ -352,12 +352,12 @@ describe('T-C1 vitrine: avisos da feira (S8)', () => {
     expect(texto(el)).toContain('Publicado em 10/12 · Válido até 20/12/2026');
     expect(texto(el)).not.toContain('Texto do aviso 1');
     const ler = botaoPorTexto(el, 'Ler');
-    expect(ler.getAttribute('aria-expanded')).toBe('false');
+    expect(ler.hasAttribute('aria-expanded')).toBe(false);
     ler.click();
     await estabilizar(fixture);
     expect(texto(el)).toContain('Texto do aviso 1');
     expect(el.querySelector('#aviso-1')).not.toBeNull();
-    expect(botaoPorTexto(el, 'Fechar').getAttribute('aria-expanded')).toBe('true');
+    expect(botaoPorTexto(el, 'Fechar')).not.toBeNull();
   });
 
   it('mostra até 5 e "Mostrar mais avisos (N)" expande a lista no lugar', async () => {

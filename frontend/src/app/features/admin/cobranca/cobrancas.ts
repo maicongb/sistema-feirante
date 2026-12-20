@@ -210,7 +210,6 @@ type Dialogo =
                       appBotao
                       variante="secundario"
                       type="button"
-                      [attr.aria-expanded]="comprovanteAberto() === l.id"
                       (click)="alternarComprovante(l.id)"
                     >
                       {{ comprovanteAberto() === l.id ? 'Fechar comprovante' : 'Ver comprovante' }}

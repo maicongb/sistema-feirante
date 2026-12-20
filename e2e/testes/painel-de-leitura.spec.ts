@@ -54,13 +54,13 @@ test.describe('Painel de leitura dos comunicados (US-52)', () => {
         (r) => new URL(r.url()).pathname === `/api/v1/admin/comunicados/${id}/leitura` && r.request().method() === 'GET',
       );
       const abrir = item.getByRole('button', { name: 'Ver quem não leu' });
-      await expect(abrir).toHaveAttribute('aria-expanded', 'false');
+      await expect(abrir).not.toHaveAttribute('aria-expanded');
       await abrir.click();
       const dados = (await (await resposta).json()) as Painel;
 
       const painel = page.getByRole('region', { name: 'Leitura' });
       await expect(painel).toBeVisible();
-      await expect(item.getByRole('button', { name: 'Fechar a leitura' })).toHaveAttribute('aria-expanded', 'true');
+      await expect(item.getByRole('button', { name: 'Fechar a leitura' })).toBeVisible();
       // Pronto 3: o painel diz que "lido" é abrir, não compreender.
       await expect(painel).toContainText('“Lido” quer dizer que a pessoa abriu o comunicado no app.');
       await expect(painel).toContainText('Não quer dizer que ela entendeu ou concordou.');

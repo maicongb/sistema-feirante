@@ -90,13 +90,11 @@ describe('T-A10 comunicados da Diretoria (S8)', () => {
   it('F2-S10: "Ver quem não leu" abre e fecha o painel de leitura do comunicado interno', async () => {
     const { backend, fixture, el } = await abrir(pagina([item(1), item(2, { visibilidade: 'PUBLICO' })]));
     const botao = botaoPorTexto(el, 'Ver quem não leu');
-    expect(botao.getAttribute('aria-expanded')).toBe('false');
-    expect(botao.hasAttribute('aria-controls')).toBe(false);
+    // O rótulo já diz a ação (Ver/Fechar): sem aria-expanded (UX-009, UX-019).
+    expect(botao.hasAttribute('aria-expanded')).toBe(false);
     botao.click();
     await rodar(fixture);
-    expect(botao.getAttribute('aria-expanded')).toBe('true');
     expect(botao.textContent).toContain('Fechar a leitura');
-    expect(botao.getAttribute('aria-controls')).toBe('painel-leitura-1');
     (await pedido(backend, '/api/v1/admin/comunicados/1/leitura')).flush({
       comunicadoId: 1,
       titulo: 'Comunicado 1',
@@ -112,7 +110,7 @@ describe('T-A10 comunicados da Diretoria (S8)', () => {
     botaoPorTexto(el, 'Fechar a leitura').click();
     await rodar(fixture);
     expect(el.querySelector('app-painel-de-leitura')).toBeNull();
-    expect(botao.getAttribute('aria-expanded')).toBe('false');
+    expect(botao.textContent).toContain('Ver quem não leu');
     backend.expectNone('/api/v1/admin/comunicados/2/leitura');
   });
 

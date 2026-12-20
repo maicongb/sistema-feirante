@@ -76,6 +76,28 @@ const TEXTOS_DA_FOTO_DO_ASSOCIADO: TextosDoCampoFoto = {
           <app-faixa-aviso variante="sucesso">{{ texto }}</app-faixa-aviso>
         }
 
+        <!-- A Diretoria abre a ficha, na maioria das vezes, para ver o que o associado deve e dar a baixa (UX-020). -->
+        <section aria-labelledby="sec-cobranca">
+          <h2 id="sec-cobranca">Cobrança</h2>
+          <p>
+            Em aberto: <strong>{{ dinheiro(a.valorEmAberto) }}</strong>
+            · Vencido: <strong [class.atraso]="a.emAtraso">{{ dinheiro(a.valorVencido) }}</strong>
+            @if (a.emAtraso) {
+              <span class="atraso"> (em atraso)</span>
+            }
+          </p>
+          @if (a.status === 'inadimplente' && a.inadimplenteDesde) {
+            <p>Inadimplente desde {{ data(a.inadimplenteDesde) }}.</p>
+          }
+          <p>Banca na vitrine: <strong>{{ a.visivelNaVitrine ? 'sim' : 'não' }}</strong></p>
+          @if (a.pagamentoInformado) {
+            <p><app-selo-informado /> O feirante avisou que pagou. Confira e dê a baixa.</p>
+          }
+          <a appBotao variante="secundario" [routerLink]="['/diretoria/cobranca']" [queryParams]="{ associadoId: a.id }">
+            Ver lançamentos
+          </a>
+        </section>
+
         <section aria-labelledby="sec-dados">
           <h2 id="sec-dados">Dados</h2>
           @if (erroDados(); as mensagem) {
@@ -127,27 +149,6 @@ const TEXTOS_DA_FOTO_DO_ASSOCIADO: TextosDoCampoFoto = {
             <p>Acesso desligado: o feirante não entra no app.</p>
             <button appBotao variante="secundario" type="button" (click)="abrirAcesso('religar')">Religar acesso</button>
           }
-        </section>
-
-        <section aria-labelledby="sec-cobranca">
-          <h2 id="sec-cobranca">Cobrança</h2>
-          <p>
-            Em aberto: <strong>{{ dinheiro(a.valorEmAberto) }}</strong>
-            · Vencido: <strong [class.atraso]="a.emAtraso">{{ dinheiro(a.valorVencido) }}</strong>
-            @if (a.emAtraso) {
-              <span class="atraso"> (em atraso)</span>
-            }
-          </p>
-          @if (a.status === 'inadimplente' && a.inadimplenteDesde) {
-            <p>Inadimplente desde {{ data(a.inadimplenteDesde) }}.</p>
-          }
-          <p>Banca na vitrine: <strong>{{ a.visivelNaVitrine ? 'sim' : 'não' }}</strong></p>
-          @if (a.pagamentoInformado) {
-            <p><app-selo-informado /> O feirante avisou que pagou. Confira e dê a baixa.</p>
-          }
-          <a appBotao variante="secundario" [routerLink]="['/diretoria/cobranca']" [queryParams]="{ associadoId: a.id }">
-            Ver lançamentos
-          </a>
         </section>
 
         <section aria-labelledby="sec-boxes">

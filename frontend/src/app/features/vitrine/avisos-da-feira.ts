@@ -38,8 +38,6 @@ const MOSTRAR_INICIAL = 5;
                 appBotao
                 variante="secundario"
                 type="button"
-                [attr.aria-expanded]="aberto(a.id)"
-                [attr.aria-controls]="'aviso-' + a.id"
                 (click)="alternar(a.id)"
               >
                 {{ aberto(a.id) ? 'Fechar' : 'Ler' }}

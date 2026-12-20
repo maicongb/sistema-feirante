@@ -26,7 +26,7 @@ test.describe('Avisos da feira na vitrine (US-22)', () => {
       await expect(aviso.getByText('Feira com horário especial.')).toHaveCount(0);
       await aviso.getByRole('button', { name: 'Ler' }).click();
       await expect(aviso.getByText('Feira com horário especial.')).toBeVisible();
-      await expect(aviso.getByRole('button', { name: 'Fechar' })).toHaveAttribute('aria-expanded', 'true');
+      await expect(aviso.getByRole('button', { name: 'Fechar' })).toBeVisible();
 
       // A API pública não contém o título do interno.
       const resposta = await request.get('/api/v1/public/comunicados');

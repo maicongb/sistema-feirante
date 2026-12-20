@@ -191,8 +191,6 @@ const FILTROS: { rotulo: string; valor: Filtro }[] = [
                   appBotao
                   variante="secundario"
                   type="button"
-                  [attr.aria-expanded]="leituraAberta(c.id)"
-                  [attr.aria-controls]="leituraAberta(c.id) ? 'painel-leitura-' + c.id : null"
                   (click)="alternarLeitura(c.id)"
                 >
                   {{ leituraAberta(c.id) ? 'Fechar a leitura' : 'Ver quem não leu' }}

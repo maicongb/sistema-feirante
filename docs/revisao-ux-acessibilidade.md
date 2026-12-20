@@ -364,7 +364,16 @@ Só diagnóstico: nada foi alterado. Método: leitura de código, na mesma régu
 | UX-016 | `variante="principal"` em "Novo comunicado" e "Publicar/Salvar". |
 | UX-017 | Os filtros de situação usam `Botao` com `variante="selecionado"` e o ícone "confere"; saiu o CSS próprio `.filtro`. Captura: `imagens/revisao-ux/13-comunicados-diretoria.png` (antes em cima, depois embaixo). |
 
-738 testes unitários passam; e2e completo com o mesmo resultado (195 passaram, 1 falha ambiental). UX-018, 019 e 020 seguem abertos.
+738 testes unitários passam; e2e completo com o mesmo resultado (195 passaram, 1 falha ambiental).
+
+**Correções aplicadas (UX-019 e UX-020):**
+
+| Achado | O que mudou |
+|---|---|
+| UX-019 | A regra do UX-009 (rótulo de ação, sem `aria-expanded`) agora vale também em "Ver quem não leu" (comunicados da Diretoria), "Ver comprovante" (cobrança da Diretoria) e "Ler/Fechar" dos avisos da vitrine. O "Anexar/Ver ou trocar comprovante" do feirante mantém `aria-expanded`, porque o rótulo dele não muda ao abrir. Ajustei três testes unitários e dois e2e (`painel-de-leitura`, `comunicados-visitante`). |
+| UX-020 | `detalhe-associado.ts`: a seção Cobrança subiu para logo abaixo do título (antes de Dados, Status e Acesso). Só mudei a ordem. Era hipótese; confirme com a Diretoria o que mais se faz na ficha. |
+
+738 testes unitários passam; e2e completo de novo com o mesmo resultado (195 passaram, 1 falha ambiental). **UX-018 segue aberto**: depende de saber quantos associados a feira tem.
 
 **Não encontrei problema** em `novo-associado.ts` além do que já foi corrigido (UX-013): foco no primeiro erro, rótulos, `legend`, aviso de que o PIN aparece uma vez e botão principal correto.
 
