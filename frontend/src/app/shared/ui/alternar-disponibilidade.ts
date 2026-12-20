@@ -4,6 +4,7 @@ import { Icone } from './icone';
 /**
  * Controle de um toque (US-28): mostra o estado atual em texto e ícone e troca ao tocar.
  * Alvo de 56 px, `aria-pressed` para o leitor de tela e o nome do produto (só para o leitor) no rótulo.
+ * Aqui o rótulo mostra o estado (não a ação), então `aria-pressed` fica: os dois dizem a mesma coisa e o atributo avisa que é um alternador (UX-009).
  * A dica "Toque para trocar" só aparece na tela: sem ela, o botão parece um selo de estado (UX-002).
  */
 @Component({

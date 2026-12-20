@@ -4,7 +4,10 @@ import { Icone } from './icone';
 
 const SO_NUMEROS = (valor: string): string => valor.replace(/\D/g, '').slice(0, 6);
 
-/** PIN de 6 números, teclado numérico do aparelho e botão "Mostrar" de 48 px. */
+/**
+ * PIN de 6 números, teclado numérico do aparelho e botão "Mostrar" de 48 px.
+ * O rótulo já diz a ação (Mostrar/Ocultar), então o botão não leva `aria-pressed`: o leitor não deve dizer "Ocultar, pressionado" (UX-009).
+ */
 @Component({
   selector: 'app-campo-pin',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,7 +29,6 @@ const SO_NUMEROS = (valor: string): string => valor.replace(/\D/g, '').slice(0, 
         acao
         type="button"
         class="mostrar"
-        [attr.aria-pressed]="visivel()"
         (click)="visivel.set(!visivel())"
       >
         <app-icone [nome]="visivel() ? 'olho-fechado' : 'olho'" />

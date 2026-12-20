@@ -109,8 +109,8 @@ describe('T-F10 comunicados do feirante (S8)', () => {
     expect(texto(el)).not.toContain('Texto 1');
     expect(backend.match(leitura(1))).toEqual([]);
     const ler = botaoPorTexto(el, 'Ler');
-    expect(ler.getAttribute('aria-expanded')).toBe('false');
-    expect(ler.getAttribute('aria-controls')).toBe('texto-1');
+    // O rótulo já diz a ação (Ler/Fechar): sem aria-expanded, o leitor não repete o estado (UX-009).
+    expect(ler.hasAttribute('aria-expanded')).toBe(false);
     ler.click();
     await estabilizar(fixture);
     expect(texto(el)).toContain('Texto 1');

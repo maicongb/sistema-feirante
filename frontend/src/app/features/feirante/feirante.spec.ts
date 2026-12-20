@@ -176,7 +176,7 @@ describe('T-F1 entrar (feirante)', () => {
     mostrar.click();
     await estabilizar(fixture);
     expect(campoPorRotulo(el, 'PIN').type).toBe('text');
-    expect(botaoPorTexto(el, 'Ocultar').getAttribute('aria-pressed')).toBe('true');
+    expect(botaoPorTexto(el, 'Ocultar').hasAttribute('aria-pressed')).toBe(false);
   });
 });
 
