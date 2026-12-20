@@ -273,6 +273,9 @@ Depois de UX-004 e UX-005: 736 testes unitários passam (52 arquivos, dois teste
 
 ![Paginação com "Anterior" desabilitado, antes (em cima) e depois (embaixo)](imagens/revisao-ux/7-paginacao.png)
 
+
+UX-006: 737 testes unitários passam. No navegador, ao tocar num link da página inicial, o foco foi do `body` para o `h1` "Entrar". E2E completo de novo: 195 passaram, 1 falhou (o mesmo `pwa-instalavel`, ambiental).
+
 ## 5. Causas raiz compartilhadas
 
 | Componente ou arquivo | Gera |
@@ -313,5 +316,3 @@ Roteiro curto, com 4 a 6 feirantes e 4 a 6 clientes, celular de entrada, sol dir
 
 Registrar para cada tarefa: concluiu sozinho (sim ou não), tempo, erros e o que disse em voz alta.
 
-
-UX-006: 737 testes unitários passam. No navegador, ao tocar num link da página inicial, o foco foi do `body` para o `h1` "Entrar". E2E completo de novo: 195 passaram, 1 falhou (o mesmo `pwa-instalavel`, ambiental).
