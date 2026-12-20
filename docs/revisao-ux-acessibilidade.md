@@ -32,7 +32,7 @@ Os problemas estão na **hierarquia e na clareza das ações**, não na conformi
 - **E2E com `axe` no navegador real.** Na primeira rodada o Docker não respondeu. Depois da aplicação das correções (seção 4.1), subi o daemon e rodei a suíte completa; ver o resultado na seção 4.1. Isso não substitui a CI do projeto.
 - **Leitor de tela e teclado de verdade.** Os achados de semântica vêm da leitura do código. Nenhum foi testado com TalkBack ou NVDA.
 - **Leitura ao ar livre.** Só teste em campo responde (RNF-USA-06). Calculei razões de contraste, mas elas não medem reflexo de sol.
-- **Jornadas 8, 9 e 10 (Diretoria)** só parcialmente. Li a lista de cobranças e a lista de associados. Não li `novo-associado.ts`, `detalhe-associado.ts`, `comunicados-diretoria.ts` nem os diálogos de "gerar mensalidades" e "dar baixa". Também só vi por busca textual `acompanhar-reserva.ts` (jornada 7, parte do acompanhamento).
+- **Jornadas 8, 9 e 10 (Diretoria).** Na primeira rodada li só a lista de cobranças e a de associados. Na segunda rodada (seção 4.2) li também `novo-associado.ts`, `detalhe-associado.ts`, `comunicados-diretoria.ts` e os diálogos de gerar mensalidades, nova taxa, dar baixa, estornar e cancelar. Foi leitura de código, sem captura nem teste de leitor de tela. `acompanhar-reserva.ts` (jornada 7) segue só vista por busca textual.
 
 ## 3. O que já está bom
 
@@ -297,6 +297,66 @@ UX-012: 737 testes unitários passam; e2e completo com o mesmo resultado (195 pa
 UX-007: 738 testes unitários passam; e2e completo com o mesmo resultado (195 passaram, 1 falha ambiental).
 
 UX-008: 738 testes unitários passam; e2e completo de novo com o mesmo resultado (195 passaram, 1 falha ambiental).
+
+## 4.2 Segunda rodada: jornadas da Diretoria (2026-12-20)
+
+Só diagnóstico: nada foi alterado. Método: leitura de código, na mesma régua da primeira rodada. Nenhum item foi testado com leitor de tela.
+
+**O que já está bom:** os diálogos de risco (suspender, desligar acesso, estornar, cancelar) dizem o que acontece; "Cancelar lançamento" usa "Voltar" como saída, o que evita confundir os dois "cancelar"; os campos de dar baixa limitam a data a hoje e avisam para não escrever dado de terceiros; o aviso de comunicado público aparece na hora em que se escolhe "Todo mundo"; o botão de dar baixa leva o nome do associado em texto oculto.
+
+| ID | Severidade | Tela | Critério | Título curto |
+|---|---|---|---|---|
+| UX-015 | Média | `cobrancas.ts` (gerar mensalidades) | Heurística: feedback de estado | O botão diz "Gerando..." enquanto só carrega a prévia |
+| UX-016 | Média | `comunicados-diretoria.ts` | Heurística: hierarquia visual | "Novo comunicado" e "Publicar" saem como botão secundário |
+| UX-017 | Média | `comunicados-diretoria.ts` | Estado nunca só por cor | Filtros de situação marcam o escolhido só pela cor |
+| UX-018 | Baixa | `cobrancas.ts` (nova taxa) | Heurística: carga cognitiva | Escolher o associado numa lista simples com todos os nomes |
+| UX-019 | Baixa | `comunicados-diretoria.ts` | WCAG 4.1.2 | "Ver quem não leu" repete o estado (rótulo e `aria-expanded`) |
+| UX-020 | Baixa | `detalhe-associado.ts` | Heurística: ordem das tarefas | Ficha longa: o que a Diretoria mais consulta (cobrança) vem depois de status e acesso |
+
+### UX-015 — O botão diz "Gerando..." enquanto só carrega a prévia
+
+- **Onde:** `cobrancas.ts:256-258` (`textoCarregando="Gerando..."` com `[carregando]="executando() || carregandoPrevia()"`) e `:660-671`.
+- **O que acontece:** ao abrir "Gerar mensalidades", e a cada troca de mês, o botão de confirmar fica desabilitado e mostra "Gerando..." enquanto a prévia carrega. Nada está sendo gerado ainda. Quem lê "Gerando..." pode achar que a ação já começou, ou desistir e tocar de novo.
+- **Por que importa:** é a ação que cria cobrança para todos os associados.
+- **Recomendação:** separar os dois estados: com a prévia carregando, o botão fica desabilitado (variante nova `desabilitado`) e continua dizendo "Gerar mensalidades"; "Gerando..." só durante a geração. Pode ficar uma linha "Calculando..." no lugar da prévia.
+- **Esforço:** P. **Confiança:** Alta (código).
+
+### UX-016 — "Novo comunicado" e "Publicar" saem como botão secundário
+
+- **Onde:** `comunicados-diretoria.ts:132` (`Publicar`/`Salvar`) e `:138` (`Novo comunicado`), sem `variante`.
+- **O que acontece:** é o mesmo defeito do UX-001: a ação que a tela existe para fazer sai de contorno. Fora da lista corrigida.
+- **Recomendação:** `variante="principal"` nos dois.
+- **Esforço:** P. **Confiança:** Alta.
+
+### UX-017 — Filtros de situação marcam o escolhido só pela cor
+
+- **Onde:** `comunicados-diretoria.ts:285-300` (`.filtro[aria-pressed='true']` só troca fundo e cor).
+- **O que acontece:** o filtro escolhido fica verde cheio, sem ícone. A vitrine e a cobrança (UX-013) já juntam o "confere". Aqui, quem não distingue bem as cores depende só da diferença de tom, o que quebra a regra "estado nunca só por cor" (`docs/ux-tokens.md`).
+- **Recomendação:** trocar o botão artesanal pelo `Botao` com `variante="selecionado"` e o ícone "confere", como na cobrança.
+- **Esforço:** P. **Confiança:** Alta.
+
+### UX-018 — Escolher o associado numa lista simples com todos os nomes
+
+- **Onde:** `cobrancas.ts:316-325` e `:710-720` (carrega todas as páginas de 50 e põe tudo num `<select>`).
+- **O que acontece:** com centenas de associados, o `<select>` vira uma lista longa sem busca. No computador dá para digitar a inicial; no celular, a lista nativa rola muito.
+- **Recomendação:** não mudar antes de saber quantos associados a feira tem. Se passar de uns 100, trocar por campo de busca com lista curta.
+- **Esforço:** M. **Confiança:** Baixa (depende do número real).
+
+### UX-019 — "Ver quem não leu" repete o estado
+
+- **Onde:** `comunicados-diretoria.ts:~144-150` (`aria-expanded` e rótulo "Fechar a leitura"/"Ver quem não leu").
+- **O que acontece:** o mesmo padrão que corrigi no UX-009 para os comunicados do feirante. Aqui ficou como estava, porque `painel-de-leitura.spec.ts` (e2e) confere o `aria-expanded`.
+- **Recomendação:** aplicar a regra do UX-009 (rótulo de ação, sem atributo de estado) e ajustar esse teste. Ou manter, se a Diretoria preferir o atributo.
+- **Esforço:** P. **Confiança:** Média.
+
+### UX-020 — Ficha longa: cobrança vem depois de status e acesso
+
+- **Onde:** `detalhe-associado.ts`: ordem das seções (Dados, Foto, Status, Acesso, Cobrança, Boxes, Dias, Histórico).
+- **O que acontece:** a Diretoria abre a ficha, na maioria das vezes, para ver se o associado deve e dar baixa. A seção Cobrança é a 5ª e o único atalho é "Ver lançamentos". Antes dela vêm dois botões de risco (Suspender, Desligar acesso), um deles vermelho cheio.
+- **Recomendação:** não mudar sem saber o que a Diretoria mais faz ali. Se for cobrança, subir "Cobrança" para logo abaixo do título, e deixar as ações de risco no fim.
+- **Esforço:** P. **Confiança:** Baixa (hipótese de uso).
+
+**Não encontrei problema** em `novo-associado.ts` além do que já foi corrigido (UX-013): foco no primeiro erro, rótulos, `legend`, aviso de que o PIN aparece uma vez e botão principal correto.
 
 ## 5. Causas raiz compartilhadas
 
