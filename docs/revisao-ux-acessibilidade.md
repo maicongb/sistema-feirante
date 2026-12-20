@@ -253,6 +253,7 @@ Não desfaçam estes pontos.
 | Achado | Situação | O que mudou |
 |---|---|---|
 | UX-001 | Aplicado | `variante="principal"` em Confirmar e Marcar como retirada (`reserva.ts`), Reservar (`reservar.ts`), Reservar produtos (`banca-publica.ts`), Novo produto (`meus-produtos.ts`) e Salvar (`produto.ts`, `minha-banca.ts`, `pix-da-banca.ts`, `posicao-dos-boxes.ts`). O padrão do `Botao` não mudou. |
+| UX-002 | Aplicado | `alternar-disponibilidade.ts`: o botão ganhou a dica visual "Toque para trocar" (`aria-hidden`, então o nome lido pelo leitor de tela e os testes e2e não mudam). Efeito colateral: o botão fica mais largo e o nome do produto quebra mais linhas em 360 px. Redação e largura ainda precisam do teste em campo (tarefa 1 do roteiro). |
 | UX-003 | Aplicado | `faixa-conexao.ts`: anel de foco branco dentro das faixas escuras. |
 | UX-010 | Aplicado | `comunicados.ts`: o botão "Ler" leva o título do comunicado em texto oculto. |
 | UX-011 | **Não aplicado** | Os testes e2e localizam o código da reserva e a chave Pix por `getByLabel` (`minhas-reservas`, `pix-da-banca`, `reserva`, `vitrine-por-dia`) e há um teste unitário que usa o mesmo `aria-label`. Trocar o rótulo exige ajustar esses testes e rodar o e2e, que não roda neste ambiente. O achado também tem confiança baixa. |
@@ -262,6 +263,8 @@ Verificação: 734 testes unitários passam (51 arquivos). Capturas antes e depo
 ![Reserva do feirante, antes e depois](imagens/revisao-ux/1-reserva-feirante.png)
 
 ![Foco na faixa sem conexão, antes e depois](imagens/revisao-ux/5-foco-faixa.png)
+
+![Botão de disponibilidade, antes e depois](imagens/revisao-ux/6-disponibilidade.png)
 
 ## 5. Causas raiz compartilhadas
 

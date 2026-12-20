@@ -4,6 +4,7 @@ import { Icone } from './icone';
 /**
  * Controle de um toque (US-28): mostra o estado atual em texto e ícone e troca ao tocar.
  * Alvo de 56 px, `aria-pressed` para o leitor de tela e o nome do produto (só para o leitor) no rótulo.
+ * A dica "Toque para trocar" só aparece na tela: sem ela, o botão parece um selo de estado (UX-002).
  */
 @Component({
   selector: 'app-alternar-disponibilidade',
@@ -17,7 +18,11 @@ import { Icone } from './icone';
       (click)="alternar.emit(!disponivel())"
     >
       <app-icone [nome]="disponivel() ? 'confere' : 'x'" />
-      <span>{{ disponivel() ? 'Disponível' : 'Indisponível' }}</span><span class="oculto">: {{ produto() }}</span>
+      <span class="texto">
+        <span class="estado">{{ disponivel() ? 'Disponível' : 'Indisponível' }}</span><span class="oculto">: {{ produto() }}</span>
+        <!-- Só para quem enxerga: deixa claro que é um botão. O leitor de tela já ouve "botão" e o estado (UX-002). -->
+        <span class="dica" aria-hidden="true">Toque para trocar</span>
+      </span>
     </button>
   `,
   styles: `
@@ -25,15 +30,23 @@ import { Icone } from './icone';
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: var(--feira-espaco-2);
-      min-width: 9.5rem;
-      min-height: var(--feira-botao-principal);
-      padding: 0 var(--feira-espaco-3);
+      gap: var(--feira-espaco-1);
+            min-height: var(--feira-botao-principal);
+      padding: 0 var(--feira-espaco-2);
       border: var(--feira-borda-controle) solid currentColor;
       border-radius: var(--feira-raio);
       font-size: var(--feira-fonte-apoio);
       font-weight: 700;
       cursor: pointer;
+    }
+    .texto {
+      display: grid;
+      justify-items: center;
+      line-height: 1.2;
+    }
+    .dica {
+      font-size: var(--feira-fonte-apoio);
+      font-weight: 400;
     }
     .alternar--sim {
       color: var(--feira-sucesso);
