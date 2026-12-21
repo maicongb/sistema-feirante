@@ -11,7 +11,7 @@
     "telas-dos-guias": "playwright test -c telas-dos-guias/playwright.config.ts"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@types/node": "^24.19.4",
     "axe-core": "4.14.1"
   }
