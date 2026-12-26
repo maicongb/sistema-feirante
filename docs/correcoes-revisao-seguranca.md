@@ -80,3 +80,23 @@ log e operação. SEG-10 já tinha sido resolvido em SEG-01.
 - **INC-01, IP real por IPv6:** se o Docker do servidor não tiver IPv6, quem chega por IPv6 aparece com o endereço da rede do Docker e o limite por IP junta todo mundo. Conferir no gate (seção 1, item 8).
 - **INC-02, dependências Java:** os alertas do Dependabot estão ligados; no dia de abrir o piloto, nenhum alerta alto ou crítico aberto.
 - **INC-03, servidor, firewall e DNS:** só 80 e 443 abertas além do SSH, `.env` com permissão 600, segredos gerados no servidor, DNS só para ele.
+
+## 6. Auditoria de 25/12/2026: AUD-01 e AUD-02
+
+Sobre a main em 8c23ddc. O relatório completo (AUD-01 a AUD-15) está no documento da auditoria; aqui ficam só as
+correções feitas. As duas falhas tinham a mesma causa: filtros que decidiam pela rota comparando o caminho cru da
+requisição (`getRequestURI()`), enquanto o Spring escolhe o controller pelo caminho decodificado. Uma letra em código
+percentual (`/api/v1/%61dmin/...`, `/api/v1/%61uth/...`) chegava ao mesmo controller sem passar pelo filtro.
+
+| Achado | O que o sistema faz agora | Onde |
+|---|---|---|
+| AUD-01 (alto) | Os limites por IP (login, leituras públicas, fotos, criação e consulta de reserva) conferem o caminho decodificado. Antes, um caminho com letra codificada não era contado: 40 logins simultâneos de um IP levavam a vitrine de 12 ms para 4,3 s num servidor de 1 CPU. | `shared.web.CaminhoDaRequisicao`, `LimitePorIpFilter` |
+| AUD-02 (alto) | Com a troca de senha pendente, `/api/v1/admin` fica fechado em qualquer grafia do caminho. Antes, `/api/v1/%61dmin/...` abria a área da Diretoria sem a troca. | `TrocaPendenteFiltro` |
+
+- **CR-17.** Todo filtro que decide por rota usa `CaminhoDaRequisicao.de(req)`, nunca o `getRequestURI()`. Decodificar
+  ali é seguro porque o firewall do Spring Security recusa antes barra, ponto, barra invertida, ponto e vírgula e `%`
+  em código percentual.
+- **Testes:** `CaminhoDaRequisicaoTest` (novo), caso novo em `LimitePorIpFilterTest` (as cinco regras com caminho
+  codificado), `LimiteDeLoginIT` e `TrocaPendenteDiretoriaIT` (caminho codificado pelo Spring inteiro). Os casos novos
+  falham no código antigo e passam no novo. Na stack local com Caddy e nginx: 429 no mesmo ponto com e sem letra
+  codificada, 403 de troca pendente em `/%61dmin` e `/adm%69n`, e a vitrine em cerca de 20 ms durante a mesma rajada.

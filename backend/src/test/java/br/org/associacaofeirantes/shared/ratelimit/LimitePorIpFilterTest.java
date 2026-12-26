@@ -181,6 +181,35 @@ class LimitePorIpFilterTest {
         assertThat(tentar(filtro, "10.0.0.1").getStatus()).isEqualTo(200);
     }
 
+    @Test
+    void aud01CaminhoComLetraCodificadaContaComoOCaminhoNormal() throws Exception {
+        LimitePorIpFilter login = LimitePorIpFilter.paraLogin(relogio, 2, List.of());
+        assertThat(pedir(login, "POST", "/api/v1/auth/feirante/login", "10.0.0.1").getStatus()).isEqualTo(200);
+        assertThat(pedir(login, "POST", "/api/v1/%61uth/feirante/login", "10.0.0.1").getStatus()).isEqualTo(200);
+        assertThat(pedir(login, "POST", "/api/v1/auth/diretoria/logi%6E", "10.0.0.1").getStatus()).isEqualTo(429);
+
+        LimitePorIpFilter reserva = LimitePorIpFilter.paraReservas(relogio, 1, Duration.ofMinutes(1), List.of());
+        assertThat(pedir(reserva, "POST", "/api/v1/public/banc%61s/7/reservas", "10.0.0.1").getStatus())
+                .isEqualTo(200);
+        assertThat(pedir(reserva, "POST", "/api/v1/public/bancas/7/reservas", "10.0.0.1").getStatus()).isEqualTo(429);
+
+        LimitePorIpFilter consulta = LimitePorIpFilter.paraConsultasDeReserva(relogio, 1, List.of());
+        assertThat(pedir(consulta, "GET", "/api/v1/public/r%65servas/ABCDEFGH", "10.0.0.1").getStatus())
+                .isEqualTo(200);
+        assertThat(pedir(consulta, "GET", "/api/v1/public/reservas/ABCDEFGH", "10.0.0.1").getStatus()).isEqualTo(429);
+
+        LimitePorIpFilter leitura = LimitePorIpFilter.paraLeiturasPublicas(relogio, 1, List.of());
+        assertThat(pedir(leitura, "GET", "/api/v1/%70ublic/bancas", "10.0.0.1").getStatus()).isEqualTo(200);
+        assertThat(pedir(leitura, "GET", "/api/v1/public/b%61ncas", "10.0.0.1").getStatus()).isEqualTo(429);
+        // A saúde e as fotos continuam fora das leituras públicas, também codificadas.
+        assertThat(pedir(leitura, "GET", "/api/v1/public/s%61ude", "10.0.0.1").getStatus()).isEqualTo(200);
+        assertThat(pedir(leitura, "GET", "/api/v1/public/im%61gens/x", "10.0.0.1").getStatus()).isEqualTo(200);
+
+        LimitePorIpFilter imagem = LimitePorIpFilter.paraImagens(relogio, 1, List.of());
+        assertThat(pedir(imagem, "GET", "/api/v1/public/im%61gens/x", "10.0.0.1").getStatus()).isEqualTo(200);
+        assertThat(pedir(imagem, "GET", "/api/v1/public/imagens/x", "10.0.0.1").getStatus()).isEqualTo(429);
+    }
+
     private static MockHttpServletResponse tentar(LimitePorIpFilter filtro, String ip) throws Exception {
         return pedir(filtro, "POST", "/api/v1/auth/feirante/login", ip);
     }

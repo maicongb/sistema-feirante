@@ -1,6 +1,7 @@
 package br.org.associacaofeirantes.shared.ratelimit;
 
 import br.org.associacaofeirantes.shared.erro.ErroHttp;
+import br.org.associacaofeirantes.shared.web.CaminhoDaRequisicao;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -37,28 +38,29 @@ public class LimitePorIpFilter extends OncePerRequestFilter {
 
     /** Quais requisições cada regra conta e o que diz ao bloquear. */
     enum Regra {
-        LOGIN(r -> "POST".equals(r.getMethod()) && r.getRequestURI().startsWith("/api/v1/auth/")
-                && r.getRequestURI().endsWith("/login"),
+        LOGIN(r -> "POST".equals(r.getMethod()) && caminho(r).startsWith("/api/v1/auth/")
+                && caminho(r).endsWith("/login"),
                 "Muitas tentativas. Aguarde um pouco e tente de novo."),
         /**
          * A checagem de conexão ({@code /public/saude}) fica de fora: o app a chama repetidamente. As fotos também:
          * têm a regra delas.
          */
-        LEITURA_PUBLICA(r -> "GET".equals(r.getMethod()) && r.getRequestURI().startsWith("/api/v1/public/")
-                && !r.getRequestURI().equals("/api/v1/public/saude")
-                && !r.getRequestURI().startsWith("/api/v1/public/imagens/"),
+        LEITURA_PUBLICA(r -> "GET".equals(r.getMethod()) && caminho(r).startsWith("/api/v1/public/")
+                && !caminho(r).equals("/api/v1/public/saude")
+                && !caminho(r).startsWith("/api/v1/public/imagens/"),
                 "Muitas consultas seguidas. Aguarde um pouco e tente de novo."),
         /** Fotos da vitrine (F2-S3): uma página pede muitas de uma vez, então o limite é maior e separado. */
-        IMAGEM(r -> "GET".equals(r.getMethod()) && r.getRequestURI().startsWith("/api/v1/public/imagens/"),
+        IMAGEM(r -> "GET".equals(r.getMethod()) && caminho(r).startsWith("/api/v1/public/imagens/"),
                 "Muitas consultas seguidas. Aguarde um pouco e tente de novo."),
         /** Criação de reserva pública (Arquitetura 4.4): 5 por minuto e 20 por hora, uma instância para cada janela. */
-        RESERVA(r -> "POST".equals(r.getMethod()) && r.getRequestURI().matches("/api/v1/public/bancas/[0-9]+/reservas"),
+        RESERVA(r -> "POST".equals(r.getMethod())
+                && caminho(r).matches("/api/v1/public/bancas/[0-9]+/reservas"),
                 "Muitas reservas seguidas. Tente mais tarde."),
         /**
          * Consulta da reserva pelo código (F2-S9): conta todo código, existente ou não, antes de ir ao banco, para quem
          * tenta códigos em sequência parar logo (pronto 2). Contador próprio: não gasta o limite da criação.
          */
-        CONSULTA_RESERVA(r -> "GET".equals(r.getMethod()) && r.getRequestURI().startsWith("/api/v1/public/reservas/"),
+        CONSULTA_RESERVA(r -> "GET".equals(r.getMethod()) && caminho(r).startsWith("/api/v1/public/reservas/"),
                 "Muitas consultas seguidas. Aguarde um minuto e tente de novo.");
 
         private final Predicate<HttpServletRequest> alvo;
@@ -67,6 +69,14 @@ public class LimitePorIpFilter extends OncePerRequestFilter {
         Regra(Predicate<HttpServletRequest> alvo, String mensagem) {
             this.alvo = alvo;
             this.mensagem = mensagem;
+        }
+
+        /**
+         * AUD-01: o caminho decodificado, o mesmo que o Spring usa para rotear. Com o caminho cru, uma letra em código
+         * percentual ({@code /api/v1/%61uth/...}) chegava ao login sem passar pela contagem.
+         */
+        private static String caminho(HttpServletRequest r) {
+            return CaminhoDaRequisicao.de(r);
         }
     }
 
